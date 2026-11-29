@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { TextButton } from '@/components/ui/text-button'
 
 /**
  * A list's head while something is ticked — the mail-client pattern, in the
@@ -39,23 +40,22 @@ export function SelectionLine({
         {status}
       </span>
       {clear ? (
-        <button
-          type="button"
+        <TextButton
+          tone="quiet"
+          className="truncate text-sm/5"
           onClick={clear.onClick}
           disabled={clear.disabled}
-          className="cursor-pointer truncate text-sm/5 text-secondary-foreground outline-none hover:text-foreground hover:underline focus-visible:underline disabled:opacity-60"
         >
           {clear.label}
-        </button>
+        </TextButton>
       ) : widen ? (
-        <button
-          type="button"
+        <TextButton
+          className="truncate text-sm/5"
           onClick={widen.onClick}
           disabled={widen.disabled}
-          className="cursor-pointer truncate text-sm/5 font-medium text-accent outline-none hover:underline focus-visible:underline disabled:opacity-60"
         >
           {widen.label}
-        </button>
+        </TextButton>
       ) : (
         note && (
           <span className="truncate text-sm/5 text-secondary-foreground">

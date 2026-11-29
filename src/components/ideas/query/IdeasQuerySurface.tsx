@@ -20,7 +20,13 @@ import {
 } from '@/components/ideas/IdeaPostForm'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Note01Icon } from '@hugeicons/core-free-icons'
-import { CaretDownIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react'
+import {
+  CaretDownIcon,
+  PencilSimpleLineIcon,
+  PlusIcon,
+  StackIcon,
+  TrashIcon,
+} from '@phosphor-icons/react'
 import { KIND_ICON } from '@/components/content/AssetKindMark'
 import { KIND_TONE } from '@/components/content/kindTone'
 import { NoMatches } from '@/components/smartFilter/NoMatches'
@@ -101,6 +107,7 @@ import {
   OpenView,
 } from '@/components/smartFilter/ListStrip'
 import { useIdeaVocabulary, type IdeaVocabulary } from './useIdeaVocabulary'
+import { TextButton } from '@/components/ui/text-button'
 
 /** What the delete dialog is asking about. */
 type Confirming = {
@@ -392,13 +399,9 @@ export function IdeasQuerySurface({
     viewWriter.update.mutate({ id: active.id, query: ideaViewQuery(search) })
   // Saving is on demand: with filters on and no group open, the bar offers it.
   const saveAsGroup = groupsOn && !active && narrowed && (
-    <button
-      type="button"
-      onClick={() => setSaving({ mode: 'new' })}
-      className="cursor-pointer font-medium text-accent outline-none hover:underline focus-visible:underline"
-    >
+    <TextButton onClick={() => setSaving({ mode: 'new' })}>
       {t('savedViews.saveAs')}
-    </button>
+    </TextButton>
   )
 
   /** The last box pressed, which Shift extends a range from. */
@@ -1183,13 +1186,9 @@ function IdeaRows({
       {moreFailed && !loadingMore && (
         <p className="flex justify-center gap-2 py-3 text-xs/4 text-destructive">
           {t('ideas.list.moreFailed')}
-          <button
-            type="button"
-            onClick={onRetryMore}
-            className="cursor-pointer font-medium text-foreground underline underline-offset-3"
-          >
+          <TextButton onClick={onRetryMore}>
             {t('ideas.capture.retry')}
-          </button>
+          </TextButton>
         </p>
       )}
     </div>
@@ -1340,9 +1339,11 @@ function SelectionActions({
         <Button
           variant="ghost"
           size="sm"
+          className="text-foreground"
           disabled={busy || tooMany}
           title={tooManyTitle}
         >
+          <StackIcon />
           {t('ideas.lifecycle.compile')}
         </Button>
       </IdeaPostForm>
@@ -1357,9 +1358,11 @@ function SelectionActions({
         <Button
           variant="ghost"
           size="sm"
+          className="text-foreground"
           disabled={busy || tooMany}
           title={tooManyTitle}
         >
+          <PencilSimpleLineIcon />
           {t('ideas.lifecycle.draft')}
         </Button>
       </IdeaPostForm>
