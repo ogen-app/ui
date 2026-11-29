@@ -7,7 +7,7 @@ import {
   PaperPlaneTiltIcon,
 } from '@phosphor-icons/react'
 import { PLATFORM_FOLDS } from '@/lib/socialText.ts'
-import { frameAspect } from './frames.ts'
+import { FEED_RANGES, fitAspect, frameAspect } from './frames.ts'
 import {
   CarouselDots,
   FoldedText,
@@ -15,6 +15,7 @@ import {
   PreviewCarousel,
   PreviewSurface,
   useCarousel,
+  useNaturalAspect,
 } from './previewParts.tsx'
 import { INSTAGRAM as C } from './previewTheme.ts'
 import type { PreviewProps } from './types.ts'
@@ -30,8 +31,8 @@ import type { PreviewProps } from './types.ts'
  * More than one image is a carousel, and it is drawn as one — CON-144. The
  * old card showed the first frame and nothing else, which said "your other
  * nine images are gone" to anyone reading it literally. What a carousel
- * preview is actually for is the crop: every slide is squared to the *first*
- * slide's ratio, so a portrait shot in position four loses its top and
+ * preview is actually for is the crop: every slide is cut to the *first*
+ * slide's shape, so a portrait shot in position four loses its top and
  * bottom, and there is nowhere else in the app to see that happen.
  */
 export function InstagramPreview({
@@ -43,9 +44,14 @@ export function InstagramPreview({
 }: PreviewProps) {
   const handle = author.username ?? author.name ?? 'your.account'
   const carousel = useCarousel(media.length)
-  // Square is the feed's shape; a Reel is 9:16 and previewing one in a square
-  // shows a crop that will never exist.
-  const aspect = frameAspect(postType, 1)
+  // The feed keeps the first file's own shape between 4:5 and 1.91:1, and
+  // every later slide takes it. Square only stands in until the file is
+  // measured, or when there is none. A Reel is 9:16 whatever its file.
+  const lead = useNaturalAspect(media[0]?.url)
+  const aspect = frameAspect(
+    postType,
+    fitAspect(lead, FEED_RANGES.instagram) ?? 1,
+  )
 
   return (
     <PreviewSurface style={{ borderRadius: 4 }}>
