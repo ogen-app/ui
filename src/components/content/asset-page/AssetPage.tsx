@@ -158,11 +158,21 @@ export function AssetPage({
       : insightState(asset.status, current)
   // A settled reading with nothing in it: the source had no text to read —
   // a note not yet written, an image-only PDF. Said as such, not shown as an
-  // empty page.
+  // empty page. The server says the same thing as a failure (`empty_source`):
+  // a new note is created with a body of one space and read at once (CON-537),
+  // which is not something that went wrong. Once the note has words, the
+  // server reads it again a while after the typing stops — the lens keeps
+  // its old failure until then — so it is said as the not-yet-read note it is.
+  const emptySource =
+    lensState === 'failed' && current?.failure_code === 'empty_source'
+  const written = assetKind(asset) === 'text' && !!asset.content?.trim()
   const state: PanelState =
-    lensState === 'ready' && current && isEmptyReading(current)
+    (lensState === 'ready' && current && isEmptyReading(current)) ||
+    (emptySource && !written)
       ? 'empty'
-      : lensState
+      : emptySource
+        ? 'none'
+        : lensState
   const busy = state === 'reading' || state === 'analysing'
 
   // A `?lens=` that no longer names a lens — the asset was taken out of that
