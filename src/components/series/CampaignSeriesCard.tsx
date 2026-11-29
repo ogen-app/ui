@@ -83,14 +83,21 @@ export function CampaignSeriesCard({ campaign }: { campaign: Campaign }) {
   const section = brandSection('series')
   const runs = campaignSeries.runs
   const byId = new Map(library.map((entry) => [entry.id, entry]))
-  // Everything this campaign could still pick up: the workspace library, minus
-  // what it already runs. Its own local series are never in here — they are
-  // already attached by construction.
-  const available = library.filter(
-    (entry) =>
-      entry.scope.kind === 'workspace' &&
-      !runs.some((run) => run.seriesId === entry.id),
-  )
+  // Everything this campaign could still pick up: the workspace library and
+  // the series made here, minus what it already runs. A series made here is
+  // attached by construction, but Stop running only ends the run — the series
+  // itself stays, bound to this campaign and in no other list, so this dialog
+  // is the one way back to it. Those come first: they were running here.
+  const runsHere = (entry: ContentSeries) =>
+    runs.some((run) => run.seriesId === entry.id)
+  const madeHere = (entry: ContentSeries) =>
+    entry.scope.kind === 'campaign' && entry.scope.campaignId === campaign.id
+  const available = [
+    ...library.filter((entry) => madeHere(entry) && !runsHere(entry)),
+    ...library.filter(
+      (entry) => entry.scope.kind === 'workspace' && !runsHere(entry),
+    ),
+  ]
   const openRun = runs.find((run) => run.seriesId === open)
   const openSeries = openRun ? byId.get(openRun.seriesId) : undefined
 
@@ -183,8 +190,8 @@ function claimLine(
 /* ── Add series ─────────────────────────────────────────────────────────── */
 
 /**
- * The workspace's series this campaign doesn't run yet, one to pick, and how
- * often it runs here — which starts at the series' own rhythm and opens inside
+ * The series this campaign doesn't run yet — its own stopped ones first, then
+ * the workspace's — one to pick, and how often it runs here — which starts at the series' own rhythm and opens inside
  * the one picked, so it plainly belongs to it. Writing a new one leaves for the
  * series editor; it is added here once it exists.
  */
@@ -280,6 +287,9 @@ function AddSeriesDialog({
                               ? contentFormatLabel(t, series.formatId)
                               : null,
                             lower(rhythmLine(t, series.defaultRhythm)),
+                            series.scope.kind === 'campaign'
+                              ? lower(t('series.campaign.madeHere'))
+                              : null,
                           ]
                             .filter(Boolean)
                             .join(t('brand.facts.separator')),

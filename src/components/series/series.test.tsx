@@ -267,3 +267,55 @@ describe('in Spanish', () => {
     expect(line).not.toContain('claim')
   })
 })
+
+describe('a series made in a campaign, once stopped', () => {
+  /**
+   * Stop running ends the run and nothing else: the series stays, bound to
+   * its campaign, in no other list. Unless Add series offers it again it is
+   * lost — the library leaves it out because it is local, and the card
+   * because nothing runs it.
+   */
+  it('is offered again by Add series, and only in its own campaign', async () => {
+    vi.mocked(useFeatureFlag).mockReturnValue(true)
+    const stopped: ContentSeries = {
+      ...DIGEST,
+      id: 's2',
+      name: 'Client spotlight',
+      scope: { kind: 'campaign', campaignId: 'c1' },
+    }
+    const elsewhere: ContentSeries = {
+      ...DIGEST,
+      id: 's3',
+      name: 'Launch countdown',
+      scope: { kind: 'campaign', campaignId: 'c2' },
+    }
+    vi.spyOn(api, 'listSeries').mockResolvedValue([DIGEST, stopped, elsewhere])
+    vi.spyOn(api, 'getCampaignSeries').mockResolvedValue({
+      campaignId: 'c1',
+      runs: [],
+    })
+    const attach = vi
+      .spyOn(api, 'attachSeries')
+      .mockResolvedValue({ campaignId: 'c1', runs: [] })
+
+    await renderWithProviders(
+      <CampaignSeriesCard campaign={{ id: 'c1' } as Campaign} />,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Add series' }))
+
+    const options = screen.getAllByRole('radio')
+    expect(options).toHaveLength(2)
+    expect(options[0]).toHaveTextContent('Client spotlight')
+    expect(options[0]).toHaveTextContent(/made in this campaign/)
+    expect(options[1]).toHaveTextContent('Resumen semanal')
+    expect(screen.queryByText('Launch countdown')).not.toBeInTheDocument()
+
+    fireEvent.click(options[0])
+    // The card's button and the dialog's confirm share the label; the
+    // dialog's comes last.
+    const adds = screen.getAllByRole('button', { name: 'Add series' })
+    fireEvent.click(adds[adds.length - 1])
+    await waitFor(() => expect(attach).toHaveBeenCalled())
+    expect(attach.mock.calls[0]).toContain('s2')
+  })
+})
