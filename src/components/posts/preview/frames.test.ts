@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { frameAspect } from './frames.ts'
+import { FEED_RANGES, fitAspect, frameAspect } from './frames.ts'
 
 describe('frameAspect', () => {
   it('gives the vertical formats a 9:16 frame', () => {
@@ -20,5 +20,29 @@ describe('frameAspect', () => {
   it('passes an absent default through untouched', () => {
     expect(frameAspect('image-post')).toBeUndefined()
     expect(frameAspect('reel')).toBeCloseTo(9 / 16)
+  })
+})
+
+describe('fitAspect', () => {
+  const range = FEED_RANGES.instagram
+
+  it('keeps a shape the feed allows', () => {
+    expect(fitAspect(1, range)).toBe(1)
+    expect(fitAspect(4 / 5, range)).toBeCloseTo(4 / 5)
+    expect(fitAspect(16 / 9, range)).toBeCloseTo(16 / 9)
+  })
+
+  // The bug this exists for: a 4:5 portrait drawn square lost its top and
+  // bottom, and a 2:3 one is cropped to 4:5, not to a square.
+  it('crops a taller or wider file to the nearer end of the range', () => {
+    expect(fitAspect(2 / 3, range)).toBeCloseTo(4 / 5)
+    expect(fitAspect(9 / 16, range)).toBeCloseTo(4 / 5)
+    expect(fitAspect(3, range)).toBe(1.91)
+  })
+
+  it('says nothing about a file it has not measured', () => {
+    expect(fitAspect(undefined, range)).toBeUndefined()
+    expect(fitAspect(0, range)).toBeUndefined()
+    expect(fitAspect(Number.NaN, range)).toBeUndefined()
   })
 })

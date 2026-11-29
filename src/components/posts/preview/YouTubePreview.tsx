@@ -52,8 +52,10 @@ export function YouTubePreview({
       >
         {lead ? (
           /* `fill`: the player div above already fixes the aspect, and Frame
-             brings the broken-URL fallback the raw <img> here used to lack. */
-          <Frame item={lead} fill chromeSize={64} />
+             brings the broken-URL fallback the raw <img> here used to lack.
+             `contain`: the player letterboxes a video of another shape, it
+             never crops one. */
+          <Frame item={lead} fill contain chromeSize={64} />
         ) : (
           <div
             className="flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center"
