@@ -200,6 +200,40 @@ describe('AssetPage', () => {
     expect(screen.getAllByText('Old campaign').length).toBeGreaterThan(0)
   })
 
+  it('says a new, blank note has nothing to read yet rather than that it failed', async () => {
+    api.listAssetAnalyses.mockResolvedValue([
+      workspaceLens({
+        status: 'failed',
+        summary: '',
+        failure_code: 'empty_source',
+        failure_reason: 'source has no text to analyse',
+      }),
+    ])
+    await renderPage(asset({ type: 'MD', content: ' ' }))
+    expect(await screen.findByText('Nothing to read yet')).toBeInTheDocument()
+    expect(
+      screen.queryByText('Couldn’t analyse this asset'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('says a note written since its empty reading will be read once the typing stops', async () => {
+    api.listAssetAnalyses.mockResolvedValue([
+      workspaceLens({
+        status: 'failed',
+        summary: '',
+        failure_code: 'empty_source',
+      }),
+    ])
+    await renderPage(asset({ type: 'MD', content: 'Our pricing changes.' }))
+    expect(await screen.findByText('Not analysed')).toBeInTheDocument()
+    expect(
+      screen.getByText(/a little while after you stop editing this note/),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Analyse now' }),
+    ).toBeInTheDocument()
+  })
+
   it('offers no lens picker when only the workspace has read it', async () => {
     api.listAssetAnalyses.mockResolvedValue([workspaceLens()])
     await renderPage(asset())
