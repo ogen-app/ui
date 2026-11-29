@@ -25,6 +25,7 @@ export const postsTable: Translation['postsTable'] = {
   columnWhen: 'Cuándo',
 
   notSet: 'Sin programar',
+  dateNotRecorded: 'Fecha no registrada',
 
   noPosts: 'No hay publicaciones',
 

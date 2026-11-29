@@ -70,17 +70,34 @@ type PostsTableProps = {
   grouping?: PostGrouping
 }
 
-function formatDate(
-  dateStr: string | null,
-  t: TFunction,
-  locale: string,
-): string {
+/**
+ * The date both date columns show and sort by: when the post is meant to go
+ * out, or — for a published post that never had a slot, published straight
+ * away — when it went out. The calendar places it the same way
+ * (`PostCard`). Without the fallback a published post read "Not scheduled",
+ * which is true of the field and meaningless about the post.
+ */
+function rowDate(row: Post): string | null {
+  return (
+    row.scheduled_at ?? (row.status === 'published' ? row.published_at : null)
+  )
+}
+
+/** What a date cell says when `rowDate` has nothing. */
+function noDate(row: Post, t: TFunction): string {
+  // A published post with no date on record is not waiting to be scheduled.
+  return row.status === 'published'
+    ? t('postsTable.dateNotRecorded')
+    : t('postsTable.notSet')
+}
+
+function formatDate(row: Post, t: TFunction, locale: string): string {
   return (
     formatLocaleDate(
-      dateStr,
+      rowDate(row),
       { year: 'numeric', month: 'short', day: 'numeric' },
       locale,
-    ) ?? t('postsTable.notSet')
+    ) ?? noDate(row, t)
   )
 }
 
@@ -89,8 +106,9 @@ function formatDate(
  * loud. Whole days apart, not hours: "Tomorrow" has to mean the next calendar
  * day whether the post goes out at 00:30 or 23:30.
  */
-function formatRelativeDate(dateStr: string | null, t: TFunction): string {
-  if (!dateStr) return t('postsTable.notSet')
+function formatRelativeDate(row: Post, t: TFunction): string {
+  const dateStr = rowDate(row)
+  if (!dateStr) return noDate(row, t)
   const now = new Date()
   const date = new Date(dateStr)
   const startOfToday = new Date(
@@ -356,27 +374,27 @@ function PostsTableComponent({
         // unscheduled post belongs at the bottom in both directions, not at
         // the top of an ascending sort as the epoch-adjacent value it would
         // otherwise compare as.
-        accessorFn: (row) => row.scheduled_at ?? undefined,
+        accessorFn: (row) => rowDate(row) ?? undefined,
         sortUndefined: 'last',
         header: t('postsTable.columnPublishDate'),
         size: 160,
         minSize: 130,
         cell: (_value, row) => (
           <div className="h-[34px] border-b-2 border-background px-3 leading-8">
-            <TextCell value={formatDate(row.scheduled_at, t, locale)} />
+            <TextCell value={formatDate(row, t, locale)} />
           </div>
         ),
       },
       {
         id: 'relative_time',
-        accessorFn: (row) => row.scheduled_at ?? undefined,
+        accessorFn: (row) => rowDate(row) ?? undefined,
         sortUndefined: 'last',
         header: t('postsTable.columnWhen'),
         size: 140,
         minSize: 110,
         cell: (_value, row) => (
           <div className="h-[34px] border-b-2 border-background px-3 leading-8">
-            <TextCell value={formatRelativeDate(row.scheduled_at, t)} />
+            <TextCell value={formatRelativeDate(row, t)} />
           </div>
         ),
       },
