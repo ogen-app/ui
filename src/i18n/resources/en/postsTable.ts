@@ -34,6 +34,8 @@ export const postsTable = {
 
   /** A post with no publish date, in either date column. */
   notSet: 'Not scheduled',
+  /** A published post whose publish time the server never recorded. */
+  dateNotRecorded: 'Date not recorded',
 
   /** The table with no rows in it — the campaign has posts, this filter doesn't. */
   noPosts: 'No posts',
