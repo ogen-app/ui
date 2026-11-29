@@ -167,6 +167,11 @@ export const campaigns: Translation['campaigns'] = {
   },
   settings: {
     record: 'El registro',
+    workspace: {
+      title: 'Ajustes del espacio',
+      body: 'Las cuentas conectadas, las personas, las integraciones y el plan pertenecen al espacio de trabajo, y todas las campañas los comparten.',
+      open: 'Abrir ajustes del espacio',
+    },
   },
   dangerZone: {
     title: 'Zona de peligro',

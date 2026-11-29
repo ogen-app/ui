@@ -140,6 +140,7 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
     connect: 'Conectar',
     connectedCount_one: '{{count}} conectada',
     connectedCount_other: '{{count}} conectadas',
+    onePerPlatform: 'Mejora el plan para añadir otra',
     modalTitle: 'Conectar {{platform}}',
     preparing: 'Preparando tu enlace de conexión…',
     redirecting: 'Te llevamos a {{platform}}…',

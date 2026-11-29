@@ -18,7 +18,9 @@ import { useUpdateCampaign } from '@/hooks/useCampaigns'
 import { Card } from '@/components/ui/card'
 import { useRegisterSettingsSave } from '@/components/settings/settingsSave'
 import { campaignToPayload } from '@/lib/campaignPayload'
+import { PageColumns } from '@/components/page-primitives/PageColumns'
 import { CampaignDangerZone } from './CampaignDangerZone'
+import { WorkspaceSettingsDoor } from './WorkspaceSettingsDoor'
 import type { Campaign } from '@/types/campaigns'
 
 /**
@@ -85,7 +87,9 @@ export function CampaignSettingsForm({ campaign }: Props) {
   return (
     <Form {...form}>
       <form noValidate autoComplete="off">
-        <fieldset className="flex flex-col gap-8 pb-10">
+        {/* The workspace's settings beside the campaign's: with a campaign
+            chosen, the rail's Settings row only leads here. */}
+        <PageColumns aside={<WorkspaceSettingsDoor />}>
           <Card title={t('campaigns.settings.record')} capped>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">
               <FormField
@@ -121,7 +125,7 @@ export function CampaignSettingsForm({ campaign }: Props) {
           </Card>
 
           <CampaignDangerZone campaign={campaign} />
-        </fieldset>
+        </PageColumns>
       </form>
     </Form>
   )
