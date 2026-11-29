@@ -916,7 +916,7 @@ function PostEditorSurface({
                   post={doc}
                   attachments={media.attachments}
                   pending={media.pending}
-                  policy={media.policy}
+                  policy={media.attachPolicy}
                   upload={media.upload}
                   attachFromAssets={media.attachFromAssets}
                   attachedAssetIds={media.attachedAssetIds}

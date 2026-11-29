@@ -5,7 +5,12 @@ import type { PostAttachmentWithValidation } from '@/types/attachments'
 import type { ResolvedPostTypeRule } from '@/types/validation'
 import { makePlatform, videoConstraints } from './platformFixtures.ts'
 import { MAX_VIDEO_UPLOAD_BYTES } from './platformVideo.ts'
-import { checkFile, mediaPolicy, strandedAttachments } from './postMedia.ts'
+import {
+  checkFile,
+  mediaPolicy,
+  strandedAttachments,
+  widestPolicy,
+} from './postMedia.ts'
 import {
   evaluatePost,
   hasVisibleProblem,
@@ -193,6 +198,48 @@ describe('mediaPolicy', () => {
     expect(policy.accepts).toBe(true)
     expect(policy.required).toBe(false)
     expect(policy.max).toBe(10)
+  })
+})
+
+describe('widestPolicy', () => {
+  // The Auto rungs a Threads-like platform offers: a text post that takes no
+  // files, an image post that needs one, a carousel that takes up to ten.
+  const textPost = mediaPolicy(
+    INSTAGRAM,
+    rule({ allowed_kinds: [], min_attachments: 0, max_attachments: 0 }),
+  )
+  const imagePost = mediaPolicy(
+    INSTAGRAM,
+    rule({ min_attachments: 1, max_attachments: 1 }),
+  )
+  const carousel = mediaPolicy(
+    INSTAGRAM,
+    rule({ allowed_kinds: ['image', 'video'], min_attachments: 2 }),
+  )
+
+  it('lets an automatic post take files while it resolves to a text post', () => {
+    expect(textPost.accepts).toBe(false)
+    const widest = widestPolicy([textPost, imagePost, carousel])
+    expect(widest?.accepts).toBe(true)
+    expect(widest?.kinds).toEqual(['image', 'video'])
+    expect(widest?.max).toBe(10)
+  })
+
+  it('needs no file while some format it could land on takes none', () => {
+    const widest = widestPolicy([textPost, imagePost])
+    expect(widest?.required).toBe(false)
+    expect(widest?.min).toBe(0)
+  })
+
+  it('needs files only when every format it could land on does', () => {
+    const widest = widestPolicy([imagePost, carousel])
+    expect(widest?.required).toBe(true)
+    expect(widest?.min).toBe(1)
+  })
+
+  it('stays closed when no format takes files, and answers nothing for no formats', () => {
+    expect(widestPolicy([textPost])?.accepts).toBe(false)
+    expect(widestPolicy([])).toBeNull()
   })
 })
 
