@@ -42,7 +42,7 @@ describe('FactsTable ticks (CON-472)', () => {
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
-  it('leaves room after the last row for the selection bar while facts are ticked (CON-486)', () => {
+  it('keeps its height while facts are ticked: the selection is in the line above, not over its foot', () => {
     const body = (ticked: string[]) => {
       const { container, unmount } = render(
         <FactsTable
@@ -65,7 +65,8 @@ describe('FactsTable ticks (CON-472)', () => {
       return box
     }
     const without = parseFloat(body([]) ?? '0')
-    const withBar = parseFloat(body(['f1']) ?? '0')
-    expect(withBar - without).toBe(64)
+    const ticked = parseFloat(body(['f1']) ?? '0')
+    expect(without).toBeGreaterThan(0)
+    expect(ticked).toBe(without)
   })
 })

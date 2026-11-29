@@ -88,7 +88,6 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
   manualSorting = false,
   onEndReached,
   rowClassName,
-  endInset = 0,
   groupOf,
 }: VirtualTableProps<TData>) {
   const { t, i18n } = useTranslation()
@@ -456,7 +455,7 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
       const footerHeight = hasFooter
         ? (footerRef.current?.clientHeight ?? 0)
         : 0
-      const contentHeight = headerHeight + totalSize + endInset + footerHeight
+      const contentHeight = headerHeight + totalSize + footerHeight
 
       // Update spacer height for fillHeight mode
       if (fillHeight) {
@@ -479,7 +478,7 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
     }
 
     return () => resizeObserver.disconnect()
-  }, [fillHeight, totalSize, hasFooter, endInset])
+  }, [fillHeight, totalSize, hasFooter])
 
   return (
     <div
@@ -609,7 +608,7 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
             <div
               className="relative"
               style={{
-                height: `${totalSize + endInset}px`,
+                height: `${totalSize}px`,
                 width: hasOverflow ? `${totalWidth}px` : '100%',
               }}
             >
