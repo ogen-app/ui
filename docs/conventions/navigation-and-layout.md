@@ -168,7 +168,9 @@ keep it accurate when these rules change.
     Activity, with Needs you sticky beside the day cards: the live
     warnings (`workspaceWarnings`, alert and risk only), never unread
     notifications, which the feed marks read on sight. Workspace Settings,
-    with Plan & billing sticky beside the workspace's own cards.
+    with Plan & billing sticky beside the workspace's own cards. A
+    campaign's Settings, with the way to Workspace Settings beside its
+    cards: with a campaign chosen, the rail's Settings row leads only there.
   - **`PageGrid` — a dashboard.** Cards in rows, each in a `GridCell` asking
     for a named share: `full`, `wide` (⅔), `half`, `narrow` (⅓) of a six-track
     grid from 60rem; from 40rem every share short of `full` is a half, so a
