@@ -72,17 +72,19 @@ export function SchedulingDetails({
     const unlinked =
       post.status === 'published' && !post.publisher_post_id && !liveUrl
     return (
-      <span
-        className={cn(
-          'flex min-w-0 items-center gap-2.5 text-sm',
-          warn ? 'text-primary-foreground' : 'text-secondary-foreground',
-        )}
-      >
+      // The date gets the whole line, and the link to what went out gets the
+      // next one (2026-11-29): side by side, "View post" took the room the
+      // date needed and cut it to "Published Mon, Se…". The second line only
+      // exists once there is something to link — a post not yet out has none.
+      <span className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
         {/* The icon and the thing it labels are one unit at gap-1.5, matching
-            the platform trigger below (icon + name). The row's own gap-2.5 is
-            for what separates units — the Dot — so leaving the icon to inherit
-            it made the same pairing read two different ways on two lines. */}
-        <span className="flex min-w-0 items-center gap-1.5">
+            the platform trigger below (icon + name). */}
+        <span
+          className={cn(
+            'flex min-h-6 min-w-0 items-center gap-1.5',
+            warn ? 'text-primary-foreground' : 'text-secondary-foreground',
+          )}
+        >
           {warn ? (
             <WarningCircleIcon
               weight="fill"
@@ -95,34 +97,32 @@ export function SchedulingDetails({
           )}
           <span className="truncate">{text}</span>
         </span>
-        {liveUrl && (
-          <>
-            <Dot />
-            {/* A real anchor, not a Button with a handler: this leaves the app,
-                so it should middle-click, copy-link and open-in-new-tab like
-                any other link. `noopener` because the target is a page we do
-                not control. */}
-            <a
-              href={liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(
-                textButtonVariants(),
-                'flex shrink-0 items-center gap-1.5 text-sm',
-              )}
-            >
-              {t('posts.publishedLink.view')}
-              <ArrowSquareOutIcon className="size-3.5 shrink-0" />
-            </a>
-          </>
-        )}
-        {unlinked && (
-          <>
-            <Dot />
-            <TextButton className="shrink-0 text-sm" onClick={onAddPostLink}>
-              {t('posts.publishedLink.add')}
-            </TextButton>
-          </>
+        {(liveUrl || unlinked) && (
+          // Indented to the date's text, past the 16px mark and its gap.
+          <span className="flex pl-5.5">
+            {liveUrl ? (
+              // A real anchor, not a Button with a handler: this leaves the
+              // app, so it should middle-click, copy-link and open-in-new-tab
+              // like any other link. `noopener` because the target is a page
+              // we do not control.
+              <a
+                href={liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  textButtonVariants(),
+                  'flex shrink-0 items-center gap-1.5 text-sm',
+                )}
+              >
+                {t('posts.publishedLink.view')}
+                <ArrowSquareOutIcon className="size-3.5 shrink-0" />
+              </a>
+            ) : (
+              <TextButton className="shrink-0 text-sm" onClick={onAddPostLink}>
+                {t('posts.publishedLink.add')}
+              </TextButton>
+            )}
+          </span>
         )}
       </span>
     )
