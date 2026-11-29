@@ -1,9 +1,10 @@
 import { PlayIcon } from '@phosphor-icons/react'
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib'
 import { formatTimecode } from '@/lib/platformVideo.ts'
 import { foldText } from '@/lib/socialText.ts'
+import { fitAspect, type AspectRange } from './frames.ts'
 import { PREVIEW_BORDER, PREVIEW_FONT, PREVIEW_SHADOW } from './previewTheme.ts'
 import type { PreviewMediaItem } from './types.ts'
 
@@ -149,6 +150,46 @@ export function FoldedText({
   )
 }
 
+/**
+ * Measured shapes, by URL. A file's shape does not change under its URL, and
+ * keeping it here is what stops a carousel or a re-render from drawing a
+ * square for a frame before it snaps to the real one.
+ */
+const naturalAspects = new Map<string, number>()
+
+/**
+ * A file's own width-to-height ratio, read off the image itself (a video's is
+ * its poster's). The API sends no dimensions, and the shape is the one thing a
+ * feed preview cannot guess: Instagram keeps a 4:5 portrait and crops a 2:3
+ * one, and a card that draws both square shows neither. `undefined` until the
+ * image has loaded, or when it never does.
+ */
+export function useNaturalAspect(url: string | undefined): number | undefined {
+  const [measured, setMeasured] = useState<{ url: string; aspect: number }>()
+
+  useEffect(() => {
+    if (!url || naturalAspects.has(url)) return
+    let live = true
+    const image = new Image()
+    image.onload = () => {
+      if (!image.naturalWidth || !image.naturalHeight) return
+      const aspect = image.naturalWidth / image.naturalHeight
+      naturalAspects.set(url, aspect)
+      if (live) setMeasured({ url, aspect })
+    }
+    image.src = url
+    return () => {
+      live = false
+    }
+  }, [url])
+
+  if (!url) return undefined
+  return (
+    naturalAspects.get(url) ??
+    (measured?.url === url ? measured.aspect : undefined)
+  )
+}
+
 /** The hairline the feeds leave between tiles in a multi-image post. */
 const TILE_GAP = 2
 
@@ -161,13 +202,23 @@ const TILE_GAP = 2
 export function PreviewMedia({
   items,
   aspect,
+  range,
   background,
 }: {
   items: PreviewMediaItem[]
-  /** CSS aspect-ratio for the block as a whole. */
+  /** CSS aspect-ratio for the block as a whole. Wins over `range`. */
   aspect?: number
+  /**
+   * For a lone file: the shapes the network shows it at. The file keeps its
+   * own shape inside the range and is cropped to the nearer end outside it.
+   * Without either prop a lone file keeps its shape, whatever it is.
+   */
+  range?: AspectRange
   background: string
 }) {
+  const natural = useNaturalAspect(
+    range && items.length === 1 ? items[0].url : undefined,
+  )
   if (items.length === 0) return null
 
   const shown = items.slice(0, 4)
@@ -176,7 +227,10 @@ export function PreviewMedia({
   if (shown.length === 1) {
     return (
       <div style={{ background, overflow: 'hidden' }}>
-        <Frame item={shown[0]} aspect={aspect} />
+        <Frame
+          item={shown[0]}
+          aspect={aspect ?? (range ? fitAspect(natural, range) : undefined)}
+        />
       </div>
     )
   }
@@ -384,6 +438,7 @@ export function Frame({
   fill,
   overlay,
   chromeSize,
+  contain,
 }: {
   item: PreviewMediaItem
   aspect?: number
@@ -391,6 +446,11 @@ export function Frame({
   overlay?: string
   /** Play-mark diameter override — the watch page wants a bigger one. */
   chromeSize?: number
+  /**
+   * Letterbox instead of crop. A player shows the whole picture with black
+   * bars where its shape differs; a feed tile crops.
+   */
+  contain?: boolean
 }) {
   const [failed, setFailed] = useState(false)
   const isVideo = item.kind === 'video'
@@ -420,7 +480,9 @@ export function Frame({
              collapse it. */
           className={cn(
             'w-full',
-            fill || aspect ? 'h-full object-cover' : 'h-auto',
+            fill || aspect
+              ? cn('h-full', contain ? 'object-contain' : 'object-cover')
+              : 'h-auto',
           )}
           style={{ display: 'block' }}
         />

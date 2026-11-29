@@ -14,7 +14,9 @@ import {
   PreviewMedia,
   PreviewSurface,
   useCarousel,
+  useNaturalAspect,
 } from './previewParts.tsx'
+import { FEED_RANGES, fitAspect } from './frames.ts'
 import { THREADS as C } from './previewTheme.ts'
 import type { PreviewAuthor, PreviewMediaItem, PreviewProps } from './types.ts'
 
@@ -86,6 +88,7 @@ function ThreadsPost({
   connector: boolean
 }) {
   const carousel = useCarousel(media.length)
+  const lead = useNaturalAspect(media.length > 1 ? media[0].url : undefined)
   const count = charCount(text)
   const over = charLimit !== null && count > charLimit
 
@@ -168,15 +171,18 @@ function ThreadsPost({
         {media.length > 0 && (
           <div className="mt-2" style={{ borderRadius: 8, overflow: 'hidden' }}>
             {media.length === 1 ? (
-              <PreviewMedia items={media} background={C.surface} />
+              <PreviewMedia
+                items={media}
+                range={FEED_RANGES.threads}
+                background={C.surface}
+              />
             ) : (
               <PreviewCarousel
                 carousel={carousel}
                 items={media}
                 // Threads shows the strip at the first image's shape and
-                // scrolls sideways; square is the closest single ratio and
-                // matches what Instagram will do with the same files.
-                aspect={1}
+                // scrolls sideways, so every slide takes that shape here.
+                aspect={fitAspect(lead, FEED_RANGES.threads) ?? 1}
                 background={C.surface}
                 arrowColor={C.text}
               />
