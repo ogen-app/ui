@@ -7,7 +7,7 @@ import {
   ThumbsUpIcon,
 } from '@phosphor-icons/react'
 import { PLATFORM_FOLDS } from '@/lib/socialText.ts'
-import { frameAspect } from './frames.ts'
+import { FEED_RANGES, frameAspect } from './frames.ts'
 import {
   Action,
   ActionRow,
@@ -87,7 +87,10 @@ export function LinkedInPreview({
 
       <PreviewMedia
         items={media}
-        aspect={frameAspect(postType, 1.91)}
+        // A lone file keeps its shape between 4:5 and 1.91:1; several are a
+        // grid. A vertical video type is always 9:16.
+        aspect={frameAspect(postType)}
+        range={FEED_RANGES.linkedin}
         background="#f3f2ef"
       />
 
