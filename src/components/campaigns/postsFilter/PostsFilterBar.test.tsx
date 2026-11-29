@@ -93,6 +93,20 @@ describe('the posts filter in Spanish (CON-472)', () => {
     expect(pills()).toContain('2 de 6')
   })
 
+  it('quotes a search the Spanish way (CON-534)', () => {
+    render(
+      <PostsFilterBar
+        campaignId="c1"
+        filter={postFilterFromSearch({ text: 'precios' })}
+        onChange={() => {}}
+        total={1}
+        totalUnfiltered={6}
+      />,
+      { wrapper: QueryWrapper },
+    )
+    expect(pills()).toContain('que mencionan «precios»')
+  })
+
   it('says a date range as scheduled, and holds the count while the list answers', () => {
     render(
       <PostsFilterBar
