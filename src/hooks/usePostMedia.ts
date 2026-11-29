@@ -4,8 +4,9 @@ import { usePlatformCatalog, usePlatforms } from '@/hooks/usePlatforms'
 import { usePostAttachments } from '@/hooks/usePostAttachments'
 import { findRule, usePostTypeRules } from '@/hooks/usePostTypeRules'
 import { resolveCharLimit, titleLimitFor } from '@/lib/platformLimits'
-import { mediaPolicy, type MediaPolicy } from '@/lib/postMedia'
+import { mediaPolicy, widestPolicy, type MediaPolicy } from '@/lib/postMedia'
 import {
+  autoRungs,
   demotedFrom,
   effectivePostType,
   isAutoPostType,
@@ -89,6 +90,24 @@ export function usePostMedia(post: Post) {
     () => mediaPolicy(zernioId, rule, platform),
     [zernioId, rule, platform],
   )
+
+  // What the media card lets the author add. A pinned post takes what its type
+  // takes; an automatic one takes what *any* format it could land on takes,
+  // because adding a file is how it gets there (CON-538). A chain keeps its
+  // own per-message policy, and the chain rung stays out of the union for the
+  // same reason: its cap is per message, not per post.
+  const attachPolicy: MediaPolicy = useMemo(() => {
+    if (!auto || sequence || !rules) return policy
+    const rungs = autoRungs(
+      candidates.map((pt) => pt.slug),
+      rules,
+      { excludeChain: true },
+    )
+    return (
+      widestPolicy(rungs.map((r) => mediaPolicy(zernioId, r.rule, platform))) ??
+      policy
+    )
+  }, [auto, sequence, rules, candidates, zernioId, platform, policy])
 
   const ready = !media.loading && !rulesLoading && !platformsLoading
 
@@ -211,6 +230,7 @@ export function usePostMedia(post: Post) {
   return {
     ...media,
     policy,
+    attachPolicy,
     checks,
     ready,
     maxContentChars,

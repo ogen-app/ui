@@ -102,7 +102,14 @@ keep it accurate when these rules change.
   post-type rule says `segmented`** — the server's own answer, which replaced a
   hard-coded list of chain-capable networks here. The ladder is also what a *pinned* thread demotes through
   when its body comes to one message (`demotedFrom`), with the chain rung
-  barred so it cannot resolve straight back. See
+  barred so it cannot resolve straight back. **What an automatic post may
+  have added to it is every rung's, not the one it resolves to** (CON-538):
+  an empty post resolves to `text-post`, which takes no files, and the media
+  card used to hide on exactly that answer — so `usePostMedia` hands the card
+  `attachPolicy`, the widest of the rungs' policies (`widestPolicy`, the
+  chain rung left out, its caps being per message), while the checks keep
+  the resolved type's `policy`. Adding a file is what moves Auto up the
+  ladder. See
   `docs/technical-decisions.md#auto-post-type`.
 
 - **A planned post is a post with theses and no body** (CON-449). `planned`
