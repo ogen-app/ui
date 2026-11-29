@@ -221,7 +221,10 @@ export function SummaryLine({
       type="button"
       onClick={onOpen}
       title={t('posts.editor.overview.open', { tab: label })}
-      className="group -mx-1.5 flex min-h-6 items-center gap-1.5 rounded-button px-1.5 py-0.5 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+      // `min-w-0`: a flex item won't shrink below its content without it, so
+      // a long value pushed the caret out and the tab scrolled sideways
+      // instead of the value truncating.
+      className="group -mx-1.5 flex min-h-6 min-w-0 items-center gap-1.5 rounded-button px-1.5 py-0.5 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
     >
       {children}
       <CaretRightIcon className="ml-auto size-3.5 shrink-0 text-tertiary-foreground group-hover:text-foreground" />

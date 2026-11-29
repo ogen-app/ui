@@ -323,7 +323,7 @@ function QualityLine({ assessment }: { assessment: PostEvaluation }) {
   const suggestions = postSuggestions(assessment)
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span className="font-medium tabular-nums text-foreground">
+      <span className="shrink-0 font-medium tabular-nums text-foreground">
         {formatNumber(pct)}
       </span>
       <BandTag band={overallBand(pct)} />
