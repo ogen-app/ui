@@ -253,6 +253,33 @@ function takesTheseFiles(
 }
 
 /**
+ * The formats Auto may land on for this campaign and platform, loosest first,
+ * each with its rule.
+ *
+ * Rule-less types are dropped rather than treated as permissive. A
+ * whitelist-only slug is one Ogen enforces nothing for, so "it fits" would
+ * mean "we have no idea", which is the one answer Auto must not give.
+ */
+export function autoRungs(
+  candidates: string[],
+  rules: PostTypeRuleView[],
+  {
+    excludeChain = false,
+  }: {
+    /** Bars the chain rung, as `ResolveAutoInput.excludeChain` does. */
+    excludeChain?: boolean
+  } = {},
+): { slug: string; rule: ResolvedPostTypeRule }[] {
+  const offered = new Set(candidates)
+  const chain = !excludeChain && chainResolvable(rules)
+  return LADDER.filter(
+    (slug) => offered.has(slug) && (slug !== SEQUENCE_SLUG || chain),
+  )
+    .map((slug) => ({ slug, rule: rules.find((r) => r.slug === slug)?.rule }))
+    .filter((r): r is { slug: string; rule: ResolvedPostTypeRule } => !!r.rule)
+}
+
+/**
  * The format this post already is, or why it is none of them.
  *
  * Walks `LADDER` — not the caller's order — so the answer depends on the post
@@ -263,17 +290,7 @@ export function resolveAutoPostType(input: ResolveAutoInput): AutoResolution {
   if (!rules) return { state: 'pending' }
 
   const shape = postShape(content, attachments)
-  const offered = new Set(candidates)
-  const chain = !excludeChain && chainResolvable(rules)
-
-  // Rule-less types are dropped rather than treated as permissive. A
-  // whitelist-only slug is one Ogen enforces nothing for, so "it fits" would
-  // mean "we have no idea", which is the one answer Auto must not give.
-  const rungs = LADDER.filter(
-    (slug) => offered.has(slug) && (slug !== SEQUENCE_SLUG || chain),
-  )
-    .map((slug) => ({ slug, rule: rules.find((r) => r.slug === slug)?.rule }))
-    .filter((r): r is { slug: string; rule: ResolvedPostTypeRule } => !!r.rule)
+  const rungs = autoRungs(candidates, rules, { excludeChain })
 
   if (rungs.length === 0) {
     return { state: 'unfit', reason: 'no-candidates', limit: null }

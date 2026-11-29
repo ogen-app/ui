@@ -149,6 +149,45 @@ export function mediaPolicy(
 }
 
 /**
+ * What an automatic post may have added to it: the loosest of the policies of
+ * every format Auto could land on (`autoRungs`).
+ *
+ * Auto resolves an empty post to `text-post`, which takes no files, so the
+ * resolved type's policy hid the media card on exactly the post that was meant
+ * to be the most free (CON-538) — files could only be added once files were
+ * there. Adding one is what moves Auto up the ladder, so what the card offers
+ * has to be the union, and the checks keep reading the resolved type's policy,
+ * which says what the post will publish as.
+ *
+ * `null` when there is nothing to merge, so the caller falls back to the
+ * resolved type's policy.
+ */
+export function widestPolicy(policies: MediaPolicy[]): MediaPolicy | null {
+  const accepting = policies.filter((p) => p.accepts)
+  if (accepting.length === 0) return policies[0] ?? null
+  const kinds = SUPPORTED_KINDS.filter((k) =>
+    accepting.some((p) => p.kinds.includes(k)),
+  )
+  const max = accepting.some((p) => p.max === null)
+    ? null
+    : Math.max(...accepting.map((p) => p.max ?? 0))
+  // Files are needed only if every format Auto could land on needs them —
+  // one that takes none (text-post) or takes them optionally means a post
+  // without files still has a format.
+  const min = Math.min(...policies.map((p) => (p.accepts ? p.min : 0)))
+  const first = accepting[0]
+  return {
+    ...first,
+    accepts: true,
+    required: min > 0,
+    min,
+    max,
+    kinds,
+    videoUnsupported: accepting.every((p) => p.videoUnsupported),
+  }
+}
+
+/**
  * What to call the thing this post type is missing. A YouTube video post
  * asking for "an image" is worse than vague — it points the user at the wrong
  * file. Mixed-kind types (the `story` image-or-video rule) stay generic.
