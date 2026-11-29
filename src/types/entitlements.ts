@@ -104,20 +104,21 @@ export type EntitlementKey =
  * - **Sell** (lock with an upgrade, at the moment of intent) — `active_campaigns`,
  *   `team_seats`, `connected_accounts`, `plan_runs_per_month`,
  *   `quality_reviews_per_post`, `media_storage_bytes`, `assistant_multiplier`,
- *   `posts_total`, `content_bank_assets`, `workspaces`. These are the ones
+ *   `posts_total`, `content_bank_assets`, `workspaces`,
+ *   `multiple_accounts_per_platform`. These are the ones
  *   somebody is *already reaching for* when they are stopped: they clicked add,
  *   invite, connect, run, review, upload, import, or opened the assistant. The
  *   upgrade answers a question they had rather than interrupting with one.
+ *   `multiple_accounts_per_platform` was a lock with no call to action until
+ *   2026-11-29, and read as a dead end: the tile hid its count behind "Not in
+ *   your plan" and refused the click. Its tile now keeps the count, says what
+ *   adds another, and sells on the click like the rest.
  * - **Sold by another key** — `web_page_imports`. Importing a page is sold, but
  *   as `content_bank_assets`, because that is what the server charges it to: an
  *   imported page is one row in the bank like a note or a file, and no counter
  *   is registered against `web_page_imports` at all. It stays in the union and
  *   on the price list, where it is a true statement about the tier; what it is
  *   not is a refusal this client can predict.
- * - **Lock, no call to action** — `multiple_accounts_per_platform`. An
- *   affordance that would otherwise vanish without explanation: a workspace that
- *   has never had two accounts on one platform would never learn the capability
- *   exists.
  * - **Hide** — `all_campaign_types`, `custom_campaign_types`. Enumerations: a
  *   locked row in a list of options is noise while somebody is choosing, and the
  *   type picker has nothing to teach from.

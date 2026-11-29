@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
 import { SuspendedNotice } from './SuspendedNotice'
-import { LockedBadge } from './LockedBadge'
 
 describe('SuspendedNotice', () => {
   it('renders nothing for a resource that is not suspended', () => {
@@ -35,16 +34,5 @@ describe('SuspendedNotice', () => {
 
     expect(screen.getByText('Read-only')).toBeInTheDocument()
     expect(screen.queryByText(/since/)).not.toBeInTheDocument()
-  })
-})
-
-describe('LockedBadge', () => {
-  it('names the reason without selling anything', () => {
-    // The structural rendering: it explains, and the offer waits for the moment
-    // the user reaches for the feature.
-    render(<LockedBadge />)
-
-    expect(screen.getByText('Not in your plan')).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })

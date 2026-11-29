@@ -190,6 +190,12 @@ export const campaigns = {
   },
   settings: {
     record: 'The record',
+    /** The card beside the campaign's settings that leads to the workspace's. */
+    workspace: {
+      title: 'Workspace settings',
+      body: 'Connected accounts, people, integrations and the plan belong to the workspace, and every campaign shares them.',
+      open: 'Open workspace settings',
+    },
   },
   /**
    * One card holds both ways of stopping a campaign, so its own copy stays

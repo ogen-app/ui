@@ -1,14 +1,13 @@
 import { memo, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LockSimpleIcon } from '@phosphor-icons/react'
 import { usePlatformViews } from '@/hooks/usePlatforms'
 import { useZernioHealth } from '@/hooks/useZernio'
 import { connectedAccounts, type PlatformView } from '@/lib/platformDictionary'
 import { cn } from '@/lib'
 import { Card } from '@/components/ui/card'
-import { LockedBadge } from '@/components/entitlements/LockedBadge'
 import { UpgradeDialog } from '@/components/entitlements/UpgradeDialog'
 import { useUpgradeGate } from '@/components/entitlements/useUpgradeGate'
-import { useEntitlement } from '@/hooks/useEntitlements'
 import { useConnectPlatform } from './connectPlatform'
 
 /**
@@ -19,13 +18,13 @@ import { useConnectPlatform } from './connectPlatform'
  * Platform Settings. The hand-off itself lives in `useConnectPlatform`,
  * shared with the Reconnect button on a broken platform row.
  *
- * Two entitlements meet on these tiles, and they answer differently on purpose
- * (CON-232). A workspace out of *accounts* is sold an upgrade at the click,
- * because it was reaching for one. A workspace whose tier allows only one
- * account **per platform** gets a lock and no pitch: that one is an affordance
- * nobody asked for yet, and a tile that simply stopped working on its second
- * use would teach a user that the app is broken rather than that the
- * capability exists.
+ * Two entitlements meet on these tiles (CON-232). A workspace out of
+ * *accounts* is sold an upgrade at the click, because it was reaching for one.
+ * A workspace whose tier allows only one account **per platform** sees it on
+ * the tile before the click — the platform's count, and under it what would
+ * add another — and the click opens the same upgrade dialog. It used to be a
+ * disabled tile reading "Not in your plan", which hid the count and left the
+ * user with a refusal and nothing to do about it.
  */
 function ConnectPlatformsSectionComponent({
   focus,
@@ -41,8 +40,7 @@ function ConnectPlatformsSectionComponent({
   const { data: health, isPending: healthPending } = useZernioHealth()
   const { start, modal } = useConnectPlatform()
   const gate = useUpgradeGate('connected_accounts')
-  // Read straight, not through a gate: this one never opens a dialog.
-  const several = useEntitlement('multiple_accounts_per_platform')
+  const several = useUpgradeGate('multiple_accounts_per_platform')
 
   // Every known platform is offered, connected or not: a workspace can hold
   // several accounts per platform, so a tile never disappears once used.
@@ -75,19 +73,18 @@ function ConnectPlatformsSectionComponent({
               // take a click that opens a popup and then fails. They stay
               // visible and inert until the answer is in.
               disabled={integrationOff || healthPending}
-              // A second account on a platform that already has one. The tile
-              // stays on screen either way — that is the whole point of a lock
-              // over a hide — so this only decides what its caption says.
-              locked={
-                several.state === 'denied' && connectedAccounts(v).length > 0
-              }
-              onConnect={gate.intent(() => start(v))}
+              // A second account on a platform that already has one: the tile
+              // says so, and the click is answered by the per-platform dialog
+              // rather than by the account count's.
+              locked={several.denied && connectedAccounts(v).length > 0}
+              onConnect={several.intent(gate.intent(() => start(v)))}
             />
           ))}
         </ul>
       )}
       {modal}
       <UpgradeDialog gate={gate} />
+      <UpgradeDialog gate={several} />
     </Card>
   )
 }
@@ -107,7 +104,10 @@ function PlatformTile({
   view: PlatformView
   focused?: boolean
   disabled: boolean
-  /** The tier allows one account per platform, and this one is spoken for. */
+  /**
+   * The tier allows one account per platform, and this one is spoken for. The
+   * tile still takes the click — `onConnect` answers it with the upgrade.
+   */
   locked: boolean
   onConnect: () => void
 }) {
@@ -115,13 +115,12 @@ function PlatformTile({
   const ref = useRef<HTMLButtonElement>(null)
   // A disabled button takes no focus, and the health check that disables
   // every tile is still pending on arrival — so focus lands once it clears.
-  const blocked = disabled || locked
   useEffect(() => {
     if (focused) ref.current?.scrollIntoView({ block: 'center' })
   }, [focused])
   useEffect(() => {
-    if (focused && !blocked) ref.current?.focus({ preventScroll: true })
-  }, [focused, blocked])
+    if (focused && !disabled) ref.current?.focus({ preventScroll: true })
+  }, [focused, disabled])
   const { info } = view
   const Icon = info.icon
   const count = connectedAccounts(view).length
@@ -131,15 +130,13 @@ function PlatformTile({
         ref={ref}
         type="button"
         onClick={onConnect}
-        disabled={disabled || locked}
+        disabled={disabled}
         className={cn(
           `group w-full h-full bg-secondary px-4 py-6 flex flex-col items-center justify-center gap-2 cursor-pointer
           hover:bg-quaternary transition-colors focus-visible:outline-2 focus-visible:outline-ring
           disabled:cursor-not-allowed disabled:hover:bg-secondary`,
           // Dimmed while the integration is unreachable — that tile has nothing
-          // to say and is waiting. A locked one is not waiting, it is
-          // explaining, so it keeps its contrast: a badge at 50% is a sentence
-          // the people most likely to need it cannot read.
+          // to say and is waiting.
           disabled && 'opacity-50',
           focused && 'outline-2 outline-offset-2 outline-accent',
         )}
@@ -147,9 +144,17 @@ function PlatformTile({
         <Icon className="size-8" weight="fill" style={{ color: info.color }} />
         <span className="text-sm font-medium text-center">{info.name}</span>
         {locked ? (
-          // In place of the caption, not beside it: "1 connected" and a lock
-          // are the same fact said twice, and the lock is the half that is news.
-          <LockedBadge className="text-xs" />
+          // The count stays — it is why the tile is locked — and under it
+          // the limit and what lifts it, so the tile answers before the click.
+          <>
+            <span className="text-xs text-tertiary-foreground">
+              {t('workspaceSettings.connect.connectedCount', { count })}
+            </span>
+            <span className="flex items-center gap-1 text-center text-xs text-foreground">
+              <LockSimpleIcon size={12} aria-hidden className="shrink-0" />
+              {t('workspaceSettings.connect.onePerPlatform')}
+            </span>
+          </>
         ) : count === 0 ? (
           <span className="text-xs text-tertiary-foreground">
             {t('workspaceSettings.connect.connect')}

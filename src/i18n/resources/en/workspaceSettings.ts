@@ -138,6 +138,11 @@ export const workspaceSettings = {
     connect: 'Connect',
     connectedCount_one: '{{count}} connected',
     connectedCount_other: '{{count}} connected',
+    /**
+     * Under the count on a platform tile when the plan allows one account per
+     * platform and this one has it. The click opens the upgrade dialog.
+     */
+    onePerPlatform: 'Upgrade to add another',
     modalTitle: 'Connect {{platform}}',
     preparing: 'Preparing your connect link…',
     redirecting: 'Taking you to {{platform}}…',

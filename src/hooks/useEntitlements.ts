@@ -27,7 +27,9 @@ import type {
  *   list of options is worse than a shorter list; there is no context there for
  *   a user to learn anything from it.
  * - **Lock, no call to action** in structures, where removing the thing would
- *   leave a hole or make the screen read wrong.
+ *   leave a hole or make the screen read wrong. No key takes it today: the one
+ *   that did, the per-platform account tile, read as a dead end — a refusal
+ *   with nothing to do about it — and now sells (2026-11-29).
  * - **Lock with an upgrade** at the moment of intent — they clicked it, or they
  *   just hit the limit. That is when the upgrade answers the question they were
  *   already asking, rather than interrupting with an advertisement.
