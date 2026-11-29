@@ -147,6 +147,44 @@ describe('a set_window', () => {
     })
   })
 
+  it('keeps a search on the calendar and sends the rest to the list (CON-534)', () => {
+    const calendar = {
+      type: 'set_filter',
+      screen: 'campaign.calendar',
+      campaignId: 'c1',
+    } as const
+    expect(
+      destinationFor({ ...calendar, filter: 'text=pricing&tz=UTC' }),
+    ).toEqual({
+      to: '/campaigns/$campaignId/calendar',
+      params: { campaignId: 'c1' },
+    })
+    // Clearing it is the calendar's too.
+    expect(destinationFor({ ...calendar, filter: '' })?.to).toBe(
+      '/campaigns/$campaignId/calendar',
+    )
+    expect(
+      destinationFor({ ...calendar, filter: 'text=pricing&status=draft' }),
+    ).toEqual({
+      to: '/campaigns/$campaignId/list',
+      params: { campaignId: 'c1' },
+    })
+    expect(
+      destinationFor({
+        type: 'set_filter',
+        screen: 'calendar',
+        filter: 'status=draft',
+      }),
+    ).toEqual({ to: '/posts', params: {} })
+    expect(
+      destinationFor({
+        type: 'set_filter',
+        screen: 'calendar',
+        filter: 'text=pricing',
+      }),
+    ).toEqual({ to: '/calendar', params: {} })
+  })
+
   it('narrows to the window’s own campaign first', () => {
     expect(
       windowCampaign({
