@@ -110,7 +110,11 @@ than distance: **the mix is derived, never typed** (`lib/seriesPlan`), and the
 sentence stating it is printed **once**, by `SeriesShareLine` under the post goal
 it is a share of. The card carries the per-series claims that sentence sums and
 never the total. A campaign may define a series locally and promote it once it
-proves it recurs, which is what fills the library from use.
+proves it recurs, which is what fills the library from use. **Stop running ends
+the run, never the series**: a series made in the campaign stays bound to it
+and shows in no other list, so Add series offers it again, first and marked
+"made in this campaign" (the server attaches a local series to its own
+campaign and refuses it anywhere else).
 
 Formats are a **vocabulary, not a library**: a fixed table in
 `lib/contentFormats.ts` and a picker, with no page, no CRUD and no empty state. A
