@@ -5,7 +5,7 @@ import {
   CaretRightIcon,
 } from '@phosphor-icons/react'
 import { DayButton, DayPicker, getDefaultClassNames } from 'react-day-picker'
-import { enUS, es } from 'react-day-picker/locale'
+import { enUS, es, uk } from 'react-day-picker/locale'
 
 import { cn } from '@/lib'
 import { formatDate } from '@/lib/intl'
@@ -18,7 +18,11 @@ import { useTranslation } from 'react-i18next'
 // has to be handed to it as one of its own locale objects — `formatMonthDropdown`
 // below only covers the dropdown. Typed against `Locale` so releasing a
 // language without teaching the date picker its weekdays is a compile error.
-const DAY_PICKER_LOCALES: Record<Locale, typeof enUS> = { en: enUS, es }
+const DAY_PICKER_LOCALES: Record<Locale, typeof enUS> = {
+  en: enUS,
+  es,
+  uk,
+}
 
 function Calendar({
   className,

@@ -10,7 +10,11 @@
  * Adding a language means adding a row here, a folder in `resources/` with a
  * file for each of English's sections, and a loader in `LAZY_RESOURCES`
  * (`i18n/index.ts`). That last map is typed against this list, so forgetting
- * it is a compile error rather than a runtime one.
+ * it is a compile error rather than a runtime one — as are the switching
+ * screen's copy (`bootMessages.ts`) and the date picker's locale
+ * (`components/ui/calendar.tsx`). A language with more plural forms than
+ * English types its files with `WithPluralForms` (`resources/pluralForms.ts`),
+ * as Ukrainian does.
  *
  * Labels are written in the language they name: someone hunting for their own
  * language scans for "Español", not for "Spanish".
@@ -28,6 +32,11 @@ export const LOCALES = [
   // reviewed by a Spanish speaker, and the app is only part-converted, so
   // choosing it today yields a half-Spanish UI.
   { code: 'es', label: 'Español', enabled: false },
+  // Released for the Ukrainian beta testers (2026-12-01). Every catalogue
+  // entry is translated; screens not yet converted from hard-coded English
+  // (CON-174) stay English around it, which is the trade we took to have it
+  // in their hands now.
+  { code: 'uk', label: 'Українська', enabled: true },
 ] as const
 
 export type Locale = (typeof LOCALES)[number]['code']

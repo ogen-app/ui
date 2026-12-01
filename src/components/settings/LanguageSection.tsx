@@ -16,10 +16,11 @@ import { useLocaleStore } from '@/stores/localeStore'
  * The copy says as much, because "changed it on my laptop, still English on
  * my phone" is otherwise a bug report.
  *
- * The picker lists released locales only (`ENABLED_LOCALES`), which is why it
- * currently shows one. It stays on screen at one option on purpose: this is
- * where the setting lives, and releasing a language should be a boolean in
- * `i18n/config.ts`, not a component that reappears.
+ * The picker lists released locales only (`ENABLED_LOCALES`): English and
+ * Ukrainian today, with Spanish translated but gated. It would stay on screen
+ * at one option on purpose: this is where the setting lives, and releasing a
+ * language should be a boolean in `i18n/config.ts`, not a component that
+ * reappears.
  *
  * Choosing applies immediately. There is no Save entry to register with the
  * page's save context: nothing is staged, and a language you have to confirm
