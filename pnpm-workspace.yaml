@@ -10,3 +10,13 @@ allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
   - knip@6.33.0
+# One copy of the ProseMirror core, whatever pins pull in (CON-545). Two copies
+# of prosemirror-model break paste: prosemirror-view builds the pasted slice
+# with one, BlockNote hands it to the other, and `Fragment.from` throws "Can
+# not convert … to a Fragment". The exact prosemirror-state/-view pins in
+# package.json (for the quality highlight plugin) had kept older model and
+# transform versions alive beside the ones tiptap and BlockNote use. Raise
+# these with @tiptap/pm, never below what it asks for.
+overrides:
+  prosemirror-model: 1.25.13
+  prosemirror-transform: 1.12.5
