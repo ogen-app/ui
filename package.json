@@ -54,7 +54,7 @@
     "clsx": "^2.1.1",
     "i18next": "^27.1.1",
     "prosemirror-state": "^1.4.4",
-    "prosemirror-view": "^1.42.6",
+    "prosemirror-view": "^1.44.0",
     "react": "^19.3.0",
     "react-day-picker": "^9.14.0",
     "react-dom": "^19.3.0",
