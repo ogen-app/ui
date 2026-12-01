@@ -7,9 +7,11 @@
 # real by the time anyone looked had been sitting there for days. This file is
 # the thing that would have opened those PRs.
 #
-# Weekly rather than daily: the point is a small, reviewable batch on a known
-# day, not a stream of PRs nobody has time to read. Five open at once is the
-# cap — past that the queue stops being a queue.
+# Monthly (since 2026-12-01; it was weekly): the point is one reviewable batch
+# a month, not a stream of PRs nobody has time to read. Five open at once is
+# the cap — past that the queue stops being a queue. Monthly means a fix for an
+# alert can wait up to a month here; Dependabot *security* updates, which would
+# raise those at once, are a repository setting and are off.
 #
 # **Grouping is the load-bearing part.** Some families cannot be bumped one
 # package at a time: raising `@tiptap/core` alone resolves cleanly, type-checks,
@@ -25,8 +27,7 @@ updates:
   - package-ecosystem: 'npm'
     directory: '/'
     schedule:
-      interval: 'weekly'
-      day: 'monday'
+      interval: 'monthly'
     open-pull-requests-limit: 5
     commit-message:
       prefix: 'chore(deps)'
@@ -66,7 +67,7 @@ updates:
           - 'minor'
           - 'patch'
 
-  # The CI workflow pins actions by tag; monthly is often enough for those.
+  # The CI workflow pins actions by tag; monthly, like the packages.
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
