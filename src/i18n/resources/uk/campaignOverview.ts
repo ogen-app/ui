@@ -1,0 +1,193 @@
+import type { UkrainianTranslation } from '../uk'
+
+export const campaignOverview: UkrainianTranslation['campaignOverview'] = {
+  openOverview: 'Відкрити огляд',
+  openPosts: 'Відкрити дописи',
+  openIdeas: 'Відкрити ідеї',
+  openCalendar: 'Відкрити календар',
+  openActivity: 'Відкрити активність',
+  openAnalytics: 'Відкрити аналітику',
+  openStrategy: 'Відкрити стратегію',
+  openAssets: 'Відкрити матеріали',
+  openSettings: 'Відкрити налаштування',
+
+  doors: {
+    title: 'Усе в цій кампанії',
+    loading: 'Рахуємо…',
+    strategy: {
+      set_one: 'Дати, ціль і {{formatted}} канал',
+      set_few: 'Дати, ціль і {{formatted}} канали',
+      set_many: 'Дати, ціль і {{formatted}} каналів',
+      set_other: 'Дати, ціль і {{formatted}} каналу',
+      noDates: 'Дат ще немає',
+      noGoal: 'Цілі за дописами ще немає',
+      noChannels: 'Каналів ще немає',
+      notConnected: 'Немає акаунта для публікації',
+    },
+    ideas: {
+      waiting_one: '{{formatted}} ідея чекає на рішення',
+      waiting_few: '{{formatted}} ідеї чекають на рішення',
+      waiting_many: '{{formatted}} ідей чекають на рішення',
+      waiting_other: '{{formatted}} ідеї чекають на рішення',
+      none: 'Ніщо не чекає на рішення',
+    },
+    assets: {
+      all: 'Усі документи робочого простору',
+      some_one: '{{formatted}} документ',
+      some_few: '{{formatted}} документи',
+      some_many: '{{formatted}} документів',
+      some_other: '{{formatted}} документа',
+      none: 'Поки немає — Ogen пише за брифом',
+    },
+    posts: {
+      none: 'Дописів ще немає',
+      some_one: '{{formatted}} допис',
+      some_few: '{{formatted}} дописи',
+      some_many: '{{formatted}} дописів',
+      some_other: '{{formatted}} допису',
+      drafts_one: '{{formatted}} — ще чернетка',
+      drafts_few: '{{formatted}} — ще чернетки',
+      drafts_many: '{{formatted}} — ще чернетки',
+      drafts_other: '{{formatted}} — ще чернетки',
+    },
+    calendar: {
+      next_one: 'Заплановано {{formatted}} допис, наступний — {{date}}',
+      next_few: 'Заплановано {{formatted}} дописи, наступний — {{date}}',
+      next_many: 'Заплановано {{formatted}} дописів, наступний — {{date}}',
+      next_other: 'Заплановано {{formatted}} допису, наступний — {{date}}',
+      some_one: 'Заплановано {{formatted}} допис',
+      some_few: 'Заплановано {{formatted}} дописи',
+      some_many: 'Заплановано {{formatted}} дописів',
+      some_other: 'Заплановано {{formatted}} допису',
+      none: 'Нічого не заплановано',
+      over: 'Більше нічого не вийде',
+    },
+    analytics: {
+      some_one: 'Опубліковано {{formatted}} допис',
+      some_few: 'Опубліковано {{formatted}} дописи',
+      some_many: 'Опубліковано {{formatted}} дописів',
+      some_other: 'Опубліковано {{formatted}} допису',
+      none: 'Результати зʼявляться після першого допису',
+    },
+    settings: 'Назва, тип, архівування чи видалення',
+  },
+
+  problems: {
+    ignore: 'Ігнорувати',
+    ignoreFailed: 'Не вдалося проігнорувати цю проблему. Спробуйте ще раз.',
+    fixAll: 'Виправити з Ogen',
+    askAll: 'Виправмо це разом.',
+    askFix: '{{fix}}: {{problem}}',
+  },
+  todo: {
+    addPost: 'Додати допис',
+  },
+  stats: {
+    dayOf: 'день {{day}} з {{total}}',
+    startsIn: 'старт {{when}}',
+    ended: 'завершилася {{when}}',
+    published: 'Опубліковано',
+    failed: 'Не вдалося',
+    untitledPost: 'Допис без назви',
+  },
+  stage: {
+    new: 'Нова',
+    planning: 'Планування',
+    launched: 'Щойно стартувала',
+    running: 'Триває',
+    closing: 'Завершується',
+    ended: 'Завершена',
+  },
+  band: {
+    when: '{{range}} | {{where}}',
+    phaseNow: 'Етап «{{name}}», день {{day}} з {{total}}',
+    scheduled: 'Заплановано',
+    publishedRecent: 'Опубліковано за останні {{days}} днів',
+    scheduledRecent: 'Заплановано на наступні {{days}} днів',
+    pace: 'Темп на тиждень',
+    pacePlanned: 'Запланований темп на тиждень',
+  },
+  week: {
+    this: 'Цей тиждень',
+    first: 'Перший тиждень',
+    today: 'Сьогодні',
+    empty: 'Цього тижня нічого не виходить.',
+    manual: 'ВРУЧНУ',
+  },
+  results: {
+    title: 'Результати',
+    publishedOf_one: 'Опубліковано з {{formatted}}',
+    publishedOf_few: 'Опубліковано з {{formatted}}',
+    publishedOf_many: 'Опубліковано з {{formatted}}',
+    publishedOf_other: 'Опубліковано з {{formatted}}',
+    neverPublished: 'Так і не вийшли',
+  },
+  figures: {
+    reach: 'Охоплення',
+    interactions: 'Взаємодії',
+    best: 'Найкращий допис',
+    reachOf: 'Охоплення: {{reach}}',
+  },
+  needs: {
+    needsYou: 'Потребує уваги',
+    beforeLaunch: 'Перед запуском',
+    wrapUp: 'Підсумки',
+    none: 'Ніщо не чекає на вас.',
+    more_one: '+{{formatted}} подібна',
+    more_few: '+{{formatted}} подібні',
+    more_many: '+{{formatted}} подібних',
+    more_other: '+{{formatted}} подібної',
+    menu: 'Інші виправлення',
+    firstPost: 'Додати перший допис',
+    coverageGaps_one:
+      '{{formatted}} день публікацій у перші два тижні — без запланованих дописів',
+    coverageGaps_few:
+      '{{formatted}} дні публікацій у перші два тижні — без запланованих дописів',
+    coverageGaps_many:
+      '{{formatted}} днів публікацій у перші два тижні — без запланованих дописів',
+    coverageGaps_other:
+      '{{formatted}} дня публікацій у перші два тижні — без запланованих дописів',
+    readResults: 'Переглянути результати кампанії',
+    archive: 'Архівувати кампанію',
+  },
+  setup: {
+    title: 'Налаштуйте цю кампанію',
+    withOgen: 'Зробити з Ogen',
+    strategy: {
+      title: 'Дати й ціль за дописами',
+      detail: 'Коли кампанія триває і як часто публікує.',
+      action: 'Задати дати',
+      ask: 'Запропонуйте дати й ціль за дописами для цієї кампанії.',
+    },
+    channels: {
+      title: 'Канали',
+      detail: 'Де кампанія публікує, з підключеним акаунтом.',
+      action: 'Обрати канали',
+      ask: 'Запропонуйте, у яких каналах публікувати цю кампанію.',
+    },
+    posts: {
+      title: 'Перший допис',
+      detail: 'Напишіть його самі або доручіть Ogen скласти план.',
+      action: 'Додати допис',
+      ask: 'Створіть контент-план для цієї кампанії.',
+    },
+  },
+  learn: {
+    title: 'Як працює кампанія',
+    stages: {
+      title: 'Дати визначають її стадію',
+      detail:
+        'Планування — до старту, триває — поки йде, завершена — після. Ця сторінка змінюється разом із нею.',
+    },
+    goal: {
+      title: 'Ціль — це темп',
+      detail:
+        'Стільки-то дописів на тиждень чи на місяць. Загальна кількість випливає з дат.',
+    },
+    ogen: {
+      title: 'Ogen працює всередині неї',
+      detail:
+        'Асистент читає стратегію й матеріали кампанії, тож його чернетки відповідають брифу.',
+    },
+  },
+}

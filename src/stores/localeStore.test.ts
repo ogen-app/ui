@@ -16,7 +16,7 @@ import {
   isLocale,
   MIN_LOCALE_SWITCH_MS,
 } from '@/i18n/config'
-import { i18next } from '@/i18n'
+import { i18next, loadLocaleResources } from '@/i18n'
 
 function resetAll() {
   localStorage.clear()
@@ -85,7 +85,7 @@ describe('bootstrapLocale', () => {
  */
 describe('a gated locale', () => {
   it('is not offered in the picker', () => {
-    expect(ENABLED_LOCALES.map(({ code }) => code)).toEqual(['en'])
+    expect(ENABLED_LOCALES.map(({ code }) => code)).toEqual(['en', 'uk'])
     // Still a known code, and still loadable — see the setLocale tests below.
     expect(isLocale('es')).toBe(true)
     expect(isEnabledLocale('es')).toBe(false)
@@ -108,6 +108,25 @@ describe('a gated locale', () => {
     // Cleared, so releasing Spanish later does not silently switch them back
     // to a language they last chose months ago.
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull()
+  })
+})
+
+/** Ukrainian is released: the link that sets it is honoured and kept. */
+describe('a released locale', () => {
+  it('is taken from ?lang=, persisted and switched to', async () => {
+    // Fetched up front: the chunk's import is real time, which the fake
+    // clock below would race. `i18n/ukrainian.test.ts` covers the load.
+    await loadLocaleResources('uk')
+    vi.useFakeTimers()
+    window.history.replaceState(null, '', '/?lang=uk')
+    bootstrapLocale()
+    expect(useLocaleStore.getState().switchingTo).toBe('uk')
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('uk')
+    expect(document.documentElement.lang).toBe('uk')
+
+    await vi.advanceTimersByTimeAsync(MIN_LOCALE_SWITCH_MS)
+    expect(useLocaleStore.getState().locale).toBe('uk')
+    expect(i18next.language).toBe('uk')
   })
 })
 

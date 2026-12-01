@@ -26,4 +26,9 @@ export const BOOT_MESSAGES: Record<Locale, { title: string; message: string }> =
       title: 'Cambiando de idioma',
       message: 'Descargando la traducción. Solo ocurre una vez por idioma.',
     },
+    uk: {
+      title: 'Змінюємо мову',
+      message:
+        'Завантажуємо переклад. Це відбувається лише раз для кожної мови.',
+    },
   }

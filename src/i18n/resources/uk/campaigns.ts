@@ -1,0 +1,242 @@
+import type { UkrainianTranslation } from '../uk'
+
+export const campaigns: UkrainianTranslation['campaigns'] = {
+  accounts: {
+    groups: {
+      available_one: 'Доступний акаунт',
+      available_few: 'Доступні акаунти',
+      available_many: 'Доступні акаунти',
+      available_other: 'Доступні акаунти',
+      inactive: 'Неактивні',
+      active: 'Активні',
+    },
+    use: 'Використати',
+    activate: 'Активувати',
+  },
+  platforms: {
+    deactivateAll: 'Вимкнути всі',
+  },
+  create: {
+    submit: 'Створити кампанію',
+  },
+  bulk: {
+    selected_one: 'Вибрано: {{formatted}}',
+    selected_few: 'Вибрано: {{formatted}}',
+    selected_many: 'Вибрано: {{formatted}}',
+    selected_other: 'Вибрано: {{formatted}}',
+    allMatching_one: 'Вибрано всі відповідні дописи: {{formatted}}',
+    allMatching_few: 'Вибрано всі відповідні дописи: {{formatted}}',
+    allMatching_many: 'Вибрано всі відповідні дописи: {{formatted}}',
+    allMatching_other: 'Вибрано всі відповідні дописи: {{formatted}}',
+    changeDate: 'Змінити дату',
+    changeTime: 'Змінити час',
+    unschedule: 'Скасувати планування',
+    delete: 'Видалити',
+    clear: 'Зняти вибір',
+    deleted_one: 'Видалено {{formatted}} допис',
+    deleted_few: 'Видалено {{formatted}} дописи',
+    deleted_many: 'Видалено {{formatted}} дописів',
+    deleted_other: 'Видалено {{formatted}} допису',
+  },
+  add: 'Додати кампанію',
+  error: 'Не вдалося завантажити кампанії',
+  list: {
+    group: {
+      live: 'Тривають',
+      planning: 'Плануються',
+      new: 'Нові',
+      ended: 'Завершені',
+    },
+    open: 'Відкрити {{name}}',
+    actions: 'Дії з {{name}}',
+    noChannels: 'Каналів ще немає',
+    goodShape: 'Усе гаразд',
+    line: {
+      published_one:
+        'Опубліковано {{formatted}} допис за останні {{days}} днів',
+      published_few:
+        'Опубліковано {{formatted}} дописи за останні {{days}} днів',
+      published_many:
+        'Опубліковано {{formatted}} дописів за останні {{days}} днів',
+      published_other:
+        'Опубліковано {{formatted}} допису за останні {{days}} днів',
+      publishedTotal_one: 'Опубліковано {{formatted}} допис',
+      publishedTotal_few: 'Опубліковано {{formatted}} дописи',
+      publishedTotal_many: 'Опубліковано {{formatted}} дописів',
+      publishedTotal_other: 'Опубліковано {{formatted}} допису',
+      publishedOf_one: 'Опубліковано {{formatted}} з {{goal}}',
+      publishedOf_few: 'Опубліковано {{formatted}} з {{goal}}',
+      publishedOf_many: 'Опубліковано {{formatted}} з {{goal}}',
+      publishedOf_other: 'Опубліковано {{formatted}} з {{goal}}',
+      scheduledNext_one:
+        'Заплановано {{formatted}} допис на наступні {{days}} днів',
+      scheduledNext_few:
+        'Заплановано {{formatted}} дописи на наступні {{days}} днів',
+      scheduledNext_many:
+        'Заплановано {{formatted}} дописів на наступні {{days}} днів',
+      scheduledNext_other:
+        'Заплановано {{formatted}} допису на наступні {{days}} днів',
+      scheduled_one: 'Заплановано {{formatted}} допис',
+      scheduled_few: 'Заплановано {{formatted}} дописи',
+      scheduled_many: 'Заплановано {{formatted}} дописів',
+      scheduled_other: 'Заплановано {{formatted}} допису',
+      pace_one: 'Темп: {{formatted}} допис на тиждень',
+      pace_few: 'Темп: {{formatted}} дописи на тиждень',
+      pace_many: 'Темп: {{formatted}} дописів на тиждень',
+      pace_other: 'Темп: {{formatted}} допису на тиждень',
+      pacePlanned_one: 'Запланований темп: {{formatted}} допис на тиждень',
+      pacePlanned_few: 'Запланований темп: {{formatted}} дописи на тиждень',
+      pacePlanned_many: 'Запланований темп: {{formatted}} дописів на тиждень',
+      pacePlanned_other: 'Запланований темп: {{formatted}} допису на тиждень',
+      nothingYet: 'Ще нічого не опубліковано й не заплановано',
+      failed_one: 'Не вдалося опублікувати {{formatted}} допис',
+      failed_few: 'Не вдалося опублікувати {{formatted}} дописи',
+      failed_many: 'Не вдалося опублікувати {{formatted}} дописів',
+      failed_other: 'Не вдалося опублікувати {{formatted}} допису',
+      neverPublished_one: 'Так і не вийшов {{formatted}} допис',
+      neverPublished_few: 'Так і не вийшли {{formatted}} дописи',
+      neverPublished_many: 'Так і не вийшло {{formatted}} дописів',
+      neverPublished_other: 'Так і не вийшло {{formatted}} допису',
+      reach: 'Охоплення: {{formatted}}',
+      interactions_one: '{{formatted}} взаємодія',
+      interactions_few: '{{formatted}} взаємодії',
+      interactions_many: '{{formatted}} взаємодій',
+      interactions_other: '{{formatted}} взаємодії',
+    },
+    setUp: 'Налаштувати',
+    notDated: 'Дат ще немає',
+    loadFailed:
+      'Не вдалося завантажити дописи. Цифри зʼявляться, щойно вони знову будуть доступні.',
+  },
+  untitled: 'цю кампанію',
+  empty: {
+    title: 'Кампаній ще немає',
+    subtitle: 'Створіть першу кампанію, щоб почати',
+  },
+  archivedSection: 'Архівовані кампанії',
+  archivedError: 'Не вдалося завантажити архівовані кампанії',
+  archivedOn: 'Архівовано {{archivedOn}}',
+  unarchive: 'Повернути з архіву',
+  archivedEmpty:
+    'В архіві порожньо. Архівування прибирає кампанію зі списку, нічого не видаляючи: її дописи, розклад і контент лишаються такими, як були.',
+  strategy: {
+    commitment: 'Зобовʼязання',
+    spend: 'Бюджет і мова',
+    removedByAssistant: 'Асистент прибрав: {{what}}',
+    undoInThread: 'Скасувати можна в розмові',
+    goals: {
+      switchOn: 'Увімкнути',
+      switchOff: 'Вимкнути',
+    },
+    messaging: {
+      generateBrief: 'Створити бриф',
+      improveBrief: 'Покращити бриф',
+    },
+    campaigns: {
+      title: 'Кампанії',
+      empty: 'Кампаній ще немає.',
+      windowAndRate: '{{window}} · {{rate}}',
+      perWeek_one: '{{formatted}} допис на тиждень',
+      perWeek_few: '{{formatted}} дописи на тиждень',
+      perWeek_many: '{{formatted}} дописів на тиждень',
+      perWeek_other: '{{formatted}} допису на тиждень',
+      perMonth_one: '{{formatted}} допис на місяць',
+      perMonth_few: '{{formatted}} дописи на місяць',
+      perMonth_many: '{{formatted}} дописів на місяць',
+      perMonth_other: '{{formatted}} допису на місяць',
+      noRate: 'Без цілі за дописами',
+      noPlatforms: 'Без платформ',
+      noVoice: 'Без голосу',
+      defaultVoice: '{{voice}} (типовий)',
+    },
+  },
+  type: {
+    label: 'Тип кампанії',
+    change: 'Змінити',
+    cancel: 'Скасувати',
+    locked_one:
+      'Заблоковано — {{count}} допис уже заплановано на етапи цього типу.',
+    locked_few:
+      'Заблоковано — {{count}} дописи вже заплановано на етапи цього типу.',
+    locked_many:
+      'Заблоковано — {{count}} дописів уже заплановано на етапи цього типу.',
+    locked_other:
+      'Заблоковано — {{count}} допису вже заплановано на етапи цього типу.',
+    lockedUncounted:
+      'Заблоковано — на етапи цього типу вже заплановано дописи.',
+    lockedToastTitle: 'Тип кампанії більше не можна змінити',
+    lockedToastBody:
+      'На його етапи вже заплановано дописи, тож тип повернуто. Інші ваші зміни ще не збережено.',
+  },
+  phases: {
+    title: 'Етапи',
+    derived: 'Рівномірно розподілено між датами кампанії.',
+    manual: 'Дати задано вручну.',
+    reset: 'Знову розподілити рівномірно',
+    unscheduled:
+      'Задайте дати початку й завершення, щоб побачити, коли триває кожен етап.',
+    tooShort_one:
+      'Кампанія коротша за {{count}} етап, тому її не можна розподілити.',
+    tooShort_few:
+      'Кампанія коротша за {{count}} етапи, тому їх не можна розподілити.',
+    tooShort_many:
+      'Кампанія коротша за {{count}} етапів, тому їх не можна розподілити.',
+    tooShort_other:
+      'Кампанія коротша за {{count}} етапу, тому їх не можна розподілити.',
+    pendingDates: 'Збережіть нові дати, щоб перепланувати етапи.',
+    pendingType: 'Збережіть новий тип, щоб побачити його етапи.',
+    empty: 'У цього типу кампанії немає етапів.',
+    loadError: 'Не вдалося завантажити етапи.',
+    meta: '{{range}} · {{days}} · {{posts}}',
+    explainer:
+      'Кампанія проходить етапи по черзі, і Ogen пише кожен допис для того етапу, на який припадає його дата, — тож допис першого етапу працює на завдання саме цього етапу. Дати визначають, коли кампанія переходить далі.',
+    howToMove:
+      'Змініть дату завершення етапу, щоб дати йому більше або менше часу; наступний почнеться наступного дня.',
+    timeline: 'Коли триває кожен етап',
+    now: 'Зараз',
+    done: 'Завершено',
+    days_one: '{{count}} день',
+    days_few: '{{count}} дні',
+    days_many: '{{count}} днів',
+    days_other: '{{count}} дня',
+    ends: 'Завершується',
+    endsWithCampaign: 'Завершується разом із кампанією, {{date}}',
+    posts_one: '{{count}} допис',
+    posts_few: '{{count}} дописи',
+    posts_many: '{{count}} дописів',
+    posts_other: '{{count}} допису',
+    endsLabel: 'Коли завершується «{{phase}}»',
+    saveError: 'Не вдалося зберегти дати етапів',
+    resetError: 'Не вдалося знову розподілити етапи рівномірно',
+    resetBySave:
+      'Дати етапів знову розподілено рівномірно, бо змінилися дати або тип кампанії.',
+  },
+  settings: {
+    record: 'Основні дані',
+    workspace: {
+      title: 'Налаштування простору',
+      body: 'Підключені акаунти, люди, інтеграції й тариф належать робочому простору, і всі кампанії користуються ними спільно.',
+      open: 'Відкрити налаштування простору',
+    },
+  },
+  dangerZone: {
+    title: 'Небезпечна зона',
+    body: 'Є два способи зупинити цю кампанію. Архівування зберігає все, і його можна скасувати; видалення прибирає кампанію та її дописи назавжди.',
+    archive: {
+      action: 'Архівувати кампанію',
+      confirmTitle: 'Архівувати {{name}}?',
+      confirmBody:
+        'Кампанія зникне зі списку кампаній і більше не пропонуватиметься там, де розподіляють нову роботу. Нічого не видаляється. Її дописи, розклад, бриф і контент лишаються такими, як були, і ви будь-коли можете повернути її з архіву.',
+      keep: 'Залишити активною',
+      confirm: 'Архівувати кампанію',
+    },
+    delete: {
+      action: 'Видалити кампанію',
+      confirmTitle: 'Видалити {{name}}?',
+      confirmBody:
+        'Кампанію, її дописи й розклад буде видалено, і в застосунку їх уже не повернути. Дописи, які вже опубліковано, лишаться в соцмережах. Якщо ви просто хочете прибрати кампанію зі списку, архівуйте її.',
+      keep: 'Залишити кампанію',
+      confirm: 'Видалити кампанію',
+    },
+  },
+}

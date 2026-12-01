@@ -46,6 +46,7 @@ const LAZY_RESOURCES: Record<
   () => Promise<Translation>
 > = {
   es: () => import('./resources/es').then((m) => m.es),
+  uk: () => import('./resources/uk').then((m) => m.uk),
 }
 
 /**
