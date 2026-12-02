@@ -253,6 +253,7 @@ export function buildPostPerformanceView(
     // the platform would print "Instagram" in a slot whose whole point is that
     // a platform is not an account.
     account: publication.account ?? '',
+    socialAccountId: facts.socialAccountId ?? undefined,
     format: facts.format,
     // The card leads with the absolute date and trails the relative one — the
     // date survives a screenshot, the age says how much of the post's life is

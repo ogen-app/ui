@@ -24,6 +24,7 @@ import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { canEditScheduledAt } from '@/lib/postStatusMachine'
 import { hasVisibleProblem } from '@/lib/postValidation'
 import { usePublishingAccount } from '@/hooks/usePublishingAccount'
+import { AccountAvatar } from '@/components/ui/account-avatar'
 import { DEFAULT_WEEK_FIELDS, cardIsBare, type CardFields } from './cardFields'
 import {
   CARD_BANDS,
@@ -590,7 +591,18 @@ function PostCardComponent({
             what. */}
         {fields.account && (
           <div className="flex items-center gap-1 text-xs text-tertiary-foreground min-w-0">
-            <UserCircleIcon className="size-3.5 shrink-0" />
+            {/* The account's own picture, which is what tells two accounts on
+                one network apart; the generic person stays for "no account". */}
+            {account.name ? (
+              <AccountAvatar
+                src={account.avatarUrl}
+                name={account.name}
+                size="xs"
+                className="size-3.5"
+              />
+            ) : (
+              <UserCircleIcon className="size-3.5 shrink-0" />
+            )}
             <span className="truncate">
               {account.name ?? t('posts.noAccount')}
             </span>

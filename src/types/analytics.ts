@@ -244,10 +244,10 @@ export type PerformerSort =
   'against_typical' | 'reach' | 'engagement_rate' | 'interactions'
 
 /**
- * The account a row went out on. Every field is omitted when empty, and
- * `display_name`/`avatar_url` are not populated yet — the server fills
- * `display_name` from the username and leaves the avatar out (enrichment from
- * `social_accounts` is a follow-up), so a row's picture has to fall back.
+ * The account a row went out on. Every field is omitted when empty.
+ * `display_name` and `avatar_url` are labelled from `social_accounts`, whose
+ * picture was empty until CON-550 and can still be absent or expired, so a
+ * row's picture has to fall back.
  *
  * The **platform is not here**: it is `PerformerRow.platform`, one level up.
  */

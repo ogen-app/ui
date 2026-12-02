@@ -25,6 +25,8 @@ export const postsTable = {
    */
   columnWarnings: 'Warnings',
   columnPlatform: 'Platform',
+  /** Who the post goes out as, badged with its network (CON-550). */
+  columnAccount: 'Account',
   columnFormat: 'Format',
   /** Only on the workspace's list, where the rows come from every campaign. */
   columnCampaign: 'Campaign',

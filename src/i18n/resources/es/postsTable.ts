@@ -18,6 +18,7 @@ export const postsTable: Translation['postsTable'] = {
   columnStatus: 'Estado',
   columnWarnings: 'Avisos',
   columnPlatform: 'Plataforma',
+  columnAccount: 'Cuenta',
   columnFormat: 'Formato',
   columnCampaign: 'Campaña',
   columnSeries: 'Serie',

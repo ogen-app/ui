@@ -13,6 +13,7 @@ vi.mock('@/hooks/usePlatforms', () => ({
       ({ instagram: { name: 'Instagram' }, linkedin: { name: 'LinkedIn' } })[
         slug
       ],
+    account: () => undefined,
   }),
 }))
 

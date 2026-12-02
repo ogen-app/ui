@@ -3,11 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { listPlatforms } from '@/services/api/platforms'
 import {
   buildPlatformViews,
+  connectedAccounts,
   getPlatformByZernioId,
   type PlatformInfo,
   type PlatformView,
 } from '@/lib/platformDictionary'
-import type { Platform } from '@/types/campaigns'
+import type { Platform, PublisherAccount } from '@/types/campaigns'
 
 export const PLATFORMS_KEY = ['platforms'] as const
 
@@ -59,6 +60,11 @@ export type PlatformCatalog = {
   row: (id: string) => Platform | undefined
   /** The matching view, which is `row` plus what it can publish and render. */
   view: (id: string) => PlatformView | undefined
+  /**
+   * A connected account by **our** `social_account_id`, on any platform — for
+   * a screen that names an account by id and wants its picture (CON-550).
+   */
+  account: (id: string) => PublisherAccount | undefined
 }
 
 export function usePlatformCatalog(): PlatformCatalog {
@@ -69,6 +75,9 @@ export function usePlatformCatalog(): PlatformCatalog {
     const bySqid = new Map(rows.map((p) => [p.id, p]))
     const viewBySqid = new Map(views.map((v) => [v.platform.id, v]))
     const infoBySlug = new Map(views.map((v) => [v.info.zernioId, v.info]))
+    const accountById = new Map(
+      views.flatMap(connectedAccounts).map((a) => [a.id, a]),
+    )
     return {
       rows,
       views,
@@ -78,6 +87,7 @@ export function usePlatformCatalog(): PlatformCatalog {
         getPlatformByZernioId(idOrSlug),
       row: (id) => bySqid.get(id),
       view: (id) => viewBySqid.get(id),
+      account: (id) => accountById.get(id),
     }
   }, [data])
 }

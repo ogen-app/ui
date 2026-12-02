@@ -7,6 +7,7 @@ import { TrashIcon } from '@phosphor-icons/react'
 import { DEFAULT_POSTS_SORT } from '@/hooks/usePostsTableSort'
 import { VirtualTable } from '../VirtualTable'
 import { TextCell } from '../TableCells'
+import { AccountCell } from './AccountCell'
 import type { ColumnConfig, TableGroup } from '../types'
 import type { Post } from '@/types/posts'
 import { DELETABLE_STATUSES } from '@/types/posts'
@@ -311,15 +312,18 @@ function PostsTableComponent({
         },
       },
       {
+        // Names the account, badged with its network (CON-550). The id, the
+        // sort and the grouping stay the platform's: they are the server's,
+        // and a network is what the accounts on it are ordered by.
         id: 'platform',
         accessorFn: (row) => row.platform?.name ?? t('posts.noPlatform'),
-        header: t('postsTable.columnPlatform'),
-        size: 150,
-        minSize: 120,
+        header: t('postsTable.columnAccount'),
+        size: 190,
+        minSize: 140,
         cell: (_value, row) =>
           row.platform ? (
-            <div className="h-[34px] border-b-2 border-background px-3 leading-8">
-              <TextCell value={row.platform.name} />
+            <div className="flex h-[34px] items-center border-b-2 border-background px-3">
+              <AccountCell post={row} />
             </div>
           ) : (
             <div className="h-[34px] border-b-2 border-background px-3 leading-8">
