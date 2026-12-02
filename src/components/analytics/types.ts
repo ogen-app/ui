@@ -984,6 +984,11 @@ export interface PostIdentity {
   platform: string
   /** The handle it actually went out as. "Instagram" is not an account. */
   account: string
+  /**
+   * **Our** `social_account_id`, which the card looks the account's picture
+   * up by (CON-550). Absent when the post names no account.
+   */
+  socialAccountId?: string
   /** Reel, Single image, Carousel — what the platform received. */
   format: string
   /**

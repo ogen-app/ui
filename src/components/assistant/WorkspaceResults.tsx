@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
+import { AccountAvatar } from '@/components/ui/account-avatar'
 import { Button } from '@/components/ui/button'
 import { useWorkspaceMembers } from '@/hooks/useWorkspaces'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
@@ -14,6 +15,7 @@ import {
   formatNumber,
 } from '@/lib/intl'
 import { postStatusLabel } from '@/lib/postStatusLabel'
+import { accountLabel } from '@/lib/publishingAccount'
 import { cn } from '@/lib/styles'
 import { useAssistantStore } from '@/stores/assistantStore'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -923,7 +925,7 @@ function SetupCard({
   setup: WorkspaceSetup
 }) {
   const { t } = useTranslation()
-  const { resolve } = usePlatformCatalog()
+  const { resolve, account: accountById } = usePlatformCatalog()
   const run = useAssistantStore((st) => st.runUiAction)
   const broken = s.accounts.filter((a) => a.needsReconnect)
   const nameOf = (slug: string) => resolve(slug)?.name ?? slug
@@ -945,7 +947,23 @@ function SetupCard({
     >
       {s.accounts.map((a) => {
         const platform = nameOf(a.platform)
-        const label = a.username ? `${platform} · @${a.username}` : platform
+        const text = a.username ? `${platform} · @${a.username}` : platform
+        // The account's face leads the line (CON-550), from the cached list;
+        // the turn carries only the handle.
+        const known = accountById(a.id)
+        const label = known ? (
+          <>
+            <AccountAvatar
+              src={known.avatar_url}
+              name={accountLabel(known)}
+              size="xs"
+              className="mr-1.5 align-text-bottom"
+            />
+            {text}
+          </>
+        ) : (
+          text
+        )
         const left = a.tokenExpiresAt ? daysUntil(a.tokenExpiresAt) : undefined
         return (
           <Fragment key={a.id}>

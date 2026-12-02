@@ -6,6 +6,8 @@ import { Card } from '@/components/ui/card'
 import { EmptyChart, PostSeriesChart } from './charts'
 import { InsightLine } from './ComparisonSections'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
+import { AccountAvatar } from '@/components/ui/account-avatar'
+import { accountLabel } from '@/lib/publishingAccount'
 import {
   bucketSeries,
   delta,
@@ -94,8 +96,14 @@ const MEASURE_ORDER: MeasureId[] = [
  */
 export function PostIdentityCard({ post }: { post: PostIdentity }) {
   const { t } = useTranslation()
-  const info = usePlatformCatalog().resolve(post.platform)
+  const catalog = usePlatformCatalog()
+  const info = catalog.resolve(post.platform)
   const Icon = info?.icon
+  // From the cached platform list, by our id — the analytics row names the
+  // account only by its handle.
+  const account = post.socialAccountId
+    ? catalog.account(post.socialAccountId)
+    : undefined
   const { permalink } = post
 
   return (
@@ -116,23 +124,34 @@ export function PostIdentityCard({ post }: { post: PostIdentity }) {
       }
     >
       <div className="flex items-start gap-3">
-        {/* The brand mark, at the size it has everywhere else. Which platform a
-            post went to changes what every figure below it means — a reel's
-            views and a LinkedIn post's impressions are not the same currency. */}
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-secondary">
-          {Icon ? (
-            <Icon
-              className="size-6"
-              weight="fill"
-              style={{ color: info?.color }}
-              aria-hidden
-            />
-          ) : (
-            <span className="text-xs font-medium">
-              {post.platform.slice(0, 2)}
-            </span>
-          )}
-        </span>
+        {/* The account's face, badged with the brand mark (CON-550). Which
+            platform a post went to changes what every figure below it means —
+            a reel's views and a LinkedIn post's impressions are not the same
+            currency — so the badge is not optional; the bare mark stays for a
+            post whose account we can't find. */}
+        {account ? (
+          <AccountAvatar
+            src={account.avatar_url}
+            name={accountLabel(account)}
+            platform={info}
+            size="md"
+          />
+        ) : (
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-secondary">
+            {Icon ? (
+              <Icon
+                className="size-6"
+                weight="fill"
+                style={{ color: info?.color }}
+                aria-hidden
+              />
+            ) : (
+              <span className="text-xs font-medium">
+                {post.platform.slice(0, 2)}
+              </span>
+            )}
+          </span>
+        )}
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-sm font-medium">{post.title}</p>
           <p className="text-xs text-tertiary-foreground">

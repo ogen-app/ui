@@ -403,7 +403,7 @@ function AccountRow({
 
       <DisconnectAccountDialog
         account={account}
-        platformName={view.info.name}
+        platform={view.info}
         isOpen={confirming}
         onClose={() => setConfirming(false)}
       />

@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
+import { AccountAvatar } from '@/components/ui/account-avatar'
 import { Button } from '@/components/ui/button'
 import { ModalContainer } from '@/components/ui/modal'
 import { useDisconnectZernioAccount } from '@/hooks/useZernio'
 import { toast } from '@/stores/toastStore'
 import { ZernioError } from '@/types/integrations'
 import type { PublisherAccount } from '@/types/campaigns'
+import type { PlatformInfo } from '@/lib/platformDictionary'
 
 type Props = {
   account: PublisherAccount
-  /** The platform this account belongs to, for the dialog's copy. */
-  platformName: string
+  /** The platform this account belongs to, for the copy and the badge. */
+  platform: PlatformInfo
   isOpen: boolean
   onClose: () => void
 }
@@ -28,7 +30,7 @@ type Props = {
  */
 export function DisconnectAccountDialog({
   account,
-  platformName,
+  platform,
   isOpen,
   onClose,
 }: Props) {
@@ -92,6 +94,26 @@ export function DisconnectAccountDialog({
       closeOnEscape={!isPending}
     >
       <div className="flex flex-col gap-4">
+        {/* Whose account this is, by its face (CON-550): two accounts on one
+            network differ by little else in the title. */}
+        <div className="flex items-center gap-3">
+          <AccountAvatar
+            src={account.avatar_url}
+            name={name}
+            platform={platform}
+            size="md"
+          />
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate text-sm font-medium text-foreground">
+              {name}
+            </span>
+            {account.username && account.username !== name && (
+              <span className="truncate text-xs text-tertiary-foreground">
+                @{account.username}
+              </span>
+            )}
+          </div>
+        </div>
         <div className="flex flex-col gap-2 text-sm text-secondary-foreground">
           {forcing ? (
             // Each plural form is written out whole rather than stitched from
@@ -116,12 +138,12 @@ export function DisconnectAccountDialog({
             <>
               <p>
                 {t('workspaceSettings.disconnect.body', {
-                  platform: platformName,
+                  platform: platform.name,
                 })}
               </p>
               <p>
                 {t('workspaceSettings.disconnect.published', {
-                  platform: platformName,
+                  platform: platform.name,
                 })}
               </p>
             </>

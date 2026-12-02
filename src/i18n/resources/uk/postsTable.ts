@@ -18,6 +18,7 @@ export const postsTable: UkrainianTranslation['postsTable'] = {
   columnStatus: 'Статус',
   columnWarnings: 'Попередження',
   columnPlatform: 'Платформа',
+  columnAccount: 'Акаунт',
   columnFormat: 'Формат',
   columnCampaign: 'Кампанія',
   columnSeries: 'Серія',
