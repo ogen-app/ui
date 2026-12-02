@@ -15,6 +15,7 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedActivityRouteImport } from './routes/_authenticated/activity'
 import { Route as AuthenticatedFoundationRouteImport } from './routes/_authenticated/foundation'
 import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
+import { Route as AuthenticatedVisualsRouteImport } from './routes/_authenticated/visuals'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
 import { Route as InviteIndexRouteImport } from './routes/invite/index'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
@@ -98,6 +99,11 @@ const AuthenticatedFoundationRoute = AuthenticatedFoundationRouteImport.update({
 const AuthenticatedTasksRoute = AuthenticatedTasksRouteImport.update({
   id: '/tasks',
   path: '/tasks',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedVisualsRoute = AuthenticatedVisualsRouteImport.update({
+  id: '/visuals',
+  path: '/visuals',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthIndexRoute = AuthIndexRouteImport.update({
@@ -421,6 +427,7 @@ export interface FileRoutesByFullPath {
   '/activity': typeof AuthenticatedActivityRouteWithChildren
   '/foundation': typeof AuthenticatedFoundationRouteWithChildren
   '/tasks': typeof AuthenticatedTasksRoute
+  '/visuals': typeof AuthenticatedVisualsRoute
   '/auth/': typeof AuthIndexRoute
   '/invite/': typeof InviteIndexRoute
   '/onboarding/': typeof OnboardingIndexRoute
@@ -480,6 +487,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/flags': typeof FlagsRoute
   '/tasks': typeof AuthenticatedTasksRoute
+  '/visuals': typeof AuthenticatedVisualsRoute
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthIndexRoute
   '/invite': typeof InviteIndexRoute
@@ -543,6 +551,7 @@ export interface FileRoutesById {
   '/_authenticated/activity': typeof AuthenticatedActivityRouteWithChildren
   '/_authenticated/foundation': typeof AuthenticatedFoundationRouteWithChildren
   '/_authenticated/tasks': typeof AuthenticatedTasksRoute
+  '/_authenticated/visuals': typeof AuthenticatedVisualsRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/auth/': typeof AuthIndexRoute
   '/invite/': typeof InviteIndexRoute
@@ -608,6 +617,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/foundation'
     | '/tasks'
+    | '/visuals'
     | '/auth/'
     | '/invite/'
     | '/onboarding/'
@@ -667,6 +677,7 @@ export interface FileRouteTypes {
   to:
     | '/flags'
     | '/tasks'
+    | '/visuals'
     | '/'
     | '/auth'
     | '/invite'
@@ -729,6 +740,7 @@ export interface FileRouteTypes {
     | '/_authenticated/activity'
     | '/_authenticated/foundation'
     | '/_authenticated/tasks'
+    | '/_authenticated/visuals'
     | '/_authenticated/'
     | '/auth/'
     | '/invite/'
@@ -849,6 +861,13 @@ declare module '@tanstack/react-router' {
       path: '/tasks'
       fullPath: '/tasks'
       preLoaderRoute: typeof AuthenticatedTasksRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/visuals': {
+      id: '/_authenticated/visuals'
+      path: '/visuals'
+      fullPath: '/visuals'
+      preLoaderRoute: typeof AuthenticatedVisualsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/auth/': {
@@ -1340,6 +1359,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedActivityRoute: typeof AuthenticatedActivityRouteWithChildren
   AuthenticatedFoundationRoute: typeof AuthenticatedFoundationRouteWithChildren
   AuthenticatedTasksRoute: typeof AuthenticatedTasksRoute
+  AuthenticatedVisualsRoute: typeof AuthenticatedVisualsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedAssetsAssetIdRoute: typeof AuthenticatedAssetsAssetIdRoute
   AuthenticatedCampaignsCampaignIdRoute: typeof AuthenticatedCampaignsCampaignIdRouteWithChildren
@@ -1364,6 +1384,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedActivityRoute: AuthenticatedActivityRouteWithChildren,
   AuthenticatedFoundationRoute: AuthenticatedFoundationRouteWithChildren,
   AuthenticatedTasksRoute: AuthenticatedTasksRoute,
+  AuthenticatedVisualsRoute: AuthenticatedVisualsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedAssetsAssetIdRoute: AuthenticatedAssetsAssetIdRoute,
   AuthenticatedCampaignsCampaignIdRoute:

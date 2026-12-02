@@ -69,6 +69,7 @@ import { announcements } from './en/announcements'
 import { errors } from './en/errors'
 import { onboarding } from './en/onboarding'
 import { tables } from './en/tables'
+import { visuals } from './en/visuals'
 
 export const en = {
   common,
@@ -109,6 +110,7 @@ export const en = {
   errors,
   onboarding,
   tables,
+  visuals,
 }
 
 export type Translation = typeof en

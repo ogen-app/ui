@@ -220,6 +220,21 @@ const FEATURE_FLAGS = {
    * series' own `content_format` (CON-330) and analytics grouped by format.
    */
   'content-formats': false,
+  /**
+   * The visual studio (CON-132, Tier 1): code-authored templates whose layers
+   * are placed by rules rather than coordinates, so one design renders at
+   * every ratio each network needs, with the user's copy, a dropped photo and
+   * the brand kit. A proof of concept, reached only at `/visuals`.
+   *
+   * **Waiting on everything server-side.** The brand kit lives in this
+   * browser (`stores/visualsStore`) because `/api/brand` does not carry
+   * `look`; exports download a PNG rather than becoming an `IMG` asset, so
+   * nothing reaches a post. Before it leaves the flag: the Brand look on the
+   * API (colour roles, display and body faces, a logo upload that takes SVG
+   * — CON-132 §10.4), an upload path for the rendered PNG with its template
+   * JSON beside it (§5), and an entry point from the post editor.
+   */
+  'image-templates': false,
 } as const satisfies Record<string, boolean>
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS

@@ -51,6 +51,7 @@ import { announcements } from './es/announcements'
 import { errors } from './es/errors'
 import { onboarding } from './es/onboarding'
 import { tables } from './es/tables'
+import { visuals } from './es/visuals'
 
 export const es: Translation = {
   common,
@@ -91,4 +92,5 @@ export const es: Translation = {
   errors,
   onboarding,
   tables,
+  visuals,
 }
