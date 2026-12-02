@@ -25,7 +25,8 @@ export function StoryPreview({
   timeLabel,
   network,
 }: PreviewProps & { network: StoryNetwork }) {
-  const [failed, setFailed] = useState(false)
+  // The URL that failed, so a refetched one gets its own try.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const handle = author.username ?? author.name ?? 'your.account'
   const item = media[0]
   const url = item?.url
@@ -45,14 +46,14 @@ export function StoryPreview({
       }}
     >
       <div className="relative" style={{ aspectRatio: 9 / 16 }}>
-        {url && !failed ? (
+        {url && url !== failedUrl ? (
           // Cropped to fill, which is what the network does — a portrait photo
           // survives this and a landscape one loses its sides. Seeing which is
           // the whole reason to preview a story.
           <img
             src={url}
             alt=""
-            onError={() => setFailed(true)}
+            onError={() => setFailedUrl(url)}
             className="h-full w-full object-cover"
             style={{ display: 'block' }}
           />

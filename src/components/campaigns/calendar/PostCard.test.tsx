@@ -131,10 +131,22 @@ describe('PostCard cover', () => {
     })
     expect(cover(container)).toBeNull()
 
-    act(() => forgetFailedCovers())
+    act(() => forgetFailedCovers([COVER]))
     rerender(<PostCard post={post({ cover_url: COVER })} />)
     expect(cover(container)?.getAttribute('src')).toBe(COVER)
     expect(coverDrawable(COVER, grid.result.current)).toBe(true)
+  })
+
+  it('keeps a failed cover dropped when a list without it arrives', () => {
+    // Another campaign's list is no news about this cover.
+    const grid = renderHook(() => useFailedCovers())
+    const { container } = render(<PostCard post={post({ cover_url: COVER })} />)
+    act(() => {
+      fireEvent.error(cover(container)!)
+    })
+
+    act(() => forgetFailedCovers([COVER.replace('900', '901'), undefined]))
+    expect(coverDrawable(COVER, grid.result.current)).toBe(false)
   })
 })
 

@@ -452,7 +452,10 @@ export function Frame({
    */
   contain?: boolean
 }) {
-  const [failed, setFailed] = useState(false)
+  // The URL that failed, not a flag: the tile is keyed on the attachment, so
+  // it outlives a refetch that brings a new URL, and that one gets its own try.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const failed = failedUrl === item.url
   const isVideo = item.kind === 'video'
 
   return (
@@ -477,7 +480,7 @@ export function Frame({
           height={item.height || undefined}
           loading="lazy"
           decoding="async"
-          onError={() => setFailed(true)}
+          onError={() => setFailedUrl(item.url)}
           /* Cropped to fill only when something gives this frame a height — a
              grid cell or an aspect ratio. Facebook shows a lone image at its
              natural shape, and `h-full` against an auto-height parent would

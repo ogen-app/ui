@@ -42,11 +42,11 @@ import type { Post, PostPayload } from '@/types/posts'
  * what the focus rule means).
  */
 /**
- * A list's rows, with the calendar's failed covers forgotten so each gets
- * another try — see `lib/failedCovers`.
+ * A list's rows, with the failures of the covers it carries forgotten so each
+ * gets another try — see `lib/failedCovers`.
  */
-function withCoversRetried<T>(rows: T): T {
-  forgetFailedCovers()
+function withCoversRetried(rows: Post[]): Post[] {
+  forgetFailedCovers(rows.map((p) => p.cover_url))
   return rows
 }
 

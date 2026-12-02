@@ -50,7 +50,8 @@ export function ShortsPreview({
   author,
   timeLabel,
 }: PreviewProps) {
-  const [failed, setFailed] = useState(false)
+  // The URL that failed, so a refetched one gets its own try.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const channel = author.username ?? author.name ?? 'yourchannel'
   const item = media[0]
   const isVideo = item?.kind === 'video'
@@ -72,11 +73,11 @@ export function ShortsPreview({
       }}
     >
       <div className="relative" style={{ aspectRatio: 9 / 16 }}>
-        {item && !failed ? (
+        {item && item.url !== failedUrl ? (
           <img
             src={item.url}
             alt=""
-            onError={() => setFailed(true)}
+            onError={() => setFailedUrl(item.url)}
             className="h-full w-full object-cover"
             style={{ display: 'block' }}
           />
