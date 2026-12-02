@@ -35,6 +35,10 @@ export const AccountCell = memo(function AccountCell({ post }: { post: Post }) {
         size="sm"
       />
       <TextCell value={account.name} className="truncate" />
+      {/* The badge is decoration to a screen reader, and no other cell in the
+          row names the network — without this, two same-named accounts on
+          different networks read as one. */}
+      <span className="sr-only"> {info?.name ?? post.platform?.name}</span>
     </span>
   )
 })
