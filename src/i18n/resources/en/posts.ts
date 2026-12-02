@@ -435,6 +435,18 @@ export const posts = {
         noFile: 'This asset has no stored image to attach.',
       },
     },
+    /** One attached file's tile in the media card. */
+    tile: {
+      label: 'Attachment {{index}} of {{total}}',
+      labelMovable:
+        'Attachment {{index}} of {{total}} — Alt+arrow keys to reorder',
+      pages_one: '{{count}} page',
+      pages_other: '{{count}} pages',
+      pagesUnknown: '? pages',
+      video: 'Video',
+      noPreview: 'No preview',
+      remove: 'Remove attachment',
+    },
     /**
      * An image's accessibility description, published with it on the
      * platforms that take one. "Generated" is image-service's own text,

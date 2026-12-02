@@ -270,11 +270,9 @@ function PostCardComponent({
   // docs/technical-decisions.md#calendar-card-media.
   //
   // A cover that will not load is dropped rather than drawn as the browser's
-  // broken-image glyph: it is a presigned GET, so the likely cause is that it
-  // expired before the list's next refetch, and that refetch brings a new URL
-  // — which is not the one that failed, so the picture comes back with it.
-  // The set is shared with the calendar grids, which stop budgeting the band
-  // for a cover that failed (`lib/failedCovers`).
+  // broken-image glyph, and gets another try when the list next arrives —
+  // `lib/failedCovers`. The set is shared with the calendar grids, which stop
+  // budgeting the band for a cover that failed.
   const failedCovers = useFailedCovers()
   const cover = fields.image ? post.cover_url : undefined
   const image = coverDrawable(cover, failedCovers) ? cover : undefined
@@ -407,9 +405,12 @@ function PostCardComponent({
           first row included, on something near the card's own fill. */}
       {image && (
         <>
-          {/* Lazy and off the main thread: a cover is the full-size original
-              (or a PDF page, or a poster frame), and a month grid can hold a
-              few dozen of them, most of them below the fold. */}
+          {/* Lazy and off the main thread: a month grid can hold a few dozen
+              covers, most of them below the fold. Each is the server's small
+              picture of the file — an image's 800px display copy (CON-547), a
+              PDF's first page, a video's poster — or the original of an image
+              that has none. No size attributes: it fills the card's own box,
+              so nothing moves when it arrives. */}
           <img
             src={image}
             alt=""

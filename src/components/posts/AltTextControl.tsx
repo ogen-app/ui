@@ -6,7 +6,10 @@ import { Textarea } from '@/components/ui/textarea.tsx'
 import { cn } from '@/lib'
 import { formatNumber } from '@/lib/intl.ts'
 import { altTextState, MAX_ALT_TEXT_CHARS } from '@/lib/altText.ts'
-import type { PostAttachmentWithValidation } from '@/types/attachments.ts'
+import {
+  attachmentDisplayUrl,
+  type PostAttachmentWithValidation,
+} from '@/types/attachments.ts'
 
 type Props = {
   attachment: PostAttachmentWithValidation
@@ -106,6 +109,7 @@ function AltTextDialog({
   // Saving a generated description unchanged is meaningful: it is the author
   // saying they have read it, and it stops it being regenerated.
   const changed = draft.trim() !== attachment.alt_text || state === 'generated'
+  const src = attachmentDisplayUrl(attachment)
 
   return (
     <ModalContainer
@@ -115,10 +119,12 @@ function AltTextDialog({
       size="small"
     >
       <div className="flex flex-col gap-4">
-        {attachment.presigned_url && (
+        {/* At most 192px tall: the display copy is plenty to describe. */}
+        {src && (
           <img
-            src={attachment.presigned_url}
+            src={src}
             alt=""
+            decoding="async"
             className="max-h-48 w-full bg-tertiary object-contain"
           />
         )}

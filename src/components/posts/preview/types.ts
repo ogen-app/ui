@@ -15,6 +15,11 @@ export type PreviewAuthor = {
  * post, which is the wrong answer to "what will this look like".
  */
 export type PreviewMediaItem = {
+  /**
+   * The attachment's id — what a list keys the tile on. Never the URL: it is
+   * re-signed every window, and a key on it would remount the image.
+   */
+  id: string
   url: string
   kind: 'image' | 'video'
   /**
@@ -24,6 +29,12 @@ export type PreviewMediaItem = {
    * "0:00".
    */
   durationMs: number
+  /**
+   * The file's stored pixel size, so a tile drawn at its own shape reserves it
+   * before the picture arrives. `0` when unknown.
+   */
+  width: number
+  height: number
 }
 
 /**

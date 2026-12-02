@@ -39,6 +39,7 @@ import {
   type MediaPolicy,
 } from '@/lib/postMedia.ts'
 import {
+  attachmentDisplayUrl,
   attachmentKind,
   type PostAttachmentWithValidation,
 } from '@/types/attachments.ts'
@@ -541,15 +542,12 @@ function MediaTile({
   onMove,
   onRemove,
 }: TileProps) {
+  const { t } = useTranslation()
   const kind = attachmentKind(attachment.mime_type)
   const issues = attachment.platform_validation ?? []
-  // PDFs show their first page and video its poster frame; both live in the
-  // thumbnail slot. A video's own presigned URL is the file itself, which is
-  // not something to drop into an <img>.
-  const src =
-    kind === 'pdf' || kind === 'video'
-      ? attachment.thumbnail_url
-      : attachment.presigned_url
+  // A 128px tile: the display copy, never the original — unless the image is
+  // animated, whose copy is a still.
+  const src = attachmentDisplayUrl(attachment)
 
   return (
     <div
@@ -577,7 +575,10 @@ function MediaTile({
       }}
       tabIndex={0}
       role="group"
-      aria-label={`Attachment ${index + 1} of ${total}${frozen ? '' : ' — Alt+arrow keys to reorder'}`}
+      aria-label={t(
+        frozen ? 'posts.media.tile.label' : 'posts.media.tile.labelMovable',
+        { index: index + 1, total },
+      )}
       className={cn(
         'group relative size-32 bg-tertiary outline-none',
         !frozen && 'cursor-grab active:cursor-grabbing',
@@ -590,6 +591,8 @@ function MediaTile({
           <img
             src={src}
             alt={kind === 'image' ? attachment.alt_text : ''}
+            loading="lazy"
+            decoding="async"
             className="size-full object-cover"
             draggable={false}
           />
@@ -613,10 +616,12 @@ function MediaTile({
           )}
           <span className="text-xs">
             {kind === 'pdf'
-              ? `${attachment.page_count || '?'} pages`
+              ? attachment.page_count
+                ? t('posts.media.tile.pages', { count: attachment.page_count })
+                : t('posts.media.tile.pagesUnknown')
               : kind === 'video'
-                ? 'Video'
-                : 'No preview'}
+                ? t('posts.media.tile.video')
+                : t('posts.media.tile.noPreview')}
           </span>
         </div>
       )}
@@ -657,7 +662,7 @@ function MediaTile({
         <button
           type="button"
           onClick={onRemove}
-          aria-label="Remove attachment"
+          aria-label={t('posts.media.tile.remove')}
           className="absolute right-1 bottom-6 hidden bg-primary/90 p-1 cursor-pointer group-hover:block group-focus-within:block"
         >
           <TrashIcon className="size-4 text-destructive" />

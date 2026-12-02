@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { PostCard } from './PostCard'
 import {
   coverDrawable,
-  resetFailedCovers,
+  forgetFailedCovers,
   useFailedCovers,
 } from '@/lib/failedCovers'
 import { DEFAULT_WEEK_FIELDS } from './cardFields'
@@ -63,7 +63,7 @@ const cover = (container: HTMLElement) => container.querySelector('img')
 describe('PostCard cover', () => {
   // The failed set is module-wide, as it is in the app.
   afterEach(() => {
-    act(() => resetFailedCovers())
+    act(() => forgetFailedCovers())
   })
 
   it("draws the server's cover_url, lazily", () => {
@@ -117,6 +117,24 @@ describe('PostCard cover', () => {
     expect(coverDrawable(COVER, grid.result.current)).toBe(false)
     const fresh = COVER.replace('900', '901')
     expect(coverDrawable(fresh, grid.result.current)).toBe(true)
+  })
+
+  it('tries a failed cover again when the list arrives with the same URL', () => {
+    // Inside one signing window a refetch brings the URL that failed back
+    // (CON-547), so the failure has to be forgotten rather than outlived.
+    const grid = renderHook(() => useFailedCovers())
+    const { container, rerender } = render(
+      <PostCard post={post({ cover_url: COVER })} />,
+    )
+    act(() => {
+      fireEvent.error(cover(container)!)
+    })
+    expect(cover(container)).toBeNull()
+
+    act(() => forgetFailedCovers())
+    rerender(<PostCard post={post({ cover_url: COVER })} />)
+    expect(cover(container)?.getAttribute('src')).toBe(COVER)
+    expect(coverDrawable(COVER, grid.result.current)).toBe(true)
   })
 })
 

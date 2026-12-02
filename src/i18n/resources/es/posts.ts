@@ -294,6 +294,17 @@ export const posts: Translation['posts'] = {
         noFile: 'Este recurso no tiene una imagen guardada que adjuntar.',
       },
     },
+    tile: {
+      label: 'Adjunto {{index}} de {{total}}',
+      labelMovable:
+        'Adjunto {{index}} de {{total}}: Alt+flechas para reordenar',
+      pages_one: '{{count}} página',
+      pages_other: '{{count}} páginas',
+      pagesUnknown: '? páginas',
+      video: 'Vídeo',
+      noPreview: 'Sin vista previa',
+      remove: 'Quitar adjunto',
+    },
     /**
      * Descripción accesible de una imagen, que se publica con ella.
      */
