@@ -10,6 +10,7 @@ import { useCharLimit } from '@/hooks/useCharLimit'
 import { charCount, markdownToSocialText } from '@/lib/socialText.ts'
 import type { ThreadPlan } from '@/lib/threadSequence'
 import {
+  attachmentDisplayUrl,
   attachmentKind,
   type PostAttachmentWithValidation,
 } from '@/types/attachments'
@@ -70,21 +71,16 @@ const CAROUSEL_NETWORKS = new Set(['instagram', 'threads'])
 const THREAD_NETWORKS = new Set(['twitter', 'threads'])
 
 /**
- * The URL a card actually draws: a video shows its poster frame, everything
- * else its own file. Absent when object storage is unconfigured, or when a
- * video's poster render never ran — there is nothing to show for those, so
- * they are reported in the notes rather than rendered.
- */
-function shownUrl(a: PostAttachmentWithValidation): string | undefined {
-  return attachmentKind(a.mime_type) === 'video'
-    ? a.thumbnail_url
-    : a.presigned_url
-}
-
-/**
  * Attachments as feed tiles. PDFs are dropped — the networks treat them as
  * documents (LinkedIn turns one into a slide carousel), so they are counted
  * for the notes but never rendered as pictures.
+ *
+ * Each tile draws `attachmentDisplayUrl`: a video its poster frame, an image
+ * its display copy — a feed tile is narrower than the copy's 800px — or the
+ * original when it has none or is animated. That is absent when object
+ * storage is unconfigured, or when a video's poster render never ran; there
+ * is nothing to show for those, so they are reported in the notes rather
+ * than rendered.
  */
 function toPreviewMedia(
   list: PostAttachmentWithValidation[],
@@ -92,9 +88,18 @@ function toPreviewMedia(
   return list.flatMap<PreviewMediaItem>((a) => {
     const kind = attachmentKind(a.mime_type)
     if (kind !== 'image' && kind !== 'video') return []
-    const url = shownUrl(a)
+    const url = attachmentDisplayUrl(a)
     if (!url) return []
-    return [{ url, kind, durationMs: a.duration_ms }]
+    return [
+      {
+        id: a.id,
+        url,
+        kind,
+        durationMs: a.duration_ms,
+        width: a.width,
+        height: a.height,
+      },
+    ]
   })
 }
 
@@ -170,10 +175,12 @@ export function PostPreviewPanel({
       // that never ran. Telling the user to check object storage when the
       // video service is what is down sends them to the wrong place.
       missingImages: pictures.filter(
-        (a) => attachmentKind(a.mime_type) !== 'video' && !shownUrl(a),
+        (a) =>
+          attachmentKind(a.mime_type) !== 'video' && !attachmentDisplayUrl(a),
       ).length,
       missingPosters: pictures.filter(
-        (a) => attachmentKind(a.mime_type) === 'video' && !shownUrl(a),
+        (a) =>
+          attachmentKind(a.mime_type) === 'video' && !attachmentDisplayUrl(a),
       ).length,
     }
   }, [attachments])

@@ -223,8 +223,12 @@ by position; a PDF's rendered first page, a video's poster frame, an image
 itself — and is omitted when nothing qualifies. Picking it is one `DISTINCT ON`
 per list on the server, which is the whole reason it is not worked out here
 from the attachments. It shipped as a public URL and CON-368 signed it, because
-the bucket serves no anonymous reads, so it is a **15-minute presigned GET**
-like every other file URL. Three things follow:
+the bucket serves no anonymous reads, so it is a **presigned GET** like every
+other file URL. CON-547 made it the image's **display copy** — at most 800px on
+the long edge, resized, never cropped, a still for an animated GIF — wherever
+the image is larger than that, and signed it against a **10-minute window**:
+two reads inside one window return the same URL, valid at least 15 minutes past
+the read, so the browser caches it. Three things follow:
 
 - **Nothing stores it.** It is not on `PostPayload`; the server never reads it.
   `media_urls` is no fallback either — nothing has ever written it.
@@ -236,8 +240,10 @@ like every other file URL. Three things follow:
   would otherwise draw expired covers until the next tick. Both lists opt in
   (`COVER_REFRESH` in `hooks/usePosts`); the app default leaves focus off.
 - **A cover that fails is dropped**, not drawn as the browser's broken-image
-  glyph. The likeliest cause is expiry, and the next refetch brings a URL that
-  is not the one that failed, so the picture comes back on its own.
+  glyph, and **tried again when the list next arrives** (`lib/failedCovers`).
+  It used to wait for a URL that was not the one that failed; inside a signing
+  window the refetch brings the same one back, so the failure is forgotten on
+  arrival instead.
 
 An attachment write answers with the attachment, not the post, so whoever adds,
 moves or removes a file makes every post list stale (`invalidatePostLists`), and

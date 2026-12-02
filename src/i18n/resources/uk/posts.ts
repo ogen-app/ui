@@ -343,6 +343,19 @@ export const posts: UkrainianTranslation['posts'] = {
         noFile: 'Цей матеріал не має збереженого зображення для прикріплення.',
       },
     },
+    tile: {
+      label: 'Вкладення {{index}} з {{total}}',
+      labelMovable:
+        'Вкладення {{index}} з {{total}} — Alt+стрілки, щоб змінити порядок',
+      pages_one: '{{count}} сторінка',
+      pages_few: '{{count}} сторінки',
+      pages_many: '{{count}} сторінок',
+      pages_other: '{{count}} сторінки',
+      pagesUnknown: '? сторінок',
+      video: 'Відео',
+      noPreview: 'Немає попереднього перегляду',
+      remove: 'Прибрати вкладення',
+    },
     altText: {
       missing: 'Немає альтернативного тексту',
       edit: 'Редагувати альтернативний текст',

@@ -112,6 +112,21 @@ keep it accurate when these rules change.
   ladder. See
   `docs/technical-decisions.md#auto-post-type`.
 
+- **A post image is drawn from its display copy; only an animated one draws
+  the original** (CON-547/548). Every image larger than 800px has a resized,
+  uncropped copy in `thumbnail_url`, and a post's `cover_url` is that copy.
+  Nowhere in the app draws a post image larger than that — the calendar card,
+  the media tile, the alt-text dialog and the platform preview are all small
+  — so they go through `attachmentDisplayUrl` (`types/attachments`), which
+  falls back to `presigned_url` for an image with no copy (800px or under,
+  or not reached by the backfill) and draws the original of an `is_animated`
+  one, whose copy is a still. `presigned_url` is for the original's pixels —
+  there is no lightbox yet; one would read it. The calendar reads `cover_url`
+  as it is, so a GIF on a card is its first frame. URLs are signed against a
+  10-minute window and the browser caches them, so **never key an element on
+  its URL** (`PreviewMediaItem.id` is there for that) and never add a
+  cache-busting parameter.
+
 - **A planned post is a post with theses and no body** (CON-449). `planned`
   can only become `draft`, and only by gaining a body — the server moves it,
   so it has no button. Ideas are never posts: on the week calendar an idea

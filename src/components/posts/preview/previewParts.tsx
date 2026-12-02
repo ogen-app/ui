@@ -267,7 +267,7 @@ export function PreviewMedia({
       ) : (
         shown.map((item, i) => (
           <Frame
-            key={`${item.url}-${i}`}
+            key={item.id}
             item={item}
             fill
             overlay={
@@ -473,6 +473,10 @@ export function Frame({
         <img
           src={item.url}
           alt=""
+          width={item.width || undefined}
+          height={item.height || undefined}
+          loading="lazy"
+          decoding="async"
           onError={() => setFailed(true)}
           /* Cropped to fill only when something gives this frame a height — a
              grid cell or an aspect ratio. Facebook shows a lone image at its

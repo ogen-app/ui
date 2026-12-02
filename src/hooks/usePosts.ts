@@ -11,6 +11,7 @@ import {
 } from '@/services/api/posts'
 import { invalidateCampaignPosts, invalidatePostLists } from '@/lib/postCache'
 import { atDefaultTime } from '@/lib/postSchedule'
+import { forgetFailedCovers } from '@/lib/failedCovers'
 import { PRESIGN_REFRESH_MS } from '@/lib/presignedUrls'
 import {
   CAMPAIGN_SUMMARIES_KEY,
@@ -26,8 +27,12 @@ import type { Post, PostPayload } from '@/types/posts'
 
 /**
  * How a post list keeps its covers drawable. Each row's `cover_url` is a
- * 15-minute presigned GET (CON-247/368), and neither list has a range, so
- * paging the calendar never refetches it.
+ * presigned GET (CON-247/368), signed against a 10-minute window and valid at
+ * least 15 minutes past the read (CON-547), and neither list has a range, so
+ * paging the calendar never refetches it. A refetch inside the window brings
+ * the same URLs back and the browser draws them from its cache; the interval
+ * crosses into the next window, so each cover is downloaded about once per
+ * window a calendar stays open.
  *
  * The interval covers a calendar left open; it pauses in a background tab, so
  * focus covers the tab coming back — without it, a tab away for more than
@@ -36,6 +41,15 @@ import type { Post, PostPayload } from '@/types/posts'
  * the data is 30 seconds old (stated here rather than inherited, because it is
  * what the focus rule means).
  */
+/**
+ * A list's rows, with the calendar's failed covers forgotten so each gets
+ * another try — see `lib/failedCovers`.
+ */
+function withCoversRetried<T>(rows: T): T {
+  forgetFailedCovers()
+  return rows
+}
+
 const COVER_REFRESH = {
   refetchInterval: PRESIGN_REFRESH_MS,
   refetchIntervalInBackground: false,
@@ -63,7 +77,8 @@ export function useCampaignPosts(
     queryKey: filtered
       ? filteredCampaignPostsKey(campaignId, params)
       : campaignPostsKey(campaignId),
-    queryFn: () => listCampaignPosts(campaignId, params),
+    queryFn: () =>
+      listCampaignPosts(campaignId, params).then(withCoversRetried),
     enabled: !!campaignId,
     ...COVER_REFRESH,
   })
@@ -127,7 +142,7 @@ export function useWorkspacePosts(
     queryKey: filtered
       ? filteredWorkspacePostsKey(params)
       : WORKSPACE_POSTS_KEY,
-    queryFn: () => listPosts(params),
+    queryFn: () => listPosts(params).then(withCoversRetried),
     ...COVER_REFRESH,
   })
 

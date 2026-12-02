@@ -76,15 +76,22 @@ export type PostAttachment = {
   created_by: string
   created_at: string
   /**
-   * Short-lived (15 min) presigned GET URL, hydrated per response — not
-   * stored. Absent when object storage is unconfigured. Never cache these
-   * beyond the query's lifetime; refetch instead.
+   * The original file, as a presigned GET hydrated per response — not stored.
+   * Signed against a 10-minute window (CON-547), so two reads inside one
+   * window get the same URL and the browser can cache the bytes; it stays
+   * valid at least 15 minutes after the read that returned it. Absent when
+   * object storage is unconfigured. Never cache these beyond the query's
+   * lifetime; refetch instead.
    */
   presigned_url?: string
   /**
-   * First-page preview for PDFs and the poster frame for video, same TTL as
-   * `presigned_url`. Absent for a video whose poster render failed — the
-   * attachment is still valid.
+   * The small picture of the file, signed like `presigned_url`: a PDF's first
+   * page, a video's poster frame, and an image's display copy — at most 800px
+   * on the long edge, resized and never cropped, and a still, so an animated
+   * GIF's is its first frame (CON-547). An image at or under 800px has none,
+   * and neither does one the backfill has not reached, nor a video whose
+   * poster render failed; the attachment is valid either way. Draw it through
+   * `attachmentDisplayUrl`, which knows the fallbacks.
    */
   thumbnail_url?: string
 }
@@ -108,4 +115,35 @@ export function attachmentKind(mimeType: string): AttachmentKind {
   if (mimeType === 'application/pdf') return 'pdf'
   if (mimeType.startsWith('video/')) return 'video'
   return 'other'
+}
+
+/**
+ * The URL an `<img>` draws for an attachment in the editor, where every
+ * picture is a tile or a feed-sized preview and none needs the original's
+ * pixels (CON-548).
+ *
+ * A PDF and a video only have their thumbnail — a video's own URL is the file,
+ * not something an `<img>` can draw. An image prefers its display copy and
+ * falls back to the original, which is all a small image or one from before
+ * the backfill has. The exception is an animated image: its copy is a still,
+ * and the editor is where the author checks the animation, so it draws the
+ * original.
+ */
+export function attachmentDisplayUrl(
+  attachment: Pick<
+    PostAttachment,
+    'mime_type' | 'is_animated' | 'presigned_url' | 'thumbnail_url'
+  >,
+): string | undefined {
+  switch (attachmentKind(attachment.mime_type)) {
+    case 'pdf':
+    case 'video':
+      return attachment.thumbnail_url
+    case 'image':
+      return attachment.is_animated
+        ? attachment.presigned_url
+        : (attachment.thumbnail_url ?? attachment.presigned_url)
+    case 'other':
+      return undefined
+  }
 }

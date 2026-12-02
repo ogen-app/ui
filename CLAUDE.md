@@ -218,6 +218,7 @@ Loaded automatically in `src/components/posts`.
 - A post's sources are attached and detached (`lib/postSources`), never restated by the autosave.
 - A post's first comment is presence-aware but restated.
 - A post's type is a default, not a question.
+- A post image is drawn from its display copy; only an animated one draws the original.
 - A planned post is a post with theses and no body.
 - A thread is one body with breaks in it.
 - The split is the server's: never send `thread_segments` and never re-implement the split.
