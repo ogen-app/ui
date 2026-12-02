@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ArrowUpRightIcon } from '@phosphor-icons/react'
 import { Spinner } from '@/components/ui/spinner'
 import { clearAllApplicationData } from '@/lib/cache-utils'
+import { clearSignedInHint } from '@/lib/signedInHint'
 
 export const Route = createFileRoute('/auth/logout/')({
   component: LogoutPage,
@@ -39,6 +40,9 @@ function LogoutPage() {
         // Already logged out server-side, or the server is unreachable. The
         // local half below is what actually matters, and it must still run.
       }
+      // The API clears getogen.com's signed-in hint with the session, but not
+      // when the session was already gone and the call above failed.
+      clearSignedInHint()
       try {
         await clearAllApplicationData()
       } catch {
