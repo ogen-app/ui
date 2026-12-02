@@ -16,3 +16,26 @@ export function useImage(src: string | null): HTMLImageElement | null {
   }, [src])
   return src ? image : null
 }
+
+/** Every picture in `srcs`, decoded, by src; each appears once it has loaded. */
+export function useImages(
+  srcs: readonly string[],
+): ReadonlyMap<string, HTMLImageElement> {
+  const [images, setImages] = useState<ReadonlyMap<string, HTMLImageElement>>(
+    () => new Map(),
+  )
+  const key = srcs.join('\n')
+  useEffect(() => {
+    let live = true
+    for (const src of new Set(key.split('\n').filter(Boolean))) {
+      const img = new Image()
+      img.onload = () =>
+        live && setImages((m) => (m.has(src) ? m : new Map(m).set(src, img)))
+      img.src = src
+    }
+    return () => {
+      live = false
+    }
+  }, [key])
+  return images
+}

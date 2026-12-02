@@ -2,8 +2,9 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowCounterClockwiseIcon,
-  EyeIcon,
-  EyeSlashIcon,
+  CopyIcon,
+  PlusIcon,
+  TrashIcon,
 } from '@phosphor-icons/react'
 import { SmallHeading } from '@/components/page-primitives/SmallHeading'
 import { Button } from '@/components/ui/button'
@@ -17,17 +18,17 @@ import { useVisualsStore } from '@/stores/visualsStore'
 import { toast } from '@/stores/toastStore'
 import { FileDrop } from './FileDrop'
 import { FONT_CHOICES } from './fonts'
-import { FORMATS, NETWORKS } from './formats'
-import type { ColorRole, Copy, Slot, Template } from './model'
-import { TEMPLATES, hasPhoto } from './templates'
+import { NETWORKS } from './formats'
+import { templateLabel } from './labels'
+import type { Copy, KitColor, Slot, Template } from './model'
+import { readAsDataUrl } from './readFile'
+import { baseOf, type RenderInput } from './render'
+import { blankTemplate, hasPhoto } from './templates'
 import { VisualCanvas } from './VisualCanvas'
-import type { RenderInput } from './render'
 
 const SLOTS: readonly Slot[] = ['headline', 'subline', 'cta']
-const ROLES: readonly ColorRole[] = ['primary', 'accent', 'dark', 'light']
+const KIT_COLORS: readonly KitColor[] = ['primary', 'accent', 'dark', 'light']
 const LOGO_MAX_BYTES = 1024 * 1024
-const NONE_HIDDEN: string[] = []
-const THUMB = FORMATS[0]!
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -38,19 +39,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = () => reject(reader.error ?? new Error('read failed'))
-    reader.readAsDataURL(file)
-  })
-}
-
 /**
- * Everything that goes into the picture, top to bottom in the order you
- * reach for it: the layout, the words, the photo, the brand, where it goes,
- * and the layers to switch off.
+ * Everything around the design, top to bottom in the order you reach for it:
+ * which template, the words and photo to try it with, the brand, and where
+ * it goes. The design itself is edited on the canvas and in the inspector.
  */
 export function StudioSidebar({
   template,
@@ -74,12 +66,14 @@ export function StudioSidebar({
   const kit = useVisualsStore((s) => s.kit)
   const setKit = useVisualsStore((s) => s.setKit)
   const resetKit = useVisualsStore((s) => s.resetKit)
-  const setTemplate = useVisualsStore((s) => s.setTemplate)
+  const templates = useVisualsStore((s) => s.templates)
+  const setTemplateId = useVisualsStore((s) => s.setTemplateId)
+  const addTemplate = useVisualsStore((s) => s.addTemplate)
+  const removeTemplate = useVisualsStore((s) => s.removeTemplate)
+  const restoreStarters = useVisualsStore((s) => s.restoreStarters)
   const setCopy = useVisualsStore((s) => s.setCopy)
   const networks = useVisualsStore((s) => s.networks)
   const toggleNetwork = useVisualsStore((s) => s.toggleNetwork)
-  const hidden = useVisualsStore((s) => s.hidden[template.id] ?? NONE_HIDDEN)
-  const toggleLayer = useVisualsStore((s) => s.toggleLayer)
 
   const takeLogo = async (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -104,32 +98,75 @@ export function StudioSidebar({
     <div className="flex flex-col">
       <Section title={t('visuals.sections.template')}>
         <div className="grid grid-cols-2 gap-2">
-          {TEMPLATES.map((tpl) => {
-            const name = t(`visuals.template.${tpl.id}`)
+          {templates.map((tpl) => {
+            const name = templateLabel(tpl, t)
             return (
               <button
                 key={tpl.id}
                 type="button"
-                onClick={() => setTemplate(tpl.id)}
+                onClick={() => setTemplateId(tpl.id)}
                 aria-pressed={tpl.id === template.id}
                 className={cn(
-                  'flex flex-col items-center gap-1.5 rounded-md border p-2 text-xs transition-colors hover:bg-secondary',
+                  'flex min-w-0 flex-col items-center gap-1.5 rounded-md border p-2 text-xs transition-colors hover:bg-secondary',
                   tpl.id === template.id
                     ? 'border-border-primary'
                     : 'border-border',
                 )}
               >
                 <VisualCanvas
-                  format={THUMB}
-                  input={{ ...input, template: tpl, hidden: new Set() }}
+                  format={baseOf(tpl)}
+                  input={{ ...input, template: tpl }}
                   height={96}
                   redraw={redraw}
                   label={name}
                 />
-                {name}
+                <span className="w-full truncate">{name}</span>
               </button>
             )
           })}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() =>
+              addTemplate(
+                blankTemplate(newId(), t('visuals.template.untitled')),
+              )
+            }
+          >
+            <PlusIcon />
+            {t('visuals.templates.new')}
+          </Button>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() =>
+              addTemplate({
+                ...structuredClone(template),
+                id: newId(),
+                starter: undefined,
+                name: t('visuals.templates.copyName', {
+                  name: templateLabel(template, t),
+                }),
+              })
+            }
+          >
+            <CopyIcon />
+            {t('visuals.templates.duplicate')}
+          </Button>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => removeTemplate(template.id)}
+          >
+            <TrashIcon className="text-destructive" />
+            {t('visuals.templates.delete')}
+          </Button>
+          <Button variant="outline" size="xs" onClick={restoreStarters}>
+            <ArrowCounterClockwiseIcon />
+            {t('visuals.templates.restore')}
+          </Button>
         </div>
       </Section>
 
@@ -229,7 +266,7 @@ export function StudioSidebar({
         <div className="flex flex-col gap-2">
           <Label>{t('visuals.brand.colors')}</Label>
           <div className="grid grid-cols-2 gap-2">
-            {ROLES.map((role) => (
+            {KIT_COLORS.map((role) => (
               <label
                 key={role}
                 className="flex items-center gap-2 rounded-md border border-border p-1.5 text-xs"
@@ -296,39 +333,10 @@ export function StudioSidebar({
           </div>
         ))}
       </Section>
-
-      <Section title={t('visuals.sections.layers')}>
-        {/* Top of the stack first, as in every layers panel. */}
-        <ul className="flex flex-col">
-          {[...template.layers].reverse().map((layer) => {
-            const name = t(`visuals.layer.${layer.id}`)
-            const off = hidden.includes(layer.id)
-            return (
-              <li
-                key={layer.id}
-                className="flex items-center justify-between py-1 text-sm"
-              >
-                <span className={cn(off && 'text-tertiary-foreground')}>
-                  {name}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="smIcon"
-                  onClick={() => toggleLayer(template.id, layer.id)}
-                  aria-label={t(
-                    off ? 'visuals.showLayer' : 'visuals.hideLayer',
-                    {
-                      layer: name,
-                    },
-                  )}
-                >
-                  {off ? <EyeSlashIcon /> : <EyeIcon />}
-                </Button>
-              </li>
-            )
-          })}
-        </ul>
-      </Section>
     </div>
   )
+}
+
+function newId(): string {
+  return crypto.randomUUID().slice(0, 8)
 }

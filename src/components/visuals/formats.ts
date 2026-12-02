@@ -109,3 +109,7 @@ export function shapeOf(width: number, height: number): Shape {
   if (aspect <= 1.05) return 'square'
   return 'wide'
 }
+
+export function formatById(id: string): Format | undefined {
+  return FORMATS.find((f) => f.id === id)
+}
