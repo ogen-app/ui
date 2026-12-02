@@ -9,7 +9,7 @@ import { useSyncExternalStore } from 'react'
  * tighter rung for a picture nobody sees. Both read this one set so they
  * cannot disagree.
  *
- * Keyed by URL, and forgotten whenever a post list arrives
+ * Keyed by URL, and forgotten whenever a post list carrying the cover arrives
  * (`forgetFailedCovers`). A cover is a presigned GET signed against a
  * 10-minute window (CON-547), so a refetch inside the window brings the *same*
  * URL back: holding on to the failure until the URL changed would keep a
@@ -62,11 +62,21 @@ export function coverDrawable(
 }
 
 /**
- * Forgets every failure, so each cover gets one more try. Called with each
- * post list that arrives (`hooks/usePosts`).
+ * Forgets the failures of these covers, so each gets one more try. Called with
+ * the covers of each post list that arrives (`hooks/usePosts`) — only those, so
+ * another campaign's list arriving does not retry a cover it does not carry.
+ * With no argument, forgets every failure.
  */
-export function forgetFailedCovers() {
+export function forgetFailedCovers(urls?: Iterable<string | undefined>) {
   if (failed.size === 0) return
-  failed = new Set()
+  let next: Set<string>
+  if (urls === undefined) {
+    next = new Set()
+  } else {
+    next = new Set(failed)
+    for (const url of urls) if (url) next.delete(url)
+    if (next.size === failed.size) return
+  }
+  failed = next
   for (const listener of listeners) listener()
 }
