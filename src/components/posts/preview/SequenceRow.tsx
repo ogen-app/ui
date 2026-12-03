@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib'
 import { formatNumber } from '@/lib/intl'
@@ -48,14 +48,25 @@ export function SequenceRow({
     )
   }
   const select = () => onSelect(index)
+  // A post can hold controls of its own — a Threads carousel's arrows and
+  // dots. Their keys and clicks are theirs: only a press on the post itself
+  // goes to the editor.
+  const fromChildControl = (e: KeyboardEvent | MouseEvent) =>
+    e.target !== e.currentTarget &&
+    (e.target as HTMLElement).closest(
+      'button, a, input, select, textarea, [role="button"]',
+    ) !== e.currentTarget
   return (
     <div
       role="button"
       tabIndex={0}
       aria-label={t('posts.sequence.preview.select', numbers)}
       aria-current={current || undefined}
-      onClick={select}
+      onClick={(e) => {
+        if (!fromChildControl(e)) select()
+      }}
       onKeyDown={(e: KeyboardEvent) => {
+        if (fromChildControl(e)) return
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
           select()

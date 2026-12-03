@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useCreateBlockNote } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/mantine'
 import {
@@ -124,9 +124,20 @@ export function PostContentEditor({
     ],
   })
 
+  // While the assistant rewrites the post the editor is frozen and nothing it
+  // shows is saved, so the seams take no action then either: a divider put in
+  // now would sit on screen unsaved until the assistant's answer replaced it.
+  const seamInput = useMemo(
+    () =>
+      thread && frozen && !thread.locked ? { ...thread, locked: true } : thread,
+    [thread, frozen],
+  )
   const breakAt = useCallback(
-    (pos: number) => breakThreadAt(editor.prosemirrorView, pos),
-    [editor],
+    (pos: number) => {
+      if (frozen) return
+      breakThreadAt(editor.prosemirrorView, pos)
+    },
+    [editor, frozen],
   )
 
   // The plugin reports on the editor's DOM; declared before the effects that
@@ -182,16 +193,18 @@ export function PostContentEditor({
     // every mark through the replacement and call them all edited.
     if (highlights) setHighlights(editor.prosemirrorView, highlights)
     // The same for the seams: found again in the new words.
-    if (thread) setThreadSeams(editor.prosemirrorView, thread)
+    if (seamInput) {
+      setThreadSeams(editor.prosemirrorView, seamInput, { relocate: true })
+    }
     readyRef.current = true
-  }, [editor, content, highlights, thread])
+  }, [editor, content, highlights, seamInput])
 
   // After the load above, like the highlights: the seams are looked for in
   // the post on screen. `thread` is a new object only when the server
   // answered or a label changed.
   useEffect(() => {
-    setThreadSeams(editor.prosemirrorView, thread)
-  }, [editor, thread])
+    setThreadSeams(editor.prosemirrorView, seamInput)
+  }, [editor, seamInput])
 
   useEffect(() => {
     if (focusPost) focusThreadPost(editor.prosemirrorView, focusPost.index)

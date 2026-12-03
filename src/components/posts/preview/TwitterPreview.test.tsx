@@ -93,3 +93,33 @@ it('counts the replies the way Threads does', () => {
   render(<ThreadsPreview {...base} sequence={THREAD} feed={{ replies: 2 }} />)
   expect(screen.getByText('2 replies')).toBeInTheDocument()
 })
+
+it('leaves a carousel’s own controls to the carousel', () => {
+  const onSelectPost = vi.fn()
+  const image = (id: string) => ({
+    id,
+    url: `https://x.test/${id}.png`,
+    kind: 'image' as const,
+    durationMs: 0,
+    width: 0,
+    height: 0,
+  })
+  render(
+    <ThreadsPreview
+      {...base}
+      sequence={[
+        { text: 'One', media: [image('a'), image('b')], problems: [] },
+        item('Two'),
+      ]}
+      onSelectPost={onSelectPost}
+    />,
+  )
+  const row = screen.getByRole('button', {
+    name: 'Post 1 of 2 — go to it in the editor',
+  })
+  const control = [...row.querySelectorAll('button')][0]
+  expect(control).toBeDefined()
+  fireEvent.keyDown(control, { key: 'Enter' })
+  fireEvent.click(control)
+  expect(onSelectPost).not.toHaveBeenCalled()
+})
