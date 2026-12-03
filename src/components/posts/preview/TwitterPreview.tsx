@@ -67,7 +67,8 @@ export function TwitterPreview({
             post={post}
             author={author}
             timeLabel={timeLabel}
-            thread={thread}
+            // In the feed the first post folds like any other post does.
+            thread={thread && !feed}
             connector={i < posts.length - 1}
           />
         )

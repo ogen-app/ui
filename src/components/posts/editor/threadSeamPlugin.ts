@@ -39,6 +39,11 @@ export type ThreadSeamSpec = {
   kind: 'start' | 'divider' | 'auto'
   /** The post's opening words, to find it by (`lib/threadSeams.seamNeedle`). */
   needle: string
+  /**
+   * The previous post's closing words (`lib/threadSeams.seamTail`), on a post
+   * cut from it for length: it is looked for after them.
+   */
+  tailBefore?: string
 }
 
 export type ThreadSeamInput = {
@@ -61,7 +66,7 @@ export const THREAD_DROP_EVENT = 'threadseam:drop'
 /** The caret moved into another post (`detail`: its 0-based index, or `null`). */
 export const THREAD_CURRENT_EVENT = 'threadseam:current'
 
-export type ThreadBreakDetail = { pos: number }
+export type ThreadBreakDetail = { pos: number; index: number }
 export type ThreadDropDetail = { files: File[]; index: number }
 export type ThreadCurrentDetail = number | null
 
@@ -73,12 +78,19 @@ type SeamState = {
   decorations: DecorationSet
 }
 
-type Meta = {
-  type: 'set'
-  input: ThreadSeamInput | null
-  /** Look the seams up again even if the split is the same one. */
-  relocate: boolean
-}
+type Meta =
+  | {
+      type: 'set'
+      input: ThreadSeamInput | null
+      /** Look the seams up again even if the split is the same one. */
+      relocate: boolean
+    }
+  /**
+   * A seam the author has just made a divider of ("Break here myself"): it is
+   * no longer the server's cut, so it is not drawn — nor offered again — until
+   * the next answer finds the divider and draws it solid.
+   */
+  | { type: 'consume'; index: number }
 
 export const threadSeamKey = new PluginKey<SeamState>('threadSeams')
 
@@ -133,7 +145,11 @@ function locate(doc: Doc, seams: ThreadSeamSpec[]): (number | null)[] {
   const { text, pos } = flatten(doc)
   return locatePosts(
     text,
-    seams.map((s) => ({ needle: s.needle, after: s.kind })),
+    seams.map((s) => ({
+      needle: s.needle,
+      after: s.kind,
+      tailBefore: s.tailBefore,
+    })),
   ).map((at) => (at === null || pos[at] < 0 ? null : pos[at]))
 }
 
@@ -148,7 +164,10 @@ function sameSplit(a: ThreadSeamInput | null, b: ThreadSeamInput) {
     !!a &&
     a.seams.length === b.seams.length &&
     a.seams.every(
-      (s, i) => s.needle === b.seams[i].needle && s.kind === b.seams[i].kind,
+      (s, i) =>
+        s.needle === b.seams[i].needle &&
+        s.kind === b.seams[i].kind &&
+        s.tailBefore === b.seams[i].tailBefore,
     )
   )
 }
@@ -209,7 +228,7 @@ function seamDOM(
         if (pos === undefined) return
         view.dom.dispatchEvent(
           new CustomEvent<ThreadBreakDetail>(THREAD_BREAK_EVENT, {
-            detail: { pos },
+            detail: { pos, index },
           }),
         )
       })
@@ -309,8 +328,10 @@ export function threadSeamPlugin() {
             ...value,
             // `-1`: text typed at the very start of a post belongs to it, so
             // its seam stays in front.
-            positions: value.positions.map((p) =>
-              p === null ? null : tr.mapping.map(p, -1),
+            positions: value.positions.map((p, i) =>
+              p === null || (meta?.type === 'consume' && meta.index === i)
+                ? null
+                : tr.mapping.map(p, -1),
             ),
           }
         } else if (!tr.selectionSet) {
@@ -363,6 +384,11 @@ export function threadSeamPlugin() {
 }
 
 /** Hands the plugin its seams (or `null` to clear them), changing no content. */
+/** The meta that marks a seam as made into a divider — see `Meta`. */
+export function consumeSeamMeta(index: number): Meta {
+  return { type: 'consume', index }
+}
+
 export function setThreadSeams(
   view: EditorView,
   input: ThreadSeamInput | null,

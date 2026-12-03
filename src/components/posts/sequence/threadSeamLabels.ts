@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import { counted, formatNumber } from '@/lib/intl'
-import { seamNeedle } from '@/lib/threadSeams'
+import { seamNeedle, seamTail } from '@/lib/threadSeams'
 import type { ThreadPlan } from '@/lib/threadSequence'
 import type { ThreadSeamInput } from '@/components/posts/editor/threadSeamPlugin'
 
@@ -66,6 +66,10 @@ export function threadSeams<T>(
         warn: post.issues.length > 0 || post.runt,
         kind,
         needle: seamNeedle(post.source),
+        // Only a length cut needs it: a divider already marks where the post
+        // before ends.
+        tailBefore:
+          kind === 'auto' ? seamTail(plan.posts[i - 1].source) : undefined,
       }
     }),
   }

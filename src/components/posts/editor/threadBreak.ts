@@ -1,4 +1,5 @@
 import type { EditorView } from 'prosemirror-view'
+import { consumeSeamMeta, threadSeamKey } from './threadSeamPlugin'
 
 /**
  * "Break here myself" (CON-557): a real divider where the server cut a thread
@@ -15,7 +16,12 @@ import type { EditorView } from 'prosemirror-view'
  * of a split block share an id until BlockNote mends it after the fact, so
  * "insert before this block" cannot tell them apart.
  */
-export function breakThreadAt(view: EditorView, pos: number) {
+export function breakThreadAt(
+  view: EditorView,
+  pos: number,
+  /** The seam being made real, so it is not drawn — or pressed — again. */
+  index: number,
+) {
   const { state } = view
   const { blockContainer, divider } = state.schema.nodes
   if (!blockContainer || !divider) return
@@ -25,7 +31,11 @@ export function breakThreadAt(view: EditorView, pos: number) {
 
   if ($pos.parentOffset === 0) {
     // In front of the block that holds the text.
-    view.dispatch(state.tr.insert($pos.before($pos.depth - 1), rule))
+    view.dispatch(
+      state.tr
+        .insert($pos.before($pos.depth - 1), rule)
+        .setMeta(threadSeamKey, consumeSeamMeta(index)),
+    )
     return
   }
   const before = $pos.parent.textBetween(0, $pos.parentOffset)
@@ -33,5 +43,7 @@ export function breakThreadAt(view: EditorView, pos: number) {
   // Splitting the paragraph and its block closes both at `cut`; the new
   // block opens two tokens later, which is where the rule goes.
   const tr = state.tr.delete(cut, pos).split(cut, 2)
-  view.dispatch(tr.insert(cut + 2, rule))
+  view.dispatch(
+    tr.insert(cut + 2, rule).setMeta(threadSeamKey, consumeSeamMeta(index)),
+  )
 }

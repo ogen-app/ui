@@ -123,3 +123,17 @@ it('leaves a carousel’s own controls to the carousel', () => {
   fireEvent.click(control)
   expect(onSelectPost).not.toHaveBeenCalled()
 })
+
+describe('the feed view of a long first post', () => {
+  const long = [item(`${'word '.repeat(120)}end`), item('Two')]
+
+  it('folds it as X does', () => {
+    render(<TwitterPreview {...base} sequence={long} feed={{ replies: 1 }} />)
+    expect(screen.getByText('Show more')).toBeInTheDocument()
+  })
+
+  it('folds it as Threads does', () => {
+    render(<ThreadsPreview {...base} sequence={long} feed={{ replies: 1 }} />)
+    expect(screen.getByText('more')).toBeInTheDocument()
+  })
+})

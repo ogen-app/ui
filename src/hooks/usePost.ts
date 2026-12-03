@@ -108,6 +108,10 @@ type UsePostResult = {
   // True while an autosave is pending (debounce running or PUT in flight).
   // Drives the sync-status indicator in the post header.
   saving: boolean
+  // Writes any pending edit now rather than after the debounce, for an action
+  // that needs the server to hold it first — an upload onto a thread's post
+  // needs the stored type to be `thread` already (CON-557).
+  saveNow: () => Promise<void>
   loading: boolean
   error: Error | undefined
 }
@@ -522,6 +526,7 @@ export function usePost(postId: string): UsePostResult {
     cancelScheduled,
     cancelling,
     saving,
+    saveNow: flushNow,
     loading: awaiting(query),
     error: query.error ?? undefined,
   }

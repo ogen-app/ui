@@ -272,9 +272,28 @@ describe('postAt', () => {
 })
 
 describe('breakThreadAt', () => {
+  it('takes the seam it made real off the page until the next answer', () => {
+    // Otherwise the seam — mapped to the end of the first half — would offer
+    // the button again, and a second press would add a second divider.
+    const editor = editorWith('First sentence here. Second sentence starts.')
+    const { view } = editor
+    setThreadSeams(view, {
+      seams: [
+        seam('First sentence here.', 'start', 0),
+        seam('Second sentence starts.', 'auto', 1),
+      ],
+      stale: false,
+      locked: false,
+      breakLabel: 'Break here myself',
+    })
+    expect(threadSeamKey.getState(view.state)!.positions[1]).not.toBeNull()
+    breakThreadAt(view, posOf(editor, 'Second'), 1)
+    expect(threadSeamKey.getState(view.state)!.positions[1]).toBeNull()
+  })
+
   it('splits a paragraph at a length break, keeping every word', () => {
     const editor = editorWith('First sentence here. Second sentence starts.')
-    breakThreadAt(editor.view, posOf(editor, 'Second'))
+    breakThreadAt(editor.view, posOf(editor, 'Second'), 1)
     expect(blocksOf(editor)).toEqual([
       'paragraph:First sentence here.',
       'divider:',
@@ -284,7 +303,7 @@ describe('breakThreadAt', () => {
 
   it('puts a divider in front of a block at a block break', () => {
     const editor = editorWith('One.\n\nTwo.')
-    breakThreadAt(editor.view, posOf(editor, 'Two'))
+    breakThreadAt(editor.view, posOf(editor, 'Two'), 1)
     expect(blocksOf(editor)).toEqual([
       'paragraph:One.',
       'divider:',

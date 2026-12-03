@@ -101,6 +101,7 @@ function PostPage() {
     cancelScheduled,
     cancelling,
     saving,
+    saveNow,
     loading,
     error,
   } = usePost(postId)
@@ -139,6 +140,7 @@ function PostPage() {
       cancelScheduled={cancelScheduled}
       cancelling={cancelling}
       saving={saving}
+      saveNow={saveNow}
       campaignId={campaignId}
     />
   )
@@ -182,6 +184,8 @@ type PostEditorSurfaceProps = {
   cancelScheduled: (target: CancelTarget) => Promise<TransitionStatusResult>
   cancelling: boolean
   saving: boolean
+  /** Writes any pending edit now — see `usePost`'s `saveNow`. */
+  saveNow: () => Promise<void>
   campaignId: string
 }
 
@@ -217,6 +221,7 @@ function PostEditorSurface({
   cancelScheduled,
   cancelling,
   saving,
+  saveNow,
   campaignId,
 }: PostEditorSurfaceProps) {
   // Only the thread-sequence copy reads this today — the rest of this screen
@@ -609,15 +614,31 @@ function PostEditorSurface({
   )
   // A file dropped on a post of the thread lands on that post, through the
   // same checks as the media card's own drop.
+  //
+  // The server takes a `segment_index` only on a post it already holds as a
+  // `thread`, and an automatic post (still a draft, its type unset) is a
+  // thread only on this screen. So a drop on any post but the first pins the
+  // type and saves it before the upload goes: placing a file on post 2 is
+  // something only a thread can mean, so it is the author choosing one. A
+  // drop on post 1 needs no index at all — none is the root — and pins
+  // nothing.
   const { attachPolicy, upload } = media
+  const storedType = doc.platform_post_type
   const dropOnPost = useCallback(
-    (files: File[], index: number) =>
-      void uploadToPost(t, files, {
+    async (files: File[], index: number) => {
+      if (index > 0 && storedType !== SEQUENCE_SLUG) {
+        changeDoc((d) => {
+          d.platform_post_type = SEQUENCE_SLUG
+        })
+        await saveNow()
+      }
+      await uploadToPost(t, files, {
         policy: attachPolicy,
         room: null,
-        upload: (within) => upload(within, index),
-      }),
-    [t, attachPolicy, upload],
+        upload: (within) => upload(within, index > 0 ? index : undefined),
+      })
+    },
+    [t, attachPolicy, upload, storedType, changeDoc, saveNow],
   )
 
   // What the media card's per-thumbnail picker offers. Excerpts rather than
