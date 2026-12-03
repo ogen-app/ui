@@ -21,9 +21,9 @@ export const posts: Translation['posts'] = {
       storyNoImage:
         'Una historia es una imagen a pantalla completa. Esta publicación no tiene ninguna, así que no se puede programar.',
       storyManyImages_one:
-        'Una historia admite exactamente una imagen y esta publicación tiene {{count}}: {{platform}} no la aceptará. Quita las demás o repártelas entre varias publicaciones.',
+        'Una historia admite exactamente una imagen y esta publicación tiene {{formatted}}: {{platform}} no la aceptará. Quita las demás o repártelas entre varias publicaciones.',
       storyManyImages_other:
-        'Una historia admite exactamente una imagen y esta publicación tiene {{count}}: {{platform}} no la aceptará. Quita las demás o repártelas entre varias publicaciones.',
+        'Una historia admite exactamente una imagen y esta publicación tiene {{formatted}}: {{platform}} no la aceptará. Quita las demás o repártelas entre varias publicaciones.',
       titleNotPublished:
         'El título no se publica. Las publicaciones de {{platform}} no tienen campo de título, así que se queda en Ogen como nombre de la publicación.',
       noTitle:
@@ -31,31 +31,31 @@ export const posts: Translation['posts'] = {
       formatting:
         'El formato no se publica: los textos de {{platform}} son texto plano, así que las negritas, los encabezados y las listas se aplanan antes de publicar. Los enlaces conservan su dirección en el texto, y cuenta para el límite.',
       imagesCapped_one:
-        'Solo se publicarán las primeras {{cap}} de {{count}} imágenes: {{platform}} admite {{cap}} en una publicación. Quita las demás o repártelas entre varias publicaciones.',
+        'Solo se publicarán las primeras {{cap}} de {{formatted}} imágenes: {{platform}} admite {{cap}} en una publicación. Quita las demás o repártelas entre varias publicaciones.',
       imagesCapped_other:
-        'Solo se publicarán las primeras {{cap}} de {{count}} imágenes: {{platform}} admite {{cap}} en una publicación. Quita las demás o repártelas entre varias publicaciones.',
+        'Solo se publicarán las primeras {{cap}} de {{formatted}} imágenes: {{platform}} admite {{cap}} en una publicación. Quita las demás o repártelas entre varias publicaciones.',
       feedTiles_one:
-        'Se publica {{count}} imagen y el feed muestra las primeras {{tiles}}; el resto se abre cuando el lector toca la publicación.',
+        'Se publica {{formatted}} imagen y el feed muestra las primeras {{tiles}}; el resto se abre cuando el lector toca la publicación.',
       feedTiles_other:
-        'Se publican {{count}} imágenes y el feed muestra las primeras {{tiles}}; el resto se abre cuando el lector toca la publicación.',
+        'Se publican {{formatted}} imágenes y el feed muestra las primeras {{tiles}}; el resto se abre cuando el lector toca la publicación.',
       carousel:
         'Un carrusel: el lector pasa las diapositivas y solo la primera aparece en el feed, así que es la que sostiene la publicación. Cada diapositiva se recorta a la forma de la primera.',
       videos_one:
         'El vídeo se muestra con su fotograma de portada, el mismo que {{platform}} enseña antes de reproducirlo. Aquí no se reproduce nada, y la portada se genera, no se elige.',
       videos_other:
-        'Los {{count}} vídeos se muestran con sus fotogramas de portada, los mismos que {{platform}} enseña antes de reproducirlos. Aquí no se reproduce nada, y las portadas se generan, no se eligen.',
+        'Los {{formatted}} vídeos se muestran con sus fotogramas de portada, los mismos que {{platform}} enseña antes de reproducirlos. Aquí no se reproduce nada, y las portadas se generan, no se eligen.',
       pdfs_one:
         'Hay un PDF adjunto que no se muestra arriba: {{platform}} trata los documentos como un tipo de publicación propio, que esta vista previa no cubre.',
       pdfs_other:
-        'Hay {{count}} PDF adjuntos que no se muestran arriba: {{platform}} trata los documentos como un tipo de publicación propio, que esta vista previa no cubre.',
+        'Hay {{formatted}} PDF adjuntos que no se muestran arriba: {{platform}} trata los documentos como un tipo de publicación propio, que esta vista previa no cubre.',
       missingImages_one:
         'Una imagen todavía no tiene enlace de descarga, así que falta en la tarjeta; puede que el almacenamiento de objetos no esté configurado.',
       missingImages_other:
-        '{{count}} imágenes todavía no tienen enlace de descarga, así que faltan en la tarjeta; puede que el almacenamiento de objetos no esté configurado.',
+        '{{formatted}} imágenes todavía no tienen enlace de descarga, así que faltan en la tarjeta; puede que el almacenamiento de objetos no esté configurado.',
       missingPosters_one:
         'Un vídeo no tiene fotograma de portada, así que falta en la tarjeta. La subida está bien: el fotograma se toma después, y ese paso no se ejecutó.',
       missingPosters_other:
-        '{{count}} vídeos no tienen fotograma de portada, así que faltan en la tarjeta. La subida está bien: el fotograma se toma después, y ese paso no se ejecutó.',
+        '{{formatted}} vídeos no tienen fotograma de portada, así que faltan en la tarjeta. La subida está bien: el fotograma se toma después, y ese paso no se ejecutó.',
       noAccount:
         'No hay ninguna cuenta de {{platform}} conectada, así que el nombre y la imagen de arriba son provisionales.',
       overLimit:

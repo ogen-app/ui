@@ -345,7 +345,11 @@ export function planThread<T extends PlannableAttachment>(
   const segments = preview.segments
   // A body of nothing but dividers or spaces splits into no posts at all, and
   // "Publishes as 0 posts" is not a sentence anybody should read.
-  if (segments.length === 0) return unanswered('empty', ruleCap)
+  // Unless that answer is the one kept from an earlier body, after asking
+  // about this one failed: then the failure is the news.
+  if (segments.length === 0) {
+    return unanswered(failed ? 'error' : 'empty', ruleCap)
+  }
   const maxPosts = positive(preview.max_segments) ?? ruleCap
 
   // Every file lands on a post that exists: an index outliving the post it

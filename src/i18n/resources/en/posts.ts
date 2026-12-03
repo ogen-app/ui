@@ -31,9 +31,9 @@ export const posts = {
         'A story is one image, full screen. This post has none, so it cannot be scheduled.',
       /** Only ever more than one. */
       storyManyImages_one:
-        'A story takes exactly one image and this post has {{count}} — {{platform}} will not accept it. Remove the rest, or split them across posts.',
+        'A story takes exactly one image and this post has {{formatted}} — {{platform}} will not accept it. Remove the rest, or split them across posts.',
       storyManyImages_other:
-        'A story takes exactly one image and this post has {{count}} — {{platform}} will not accept it. Remove the rest, or split them across posts.',
+        'A story takes exactly one image and this post has {{formatted}} — {{platform}} will not accept it. Remove the rest, or split them across posts.',
       titleNotPublished:
         "The title is not published. {{platform}} posts have no title field, so it stays in Ogen as the post's name.",
       noTitle:
@@ -42,32 +42,32 @@ export const posts = {
         'The formatting is not published — {{platform}} captions are plain text, so bold, headings and lists are flattened before the post goes out. Links keep their address in the text, which counts toward the limit.',
       /** `count` images, of which `cap` publish. Only ever more than one. */
       imagesCapped_one:
-        'Only the first {{cap}} of {{count}} images will publish — {{platform}} takes {{cap}} in one post. Remove the rest, or split them across posts.',
+        'Only the first {{cap}} of {{formatted}} images will publish — {{platform}} takes {{cap}} in one post. Remove the rest, or split them across posts.',
       imagesCapped_other:
-        'Only the first {{cap}} of {{count}} images will publish — {{platform}} takes {{cap}} in one post. Remove the rest, or split them across posts.',
+        'Only the first {{cap}} of {{formatted}} images will publish — {{platform}} takes {{cap}} in one post. Remove the rest, or split them across posts.',
       /** `count` images publish, `tiles` show in the feed. */
       feedTiles_one:
-        '{{count}} image publishes, and the feed shows the first {{tiles}} — the rest open when the reader taps the post.',
+        '{{formatted}} image publishes, and the feed shows the first {{tiles}} — the rest open when the reader taps the post.',
       feedTiles_other:
-        '{{count}} images publish, and the feed shows the first {{tiles}} — the rest open when the reader taps the post.',
+        '{{formatted}} images publish, and the feed shows the first {{tiles}} — the rest open when the reader taps the post.',
       carousel:
         "A carousel: the reader swipes through the slides and only the first is in the feed, so it carries the post. Every slide is cropped to the first one's shape.",
       videos_one:
         'The video is drawn as its poster frame — the same still {{platform}} shows before playback. Nothing here plays, and the poster is generated rather than chosen.',
       videos_other:
-        'The {{count}} videos are drawn as their poster frames — the same still {{platform}} shows before playback. Nothing here plays, and the poster is generated rather than chosen.',
+        'The {{formatted}} videos are drawn as their poster frames — the same still {{platform}} shows before playback. Nothing here plays, and the poster is generated rather than chosen.',
       pdfs_one:
         'A PDF is attached and not drawn above — {{platform}} treats documents as their own kind of post, which this preview does not cover.',
       pdfs_other:
-        '{{count}} PDFs are attached and not drawn above — {{platform}} treats documents as their own kind of post, which this preview does not cover.',
+        '{{formatted}} PDFs are attached and not drawn above — {{platform}} treats documents as their own kind of post, which this preview does not cover.',
       missingImages_one:
         'One image has no download link yet, so it is missing from the card — object storage may not be configured.',
       missingImages_other:
-        '{{count}} images have no download link yet, so they are missing from the card — object storage may not be configured.',
+        '{{formatted}} images have no download link yet, so they are missing from the card — object storage may not be configured.',
       missingPosters_one:
         'One video has no poster frame, so it is missing from the card. The upload is fine — the frame is taken after it lands, and that step did not run.',
       missingPosters_other:
-        '{{count}} videos have no poster frame, so they are missing from the card. The upload is fine — the frame is taken after it lands, and that step did not run.',
+        '{{formatted}} videos have no poster frame, so they are missing from the card. The upload is fine — the frame is taken after it lands, and that step did not run.',
       noAccount:
         'No {{platform}} account is connected, so the name and picture above are placeholders.',
       /** `limit` arrives formatted. */

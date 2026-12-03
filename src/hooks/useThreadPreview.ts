@@ -90,17 +90,26 @@ export function useThreadPreview({
   // from the one before (`keepPreviousData`). A failed request drops the
   // placeholder, and this is what the composer falls back to. Held in state
   // and updated during render, which is React's own pattern for remembering
-  // something from an earlier render.
+  // something from an earlier render. Kept with the platform it was about:
+  // another network's split, limits and verdicts are not an older answer to
+  // this question but an answer to a different one.
   const answered = query.isPlaceholderData ? undefined : query.data
-  const [lastAnswer, setLastAnswer] = useState<ThreadPreview | undefined>()
-  if (answered && answered !== lastAnswer) setLastAnswer(answered)
+  const [lastAnswer, setLastAnswer] = useState<{
+    platformId: string
+    preview: ThreadPreview
+  }>()
+  if (answered && answered !== lastAnswer?.preview) {
+    setLastAnswer({ platformId, preview: answered })
+  }
+  const kept =
+    lastAnswer?.platformId === platformId ? lastAnswer.preview : undefined
 
   const failed = ready && query.isError
   const { refetch } = query
   const retry = useCallback(() => void refetch(), [refetch])
 
   return {
-    preview: failed ? lastAnswer : query.data,
+    preview: failed ? kept : query.data,
     /**
      * True while the answer on screen is about an older body than the one in
      * the editor — including the gap before the debounce fires, which
