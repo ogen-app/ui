@@ -83,7 +83,7 @@ type PostContentEditorProps = {
   /** The caret moved into another post of the thread. */
   onCurrentPost?: (index: number | null) => void
   /** Files dropped on a post of the thread. */
-  onDropOnPost?: (files: File[], index: number) => void
+  onDropOnPost?: (files: File[], index: number) => void | Promise<void>
 }
 
 const DEFAULT_CONTENT = [{ type: 'paragraph' as const }]
@@ -133,9 +133,9 @@ export function PostContentEditor({
     [thread, frozen],
   )
   const breakAt = useCallback(
-    (pos: number) => {
+    ({ pos, index }: ThreadBreakDetail) => {
       if (frozen) return
-      breakThreadAt(editor.prosemirrorView, pos)
+      breakThreadAt(editor.prosemirrorView, pos, index)
     },
     [editor, frozen],
   )
@@ -152,10 +152,10 @@ export function PostContentEditor({
       onCurrentPost?.((e as CustomEvent<ThreadCurrentDetail>).detail)
     const drop = (e: Event) => {
       const { files, index } = (e as CustomEvent<ThreadDropDetail>).detail
-      onDropOnPost?.(files, index)
+      void onDropOnPost?.(files, index)
     }
     const brk = (e: Event) =>
-      breakAt((e as CustomEvent<ThreadBreakDetail>).detail.pos)
+      breakAt((e as CustomEvent<ThreadBreakDetail>).detail)
     dom.addEventListener(HIGHLIGHT_CHOOSE_EVENT, choose)
     dom.addEventListener(HIGHLIGHT_STATUS_EVENT, status)
     dom.addEventListener(THREAD_CURRENT_EVENT, current)

@@ -72,7 +72,8 @@ export function ThreadsPreview({
             timeLabel={timeLabel}
             // Within a chain the whole post is shown: hiding its tail behind
             // "more" would hide exactly the part that puts it over the limit.
-            folded={!sequence}
+            // In the feed the first post folds like any other post does.
+            folded={!chain}
             connector={i < posts.length - 1}
           />
         )

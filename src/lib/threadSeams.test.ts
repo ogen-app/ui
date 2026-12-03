@@ -3,6 +3,7 @@ import {
   DIVIDER_MARK,
   locatePosts,
   seamNeedle,
+  seamTail,
   type PostToFind,
 } from './threadSeams'
 
@@ -45,6 +46,17 @@ const divided = (...needles: string[]): PostToFind[] =>
   }))
 
 const D = DIVIDER_MARK
+
+describe('seamTail', () => {
+  it('takes the last line’s last words, cut on a word boundary', () => {
+    expect(seamTail('First line.\n\nAnd **the** close.')).toBe('And the close.')
+    const tail = seamTail(
+      'A long closing sentence that goes on well past the needle length here.',
+    )
+    expect(tail).toBe('that goes on well past the needle length here.')
+    expect(tail.length).toBeLessThanOrEqual(48)
+  })
+})
 
 describe('locatePosts', () => {
   const text =
@@ -121,6 +133,34 @@ describe('locatePosts', () => {
       null,
       15,
     ])
+  })
+
+  it('starts a post at the start of a word', () => {
+    // The tail "yes." of a length cut is not the end of "eyes.".
+    expect(locatePosts('Look at the eyes. yes.', auto('', 'yes.'))).toEqual([
+      0, 18,
+    ])
+  })
+
+  it('looks for a length-cut post after the previous post’s close', () => {
+    // Post 1 says the call to action too; post 2 is the one after post 1 ends.
+    const body = 'Hello. Sign up today. And more. Sign up today.'
+    expect(
+      locatePosts(body, [
+        { needle: '', after: 'start' },
+        {
+          needle: 'Sign up today.',
+          after: 'auto',
+          tailBefore: 'Hello. Sign up today. And more.',
+        },
+      ]),
+    ).toEqual([0, 32])
+  })
+
+  it('lowercases the needle the way it lowercases the text', () => {
+    // A whole string turns a word-final capital sigma into ς; one character
+    // at a time turns it into σ. Both sides must do the same.
+    expect(locatePosts('Α\nΟΣ ok', auto('', 'ΟΣ ok'))).toEqual([0, 2])
   })
 
   it('finds nothing in an empty body', () => {

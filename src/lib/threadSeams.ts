@@ -33,7 +33,32 @@ const BLOCK_PREFIX = /^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+)/
 export function seamNeedle(markdown: string): string {
   const firstLine =
     (markdown ?? '').split(/\r?\n/).find((line) => line.trim().length > 0) ?? ''
-  const plain = firstLine
+  const collapsed = plainLine(firstLine)
+  if (collapsed.length <= NEEDLE_CHARS) return collapsed
+  const cut = collapsed.slice(0, NEEDLE_CHARS)
+  const space = cut.lastIndexOf(' ')
+  return space > 0 ? cut.slice(0, space) : cut
+}
+
+/**
+ * The close of a post as the editor shows it: its last line's last words, cut
+ * on a word boundary from the front. What the next post is looked for *after*
+ * when the server cut between the two for length (`PostToFind.tailBefore`).
+ */
+export function seamTail(markdown: string): string {
+  const lines = (markdown ?? '').split(/\r?\n/)
+  const lastLine =
+    [...lines].reverse().find((line) => line.trim().length > 0) ?? ''
+  const collapsed = plainLine(lastLine)
+  if (collapsed.length <= NEEDLE_CHARS) return collapsed
+  const cut = collapsed.slice(-NEEDLE_CHARS)
+  const space = cut.indexOf(' ')
+  return space >= 0 ? cut.slice(space + 1) : cut
+}
+
+/** One line of Markdown as the editor's text shows it. */
+function plainLine(line: string): string {
+  const plain = line
     .replace(BLOCK_PREFIX, '')
     // Images first: their alt text is not in the editor's text at all.
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
@@ -41,11 +66,18 @@ export function seamNeedle(markdown: string): string {
     .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, '$1')
     .replace(/(\*\*|__|~~|`)/g, '')
     .replace(/(^|[^\w])[*_](?=\S)|(?<=\S)[*_](?=[^\w]|$)/g, '$1')
-  const collapsed = normalise(plain).trim()
-  if (collapsed.length <= NEEDLE_CHARS) return collapsed
-  const cut = collapsed.slice(0, NEEDLE_CHARS)
-  const space = cut.lastIndexOf(' ')
-  return space > 0 ? cut.slice(0, space) : cut
+  return normalise(plain).trim()
+}
+
+/**
+ * Lowercased one character at a time, so text and needle are lowercased the
+ * same way: a whole string lowercases its last capital sigma to the final form
+ * (ς), a single character to σ, and the two would never match.
+ */
+function lowerEach(text: string): string {
+  let out = ''
+  for (let i = 0; i < text.length; i++) out += text[i].toLowerCase()
+  return out
 }
 
 /** Runs of whitespace as one space, so a line break reads like a space. */
@@ -64,6 +96,13 @@ export const DIVIDER_MARK = '\u2063'
 export type PostToFind = {
   needle: string
   after: 'start' | 'divider' | 'auto'
+  /**
+   * The previous post's closing words (`seamTail`), for a post the server cut
+   * from it for length: this one is looked for after them, so words both
+   * posts say — a repeated call to action, "yes." inside "eyes." — cannot
+   * pull its seam back into the post before.
+   */
+  tailBefore?: string
 }
 
 /**
@@ -79,6 +118,10 @@ export type PostToFind = {
  *   also says ("Next step." in both) is never found on the wrong side of it;
  * - after an **auto** break, before the next divider — the server cut inside
  *   the stretch between two of the author's breaks, never across one.
+ *
+ * And a post only starts at the start of a word — the server cuts between
+ * words — and a length-cut post only after the previous post's own closing
+ * words, when those can be found.
  *
  * A post that is not found does not move the search, except past its own
  * divider: the next post is still looked for after it.
@@ -122,9 +165,22 @@ export function locatePosts(
     return i < 0 ? haystack.length : i
   }
 
+  // The first match at or after `from` that starts a word and ends by `end`.
+  const wordAt = (wanted: string, from: number, end: number) => {
+    let at = haystack.indexOf(wanted, from)
+    while (at >= 0 && at + wanted.length <= end) {
+      const before = at === 0 ? ' ' : haystack[at - 1]
+      if (before === ' ' || before === DIVIDER_MARK) return at
+      at = haystack.indexOf(wanted, at + 1)
+    }
+    return -1
+  }
+
   const found: (number | null)[] = []
   let cursor = 0
-  posts.forEach(({ needle, after }, i) => {
+  // Where the previous post was found, in the haystack.
+  let previous = 0
+  posts.forEach(({ needle, after, tailBefore }, i) => {
     if (i === 0) {
       const first = pastDividers(0)
       if (first >= haystack.length) {
@@ -133,6 +189,7 @@ export function locatePosts(
       }
       found.push(from[first])
       cursor = first + 1
+      previous = first
       return
     }
     let start = cursor
@@ -149,15 +206,22 @@ export function locatePosts(
       end = nextDivider(start)
     } else {
       end = nextDivider(start)
+      // Past the previous post's own close, where it can be found there.
+      const tail = tailBefore ? lowerEach(tailBefore) : ''
+      const closes = tail ? haystack.indexOf(tail, previous) : -1
+      if (closes >= 0 && closes + tail.length <= end) {
+        start = Math.max(start, closes + tail.length)
+      }
     }
-    const wanted = needle.toLowerCase()
-    const at = wanted ? haystack.indexOf(wanted, start) : -1
-    if (at < 0 || at + wanted.length > end) {
+    const wanted = lowerEach(needle)
+    const at = wanted ? wordAt(wanted, start, end) : -1
+    if (at < 0) {
       found.push(null)
       return
     }
     found.push(from[at])
     cursor = at + 1
+    previous = at
   })
   return found
 }
