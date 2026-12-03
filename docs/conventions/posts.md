@@ -183,8 +183,24 @@ rules follow, and each of them is a thing not to undo:
   languages is exactly what R2's explicit-segments design exists to avoid.
 - **A message can be too long.** In manual mode the ceiling is not applied at
   all, so an over-long message is reported (`max_content_chars` with a
-  `segment`) rather than cut. Length verdicts come off `preview.errors`, never
-  from a count taken here.
+  `segment`) rather than cut. Length verdicts come off each segment's own
+  `errors`, never from a count taken here — and the cards, the Checks row and
+  the note under the editor all read that one verdict through `planThread`
+  (CON-556). So does the post cap: `max_segments` on the answer, or on the
+  `thread` rule before there is one.
+- **Dividers make a thread** (CON-556). A divider line in a post that is not a
+  thread is dropped when it publishes, and the ready gate refuses it
+  (`thread_breaks_in_single_post`, CON-553). So under Auto a body with a
+  divider resolves to `thread` ahead of the ladder, a pinned single post with
+  one gets a failing Checks row with "Make it a thread" and a transition
+  blocker, and `demotedFrom` never demotes a body that has one. The test is
+  `hasThreadBreaks`, a mirror of the server's `HasThreadBreaks` — fenced code
+  included, where a `---` is code, not a break.
+- **A split the composer has not got is said, never waited on.** The plan's
+  `state` names why there is none — pending, failed (with a Retry), no body, no
+  platform — and a failure after an earlier answer keeps that answer as
+  `outdated`, dimmed, rather than showing it as current. No surface draws an
+  empty card or "0 posts".
 - **`segment_index` is optional and NULL means the root.** A file nobody moved
   needs no index written for it. The server still answers **422** to setting one
   on a post that is not a `thread`, on the upload and the PATCH alike, and that

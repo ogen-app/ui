@@ -903,8 +903,10 @@ that lands back on a body already asked about answers from memory
 ceiling is not applied at all — the author's breaks are obeyed exactly — so an
 over-long message is reported (`max_content_chars` carrying a `segment`) instead
 of being cut. Earlier drafts of this section promised the opposite, because the
-splitter they described always cut to fit. Length verdicts now come off
-`preview.errors`, never from a count taken client-side.
+splitter they described always cut to fit. Length verdicts now come off each
+segment's own `errors` (CON-553), never from a count taken client-side — the
+preview cards used to measure in the browser, and could disagree with the
+Checks row about the same body until CON-556 took that count out.
 
 **How.**
 
@@ -927,13 +929,16 @@ splitter they described always cut to fit. Length verdicts now come off
   *not* broken at every blank line — that was this client's old rule and it is
   gone. A body that already fits comes back as one segment, which is correct: a
   one-message body is not a thread.
-- **Only one predicate about the split lives on this side.** `splitRuleFor`
-  answers "did the author break this themselves", by the same thematic-break
-  test the server uses, and it exists solely to choose which sentence the note
-  under the editor prints. Being generous there would describe a body as hand-broken
-  when the server is about to cut it somewhere else entirely — so it mirrors
-  `platforms.isRuleLine` exactly, and it is the only thing in this file allowed
-  to have an opinion about delimiters.
+- **Only one predicate about the split lives on this side.**
+  `hasThreadBreaks` answers "did the author break this themselves", by the
+  same test the server's `HasThreadBreaks` makes — a thematic break alone on a
+  line, outside fenced code. It chooses which sentence the note under the
+  editor prints (`splitRuleFor`), and since CON-556 it also sends a broken
+  body under Auto to `thread` and flags one in a post that is not a thread,
+  which the ready gate refuses. Being generous would describe a body as
+  hand-broken when the server is about to cut it somewhere else, or turn a
+  YAML example into a thread — so it mirrors the server exactly, and it is the
+  only thing in this file allowed to have an opinion about delimiters.
 - **A message the author made short is mentioned, never refused**
   (`runtPositions`), because a two-word sign-off is a real thing people write
   and the platforms take it. `SplitThread` drops *empty* chunks, so a stray
@@ -998,17 +1003,12 @@ splitter they described always cut to fit. Length verdicts now come off
   which is precisely what went stale the moment the server taught Threads the
   slug. The rule that says `segmented` is the same one carrying the per-message
   `max_content_chars`, so the two can never drift apart.
-- **The post type is gated on its dictionary entry, not on the slug.**
-  `PlatformPostType.flag` withholds `thread` on *both* networks as of
-  2026-09-16. Threads' was flagged from the start, being new. X's was
-  deliberately left open on the rule that a flag may not change what happens
-  when it is off — and was closed once R2 went out to the shared dev
-  environment, because that rule protects a state which no longer exists: the
-  server splits and gates every thread body regardless of this build, so the
-  choice was never "as before" but between a type that half-works and no type.
-  Withdrawing it renames nothing — `getPostTypeLabel` reads the whole
-  dictionary, so an existing thread post keeps its label; only the picker stops
-  offering the slug. There was briefly a second gate — `aheadOfPublishers`,
+- **The post type was gated on its dictionary entry while it was flagged.**
+  `PlatformPostType.flag` withheld `thread` on both networks from 2026-09-16
+  until the flag came out on 2026-09-18; it is offered wherever the publisher
+  declares the slug now. Withdrawing it had renamed nothing —
+  `getPostTypeLabel` reads the whole dictionary, so an existing thread post
+  kept its label; only the picker stopped offering the slug. There was briefly a second gate — `aheadOfPublishers`,
   which let the flag stand in while `supportedPlatforms` listed `thread` for
   `twitter` only. CON-284 added the word, so the honest intersection works again
   and the stand-in is gone with the gap it covered.
@@ -1033,6 +1033,28 @@ wider question than this feature and stays on CON-284.
 
 **Still unexercised**: `segment_index` on the upload and its PATCH, and the
 preview endpoint under a fast typist. Start the next pass there.
+
+**Hardened for beta** (CON-556, against CON-553's API). Four gaps a tester would
+have hit, none of them needing the new editor design:
+
+- **The composer could wait for good.** A failed preview request was never
+  read, so "Working out how this breaks…" and "Checking…" stayed up, and a
+  failure after an earlier answer showed that answer as current. The plan now
+  carries a `state` — pending, error, empty, no platform — and an `outdated`
+  flag; each has its own sentence in the note, the Checks row and the preview
+  (skeleton rows while pending), and the failure offers a Retry.
+  `useThreadPreview` keeps the last real answer itself, because a failed query
+  drops `keepPreviousData`'s placeholder.
+- **Two answers to "too long".** The cards measured in the browser while the
+  Checks row read the gate; now every surface reads the segment's own
+  `errors`, and the client splitter in `lib/socialText` that the X card's
+  pre-flag fallback used is gone.
+- **The cap was a copy.** `MAX_THREAD_POSTS` is gone; the cap is the answer's
+  `max_segments`, or the `thread` rule's before there is an answer.
+- **Dividers vanished on a single post.** Auto ignored them, so a short broken
+  body resolved to a text post and published with its breaks stripped. Now a
+  divider sends Auto to `thread`, and a pinned single post with one fails its
+  Checks row and its transition, as the server's gate does.
 
 **Where.** `lib/threadSequence.ts` (+ test), `hooks/useThreadPreview.ts`,
 `previewThread` in `services/api/posts.ts`, `lib/postTypeAuto.ts`
