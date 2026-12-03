@@ -15,12 +15,6 @@ export const posts = {
     /** Threads' own fold link. */
     more: 'more',
     /**
-     * Under a thread's post the gate refuses as too long (CON-556). Both
-     * figures arrive formatted.
-     */
-    overLimit: '{{length}}/{{limit}} characters — this post is too long',
-    overLimitNoLimit: 'This post is too long',
-    /**
      * The notes under the card: each one a difference between what was typed
      * and what publishes.
      */
@@ -409,6 +403,46 @@ export const posts = {
      * formatted number.
      */
     typeWithCount: '{{type}} · {{n}}',
+    /**
+     * The editor's seams (CON-557): one where each post of a thread begins.
+     * `label` is what it shows, the parts joined by " · "; `aria` is what a
+     * screen reader hears. `n`, `total`, `length` and `limit` arrive
+     * formatted.
+     */
+    seam: {
+      label: 'Post {{n}} · {{length}} / {{limit}}',
+      labelNoLimit: 'Post {{n}} · {{length}} characters',
+      images_one: '{{formatted}} image',
+      images_other: '{{formatted}} images',
+      videos_one: '{{formatted}} video',
+      videos_other: '{{formatted}} videos',
+      /** Where the server cut the post for length, not the author. */
+      autoBreak: 'auto break',
+      aria: 'Post {{n}} of {{total}}, {{length}} of {{limit}} characters',
+      ariaNoLimit: 'Post {{n}} of {{total}}, {{length}} characters',
+      /** Turns a length break into a divider of the author's own. */
+      breakHere: 'Break here myself',
+    },
+    /** The preview's thread, numbered and linked to the editor (CON-557). */
+    preview: {
+      /** Beside each post: "1/3". */
+      position: '{{n}}/{{total}}',
+      /** A post's name as a control: pressing it goes there in the editor. */
+      select: 'Post {{n}} of {{total}} — go to it in the editor',
+      tooLong: 'Too long · {{length}} / {{limit}}',
+      tooLongNoLimit: 'Too long',
+      tooManyImages: 'More images than one post takes',
+      tooManyVideos: 'More videos than one post takes',
+      runt: 'Very short — a stray break?',
+      viewLabel: 'Show the thread',
+      wholeThread: 'Whole thread',
+      inFeed: 'In the feed',
+      /** X's link under a thread's first post in a timeline. */
+      showThread: 'Show this thread',
+      /** Threads' count under a thread's first post. */
+      replies_one: '{{formatted}} reply',
+      replies_other: '{{formatted}} replies',
+    },
     splitOverflow:
       'This is more than {{max}} posts. Shorten it, or publish it as more than one thread.',
 
@@ -501,6 +535,12 @@ export const posts = {
    */
   media: {
     /** The media card's header button, and its first add tile. */
+    /** A file refused before it was uploaded; the reason is the description. */
+    skipped: 'File skipped',
+    overCap_one: 'Only {{formatted}} file fits on this post type',
+    overCap_other: 'Only {{formatted}} files fit on this post type',
+    notUploaded_one: '{{formatted}} file was not uploaded.',
+    notUploaded_other: '{{formatted}} files were not uploaded.',
     add: 'Add media',
     /** The add tile once something is attached. */
     addMore: 'Add more',

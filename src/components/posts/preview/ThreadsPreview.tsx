@@ -19,7 +19,9 @@ import {
 } from './previewParts.tsx'
 import { FEED_RANGES, fitAspect } from './frames.ts'
 import { THREADS as C } from './previewTheme.ts'
-import { OverLimitLine } from './OverLimitLine.tsx'
+import { PostProblems } from './PostProblems.tsx'
+import { SequenceRow } from './SequenceRow.tsx'
+import { counted } from '@/lib/intl'
 import type {
   PreviewAuthor,
   PreviewMediaItem,
@@ -44,35 +46,59 @@ export function ThreadsPreview({
   media,
   author,
   timeLabel,
-  charLimit,
   sequence,
+  current = null,
+  onSelectPost,
+  feed = null,
 }: PreviewProps) {
   const { t } = useTranslation()
   const handle =
     author.username ?? author.name ?? t('posts.preview.placeholderHandle')
-  const posts: PreviewSequenceItem[] = sequence ?? [
-    { text, media, count: 0, over: false },
-  ]
+  const all: PreviewSequenceItem[] = sequence ?? [{ text, media, problems: [] }]
+  // In the feed a thread is its first post and its replies' count.
+  const posts = feed ? all.slice(0, 1) : all
+  const chain = !!sequence && !feed
 
   return (
     <PreviewSurface style={{ borderRadius: 8 }}>
-      {posts.map((post, i) => (
-        <ThreadsPost
-          key={i}
-          text={post.text}
-          media={post.media}
-          count={post.count}
-          over={post.over}
-          handle={handle}
-          author={author}
-          timeLabel={timeLabel}
-          charLimit={charLimit ?? null}
-          // Within a chain the whole post is shown: hiding its tail behind
-          // "more" would hide exactly the part that puts it over the limit.
-          folded={!sequence}
-          connector={i < posts.length - 1}
-        />
-      ))}
+      {posts.map((post, i) => {
+        const card = (
+          <ThreadsPost
+            text={post.text}
+            media={post.media}
+            problems={chain ? post.problems : []}
+            handle={handle}
+            author={author}
+            timeLabel={timeLabel}
+            // Within a chain the whole post is shown: hiding its tail behind
+            // "more" would hide exactly the part that puts it over the limit.
+            folded={!sequence}
+            connector={i < posts.length - 1}
+          />
+        )
+        return chain ? (
+          <SequenceRow
+            key={i}
+            index={i}
+            total={posts.length}
+            current={current === i}
+            onSelect={onSelectPost}
+          >
+            {card}
+          </SequenceRow>
+        ) : (
+          <div key={i}>{card}</div>
+        )
+      })}
+      {/* Threads shows a first post's replies as a count under it. */}
+      {feed && feed.replies > 0 && (
+        <div
+          className="px-3 pb-3 pl-[56px]"
+          style={{ color: C.muted, fontSize: 15 }}
+        >
+          {t('posts.sequence.preview.replies', counted(feed.replies))}
+        </div>
+      )}
     </PreviewSurface>
   )
 }
@@ -80,25 +106,20 @@ export function ThreadsPreview({
 function ThreadsPost({
   text,
   media,
-  count,
-  over,
+  problems,
   handle,
   author,
   timeLabel,
-  charLimit,
   folded,
   connector,
 }: {
   text: string
   media: PreviewMediaItem[]
-  /** Its length as the gate counts it. */
-  count: number
-  /** The gate refuses it as too long — only ever drawn on a thread's post. */
-  over: boolean
+  /** What is wrong with it — only ever drawn on a thread's post. */
+  problems: string[]
   handle: string
   author: PreviewAuthor
   timeLabel: string
-  charLimit: number | null
   /** Draw the "more" fold, as a single post does. */
   folded: boolean
   /** Draw the line down to the next post of the chain. */
@@ -171,9 +192,7 @@ function ThreadsPost({
           )}
         </div>
 
-        {!folded && over && (
-          <OverLimitLine count={count} limit={charLimit} color={C.danger} />
-        )}
+        <PostProblems problems={problems} color={C.danger} />
 
         {media.length > 0 && (
           <div className="mt-2" style={{ borderRadius: 8, overflow: 'hidden' }}>

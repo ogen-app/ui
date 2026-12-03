@@ -12,9 +12,6 @@ export const posts: Translation['posts'] = {
     placeholderHandle: 'tu.cuenta',
     showMore: 'Mostrar más',
     more: 'más',
-    overLimit:
-      '{{length}}/{{limit}} caracteres: esta publicación es demasiado larga',
-    overLimitNoLimit: 'Esta publicación es demasiado larga',
     notes: {
       storyCaption:
         'El texto no se publica: una historia no tiene campo de texto. Todo lo que haya que leer tiene que estar en la propia imagen.',
@@ -100,6 +97,33 @@ export const posts: Translation['posts'] = {
     retry: 'Reintentar',
     moveFailed: 'No se pudo mover este archivo a otra publicación.',
     typeWithCount: '{{type}} · {{n}}',
+    seam: {
+      label: 'Publicación {{n}} · {{length}} / {{limit}}',
+      labelNoLimit: 'Publicación {{n}} · {{length}} caracteres',
+      images_one: '{{formatted}} imagen',
+      images_other: '{{formatted}} imágenes',
+      videos_one: '{{formatted}} vídeo',
+      videos_other: '{{formatted}} vídeos',
+      autoBreak: 'corte automático',
+      aria: 'Publicación {{n}} de {{total}}, {{length}} de {{limit}} caracteres',
+      ariaNoLimit: 'Publicación {{n}} de {{total}}, {{length}} caracteres',
+      breakHere: 'Cortar aquí yo',
+    },
+    preview: {
+      position: '{{n}}/{{total}}',
+      select: 'Publicación {{n}} de {{total}}: ir a ella en el editor',
+      tooLong: 'Demasiado larga · {{length}} / {{limit}}',
+      tooLongNoLimit: 'Demasiado larga',
+      tooManyImages: 'Más imágenes de las que admite una publicación',
+      tooManyVideos: 'Más vídeos de los que admite una publicación',
+      runt: 'Muy corta: ¿un corte involuntario?',
+      viewLabel: 'Mostrar el hilo',
+      wholeThread: 'Hilo completo',
+      inFeed: 'En el feed',
+      showThread: 'Mostrar este hilo',
+      replies_one: '{{formatted}} respuesta',
+      replies_other: '{{formatted}} respuestas',
+    },
     splitOverflow:
       'Esto son más de {{max}} publicaciones. Acórtalo o publícalo como más de un hilo.',
 
@@ -331,6 +355,12 @@ export const posts: Translation['posts'] = {
    */
   media: {
     /** The shut media card's one action. */
+    skipped: 'Archivo omitido',
+    overCap_one: 'Solo cabe {{formatted}} archivo en este tipo de publicación',
+    overCap_other:
+      'Solo caben {{formatted}} archivos en este tipo de publicación',
+    notUploaded_one: '{{formatted}} archivo no se subió.',
+    notUploaded_other: '{{formatted}} archivos no se subieron.',
     add: 'Añadir medios',
     addMore: 'Añadir más',
     fromAssets: {

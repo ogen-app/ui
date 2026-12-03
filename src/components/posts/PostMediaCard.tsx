@@ -33,7 +33,6 @@ import { useUpgradeGate } from '@/components/entitlements/useUpgradeGate.ts'
 import { formatTimecode } from '@/lib/platformVideo.ts'
 import {
   acceptAttribute,
-  checkFile,
   describeConstraints,
   mediaNoun,
   type MediaPolicy,
@@ -52,6 +51,7 @@ import type {
 } from '@/hooks/usePostAttachments.ts'
 import { AddFromAssetsModal } from './AddFromAssetsModal.tsx'
 import { AltTextControl } from './AltTextControl.tsx'
+import { uploadToPost } from './uploadToPost.ts'
 import type { Post } from '@/types/posts.ts'
 
 /**
@@ -165,29 +165,8 @@ export function PostMediaCard({
     attachments.length === 0 &&
     pending.length === 0
 
-  const handleFiles = async (files: File[]) => {
-    const accepted: File[] = []
-    for (const file of files) {
-      const verdict = checkFile(file, policy)
-      if (verdict.ok) {
-        accepted.push(file)
-      } else {
-        toast.error('File skipped', { description: verdict.reason })
-      }
-    }
-    if (accepted.length === 0) return
-    const within = accepted.slice(0, room ?? accepted.length)
-    if (within.length < accepted.length) {
-      toast.warning(`Only ${policy.max} files fit on this post type`, {
-        description: `${accepted.length - within.length} file(s) were not uploaded.`,
-      })
-    }
-    if (within.length === 0) return
-    const { errors } = await upload(within)
-    for (const error of errors) {
-      toast.error('Upload failed', { description: error })
-    }
-  }
+  const handleFiles = (files: File[]) =>
+    uploadToPost(t, files, { policy, room, upload })
 
   // Nothing to check client-side, unlike a file: the picker lists images
   // only and stops at the cap, and the server applies the platform's rules to

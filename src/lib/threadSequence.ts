@@ -194,6 +194,16 @@ export type ThreadPost<T> = {
    * to end — but the two now agree by construction rather than by luck.
    */
   count: number
+  /**
+   * The server's segment as it came, Markdown and all — what the editor's
+   * seam looks for the post by (CON-557). `text` is flattened for display.
+   */
+  source: string
+  /**
+   * Why the post ends where it does: at the author's divider, where the
+   * server cut it for length, or because it is the last one.
+   */
+  endsWith: 'divider' | 'auto' | 'end'
   /** Short enough to be a slip rather than a message (`RUNT_CHARS`). */
   runt: boolean
   attachments: T[]
@@ -397,6 +407,8 @@ export function planThread<T extends PlannableAttachment>(
       // picker's excerpts reading the same words.
       text,
       count: segment.char_count,
+      source: segment.content,
+      endsWith: segment.break ?? 'end',
       // Recounted locally rather than read off `count`, although the two
       // measure the same thing now: this asks what the author can see, which is
       // a question about the flattened copy whatever the ceiling happens to be

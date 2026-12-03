@@ -21,6 +21,19 @@ import {
   type HighlightSpan,
   type HighlightStatusDetail,
 } from './quality/highlightPlugin.ts'
+import {
+  focusThreadPost,
+  setThreadSeams,
+  THREAD_BREAK_EVENT,
+  THREAD_CURRENT_EVENT,
+  THREAD_DROP_EVENT,
+  threadSeamPlugin,
+  type ThreadBreakDetail,
+  type ThreadCurrentDetail,
+  type ThreadDropDetail,
+  type ThreadSeamInput,
+} from './editor/threadSeamPlugin.ts'
+import { breakThreadAt } from './editor/threadBreak.ts'
 
 // Image block is intentionally disabled here — posts are per-platform and
 // the image affordance will be re-enabled conditionally per post type.
@@ -57,6 +70,20 @@ type PostContentEditorProps = {
   onChooseHighlight?: (index: number) => void
   /** What became of each asked-for span: found, the whole post, or edited. */
   onHighlightStatus?: (statuses: Record<number, SpanStatus>) => void
+  /**
+   * The thread's seams, when the post is one (CON-557), or `null`. Re-located
+   * only when the object changes — the page builds it per server answer.
+   */
+  thread?: ThreadSeamInput | null
+  /**
+   * Put the caret in this post. `at` makes a repeat of the same post a new
+   * request — clicking post 3 in the preview twice moves the caret twice.
+   */
+  focusPost?: { index: number; at: number } | null
+  /** The caret moved into another post of the thread. */
+  onCurrentPost?: (index: number | null) => void
+  /** Files dropped on a post of the thread. */
+  onDropOnPost?: (files: File[], index: number) => void
 }
 
 const DEFAULT_CONTENT = [{ type: 'paragraph' as const }]
@@ -70,6 +97,10 @@ export function PostContentEditor({
   chosenHighlight = null,
   onChooseHighlight,
   onHighlightStatus,
+  thread = null,
+  focusPost = null,
+  onCurrentPost,
+  onDropOnPost,
 }: PostContentEditorProps) {
   const frozen = readOnly || busy
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -86,8 +117,17 @@ export function PostContentEditor({
         key: 'qualityHighlights',
         prosemirrorPlugins: [qualityHighlightPlugin()],
       }),
+      createExtension({
+        key: 'threadSeams',
+        prosemirrorPlugins: [threadSeamPlugin()],
+      }),
     ],
   })
+
+  const breakAt = useCallback(
+    (pos: number) => breakThreadAt(editor.prosemirrorView, pos),
+    [editor],
+  )
 
   // The plugin reports on the editor's DOM; declared before the effects that
   // hand it spans, so the first report has someone listening.
@@ -97,13 +137,34 @@ export function PostContentEditor({
       onChooseHighlight?.((e as CustomEvent<HighlightChooseDetail>).detail)
     const status = (e: Event) =>
       onHighlightStatus?.((e as CustomEvent<HighlightStatusDetail>).detail)
+    const current = (e: Event) =>
+      onCurrentPost?.((e as CustomEvent<ThreadCurrentDetail>).detail)
+    const drop = (e: Event) => {
+      const { files, index } = (e as CustomEvent<ThreadDropDetail>).detail
+      onDropOnPost?.(files, index)
+    }
+    const brk = (e: Event) =>
+      breakAt((e as CustomEvent<ThreadBreakDetail>).detail.pos)
     dom.addEventListener(HIGHLIGHT_CHOOSE_EVENT, choose)
     dom.addEventListener(HIGHLIGHT_STATUS_EVENT, status)
+    dom.addEventListener(THREAD_CURRENT_EVENT, current)
+    dom.addEventListener(THREAD_DROP_EVENT, drop)
+    dom.addEventListener(THREAD_BREAK_EVENT, brk)
     return () => {
       dom.removeEventListener(HIGHLIGHT_CHOOSE_EVENT, choose)
       dom.removeEventListener(HIGHLIGHT_STATUS_EVENT, status)
+      dom.removeEventListener(THREAD_CURRENT_EVENT, current)
+      dom.removeEventListener(THREAD_DROP_EVENT, drop)
+      dom.removeEventListener(THREAD_BREAK_EVENT, brk)
     }
-  }, [editor, onChooseHighlight, onHighlightStatus])
+  }, [
+    editor,
+    onChooseHighlight,
+    onHighlightStatus,
+    onCurrentPost,
+    onDropOnPost,
+    breakAt,
+  ])
 
   // Load on mount, and re-load whenever `content` changes from the outside —
   // the assistant edits the post on the server, so new content arrives through
@@ -120,8 +181,21 @@ export function PostContentEditor({
     // not an edit of the old one: look the spans up again rather than map
     // every mark through the replacement and call them all edited.
     if (highlights) setHighlights(editor.prosemirrorView, highlights)
+    // The same for the seams: found again in the new words.
+    if (thread) setThreadSeams(editor.prosemirrorView, thread)
     readyRef.current = true
-  }, [editor, content, highlights])
+  }, [editor, content, highlights, thread])
+
+  // After the load above, like the highlights: the seams are looked for in
+  // the post on screen. `thread` is a new object only when the server
+  // answered or a label changed.
+  useEffect(() => {
+    setThreadSeams(editor.prosemirrorView, thread)
+  }, [editor, thread])
+
+  useEffect(() => {
+    if (focusPost) focusThreadPost(editor.prosemirrorView, focusPost.index)
+  }, [editor, focusPost])
 
   // After the load above, so a session's spans are looked for in the post that
   // is actually on screen.

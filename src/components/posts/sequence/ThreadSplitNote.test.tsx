@@ -30,6 +30,8 @@ const posts = (n: number) =>
     position: i + 1,
     text: `p${i}`,
     count: 2,
+    source: `p${i}`,
+    endsWith: 'divider' as const,
     runt: false,
     attachments: [],
     images: 0,

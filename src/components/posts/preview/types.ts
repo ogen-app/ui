@@ -41,18 +41,16 @@ export type PreviewMediaItem = {
  * One post of a thread, as a card draws it (CON-284).
  *
  * Its own media, not the post's: on a chain each part carries its own files.
- * And the gate's verdict on its length, not one the card works out: the
- * server's per-post errors decide `over`, so the card, the Checks row and the
- * note under the editor can never disagree about which post is too long
- * (CON-556).
+ * And what is wrong with it worded by the panel, off the plan's verdicts
+ * rather than anything the card works out: the server's per-post errors
+ * decide length, so the card, the editor's seams and the Checks row never
+ * disagree about which post is too long (CON-556/557).
  */
 export type PreviewSequenceItem = {
   text: string
   media: PreviewMediaItem[]
-  /** Its length as the gate counts it. */
-  count: number
-  /** The gate refuses it as too long. */
-  over: boolean
+  /** "Too long · 304 / 280" and the like; empty when nothing is wrong. */
+  problems: string[]
 }
 
 /**
@@ -103,4 +101,13 @@ export type PreviewProps = {
    * media, and never the whole-body `text`.
    */
   sequence?: PreviewSequenceItem[]
+  /** The thread's post the editor's caret is in, tinted on the card. */
+  current?: number | null
+  /** Puts the editor's caret in a post of the thread (CON-557). */
+  onSelectPost?: (index: number) => void
+  /**
+   * Draw the thread as most readers meet it: the first post alone, and what
+   * the network shows under it to open the rest (CON-557's P2).
+   */
+  feed?: { replies: number } | null
 }

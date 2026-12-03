@@ -1241,6 +1241,96 @@
   background-color: var(--tertiary-foreground);
 }
 
+/*
+ * A thread's seams in the post editor (CON-557): a label where each post
+ * begins, drawn as ProseMirror widgets (`posts/editor/threadSeamPlugin`).
+ * A divider the author typed becomes the seam's rule; a break the server made
+ * for length is dashed, with a way to make it real. Unlayered for the reason
+ * the quality marks are: BlockNote's stylesheet is too.
+ */
+.thread-seam {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--secondary-foreground);
+  user-select: none;
+  transition: opacity 0.15s ease-out;
+}
+.thread-seam::after {
+  content: '';
+  flex: 1;
+  min-width: 12px;
+  border-top: 1px solid var(--border);
+}
+.thread-seam--start::after {
+  border-top-color: transparent;
+}
+.thread-seam--auto::after {
+  border-top-style: dashed;
+}
+/* A length break in the middle of a paragraph takes a line of its own. */
+.thread-seam--inline {
+  margin: 4px 0;
+}
+.thread-seam--warn {
+  color: var(--warning-ink);
+}
+.thread-seam--warn::after {
+  border-top-color: var(--warning);
+}
+.thread-seam--start.thread-seam--warn::after {
+  border-top-color: transparent;
+}
+/* Waiting on the server's answer for the body on screen. */
+.thread-seam--stale {
+  opacity: 0.5;
+}
+.thread-seam__label {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.thread-seam__break {
+  order: 1;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 500;
+  color: var(--accent-ink);
+  cursor: pointer;
+  white-space: nowrap;
+  text-underline-offset: 2px;
+}
+.thread-seam__break:hover,
+.thread-seam__break:focus-visible {
+  text-decoration: underline;
+}
+.thread-seam__break:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+/* The author's divider, drawn as the seam's own rule below it instead. */
+.thread-seam-rule hr {
+  visibility: hidden;
+  margin: 0;
+}
+.thread-seam-rule {
+  min-height: 8px;
+}
+/* The post holding the caret, quietly — the preview tints the same one. */
+.thread-post-current {
+  background-color: color-mix(in oklch, var(--accent) 5%, transparent);
+  box-shadow:
+    -8px 0 0 color-mix(in oklch, var(--accent) 5%, transparent),
+    8px 0 0 color-mix(in oklch, var(--accent) 5%, transparent);
+}
+
 /* The chosen Fix first row (CON-441) as police tape: 8px stripes of `--tape`
    at 45°, sharp along the row's top edge, then blurred and faded out by a
    quarter of the way down and towards both sides. Two layers — a blurred one
