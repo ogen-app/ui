@@ -5,7 +5,8 @@ import {
   PaperPlaneTiltIcon,
   RepeatIcon,
 } from '@phosphor-icons/react'
-import { PLATFORM_FOLDS, charCount } from '@/lib/socialText.ts'
+import { useTranslation } from 'react-i18next'
+import { PLATFORM_FOLDS } from '@/lib/socialText.ts'
 import {
   CarouselDots,
   FoldedText,
@@ -18,7 +19,13 @@ import {
 } from './previewParts.tsx'
 import { FEED_RANGES, fitAspect } from './frames.ts'
 import { THREADS as C } from './previewTheme.ts'
-import type { PreviewAuthor, PreviewMediaItem, PreviewProps } from './types.ts'
+import { OverLimitLine } from './OverLimitLine.tsx'
+import type {
+  PreviewAuthor,
+  PreviewMediaItem,
+  PreviewProps,
+  PreviewSequenceItem,
+} from './types.ts'
 
 /**
  * A Threads post, or a thread of them.
@@ -29,10 +36,8 @@ import type { PreviewAuthor, PreviewMediaItem, PreviewProps } from './types.ts'
  * the Instagram card shows — worth seeing side by side, because that is the
  * account the post actually goes out as.
  *
- * A sequence is drawn as the chain it is (CON-196): one card per post, each
- * with the media that post carries. Unlike the X card there is no
- * blank-line fallback — `thread` only reaches this network with the feature
- * on, so either the editor hands over the posts or there is no chain.
+ * A thread is drawn as the chain it is (CON-284): one card per post, each
+ * with the media that post carries and the gate's verdict on its length.
  */
 export function ThreadsPreview({
   text,
@@ -42,8 +47,12 @@ export function ThreadsPreview({
   charLimit,
   sequence,
 }: PreviewProps) {
-  const handle = author.username ?? author.name ?? 'your.account'
-  const posts = sequence ?? [{ text, media }]
+  const { t } = useTranslation()
+  const handle =
+    author.username ?? author.name ?? t('posts.preview.placeholderHandle')
+  const posts: PreviewSequenceItem[] = sequence ?? [
+    { text, media, count: 0, over: false },
+  ]
 
   return (
     <PreviewSurface style={{ borderRadius: 8 }}>
@@ -52,6 +61,8 @@ export function ThreadsPreview({
           key={i}
           text={post.text}
           media={post.media}
+          count={post.count}
+          over={post.over}
           handle={handle}
           author={author}
           timeLabel={timeLabel}
@@ -69,6 +80,8 @@ export function ThreadsPreview({
 function ThreadsPost({
   text,
   media,
+  count,
+  over,
   handle,
   author,
   timeLabel,
@@ -78,6 +91,10 @@ function ThreadsPost({
 }: {
   text: string
   media: PreviewMediaItem[]
+  /** Its length as the gate counts it. */
+  count: number
+  /** The gate refuses it as too long — only ever drawn on a thread's post. */
+  over: boolean
   handle: string
   author: PreviewAuthor
   timeLabel: string
@@ -89,8 +106,7 @@ function ThreadsPost({
 }) {
   const carousel = useCarousel(media.length)
   const lead = useNaturalAspect(media.length > 1 ? media[0].url : undefined)
-  const count = charCount(text)
-  const over = charLimit !== null && count > charLimit
+  const { t } = useTranslation()
 
   return (
     <div
@@ -140,7 +156,7 @@ function ThreadsPost({
             <FoldedText
               text={text}
               fold={PLATFORM_FOLDS.threads}
-              moreLabel="more"
+              moreLabel={t('posts.preview.more')}
               color={C.text}
               moreColor={C.muted}
               style={{ fontSize: 15, lineHeight: 1.3333 }}
@@ -155,17 +171,8 @@ function ThreadsPost({
           )}
         </div>
 
-        {/* An annotation rather than Threads chrome — the network simply
-            refuses the post at 501 characters, so there is nothing authentic
-            to reproduce, and "which post is too long" is unanswerable from the
-            notes alone once a chain runs past a few posts. */}
         {!folded && over && (
-          <div
-            className="pt-1 font-semibold"
-            style={{ color: C.danger, fontSize: 12 }}
-          >
-            {count}/{charLimit} characters — this post is too long
-          </div>
+          <OverLimitLine count={count} limit={charLimit} color={C.danger} />
         )}
 
         {media.length > 0 && (

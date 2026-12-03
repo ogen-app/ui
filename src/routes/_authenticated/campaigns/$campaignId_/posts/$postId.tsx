@@ -42,7 +42,11 @@ import { threadIdFor, useAssistantStore } from '@/stores/assistantStore'
 import { charCount } from '@/lib/socialText'
 import { firstCommentFit, hasFirstComment } from '@/lib/firstComment'
 import { formatNumber } from '@/lib/intl'
-import { MAX_THREAD_POSTS, runtPositions } from '@/lib/threadSequence'
+import {
+  hasThreadBreaks,
+  runtPositions,
+  SEQUENCE_SLUG,
+} from '@/lib/threadSequence'
 import { getPostTypeLabel } from '@/lib/platformDictionary'
 import { canBeAutomatic, type UnfitReason } from '@/lib/postTypeAuto'
 import type { PostCheck } from '@/lib/postValidation'
@@ -177,6 +181,15 @@ type PostEditorSurfaceProps = {
   saving: boolean
   campaignId: string
 }
+
+/**
+ * The blockers whose fix is in the writing column, so a press they stop opens
+ * the Checks tab rather than the Overview's publishing list.
+ */
+const READ_OFF_CHECKS = new Set<PostStatusBlocker['field']>([
+  'first_comment',
+  'content',
+])
 
 function PostEditorSurface({
   doc,
@@ -357,7 +370,14 @@ function PostEditorSurface({
     // The effective type, not the record's: an automatic post has no slug until
     // this very transition writes one, so reading the record would disable the
     // button that does the writing.
-    context: { account, postType: media.postType, firstCommentBlocker },
+    context: {
+      account,
+      postType: media.postType,
+      firstCommentBlocker,
+      threadBreaksBlocker: media.strayBreaks
+        ? t('posts.sequence.check.strayBreaks')
+        : undefined,
+    },
   })
   // Null unless something really is going to publish the post — see
   // `publishTiming` for which statuses those are.
@@ -386,12 +406,12 @@ function PostEditorSurface({
   const tab = useSettingsStore((s) => s.postTab)
   const setTab = useSettingsStore((s) => s.setPostTab)
   // A blocked press goes where the fix is: the Overview, its publishing list
-  // flashing, for
-  // everything but an over-long first comment, which is in the writing column
-  // and is read off the Checks tab.
+  // flashing, for everything but the two the writing column holds — an
+  // over-long first comment and breaks in a post that is not a thread — which
+  // are read off the Checks tab.
   const flashBlockers = useCallback(
     (blockers: PostStatusBlocker[]) => {
-      if (blockers.some((b) => b.field !== 'first_comment')) {
+      if (blockers.some((b) => !READ_OFF_CHECKS.has(b.field))) {
         setTab('overview')
         setAttention(Date.now())
       } else {
@@ -602,8 +622,37 @@ function PostEditorSurface({
     )
   }, [media.auto, media.checks, t])
 
+  // Make it a thread: pins the type, which is all it takes — the body already
+  // says where the posts break.
+  const makeThread = useCallback(() => {
+    changeDoc((d) => {
+      d.platform_post_type = SEQUENCE_SLUG
+    })
+  }, [changeDoc])
+
   const checks = useMemo<PostCheck[]>(() => {
-    if (!isSequence) return autoChecks
+    if (!isSequence) {
+      // Breaks between posts in a post that is not a thread: the ready gate
+      // refuses it (`thread_breaks_in_single_post`, CON-553), so the row says
+      // so first, with the one-step fix. Under Auto a broken body resolves to
+      // a thread on its own, so this is a pinned single post — or a campaign
+      // that offers no thread to resolve to.
+      if (!media.strayBreaks) return autoChecks
+      return [
+        ...autoChecks,
+        {
+          id: 'thread-breaks',
+          label: t('posts.sequence.check.label'),
+          status: 'fail',
+          detail: t('posts.sequence.check.strayBreaks'),
+          problem: { text: t('posts.sequence.check.strayBreaks') },
+          action: {
+            label: t('posts.sequence.check.makeThread'),
+            run: makeThread,
+          },
+        },
+      ]
+    }
     const tooLong = plan.posts.filter((p) => p.issues.includes('too-long'))
     const overloaded = plan.posts.filter((p) =>
       p.issues.some((i) => i !== 'too-long'),
@@ -620,96 +669,140 @@ function PostEditorSurface({
     // so a message over it is reported instead of cut. The splitter this
     // client used to run always cut to fit, which is why this row used to say
     // length could never fail.
-    const row: PostCheck = plan.pending
-      ? {
-          id: 'thread-sequence',
-          label: t('posts.sequence.check.label'),
-          status: 'pending',
-          detail: t('posts.sequence.check.pending'),
-        }
-      : plan.overflowed
+    //
+    // Before any of that, the plan may have no answer to judge (CON-556): a
+    // request that failed is a failure with a retry, and a body or platform
+    // with nothing to split waits — never "Checking…" for good.
+    const label = t('posts.sequence.check.label')
+    const row: PostCheck =
+      plan.state === 'error'
         ? {
             id: 'thread-sequence',
-            label: t('posts.sequence.check.label'),
+            label,
             status: 'fail',
-            detail: t('posts.sequence.check.overflow', {
-              max: MAX_THREAD_POSTS,
-            }),
+            detail: t('posts.sequence.splitFailed'),
+            problem: { text: t('posts.sequence.splitFailed') },
+            action: {
+              label: t('posts.sequence.retry'),
+              run: media.retryPreview,
+            },
           }
-        : // Length before media, and separately from it, because the two are
-          // different jobs: one is rewriting a message, the other is dragging a
-          // file to another one. A single row reading "these posts have a
-          // problem" would make the author open each to find out which.
-          tooLong.length > 0
+        : plan.state === 'empty' || plan.state === 'noPlatform'
           ? {
               id: 'thread-sequence',
-              label: t('posts.sequence.check.label'),
-              status: 'fail',
-              // A rule with no positive ceiling can still report length — the
-              // server measured, we just cannot name the number, so the copy
-              // must not read "over 0 characters".
-              detail:
-                plan.charLimit && plan.charLimit > 0
-                  ? t('posts.sequence.check.tooLong', {
-                      count: tooLong.length,
-                      positions: tooLong.map((p) => p.position).join(', '),
-                      limit: plan.charLimit,
-                    })
-                  : t('posts.sequence.check.tooLongNoLimit', {
-                      count: tooLong.length,
-                      positions: tooLong.map((p) => p.position).join(', '),
-                    }),
+              label,
+              status: 'pending',
+              detail: t(
+                plan.state === 'empty'
+                  ? 'posts.sequence.splitEmpty'
+                  : 'posts.sequence.splitNoPlatform',
+              ),
             }
-          : overloaded.length > 0
+          : plan.pending
             ? {
                 id: 'thread-sequence',
-                label: t('posts.sequence.check.label'),
-                status: 'fail',
-                detail: t('posts.sequence.check.issues', {
-                  count: overloaded.length,
-                  positions: overloaded.map((p) => p.position).join(', '),
-                }),
+                label,
+                status: 'pending',
+                detail: t('posts.sequence.check.pending'),
               }
-            : // Not a failure: a thread of one message is an ordinary post, and
-              // the transition out of draft writes it as one. Saying so here is
-              // what stops the format changing under the author without warning.
-              plan.singular
+            : plan.overflowed
               ? {
                   id: 'thread-sequence',
-                  label: t('posts.sequence.check.label'),
-                  status: 'pass',
-                  detail: media.demotedType
-                    ? t('posts.sequence.check.singularAs', {
-                        // The platform's label, not the slug — the author has
-                        // never seen `text-post` anywhere else on this screen.
-                        type: getPostTypeLabel(
-                          platformInfo(doc.platform_id),
-                          media.demotedType,
-                        ),
-                      })
-                    : t('posts.sequence.check.singular'),
+                  label,
+                  status: 'fail',
+                  detail: t('posts.sequence.check.overflow', {
+                    max: plan.maxPosts ?? 0,
+                  }),
                 }
-              : // A warning rather than a refusal: the server takes any non-empty
-                // message, and a two-character one is far more likely a divider
-                // typed a line early than something meant.
-                runts.length > 0
+              : // Length before media, and separately from it, because the two are
+                // different jobs: one is rewriting a message, the other is dragging a
+                // file to another one. A single row reading "these posts have a
+                // problem" would make the author open each to find out which.
+                tooLong.length > 0
                 ? {
                     id: 'thread-sequence',
-                    label: t('posts.sequence.check.label'),
-                    status: 'warn',
-                    detail: t('posts.sequence.check.runts', {
-                      count: runts.length,
-                      positions: runts.join(', '),
-                    }),
+                    label,
+                    status: 'fail',
+                    // A rule with no positive ceiling can still report length — the
+                    // server measured, we just cannot name the number, so the copy
+                    // must not read "over 0 characters".
+                    detail:
+                      plan.charLimit && plan.charLimit > 0
+                        ? t('posts.sequence.check.tooLong', {
+                            count: tooLong.length,
+                            positions: tooLong
+                              .map((p) => p.position)
+                              .join(', '),
+                            limit: plan.charLimit,
+                          })
+                        : t('posts.sequence.check.tooLongNoLimit', {
+                            count: tooLong.length,
+                            positions: tooLong
+                              .map((p) => p.position)
+                              .join(', '),
+                          }),
                   }
-                : {
-                    id: 'thread-sequence',
-                    label: t('posts.sequence.check.label'),
-                    status: 'pass',
-                    detail: t('posts.sequence.postCount', {
-                      count: plan.posts.length,
-                    }),
-                  }
+                : overloaded.length > 0
+                  ? {
+                      id: 'thread-sequence',
+                      label,
+                      status: 'fail',
+                      detail: t('posts.sequence.check.issues', {
+                        count: overloaded.length,
+                        positions: overloaded.map((p) => p.position).join(', '),
+                      }),
+                    }
+                  : // Not a failure: a thread of one message is an ordinary post, and
+                    // the transition out of draft writes it as one. Saying so here is
+                    // what stops the format changing under the author without warning.
+                    plan.singular
+                    ? // …unless the one message has a divider in it — a stray one,
+                      // before or after all the text. No single post publishes it
+                      // (`thread_breaks_in_single_post`) and no thread of one does
+                      // either, so it is the one singular state that fails.
+                      hasThreadBreaks(doc.content)
+                      ? {
+                          id: 'thread-sequence',
+                          label,
+                          status: 'fail',
+                          detail: t('posts.sequence.check.singularBreaks'),
+                        }
+                      : {
+                          id: 'thread-sequence',
+                          label,
+                          status: 'pass',
+                          detail: media.demotedType
+                            ? t('posts.sequence.check.singularAs', {
+                                // The platform's label, not the slug — the author has
+                                // never seen `text-post` anywhere else on this screen.
+                                type: getPostTypeLabel(
+                                  platformInfo(doc.platform_id),
+                                  media.demotedType,
+                                ),
+                              })
+                            : t('posts.sequence.check.singular'),
+                        }
+                    : // A warning rather than a refusal: the server takes any non-empty
+                      // message, and a two-character one is far more likely a divider
+                      // typed a line early than something meant.
+                      runts.length > 0
+                      ? {
+                          id: 'thread-sequence',
+                          label,
+                          status: 'warn',
+                          detail: t('posts.sequence.check.runts', {
+                            count: runts.length,
+                            positions: runts.join(', '),
+                          }),
+                        }
+                      : {
+                          id: 'thread-sequence',
+                          label,
+                          status: 'pass',
+                          detail: t('posts.sequence.postCount', {
+                            count: plan.posts.length,
+                          }),
+                        }
 
     return [...autoChecks, row]
   }, [
@@ -717,8 +810,12 @@ function PostEditorSurface({
     autoChecks,
     plan,
     media.demotedType,
+    media.strayBreaks,
+    media.retryPreview,
+    makeThread,
     platformInfo,
     doc.platform_id,
+    doc.content,
     t,
   ])
 
@@ -785,7 +882,7 @@ function PostEditorSurface({
   const primaryBlockers = buttons[buttons.length - 1]?.blockers ?? []
   const badges: Partial<Record<PostTab, PostTabBadge>> = {
     overview: {
-      warn: primaryBlockers.filter((b) => b.field !== 'first_comment').length,
+      warn: primaryBlockers.filter((b) => !READ_OFF_CHECKS.has(b.field)).length,
     },
     checks: {
       warn:
@@ -906,7 +1003,11 @@ function PostEditorSurface({
                     onHighlightStatus={highlights.onBodyStatus}
                   />
                   {isSequence && (
-                    <ThreadSplitNote plan={plan} stale={media.previewStale} />
+                    <ThreadSplitNote
+                      plan={plan}
+                      stale={media.previewStale}
+                      onRetry={media.retryPreview}
+                    />
                   )}
                 </div>
               </div>
@@ -987,6 +1088,7 @@ function PostEditorSurface({
               postType={media.postType}
               attachments={media.attachments}
               sequence={isSequence ? plan : undefined}
+              onRetry={media.retryPreview}
             />
           )}
           {tab === 'checks' && (

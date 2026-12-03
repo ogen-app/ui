@@ -34,17 +34,20 @@
  *    splitter that always cut to fit, and it left with it.
  * 2. **The verdict comes from the same gate.** The preview runs the real
  *    `ValidatePublishReadiness`, so what it reports is the 422 the author would
- *    have met at schedule time — which is why per-message length and count
- *    failures are read off `preview.errors` rather than recomputed here.
+ *    have met at schedule time — which is why a message's length failure is
+ *    read off its own segment's `errors`, and the post cap off the answer's
+ *    `max_segments`, rather than recomputed here.
  *
  * The one thing a body cannot express is **which post carries which file**, so
  * that — and only that — is stored per attachment, as CON-284's `segment_index`.
  * A file with no index rides the root, which is what the X card always drew and
  * what R2 made the server's own default.
  */
+import type { TFunction } from 'i18next'
+import { formatNumber } from '@/lib/intl'
 import { charCount, markdownToSocialText } from '@/lib/socialText'
 import { attachmentKind, type PostAttachment } from '@/types/attachments'
-import type { ThreadPreview } from '@/types/posts'
+import type { Post, ThreadPreview } from '@/types/posts'
 import type { ResolvedPostTypeRule } from '@/types/validation'
 
 /**
@@ -52,19 +55,6 @@ import type { ResolvedPostTypeRule } from '@/types/validation'
  * had — this is the feature that makes it mean something.
  */
 export const SEQUENCE_SLUG = 'thread'
-
-/**
- * A ceiling of ours *and* the server's: `platforms.MaxThreadSegments` is the
- * same 25 (CON-284 §6.5). Zernio documents no maximum item count for either
- * network and neither does Meta, but a body that splits into fifty posts is a
- * mistake rather than a thread.
- *
- * Display only — the server refuses the 26th with a `thread_segment_count`
- * failure whatever this says, and `SplitThread` returns every segment it found
- * rather than truncating. Keep the two in step so the warning arrives before
- * the refusal rather than after it.
- */
-export const MAX_THREAD_POSTS = 25
 
 /**
  * Under this many characters, a message is worth mentioning.
@@ -131,15 +121,54 @@ export function publishesAsChain(
 }
 
 /**
- * Whether the author broke this body themselves.
+ * A line that opens or closes fenced code, as `platforms.fenceRun` reads one:
+ * a run of three or more backticks or tildes after optional spaces, and
+ * whatever follows the run.
+ */
+const FENCE = /^[ \t]*(`{3,}|~{3,})(.*)$/
+
+/**
+ * Whether the body has a divider line in it, matching `platforms.
+ * HasThreadBreaks` exactly — which is what decides that the server splits a
+ * thread at the author's breaks, and what its ready gate refuses on a post
+ * that is not a thread (`thread_breaks_in_single_post`, CON-553).
  *
- * Cheap enough to run on every render and exact, because the server's own test
- * is the same one: any divider line anywhere puts the whole body in manual
- * mode.
+ * A rule inside fenced code is code — a YAML `---`, say — and publishes as
+ * written, so it breaks nothing. A fence closes only on a run of the same
+ * marker at least as long, with nothing after it; one never closed runs to the
+ * end of the body. Both as the server's `codeFence` has it.
+ */
+export function hasThreadBreaks(content: string): boolean {
+  let open: { marker: string; length: number } | null = null
+  for (const raw of (content ?? '').split('\n')) {
+    const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw
+    const fence = FENCE.exec(line)
+    if (fence) {
+      const [, run, rest] = fence
+      if (!open) {
+        open = { marker: run[0], length: run.length }
+        continue
+      }
+      if (
+        run[0] === open.marker &&
+        run.length >= open.length &&
+        /^[ \t]*$/.test(rest)
+      ) {
+        open = null
+        continue
+      }
+    }
+    if (!open && DIVIDER.test(line.trim())) return true
+  }
+  return false
+}
+
+/**
+ * Whether the author broke this body themselves. Any divider line anywhere
+ * puts the whole body in manual mode, on the server as here.
  */
 export function splitRuleFor(content: string): SplitRule {
-  const lines = (content ?? '').replace(/\r\n/g, '\n').split('\n')
-  return lines.some((line) => DIVIDER.test(line.trim())) ? 'divider' : 'auto'
+  return hasThreadBreaks(content) ? 'divider' : 'auto'
 }
 
 /** One post of the chain, with its verdict and the files it carries. */
@@ -183,14 +212,41 @@ export type ThreadPost<T> = {
  */
 export type ThreadIssue = 'too-long' | 'too-many-images' | 'too-many-videos'
 
+/**
+ * Whether the plan has an answer to show, and why not when it has none.
+ *
+ * - `ready` — the server split the body; `posts` holds at least one.
+ * - `pending` — asked, and not answered yet.
+ * - `error` — asked, and the request failed with nothing earlier to show.
+ * - `empty` — nothing to split: no body, or one that splits into no posts.
+ * - `noPlatform` — nothing to split it for: no platform is picked.
+ *
+ * Only `ready` has posts. The other four each have their own sentence, so a
+ * plan is never drawn as "0 posts" or as an empty card.
+ */
+export type ThreadPlanState =
+  'ready' | 'pending' | 'error' | 'empty' | 'noPlatform'
+
 export type ThreadPlan<T> = {
   posts: ThreadPost<T>[]
+  state: ThreadPlanState
   /** Which rule produced the breaks. */
   rule: SplitRule
   /** The per-message ceiling the split was packed to; `null` when unknown. */
   charLimit: number | null
-  /** True while the server's answer for the current body is still in flight. */
+  /**
+   * There is no answer for the current body — any state but `ready`. What
+   * stalls `demotedFrom`, which must never act on a split it has not got.
+   */
   pending: boolean
+  /**
+   * A `ready` plan whose answer is about an earlier body: asking about the
+   * current one failed, so this is the last split that came back. Shown
+   * dimmed with a retry rather than as though it were current.
+   */
+  outdated: boolean
+  /** The most posts a thread may have, from the server; `null` when unknown. */
+  maxPosts: number | null
   /** The body needs more posts than a thread holds. */
   overflowed: boolean
   /**
@@ -215,9 +271,22 @@ export type PlanThreadInput<T> = {
   content: string
   /**
    * The server's split of that body, or `undefined` while it is in flight.
-   * `useThreadPreview` is the only thing that produces one.
+   * `useThreadPreview` is the only thing that produces one — and after a
+   * failed request it is the last split that did come back, if any.
    */
   preview: ThreadPreview | undefined
+  /** The request for the current body failed. */
+  failed?: boolean
+  /**
+   * Why nothing was asked: there is no body, or no platform to split it for.
+   * Wins over any `preview`, which would describe a body no longer there.
+   */
+  idle?: 'empty' | 'noPlatform' | null
+  /**
+   * The rule's post cap, for when there is no preview to read the server's
+   * from. The preview's own `max_segments` wins.
+   */
+  maxPosts?: number | null
   /** The post's attachments, in the order they publish (`position`). */
   attachments: T[]
   /** Images one post may carry: 4 on X, 10 on Threads. */
@@ -234,11 +303,22 @@ type PlannableAttachment = Pick<
 
 const EMPTY_PLAN = {
   posts: [],
+  state: 'ready' as ThreadPlanState,
   rule: 'auto' as const,
   charLimit: null,
   pending: false,
+  outdated: false,
+  maxPosts: null,
   overflowed: false,
   singular: true,
+}
+
+/** A plan with no answer to show, and the reason. */
+function unanswered<T>(
+  state: ThreadPlanState,
+  maxPosts: number | null,
+): ThreadPlan<T> {
+  return { ...EMPTY_PLAN, posts: [], state, pending: true, maxPosts }
 }
 
 /**
@@ -254,11 +334,19 @@ export function planThread<T extends PlannableAttachment>(
   input: PlanThreadInput<T>,
 ): ThreadPlan<T> {
   const { chain, content, preview, attachments, imageCap, videoCap } = input
+  const failed = input.failed ?? false
 
   if (!chain) return { ...EMPTY_PLAN, posts: [] }
-  if (!preview) return { ...EMPTY_PLAN, posts: [], pending: true }
+
+  const ruleCap = positive(input.maxPosts)
+  if (input.idle) return unanswered(input.idle, ruleCap)
+  if (!preview) return unanswered(failed ? 'error' : 'pending', ruleCap)
 
   const segments = preview.segments
+  // A body of nothing but dividers or spaces splits into no posts at all, and
+  // "Publishes as 0 posts" is not a sentence anybody should read.
+  if (segments.length === 0) return unanswered('empty', ruleCap)
+  const maxPosts = positive(preview.max_segments) ?? ruleCap
 
   // Every file lands on a post that exists: an index outliving the post it
   // named (the author deleted a paragraph) rides the last one rather than
@@ -274,15 +362,6 @@ export function planThread<T extends PlannableAttachment>(
     buckets[index]?.push(attachment)
   }
 
-  // Length failures are the gate's to report, not ours to recompute: in manual
-  // mode the ceiling is not applied to the split at all, so which message is
-  // over it is a question only the validator has answered.
-  const tooLong = new Set(
-    preview.errors
-      .filter((e) => e.rule === 'max_content_chars' && e.segment != null)
-      .map((e) => e.segment as number),
-  )
-
   const posts = segments.map((segment, i) => {
     const text = markdownToSocialText(segment.content)
     const visible = charCount(text)
@@ -294,8 +373,15 @@ export function planThread<T extends PlannableAttachment>(
       (a) => attachmentKind(a.mime_type) === 'video',
     ).length
 
+    // Length failures are the gate's to report, not ours to recompute: in
+    // manual mode the ceiling is not applied to the split at all, so which
+    // message is over it is a question only the validator has answered. Read
+    // off the post's own errors, so the cards, the Checks row and the note all
+    // take the one verdict (CON-556).
     const issues: ThreadIssue[] = []
-    if (tooLong.has(i)) issues.push('too-long')
+    if ((segment.errors ?? []).some((e) => e.rule === 'max_content_chars')) {
+      issues.push('too-long')
+    }
     if (imageCap != null && images > imageCap) issues.push('too-many-images')
     if (videoCap != null && videos > videoCap) issues.push('too-many-videos')
 
@@ -321,15 +407,23 @@ export function planThread<T extends PlannableAttachment>(
 
   return {
     posts,
+    state: 'ready',
     rule: splitRuleFor(content),
     // `0` is the server saying it had no ceiling to use — a draft with no
     // platform picked yet — which is an absent limit rather than a limit of
     // nothing.
     charLimit: preview.limit > 0 ? preview.limit : null,
     pending: false,
-    overflowed: segments.length > MAX_THREAD_POSTS,
+    outdated: failed,
+    maxPosts,
+    overflowed: maxPosts !== null && segments.length > maxPosts,
     singular: segments.length < 2,
   }
+}
+
+/** A cap the server named, or `null` for an absent or meaningless one. */
+function positive(n: number | null | undefined): number | null {
+  return n != null && n > 0 ? n : null
 }
 
 /** True when any post of the chain would be refused as written. */
@@ -340,4 +434,29 @@ export function threadHasIssues<T>(plan: ThreadPlan<T>): boolean {
 /** The 1-based positions of any message too short to have been meant. */
 export function runtPositions<T>(plan: ThreadPlan<T>): number[] {
   return plan.posts.filter((p) => p.runt).map((p) => p.position)
+}
+
+/**
+ * A post's type as a card or a row names it, with how many posts a thread
+ * publishes as: "Thread · 4" (CON-556). Without it a twelve-post thread on the
+ * calendar looks like a one-liner but for the word.
+ *
+ * The count is the server's own split, stored on every write, so it is read
+ * off the list payload rather than asked for. A thread nobody has saved a body
+ * for has none yet, and keeps the plain label.
+ */
+export function typeLabelWithPosts(
+  t: TFunction,
+  label: string,
+  post: Pick<Post, 'platform_post_type'> & {
+    thread_segments?: Post['thread_segments'] | null
+  },
+): string {
+  const n =
+    post.platform_post_type === SEQUENCE_SLUG
+      ? (post.thread_segments?.length ?? 0)
+      : 0
+  return n > 0
+    ? t('posts.sequence.typeWithCount', { type: label, n: formatNumber(n) })
+    : label
 }

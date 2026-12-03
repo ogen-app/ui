@@ -28,6 +28,11 @@ export type ResolvedPostTypeRule = {
    * Threads — so asking it means a third network needs no client release.
    */
   segmented: boolean
+  /**
+   * The most posts a thread may have (Harbor's `max_thread_segments`), on the
+   * segmented type only; `null` or absent on every other (CON-553).
+   */
+  max_segments?: number | null
 }
 
 export type PostTypeRuleView = {

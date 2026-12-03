@@ -233,7 +233,7 @@ export function setAttachmentSegment(
 ): Promise<PostAttachmentWithValidation> {
   return apiJson<PostAttachmentWithValidation>(
     `${base(postId)}/${attachmentId}`,
-    'Unable to move this to another message',
+    "Couldn't move this file to another post",
     { method: 'PATCH', body: { segment_index: segmentIndex } },
   )
 }

@@ -33,7 +33,11 @@
  * one has always meant.
  */
 import { charCount, markdownToSocialText } from '@/lib/socialText'
-import { publishesAsChain, SEQUENCE_SLUG } from '@/lib/threadSequence'
+import {
+  hasThreadBreaks,
+  publishesAsChain,
+  SEQUENCE_SLUG,
+} from '@/lib/threadSequence'
 import {
   attachmentKind,
   type AttachmentKind,
@@ -82,6 +86,8 @@ export function canBeAutomatic(status: PostStatus): boolean {
  * Reels, YouTube Shorts) reaches it because the rung above was never a
  * candidate there. `thread` is last: a chain is the answer to a body no single
  * post can hold, so it must not win from a post that would have fitted in one.
+ * The one exception is a body the author broke with dividers, which is a
+ * thread whatever its length — see `resolveAutoPostType`.
  *
  * Anything absent from this list is never chosen automatically — see the module
  * comment.
@@ -186,8 +192,8 @@ export type ResolveAutoInput = {
  * that work that way are marked `segmented`, which is what this reads. Where it
  * splits, a chain is the right answer to a body no single post can hold.
  *
- * Choosing `thread` by hand is untouched either way: that is what pinning a
- * type means, and it behaves exactly as it did before this module existed.
+ * Choosing `thread` by hand needs none of this: that is what pinning a type
+ * means.
  */
 function chainResolvable(rules: PostTypeRuleView[] | undefined): boolean {
   return publishesAsChain(rules?.find((r) => r.slug === SEQUENCE_SLUG)?.rule)
@@ -296,6 +302,19 @@ export function resolveAutoPostType(input: ResolveAutoInput): AutoResolution {
     return { state: 'unfit', reason: 'no-candidates', limit: null }
   }
 
+  // Dividers make a thread (CON-556). A divider line is the author saying
+  // where one post ends and the next begins, and only a chain can keep that:
+  // a single post publishes flattened, the breaks are dropped, and the ready
+  // gate refuses it for it (`thread_breaks_in_single_post`). So a broken body
+  // takes the chain rung ahead of the ladder, however short it is — the same
+  // `HasThreadBreaks` test the server makes.
+  if (hasThreadBreaks(content)) {
+    const chain = rungs.find((r) => r.slug === SEQUENCE_SLUG)
+    if (chain && fits(chain.rule, shape, true)) {
+      return { state: 'resolved', slug: SEQUENCE_SLUG }
+    }
+  }
+
   for (const { slug, rule } of rungs) {
     if (fits(rule, shape, slug === SEQUENCE_SLUG)) {
       return { state: 'resolved', slug }
@@ -362,7 +381,10 @@ export function effectivePostType(
  * claimed by `text-post` long before the walk reaches it.
  *
  * `null` on anything it cannot answer — a chain with two messages, a resolution
- * that is pending or unfit, a post that is not a thread. Leaving the slug alone
+ * that is pending or unfit, a post that is not a thread — and on a body with a
+ * divider in it, which no single post can publish (the ready gate's
+ * `thread_breaks_in_single_post`): demoting it would trade one refusal for
+ * another. Leaving the slug alone
  * is always the safe half: the gate then says what is wrong in the server's own
  * words, which beats this module inventing a format nobody asked for.
  */
@@ -370,6 +392,7 @@ export function demotedFrom(
   input: ResolveAutoInput & { storedType: string; singular: boolean },
 ): string | null {
   if (input.storedType !== SEQUENCE_SLUG || !input.singular) return null
+  if (hasThreadBreaks(input.content)) return null
   const ordinary = resolveAutoPostType({ ...input, excludeChain: true })
   return ordinary.state === 'resolved' ? ordinary.slug : null
 }

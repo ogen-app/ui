@@ -6,12 +6,8 @@ import {
   HeartIcon,
   RepeatIcon,
 } from '@phosphor-icons/react'
-import {
-  PLATFORM_FOLDS,
-  measureSegment,
-  threadSegments,
-  type ThreadSegment,
-} from '@/lib/socialText.ts'
+import { useTranslation } from 'react-i18next'
+import { PLATFORM_FOLDS } from '@/lib/socialText.ts'
 import {
   FoldedText,
   PreviewAvatar,
@@ -19,7 +15,12 @@ import {
   PreviewSurface,
 } from './previewParts.tsx'
 import { TWITTER as C } from './previewTheme.ts'
-import type { PreviewAuthor, PreviewMediaItem, PreviewProps } from './types.ts'
+import { OverLimitLine } from './OverLimitLine.tsx'
+import type {
+  PreviewAuthor,
+  PreviewProps,
+  PreviewSequenceItem,
+} from './types.ts'
 
 /**
  * An X (Twitter) post, or a thread of them.
@@ -30,22 +31,11 @@ import type { PreviewAuthor, PreviewMediaItem, PreviewProps } from './types.ts'
  * which is much harder to feel in an editor sized for LinkedIn: four images
  * maximum, and a caption that a single URL can eat a tenth of.
  *
- * A `thread` post is the exception, and the reason this component knows its
- * post type: the 280 characters apply *per post*, so a 900-character thread is
- * perfectly valid and the single-card preview was calling it rejected.
- *
- * Where those posts come from depends on whether the sequence feature is on.
- * With it on the editor hands them over (`sequence`), each with the media it
- * carries — the server's own split, asked for through
+ * A thread is the exception: the 280 characters apply *per post*, so a
+ * 900-character thread is perfectly valid. The editor hands its posts over
+ * (`sequence`), each with the media it carries and the gate's verdict on its
+ * length — the server's own split, asked for through
  * `POST /api/posts/thread/preview`, so the card draws what will publish.
- *
- * Without it the card falls back to splitting the body at blank lines, and that
- * fallback is now known to be **wrong**: `platforms.SplitThread` breaks at
- * hyphen dividers, or packs to the ceiling where there are none, and never at
- * every blank line. It stays anyway, because it is what this card has drawn
- * since long before any of it shipped and a flag may not change what happens
- * when it is off. It goes when the flag does — at which point `sequence` is
- * always present and this branch is unreachable.
  *
  * The avatar sits in its own column with everything else indented past it,
  * which is X's layout and the reason its text measure is narrower than the
@@ -60,32 +50,17 @@ export function TwitterPreview({
   charLimit,
   sequence,
 }: PreviewProps) {
-  const thread = postType === 'thread'
-  // The panel's notes read the same verdicts, so the badge on a post and the
-  // note naming it can never disagree.
-  const posts: { segment: ThreadSegment; media: PreviewMediaItem[] }[] =
-    sequence
-      ? sequence.map((item) => ({
-          segment: measureSegment(item.text, charLimit ?? null),
-          media: item.media,
-        }))
-      : thread
-        ? threadSegments(text, charLimit ?? null).map((segment, i) => ({
-            segment,
-            /* Without a sequence there is nothing saying which post carries
-               what, and a thread's images conventionally ride the first —
-               which is the one decision the preview cannot leave blank. */
-            media: i === 0 ? media : [],
-          }))
-        : [{ segment: { text, count: 0, over: false }, media }]
+  const thread = postType === 'thread' && !!sequence
+  const posts: PreviewSequenceItem[] = sequence ?? [
+    { text, media, count: 0, over: false },
+  ]
 
   return (
     <PreviewSurface style={{ borderRadius: 16 }}>
-      {posts.map(({ segment, media: postMedia }, i) => (
+      {posts.map((post, i) => (
         <Tweet
           key={i}
-          segment={segment}
-          media={postMedia}
+          post={post}
           author={author}
           timeLabel={timeLabel}
           thread={thread}
@@ -98,17 +73,15 @@ export function TwitterPreview({
 }
 
 function Tweet({
-  segment,
-  media,
+  post,
   author,
   timeLabel,
   thread,
   charLimit,
   connector,
 }: {
-  /** The post's text with its length verdict — see `threadSegments`. */
-  segment: ThreadSegment
-  media: PreviewMediaItem[]
+  /** The post's text, media and the gate's verdict on its length. */
+  post: PreviewSequenceItem
   author: PreviewAuthor
   timeLabel: string
   /** Part of a thread: text is shown whole, and over-length is called out. */
@@ -118,8 +91,9 @@ function Tweet({
   /** Draw the line down to the next post. */
   connector: boolean
 }) {
-  const text = segment.text
-  const name = author.name ?? 'Your account'
+  const { t } = useTranslation()
+  const { text, media } = post
+  const name = author.name ?? t('posts.preview.placeholderName')
   const handle = author.username ? `@${author.username}` : null
 
   return (
@@ -185,7 +159,7 @@ function Tweet({
             <FoldedText
               text={text}
               fold={PLATFORM_FOLDS.twitter}
-              moreLabel="Show more"
+              moreLabel={t('posts.preview.showMore')}
               color={C.text}
               moreColor={C.link}
               style={{ fontSize: 15, lineHeight: 1.3125 }}
@@ -197,13 +171,12 @@ function Tweet({
             281 characters, so there is nothing authentic to reproduce, and
             "which post in the thread is too long" is unanswerable from the
             notes alone once a thread runs past a few segments. */}
-        {thread && segment.over && (
-          <div
-            className="pt-1 font-semibold"
-            style={{ color: C.danger, fontSize: 12 }}
-          >
-            {segment.count}/{charLimit} characters — this post is too long
-          </div>
+        {thread && post.over && (
+          <OverLimitLine
+            count={post.count}
+            limit={charLimit ?? null}
+            color={C.danger}
+          />
         )}
 
         {media.length > 0 && (

@@ -58,7 +58,28 @@ export type ThreadSegment = { content: string }
  * than recounted here, where a different idea of a character would show a
  * count the publish gate disagrees with.
  */
-export type ThreadPreviewSegment = { content: string; char_count: number }
+export type ThreadPreviewSegment = {
+  content: string
+  char_count: number
+  /**
+   * Where the post sits in the submitted body (CON-553): code point offsets,
+   * `end` exclusive, covering the post's own text and never a divider line.
+   * The auto split re-joins pieces, so `content` can differ from the body's
+   * text at `[start, end)`.
+   */
+  start: number
+  end: number
+  /**
+   * Why the post ends here: at the author's divider, where the splitter cut
+   * at the limit, or because it is the last one.
+   */
+  break: 'divider' | 'auto' | 'end'
+  /**
+   * The gate's failures for this post alone. The same errors are also in the
+   * answer's top-level `errors`, which carries the whole-thread ones too.
+   */
+  errors: PlatformValidationError[]
+}
 
 /**
  * What a body would publish as, asked of the server before anything is saved
@@ -78,6 +99,8 @@ export type ThreadPreview = {
    * comes back whole unless it carries dividers.
    */
   limit: number
+  /** The most posts a thread may have — Harbor's `max_thread_segments`. */
+  max_segments: number
   valid: boolean
   errors: PlatformValidationError[]
 }

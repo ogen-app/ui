@@ -38,15 +38,21 @@ export type PreviewMediaItem = {
 }
 
 /**
- * One post of a thread sequence, as a card draws it (CON-196).
+ * One post of a thread, as a card draws it (CON-284).
  *
- * Its own media, not the post's: on a chain each part carries its own files,
- * which is the difference between this and the split-at-blank-lines guess the
- * X card made before the sequence existed.
+ * Its own media, not the post's: on a chain each part carries its own files.
+ * And the gate's verdict on its length, not one the card works out: the
+ * server's per-post errors decide `over`, so the card, the Checks row and the
+ * note under the editor can never disagree about which post is too long
+ * (CON-556).
  */
 export type PreviewSequenceItem = {
   text: string
   media: PreviewMediaItem[]
+  /** Its length as the gate counts it. */
+  count: number
+  /** The gate refuses it as too long. */
+  over: boolean
 }
 
 /**
@@ -92,13 +98,9 @@ export type PreviewProps = {
    */
   charLimit?: number | null
   /**
-   * The posts of a thread sequence, when the post is one (CON-196). Absent
-   * everywhere else, including on a `thread` post while the feature is off —
-   * the X card then falls back to splitting `text` at blank lines, which is
-   * the guess it has always made and matches what actually publishes today.
-   *
-   * A card that receives this draws exactly these posts and their media, and
-   * never the whole-body `text`.
+   * The posts of a thread, when the post is one (CON-284) — the server's own
+   * split. A card that receives this draws exactly these posts and their
+   * media, and never the whole-body `text`.
    */
   sequence?: PreviewSequenceItem[]
 }

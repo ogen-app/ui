@@ -1,6 +1,81 @@
 export const posts = {
   preview: {
     notesHeading: 'Notes',
+    title: 'Preview',
+    noPlatform: 'Pick a platform for this post and its preview appears here.',
+    noRenderer: 'No {{platform}} preview yet.',
+    /** The card's timestamp for a post with no date. */
+    justNow: 'Just now',
+    /** The byline when no account is connected. */
+    placeholderName: 'Your account',
+    /** The same, written as a handle — the Threads card shows only that. */
+    placeholderHandle: 'your.account',
+    /** X's own fold link. */
+    showMore: 'Show more',
+    /** Threads' own fold link. */
+    more: 'more',
+    /**
+     * Under a thread's post the gate refuses as too long (CON-556). Both
+     * figures arrive formatted.
+     */
+    overLimit: '{{length}}/{{limit}} characters — this post is too long',
+    overLimitNoLimit: 'This post is too long',
+    /**
+     * The notes under the card: each one a difference between what was typed
+     * and what publishes.
+     */
+    notes: {
+      storyCaption:
+        'The caption is not published — a story has no text field. Anything that has to be read must be part of the image itself.',
+      storyNoImage:
+        'A story is one image, full screen. This post has none, so it cannot be scheduled.',
+      /** Only ever more than one. */
+      storyManyImages_one:
+        'A story takes exactly one image and this post has {{count}} — {{platform}} will not accept it. Remove the rest, or split them across posts.',
+      storyManyImages_other:
+        'A story takes exactly one image and this post has {{count}} — {{platform}} will not accept it. Remove the rest, or split them across posts.',
+      titleNotPublished:
+        "The title is not published. {{platform}} posts have no title field, so it stays in Ogen as the post's name.",
+      noTitle:
+        'There is no title, so {{platform}} falls back to the first line of the description — or to "Untitled Video" when there is none.',
+      formatting:
+        'The formatting is not published — {{platform}} captions are plain text, so bold, headings and lists are flattened before the post goes out. Links keep their address in the text, which counts toward the limit.',
+      /** `count` images, of which `cap` publish. Only ever more than one. */
+      imagesCapped_one:
+        'Only the first {{cap}} of {{count}} images will publish — {{platform}} takes {{cap}} in one post. Remove the rest, or split them across posts.',
+      imagesCapped_other:
+        'Only the first {{cap}} of {{count}} images will publish — {{platform}} takes {{cap}} in one post. Remove the rest, or split them across posts.',
+      /** `count` images publish, `tiles` show in the feed. */
+      feedTiles_one:
+        '{{count}} image publishes, and the feed shows the first {{tiles}} — the rest open when the reader taps the post.',
+      feedTiles_other:
+        '{{count}} images publish, and the feed shows the first {{tiles}} — the rest open when the reader taps the post.',
+      carousel:
+        "A carousel: the reader swipes through the slides and only the first is in the feed, so it carries the post. Every slide is cropped to the first one's shape.",
+      videos_one:
+        'The video is drawn as its poster frame — the same still {{platform}} shows before playback. Nothing here plays, and the poster is generated rather than chosen.',
+      videos_other:
+        'The {{count}} videos are drawn as their poster frames — the same still {{platform}} shows before playback. Nothing here plays, and the poster is generated rather than chosen.',
+      pdfs_one:
+        'A PDF is attached and not drawn above — {{platform}} treats documents as their own kind of post, which this preview does not cover.',
+      pdfs_other:
+        '{{count}} PDFs are attached and not drawn above — {{platform}} treats documents as their own kind of post, which this preview does not cover.',
+      missingImages_one:
+        'One image has no download link yet, so it is missing from the card — object storage may not be configured.',
+      missingImages_other:
+        '{{count}} images have no download link yet, so they are missing from the card — object storage may not be configured.',
+      missingPosters_one:
+        'One video has no poster frame, so it is missing from the card. The upload is fine — the frame is taken after it lands, and that step did not run.',
+      missingPosters_other:
+        '{{count}} videos have no poster frame, so they are missing from the card. The upload is fine — the frame is taken after it lands, and that step did not run.',
+      noAccount:
+        'No {{platform}} account is connected, so the name and picture above are placeholders.',
+      /** `limit` arrives formatted. */
+      overLimit:
+        "The text is past {{platform}}'s limit of {{limit}} characters and will be rejected.",
+      approximation:
+        "Everything else is an approximation — the real post depends on the reader's device and on whatever {{platform}} changed this week.",
+    },
   },
   delete: {
     keep: 'Keep post',
@@ -315,6 +390,25 @@ export const posts = {
      */
     splitSingle: 'Publishes as a single post.',
     splitPending: 'Working out how this breaks into posts…',
+    /**
+     * Why there is no split to report (CON-556): nothing written yet, no
+     * platform to split it for, or the request failed. The last carries a
+     * Retry (`retry`), and so does `splitOutdated`, said after the last split
+     * that did come back.
+     */
+    splitEmpty: 'Write the thread, and the preview shows each post.',
+    splitNoPlatform: 'Pick X or Threads to see how this splits.',
+    splitFailed: "Couldn't work out how this splits.",
+    splitOutdated: 'This may be out of date.',
+    retry: 'Retry',
+    /** The media picker's toast when moving a file fails. */
+    moveFailed: "Couldn't move this file to another post.",
+    /**
+     * A thread's type on a calendar card or a list row, with how many posts
+     * it publishes as (CON-556). `type` is the platform's own label, `n` a
+     * formatted number.
+     */
+    typeWithCount: '{{type}} · {{n}}',
     splitOverflow:
       'This is more than {{max}} posts. Shorten it, or publish it as more than one thread.',
 
@@ -375,6 +469,20 @@ export const posts = {
       runts_one: 'Post {{positions}} is very short — is that a stray break?',
       runts_other:
         'Posts {{positions}} are very short — are those stray breaks?',
+      /**
+       * Divider lines in a post that is not a thread (CON-556): the breaks
+       * would be dropped, and the ready gate refuses it
+       * (`thread_breaks_in_single_post`). `makeThread` is the row's fix.
+       */
+      strayBreaks: "This has breaks between posts but isn't a thread.",
+      makeThread: 'Make it a thread',
+      /**
+       * A thread that came to one post with a divider still in it — before
+       * or after all the text. Neither a thread of one nor a single post
+       * publishes it.
+       */
+      singularBreaks:
+        'There is a break with nothing on one side of it. Remove it, or write the next post.',
     },
 
     /**
@@ -384,15 +492,6 @@ export const posts = {
      */
     previewNote:
       'A thread: each post below goes out separately, replying to the one before it.',
-    /**
-     * The same panel, for a `thread` post left over from before the feature
-     * — the type is withdrawn from every picker while the flag is off, but a
-     * post already saved as one keeps it. What it says is the uncomfortable
-     * truth: the card has always drawn a chain, and the submit path has
-     * always sent one post.
-     */
-    previewNoteUnsplit:
-      'The card splits this at blank lines, but it publishes as a single post — Ogen does not send the thread yet.',
   },
 
   /**

@@ -215,3 +215,45 @@ describe('PostCard on a calendar that ticks (CON-472)', () => {
     expect(queryByRole('checkbox')).toBeNull()
   })
 })
+
+describe('PostCard on a thread (CON-556)', () => {
+  afterEach(() => {
+    platform.resolved = undefined
+  })
+
+  const onX = () => {
+    platform.resolved = {
+      icon: () => null,
+      color: 'currentColor',
+      postTypes: [{ slug: 'thread', label: 'Thread' }],
+    }
+  }
+
+  it('says how many posts it publishes as', () => {
+    onX()
+    const { getByText } = render(
+      <PostCard
+        post={post({
+          platform_id: 'x',
+          platform_post_type: 'thread',
+          thread_segments: [1, 2, 3, 4].map((n) => ({ content: `p${n}` })),
+        })}
+      />,
+    )
+    expect(getByText('Thread · 4')).toBeInTheDocument()
+  })
+
+  it('keeps the plain label for a thread with no posts saved yet', () => {
+    onX()
+    const { getByText } = render(
+      <PostCard
+        post={post({
+          platform_id: 'x',
+          platform_post_type: 'thread',
+          thread_segments: [],
+        })}
+      />,
+    )
+    expect(getByText('Thread')).toBeInTheDocument()
+  })
+})

@@ -140,6 +140,14 @@ export function PostChecksTab({
                             {check.detail}
                           </span>
                         )}
+                        {check.action && (
+                          <TextButton
+                            className="self-start"
+                            onClick={check.action.run}
+                          >
+                            {check.action.label}
+                          </TextButton>
+                        )}
                       </span>
                     </li>
                   ))}
