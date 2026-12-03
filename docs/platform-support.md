@@ -73,17 +73,19 @@ that already carries it keeps its label.
 ## Global limits we mirror blind
 
 `platform_global_limits` is a single operator-editable row, and no REST endpoint
-serves it. We hold copies:
+serves it whole. We hold one copy:
 
 | Ours | Where | Server column |
 | --- | --- | --- |
 | `MAX_ALT_TEXT_CHARS` | `lib/assetStatus.ts` | `max_alt_text_chars` |
-| `MAX_THREAD_POSTS` | `lib/threadSequence.ts` | `max_thread_segments` |
 
-They match the seeded values today. Change one in Harbor and the client will not
+It matches the seeded value today. Change it in Harbor and the client will not
 notice — it will keep measuring against the old number and the server will reject
 at publish. `MAX_VIDEO_UPLOAD_BYTES` is *not* in this table: it is deliberately
 ours and below the server's ceiling, so it wins on purpose.
 
-The fix is for these to ride along on `GET /api/platforms`. Until then, changing
-a global limit is a coordinated change, not a config edit.
+`max_thread_segments` left this table with CON-556: the thread preview answers
+with it as `max_segments`, and the `thread` post-type rule carries it too
+(CON-553), so the composer reads the server's number. The fix for the one left
+is the same — ride along on a response the client already reads. Until then,
+changing it is a coordinated change, not a config edit.

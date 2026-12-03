@@ -342,7 +342,7 @@ and formats in `campaigns.md`.
 - The workspace calendar is unflagged.
 - Brand from what you have is live, unflagged.
 - Calendar preferences are one set per user, shared by every calendar.
-- Two operator-tunable server limits are mirrored on the client with nothing to sync them.
+- An operator-tunable server limit is mirrored on the client with nothing to sync it.
 - The help centre is on, read from Sanity.
 - The Profile marketing-email switch is built but flagged off.
 - Text search on the posts shipped unflagged, ahead of its API.

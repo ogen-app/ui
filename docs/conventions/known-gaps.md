@@ -96,14 +96,14 @@ commit with a skipped duplicate, and `no_usable_sources` on a JS-only site.
 `docs/technical-decisions.md#user-scoped-settings` for why that was the wrong
 axis. Nothing was migrated, so the change reads as a one-off reset.
 
-**Two operator-tunable server limits are mirrored on the client with nothing to
-sync them** (CON-292). `platform_global_limits` is a single row an operator can
-edit in Harbor, and no REST endpoint serves it — so `MAX_ALT_TEXT_CHARS`
-(`lib/assetStatus.ts`) and `MAX_THREAD_POSTS` (`lib/threadSequence.ts`) are
-copies that match the seed today and cannot notice when it changes. Lower
-`max_thread_segments` to 10 and the editor keeps cutting at 25, then the publish
-is rejected. The fix is for both to ride along on `GET /api/platforms`; until
-then, changing one is a coordinated change rather than a config edit.
+**An operator-tunable server limit is mirrored on the client with nothing to
+sync it** (CON-292). `platform_global_limits` is a single row an operator can
+edit in Harbor, and no REST endpoint serves it whole — so `MAX_ALT_TEXT_CHARS`
+(`lib/assetStatus.ts`) is a copy that matches the seed today and cannot notice
+when it changes. The fix is for it to ride along on `GET /api/platforms`; until
+then, changing it is a coordinated change rather than a config edit. The thread
+cap was the other one, and is the server's now: the thread preview and the
+`thread` rule both carry `max_segments` (CON-553/556).
 `MAX_VIDEO_UPLOAD_BYTES` is *not* one of these — it is deliberately ours and
 below the server's ceiling, so it wins on purpose. The same ticket left the six
 existing platforms' constraint jsonb untouched, so `lib/platformMedia.ts`'s
