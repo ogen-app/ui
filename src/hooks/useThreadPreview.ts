@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { previewThread } from '@/services/api/posts'
+import type { ThreadPreview } from '@/types/posts'
 
 /**
  * How long the body has to sit still before we ask the server what it splits
@@ -38,8 +39,15 @@ export const threadPreviewKey = (platformId: string, content: string) =>
  * memory. `keepPreviousData` covers the rest, so the note ages rather than
  * blanking while the next answer is in flight.
  *
- * Passing `enabled: false` — an ordinary post, or the flag off — is what keeps
- * every other post type from ever touching the endpoint.
+ * Passing `enabled: false` — an ordinary post — is what keeps every other post
+ * type from ever touching the endpoint.
+ *
+ * **Never silent about not knowing** (CON-556). A body or platform that leaves
+ * nothing to ask about is named by `idle`, and a failed request by `error` with
+ * a `retry` — each has its own sentence in the composer, rather than all of
+ * them reading as "still working it out" for good. After a failure `preview` is
+ * the last split that did come back, if there was one: the composer shows it
+ * as out of date rather than as current.
  */
 export function useThreadPreview({
   content,
@@ -56,6 +64,16 @@ export function useThreadPreview({
   // spend a request to be told so.
   const ready = enabled && !!platformId && settled.trim().length > 0
 
+  const idle = !enabled
+    ? null
+    : !platformId
+      ? ('noPlatform' as const)
+      : // The body in the editor rather than the settled one: emptying it is
+        // said at once, not a debounce later.
+        content.trim().length === 0
+        ? ('empty' as const)
+        : null
+
   const query = useQuery({
     queryKey: threadPreviewKey(platformId, settled),
     queryFn: () => previewThread(settled, platformId),
@@ -68,8 +86,21 @@ export function useThreadPreview({
     retry: false,
   })
 
+  // The last answer that was about a body of its own rather than carried over
+  // from the one before (`keepPreviousData`). A failed request drops the
+  // placeholder, and this is what the composer falls back to. Held in state
+  // and updated during render, which is React's own pattern for remembering
+  // something from an earlier render.
+  const answered = query.isPlaceholderData ? undefined : query.data
+  const [lastAnswer, setLastAnswer] = useState<ThreadPreview | undefined>()
+  if (answered && answered !== lastAnswer) setLastAnswer(answered)
+
+  const failed = ready && query.isError
+  const { refetch } = query
+  const retry = useCallback(() => void refetch(), [refetch])
+
   return {
-    preview: query.data,
+    preview: failed ? lastAnswer : query.data,
     /**
      * True while the answer on screen is about an older body than the one in
      * the editor — including the gap before the debounce fires, which
@@ -77,7 +108,12 @@ export function useThreadPreview({
      * rather than to hide it.
      */
     stale: ready && (settled !== content || query.isFetching),
-    error: query.error,
+    /** The request for the current body failed. */
+    failed,
+    /** Why nothing is being asked, or `null` when something is. */
+    idle,
+    /** Asks again about the current body — the failure state's Retry. */
+    retry,
   }
 }
 

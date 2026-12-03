@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import {
   attachFromAsset,
   deleteAttachment,
@@ -59,6 +60,7 @@ export type AttachResult = {
 }
 
 export function usePostAttachments(postId: string) {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   const [pending, setPending] = useState<PendingUpload[]>([])
   /**
@@ -321,7 +323,7 @@ export function usePostAttachments(postId: string) {
    */
   const assignSegment = useMutation({
     mutationKey: writeKey,
-    meta: { errorTitle: 'Unable to move this to another message' },
+    meta: { errorTitle: t('posts.sequence.moveFailed') },
     mutationFn: ({
       attachmentId,
       segmentIndex,

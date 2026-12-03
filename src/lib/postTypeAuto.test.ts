@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   canBeAutomatic,
+  demotedFrom,
   effectivePostType,
   isAutoPostType,
   postShape,
@@ -275,6 +276,48 @@ describe('a chain', () => {
       reason: 'too-long',
       limit: 280,
     })
+  })
+})
+
+describe('dividers make a thread', () => {
+  // CON-556: a short body the author broke with dividers used to resolve to a
+  // text post, which publishes flattened — the breaks dropped, and the ready
+  // gate refuses it for exactly that (`thread_breaks_in_single_post`).
+  it('resolves a short broken body to Thread', () => {
+    expect(onX('One\n\n***\n\nTwo\n\n***\n\nThree')).toEqual({
+      state: 'resolved',
+      slug: 'thread',
+    })
+  })
+
+  it('leaves a divider inside fenced code alone', () => {
+    // The server skips fenced code too, so a YAML example is a text post.
+    expect(onX('Config:\n\n```yaml\n---\nkey: 1\n```')).toEqual({
+      state: 'resolved',
+      slug: 'text-post',
+    })
+  })
+
+  it('walks the ladder as before where the campaign offers no thread', () => {
+    // The ready gate still refuses it there; the Checks row says so.
+    expect(onX('One\n\n***\n\nTwo', [], FLAT_X_SLUGS)).toEqual({
+      state: 'resolved',
+      slug: 'text-post',
+    })
+  })
+
+  it('never demotes a thread whose one post still has a divider in it', () => {
+    // No single post publishes a divider, so demoting would trade the
+    // thread's refusal for another one.
+    const input = {
+      attachments: [],
+      candidates: X_SLUGS,
+      rules: X_RULES,
+      storedType: 'thread',
+      singular: true,
+    }
+    expect(demotedFrom({ ...input, content: 'Only one\n\n***' })).toBe(null)
+    expect(demotedFrom({ ...input, content: 'Only one' })).toBe('text-post')
   })
 })
 

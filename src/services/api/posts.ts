@@ -62,11 +62,12 @@ export function getPost(id: string): Promise<Post> {
  * This is the client's *only* account of where a thread breaks. The splitting
  * rules live in one place — `platforms.SplitThread` — and this is how we read
  * them, rather than by keeping a second copy here that a server deploy could
- * silently disagree with. That mattered even before R2 shipped: the rules are
- * particular (three-or-more **hyphens** alone on a line is a divider, `***` is
- * not; with no divider the body is packed to the ceiling rather than broken at
- * every blank line), and a client that guessed differently would draw a
- * preview of a thread nobody is going to publish.
+ * silently disagree with. The rules are particular (a CommonMark thematic
+ * break alone on a line is a divider, except inside fenced code; with no
+ * divider the body is packed to the ceiling rather than broken at every blank
+ * line), and a client that guessed differently would draw a preview of a
+ * thread nobody is going to publish. Each post comes back with where it sits
+ * in the body, why it ends there and the gate's errors about it (CON-553).
  */
 export function previewThread(
   content: string,

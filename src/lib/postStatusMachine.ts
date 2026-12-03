@@ -326,6 +326,7 @@ export type PostStatusBlocker = {
     | 'scheduled_at'
     | 'social_account_id'
     | 'first_comment'
+    | 'content'
   message: string
 }
 
@@ -361,6 +362,14 @@ export type TransitionContext = {
    * it because this module holds no `t`.
    */
   firstCommentBlocker?: string
+  /**
+   * Why the body would be refused for its divider lines, already worded — or
+   * absent when it would not be (CON-556). The ready gate refuses a post that
+   * is not a thread but has breaks between posts in it
+   * (`thread_breaks_in_single_post`) on every edge out of draft; the caller
+   * decides (`usePostMedia`'s `strayBreaks`) and words it.
+   */
+  threadBreaksBlocker?: string
 }
 
 // Mirrors the server's pre-transition rules. Returns blockers the UI
@@ -384,6 +393,7 @@ export type TransitionContext = {
 //   have.
 // - First comment: checkFirstComment in src/domain/platforms/post_types.go
 //   (CON-360), part of the readiness gate every non-draft status passes.
+// - Divider lines in a single post: checkThreadBreaks, beside it (CON-553).
 export function getTransitionBlockers(
   post: Post,
   next: PostStatus,
@@ -406,6 +416,13 @@ export function getTransitionBlockers(
       blockers.push({
         field: 'first_comment',
         message: context.firstCommentBlocker,
+      })
+    }
+    // The same exemption, for the same reason.
+    if (context.threadBreaksBlocker && !isSubmitted(post.status)) {
+      blockers.push({
+        field: 'content',
+        message: context.threadBreaksBlocker,
       })
     }
   }

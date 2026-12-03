@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
+import type { TFunction } from 'i18next'
 import {
-  MAX_THREAD_POSTS,
+  hasThreadBreaks,
   planThread,
   publishesAsChain,
   runtPositions,
   splitRuleFor,
   threadHasIssues,
+  typeLabelWithPosts,
 } from './threadSequence.ts'
 import type { PlatformValidationError } from '@/types/attachments'
 import type { ThreadPreview } from '@/types/posts'
@@ -28,18 +30,31 @@ function att(id: string, mime = 'image/jpeg', segment: number | null = null) {
   return { id, mime_type: mime, segment_index: segment }
 }
 
-/** A preview answer, as the endpoint would return it. */
+/**
+ * A preview answer, as the endpoint would return it: each post's own errors on
+ * its segment, and a copy of them in the top-level list beside the
+ * whole-thread ones (CON-553).
+ */
 function preview(
   texts: string[],
-  extra: { limit?: number; errors?: PlatformValidationError[] } = {},
+  extra: {
+    limit?: number
+    maxSegments?: number
+    errors?: PlatformValidationError[]
+  } = {},
 ): ThreadPreview {
   const errors = extra.errors ?? []
   return {
-    segments: texts.map((content) => ({
+    segments: texts.map((content, i) => ({
       content,
       char_count: [...content].length,
+      start: 0,
+      end: 0,
+      break: i === texts.length - 1 ? 'end' : 'divider',
+      errors: errors.filter((e) => e.segment === i),
     })),
     limit: extra.limit ?? 280,
+    max_segments: extra.maxSegments ?? 25,
     valid: errors.length === 0,
     errors,
   }
@@ -63,13 +78,18 @@ function plan(
     attachments?: ReturnType<typeof att>[]
     content?: string
     limit?: number
+    maxSegments?: number
     errors?: PlatformValidationError[]
   } = {},
 ) {
   return planThread({
     chain: true,
     content: extra.content ?? texts.join('\n\n'),
-    preview: preview(texts, { limit: extra.limit, errors: extra.errors }),
+    preview: preview(texts, {
+      limit: extra.limit,
+      maxSegments: extra.maxSegments,
+      errors: extra.errors,
+    }),
     attachments: extra.attachments ?? [],
     imageCap: 4,
     videoCap: 1,
@@ -185,6 +205,58 @@ describe('planThread', () => {
     expect(result.posts).toEqual([])
   })
 
+  it('says why it has no answer, and never answers "0 posts"', () => {
+    // CON-556: each of these used to read as "still working it out" for good.
+    const base = {
+      chain: true,
+      content: 'One\n\n---\n\nTwo',
+      attachments: [],
+      imageCap: 4,
+      videoCap: 1,
+    }
+    expect(
+      planThread({ ...base, preview: undefined, failed: true }),
+    ).toMatchObject({ state: 'error', pending: true, posts: [] })
+    expect(
+      planThread({ ...base, preview: preview(['One']), idle: 'empty' }),
+    ).toMatchObject({ state: 'empty', posts: [] })
+    expect(
+      planThread({ ...base, preview: undefined, idle: 'noPlatform' }),
+    ).toMatchObject({ state: 'noPlatform', posts: [] })
+    // A body of nothing but dividers splits into no posts at all.
+    expect(planThread({ ...base, preview: preview([]) })).toMatchObject({
+      state: 'empty',
+      pending: true,
+    })
+  })
+
+  it('keeps the last split as out of date when asking again failed', () => {
+    const result = planThread({
+      chain: true,
+      content: 'One\n\n---\n\nTwo\n\n---\n\nThree',
+      preview: preview(['One', 'Two']),
+      failed: true,
+      attachments: [],
+      imageCap: 4,
+      videoCap: 1,
+    })
+    expect(result).toMatchObject({ state: 'ready', outdated: true })
+    expect(result.posts).toHaveLength(2)
+  })
+
+  it('falls back to the rule for the cap while there is no answer', () => {
+    const result = planThread({
+      chain: true,
+      content: 'One',
+      preview: undefined,
+      maxPosts: 12,
+      attachments: [],
+      imageCap: 4,
+      videoCap: 1,
+    })
+    expect(result.maxPosts).toBe(12)
+  })
+
   it('is pending while the server has not answered yet', () => {
     const result = planThread({
       chain: true,
@@ -195,6 +267,7 @@ describe('planThread', () => {
       videoCap: 1,
     })
     expect(result.pending).toBe(true)
+    expect(result.state).toBe('pending')
     expect(result.posts).toEqual([])
   })
 
@@ -245,11 +318,21 @@ describe('planThread', () => {
   })
 
   it('reports a body that needs more posts than a thread holds', () => {
-    const result = plan(
-      Array.from({ length: MAX_THREAD_POSTS + 5 }, (_, i) => `p${i}`),
-    )
+    const result = plan(Array.from({ length: 30 }, (_, i) => `p${i}`))
+    expect(result.maxPosts).toBe(25)
     expect(result.overflowed).toBe(true)
     expect(threadHasIssues(result)).toBe(true)
+  })
+
+  it('takes the post cap from the server, not from a copy of it', () => {
+    // Harbor's `max_thread_segments` lowered to 12: the 13th post overflows
+    // without a release here (CON-556).
+    const posts = Array.from({ length: 13 }, (_, i) => `p${i}`)
+    expect(plan(posts, { maxSegments: 12 })).toMatchObject({
+      maxPosts: 12,
+      overflowed: true,
+    })
+    expect(plan(posts, { maxSegments: 25 }).overflowed).toBe(false)
   })
 
   it('reads the server as the only limit it knows', () => {
@@ -263,6 +346,29 @@ describe('planThread', () => {
 })
 
 describe('over-length messages', () => {
+  it("takes the gate's word off the post's own errors", () => {
+    // The top-level list is a copy; the segment's own is what the cards, the
+    // Checks row and the note all read, so they cannot disagree (CON-556).
+    const result = planThread({
+      chain: true,
+      content: 'Short\n\n---\n\n' + 'x'.repeat(400),
+      preview: {
+        ...preview(['Short', 'x'.repeat(400)]),
+        segments: [
+          { ...preview(['Short']).segments[0], break: 'divider' },
+          {
+            ...preview(['x'.repeat(400)]).segments[0],
+            errors: [err('max_content_chars', 1)],
+          },
+        ],
+      },
+      attachments: [],
+      imageCap: 4,
+      videoCap: 1,
+    })
+    expect(result.posts.map((p) => p.issues)).toEqual([[], ['too-long']])
+  })
+
   it("takes the gate's word for which message is too long", () => {
     // Back as a reportable state under R2: in manual mode `SplitThread` obeys
     // the author's breaks and does not apply the ceiling, so a long message
@@ -317,5 +423,64 @@ describe('singular', () => {
 
   it('is false once there is a second message', () => {
     expect(plan(['One', 'Two']).singular).toBe(false)
+  })
+})
+
+describe('hasThreadBreaks', () => {
+  it('finds a divider line', () => {
+    expect(hasThreadBreaks('One\n\n***\n\nTwo')).toBe(true)
+    expect(hasThreadBreaks('One\r\n---\r\nTwo')).toBe(true)
+    expect(hasThreadBreaks('One\n\nTwo')).toBe(false)
+  })
+
+  it('reads a rule inside fenced code as code, as the server does', () => {
+    // A YAML example in a text post: `HasThreadBreaks` skips fenced code, so
+    // the ready gate passes it and Auto must not turn it into a thread.
+    expect(hasThreadBreaks('Config:\n\n```yaml\n---\nkey: 1\n```')).toBe(false)
+    expect(hasThreadBreaks('~~~\n***\n~~~\n\n---\n\nAfter')).toBe(true)
+  })
+
+  it('closes a fence only on the same marker, at least as long', () => {
+    expect(hasThreadBreaks('````\n```\n---\n````')).toBe(false)
+    expect(hasThreadBreaks('```\n~~~\n---\n```')).toBe(false)
+    // A closer may carry nothing after its run, so this one does not close.
+    expect(hasThreadBreaks('```\n``` js\n---')).toBe(false)
+  })
+
+  it('runs an unclosed fence to the end of the body', () => {
+    expect(hasThreadBreaks('```\ncode\n\n---\n\nmore')).toBe(false)
+  })
+})
+
+describe('typeLabelWithPosts', () => {
+  const t = ((key: string, opts: { type: string; n: string }) =>
+    key === 'posts.sequence.typeWithCount'
+      ? `${opts.type} · ${opts.n}`
+      : key) as unknown as TFunction
+
+  it('counts the posts a thread publishes as', () => {
+    const post = {
+      platform_post_type: 'thread',
+      thread_segments: [1, 2, 3, 4].map((n) => ({ content: `p${n}` })),
+    }
+    expect(typeLabelWithPosts(t, 'Thread', post)).toBe('Thread · 4')
+  })
+
+  it('keeps the plain label for a thread with no posts saved yet', () => {
+    expect(
+      typeLabelWithPosts(t, 'Thread', {
+        platform_post_type: 'thread',
+        thread_segments: [],
+      }),
+    ).toBe('Thread')
+  })
+
+  it('never counts a post that is not a thread', () => {
+    expect(
+      typeLabelWithPosts(t, 'Text post', {
+        platform_post_type: 'text-post',
+        thread_segments: [{ content: 'x' }],
+      }),
+    ).toBe('Text post')
   })
 })

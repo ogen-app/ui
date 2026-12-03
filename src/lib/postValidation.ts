@@ -28,6 +28,12 @@ export type PostCheck = {
   detail?: string
   /** Set on a failing or warning check: what is wrong, as one sentence. */
   problem?: CheckProblem
+  /**
+   * The fix, when the row can make it in one step — "Make it a thread",
+   * "Retry". Already worded: the label goes through the catalogue where the
+   * row is built.
+   */
+  action?: { label: string; run: () => void }
 }
 
 /**
@@ -209,8 +215,8 @@ export function evaluatePost(input: EvaluateInput): PostCheck[] {
   // A thread has no single length to check: the ceiling is per post of the
   // chain, so measuring the whole body against it is wrong in both directions
   // — it fails a thread that is fine and says nothing about the one post that
-  // isn't. It cannot fail at all, in fact: `planThread` cuts the body to the
-  // ceiling as it builds the chain (CON-196).
+  // isn't. Each post's length is the gate's verdict, read off the preview, and
+  // the thread's own row reports it (`planThread`, CON-284).
   if (!sequence) {
     const length = charCount(published)
     if (maxContentChars === undefined) {

@@ -14,7 +14,12 @@ import {
   type AutoResolution,
 } from '@/lib/postTypeAuto'
 import { evaluatePost, type PostCheck } from '@/lib/postValidation'
-import { planThread, publishesAsChain } from '@/lib/threadSequence'
+import {
+  hasThreadBreaks,
+  planThread,
+  publishesAsChain,
+  SEQUENCE_SLUG,
+} from '@/lib/threadSequence'
 import { useThreadPreview } from '@/hooks/useThreadPreview'
 import type { Post } from '@/types/posts'
 import { awaiting } from '@/lib/fetched'
@@ -168,7 +173,13 @@ export function usePostMedia(post: Post) {
   // Where the body breaks is the server's answer, asked of the body in the
   // editor rather than the one on the row (CON-284 R2). `enabled` is what keeps
   // every other post type off the endpoint entirely.
-  const { preview, stale: previewStale } = useThreadPreview({
+  const {
+    preview,
+    stale: previewStale,
+    failed: previewFailed,
+    idle: previewIdle,
+    retry: retryPreview,
+  } = useThreadPreview({
     content: post.content,
     platformId: post.platform_id,
     enabled: sequence,
@@ -185,11 +196,35 @@ export function usePostMedia(post: Post) {
         chain: sequence,
         content: post.content,
         preview,
+        failed: previewFailed,
+        idle: previewIdle,
+        maxPosts: rule?.max_segments,
         attachments: media.attachments,
         imageCap: policy.image?.maxPerPost,
         videoCap: policy.video?.maxPerPost,
       }),
-    [sequence, post.content, preview, media.attachments, policy],
+    [
+      sequence,
+      post.content,
+      preview,
+      previewFailed,
+      previewIdle,
+      rule,
+      media.attachments,
+      policy,
+    ],
+  )
+
+  // Divider lines in a post that is not a thread, on a platform that takes
+  // threads: the breaks the author meant are dropped when it publishes as one
+  // post, and the server's ready gate refuses it for exactly that
+  // (`thread_breaks_in_single_post`, CON-553). The same test the gate runs.
+  const strayBreaks = useMemo(
+    () =>
+      !sequence &&
+      !!rules?.some((r) => r.slug === SEQUENCE_SLUG) &&
+      hasThreadBreaks(post.content),
+    [sequence, rules, post.content],
   )
 
   /**
@@ -204,7 +239,7 @@ export function usePostMedia(post: Post) {
    */
   const demotedType = useMemo(
     () =>
-      sequence && !plan.pending && !previewStale
+      sequence && !plan.pending && !plan.outdated && !previewStale
         ? demotedFrom({
             content: post.content,
             attachments: media.attachments,
@@ -217,6 +252,7 @@ export function usePostMedia(post: Post) {
     [
       sequence,
       plan.pending,
+      plan.outdated,
       previewStale,
       plan.singular,
       post.content,
@@ -250,6 +286,13 @@ export function usePostMedia(post: Post) {
     plan,
     /** The plan describes an older body than the editor holds. */
     previewStale,
+    /** Asks the server for the split again, after a failed request. */
+    retryPreview,
+    /**
+     * The body has breaks between posts but the post is not a thread, so they
+     * would be dropped — and the ready gate refuses it.
+     */
+    strayBreaks,
     /** What a thread of one message publishes as instead — see `demotedFrom`. */
     demotedType,
   }

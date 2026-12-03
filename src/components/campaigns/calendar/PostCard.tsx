@@ -20,6 +20,7 @@ import { cn, formatTitle } from '@/lib'
 import { formatDate } from '@/lib/intl'
 import { postStatusLabel } from '@/lib/postStatusLabel'
 import { getPostTypeLabel } from '@/lib/platformDictionary'
+import { typeLabelWithPosts } from '@/lib/threadSequence'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { canEditScheduledAt } from '@/lib/postStatusMachine'
 import { hasVisibleProblem } from '@/lib/postValidation'
@@ -248,7 +249,11 @@ function PostCardComponent({
     ? t('posts.noPlatform')
     : !post.platform_post_type
       ? t('posts.postType.auto')
-      : getPostTypeLabel(platformInfo, post.platform_post_type)
+      : typeLabelWithPosts(
+          t,
+          getPostTypeLabel(platformInfo, post.platform_post_type),
+          post,
+        )
   const statusLabel = postStatusLabel(t, post.status)
   const borderColor = STATUS_ACCENT_COLOR[post.status] ?? 'border-l-border'
   // The calendar lays posts out by scheduled_at; show that time (or the

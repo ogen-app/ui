@@ -7,6 +7,7 @@ import { getPlatformMedia } from '@/lib/platformMedia.ts'
 import { relativeTime } from '@/lib/relativeTime.ts'
 import { formatNumber } from '@/lib/intl'
 import { useCharLimit } from '@/hooks/useCharLimit'
+import { cn } from '@/lib/styles'
 import { charCount, markdownToSocialText } from '@/lib/socialText.ts'
 import type { ThreadPlan } from '@/lib/threadSequence'
 import {
@@ -30,6 +31,8 @@ import {
   type StoryNetwork,
 } from './types.ts'
 import { SmallHeading } from '@/components/page-primitives/SmallHeading'
+import { Skeleton } from '@/components/ui/skeleton'
+import { TextButton } from '@/components/ui/text-button'
 
 /**
  * A card per platform Ogen publishes to. Anything without an entry falls
@@ -116,6 +119,7 @@ export function PostPreviewPanel({
   postType: postTypeProp,
   attachments,
   sequence,
+  onRetry,
   onClose,
 }: {
   doc: Post
@@ -135,15 +139,18 @@ export function PostPreviewPanel({
    */
   attachments: PostAttachmentWithValidation[]
   /**
-   * The chain a thread publishes as, when the post is one and the feature is
-   * on (CON-196). Passed in rather than worked out here for the same reason
-   * the attachments are: the editor owns the one plan, and a second one
-   * derived from the same body could still disagree about the ceiling it was
-   * cut to while that ceiling is loading.
+   * The chain a thread publishes as, when the post is one (CON-284). Passed in
+   * rather than worked out here for the same reason the attachments are: the
+   * editor owns the one plan, and a second one derived from the same body
+   * could still disagree about the ceiling it was cut to while that ceiling is
+   * loading.
    */
   sequence?: ThreadPlan<PostAttachmentWithValidation>
+  /** Asks for the thread's split again, after the request failed. */
+  onRetry?: () => void
   onClose?: () => void
 }) {
+  const { t } = useTranslation()
   const platform = usePlatformCatalog().resolve(doc.platform_id)
   // Renders as the account the post actually publishes as — including a
   // disconnected one on a post that already went out, which is the only
@@ -190,7 +197,8 @@ export function PostPreviewPanel({
   // Once published, when it actually went out is the truer answer, and both
   // fields are set by then.
   const timeLabel =
-    relativeTime(doc.published_at ?? doc.scheduled_at) ?? 'Just now'
+    relativeTime(doc.published_at ?? doc.scheduled_at) ??
+    t('posts.preview.justNow')
 
   /* No subtitle: LinkedIn's second line is the page's own headline, which we
      do not have. The campaign name went there first and read as if it were
@@ -231,7 +239,7 @@ export function PostPreviewPanel({
   // here rather than in the cards because the presigned URLs live on this
   // side, and there is one owner of them by design.
   const previewSequence = useMemo(() => {
-    if (!sequence) return undefined
+    if (!sequence || sequence.state !== 'ready') return undefined
     return sequence.posts.map((post) => ({
       // Already flattened: the segments arrive from the server as the Markdown
       // the author typed, and `planThread` runs each through
@@ -239,6 +247,8 @@ export function PostPreviewPanel({
       // where the server cut it.
       text: post.text,
       media: toPreviewMedia(post.attachments),
+      count: post.count,
+      over: post.issues.includes('too-long'),
     }))
   }, [sequence])
 
@@ -268,7 +278,11 @@ export function PostPreviewPanel({
     publishable.length > 1
 
   return (
-    <RailPanel title="Preview" onClose={onClose} className="h-full">
+    <RailPanel
+      title={t('posts.preview.title')}
+      onClose={onClose}
+      className="h-full"
+    >
       {/* The platform gets its own line rather than riding the title: it is
           what the card below *is*, not a qualifier on the panel's name. */}
       {platform && (
@@ -286,12 +300,16 @@ export function PostPreviewPanel({
       )}
 
       {!platform ? (
-        <Note>Pick a platform for this post and its preview appears here.</Note>
+        <Note>{t('posts.preview.noPlatform')}</Note>
       ) : !Renderer ? (
-        <Note>No {platform.name} preview yet.</Note>
+        <Note>
+          {t('posts.preview.noRenderer', { platform: platform.name })}
+        </Note>
       ) : (
         <>
-          {isStory ? (
+          {isThread && sequence && sequence.state !== 'ready' ? (
+            <ThreadWaiting state={sequence.state} onRetry={onRetry} />
+          ) : isStory ? (
             <StoryPreview
               text={text}
               title={doc.title}
@@ -311,16 +329,32 @@ export function PostPreviewPanel({
               postType={postType}
             />
           ) : (
-            <Renderer
-              text={text}
-              title={doc.title}
-              media={publishable}
-              author={previewAuthor}
-              timeLabel={timeLabel}
-              postType={postType}
-              charLimit={limit}
-              sequence={previewSequence}
-            />
+            <>
+              {/* The last split that came back, while asking about the
+                  current body failed: drawn, dimmed, and said to be old. */}
+              {sequence?.outdated && (
+                <p className="text-xs text-warning">
+                  {t('posts.sequence.splitOutdated')}{' '}
+                  {onRetry && (
+                    <TextButton onClick={onRetry}>
+                      {t('posts.sequence.retry')}
+                    </TextButton>
+                  )}
+                </p>
+              )}
+              <div className={cn(sequence?.outdated && 'opacity-50')}>
+                <Renderer
+                  text={text}
+                  title={doc.title}
+                  media={publishable}
+                  author={previewAuthor}
+                  timeLabel={timeLabel}
+                  postType={postType}
+                  charLimit={limit}
+                  sequence={previewSequence}
+                />
+              </div>
+            </>
           )}
 
           <Notes
@@ -339,7 +373,7 @@ export function PostPreviewPanel({
             carousel={carousel}
             story={isStory}
             thread={isThread}
-            sequence={!!previewSequence}
+            sequence={!!sequence}
             max={limit}
             accountConnected={author.connected}
           />
@@ -379,7 +413,7 @@ function Notes({
   title: string
   /** The platform has a title field of its own (YouTube) — CON-160. */
   publishesTitle: boolean
-  /** The chain is real: the editor composed it, rather than the card guessing it. */
+  /** The post is a thread, and the editor handed over its plan. */
   sequence: boolean
   markdown: string
   /** The flattened copy, as the network would receive it. */
@@ -402,15 +436,15 @@ function Notes({
   carousel: boolean
   /** A fullscreen story: no caption, exactly one image. */
   story: boolean
-  /** An X thread: several posts, each with its own character limit. */
+  /** A thread: several posts, each with its own character limit. */
   thread: boolean
-  /** 1-based positions of the thread posts that are over that limit. */
   /** The platform's ceiling; `null` while unresolved or where there is none. */
   max: number | null
   accountConnected: boolean
 }) {
   const { t } = useTranslation()
   const notes: ReactNode[] = []
+  const platform = platformName
 
   // The whole of a story's copy is dropped, which outranks every other note
   // here — it is the only case where the text the user wrote does not publish
@@ -418,8 +452,7 @@ function Notes({
   if (story && text.trim()) {
     notes.push(
       <span className="text-destructive">
-        The caption is not published — a story has no text field. Anything that
-        has to be read must be part of the image itself.
+        {t('posts.preview.notes.storyCaption')}
       </span>,
     )
   }
@@ -428,40 +461,30 @@ function Notes({
     if (imageCount === 0) {
       notes.push(
         <span className="text-destructive">
-          A story is one image, full screen. This post has none, so it cannot be
-          scheduled.
+          {t('posts.preview.notes.storyNoImage')}
         </span>,
       )
     } else if (imageCount > 1) {
       notes.push(
         <span className="text-destructive">
-          A story takes exactly one image and this post has {imageCount} —{' '}
-          {platformName} will not accept it. Remove the rest, or split them
-          across posts.
+          {t('posts.preview.notes.storyManyImages', {
+            count: imageCount,
+            platform,
+          })}
         </span>,
       )
     }
   }
 
   if (title.trim() && !publishesTitle) {
-    notes.push(
-      <>
-        The title is not published. {platformName} posts have no title field, so
-        it stays in Ogen as the post's name.
-      </>,
-    )
+    notes.push(t('posts.preview.notes.titleNotPublished', { platform }))
   }
 
   // The inverse, and the more surprising one: on YouTube the title *is* the
   // video's name, and leaving it empty does not block the publish — it just
   // names the video something nobody chose.
   if (!title.trim() && publishesTitle) {
-    notes.push(
-      <>
-        There is no title, so {platformName} falls back to the first line of the
-        description — or to "Untitled Video" when there is none.
-      </>,
-    )
+    notes.push(t('posts.preview.notes.noTitle', { platform }))
   }
 
   // Pointless next to "none of the caption publishes".
@@ -469,36 +492,14 @@ function Notes({
     // The editor stores Markdown and the API flattens it on the way to the
     // network, so the card above is the published text rather than the source.
     // Worth saying once: the user typed bold and it is not going to be bold.
-    notes.push(
-      <>
-        The formatting is not published — {platformName} captions are plain
-        text, so bold, headings and lists are flattened before the post goes
-        out. Links keep their address in the text, which counts toward the
-        limit.
-      </>,
-    )
+    notes.push(t('posts.preview.notes.formatting', { platform }))
   }
 
-  if (thread) {
-    // The two strings here go through the catalogue while the rest of this
-    // component's copy does not: it is still legacy English awaiting the
-    // CON-174 pass, and the rule is that the strings you *touch* move
-    // (CLAUDE.md). These two had to be touched — the old one said the
-    // publisher does the splitting, and it never has.
-    notes.push(
-      <>
-        {t(
-          sequence
-            ? 'posts.sequence.previewNote'
-            : 'posts.sequence.previewNoteUnsplit',
-        )}
-      </>,
-    )
-
-    // No "post 3 is too long" note, deliberately: the chain is cut to the
-    // per-post ceiling as it is built, so a post past it is not a state this
-    // card can be shown. The whole-body length note below is skipped for the
-    // same reason — `thread` guards it.
+  // A thread always arrives with its plan, so this says what the card above
+  // is. (The sentence for a thread drawn without one — "Ogen does not send the
+  // thread yet" — went with the flag that made it reachable, CON-556.)
+  if (thread && sequence) {
+    notes.push(t('posts.sequence.previewNote'))
   }
 
   // Past the platform's cap the extra images do not publish at all — a
@@ -509,9 +510,11 @@ function Notes({
   if (!story && !sequence && imageCap !== null && imageCount > imageCap) {
     notes.push(
       <span className="text-destructive">
-        Only the first {imageCap} of {imageCount} images will publish —{' '}
-        {platformName} takes {imageCap} in one post. Remove the rest, or split
-        them across posts.
+        {t('posts.preview.notes.imagesCapped', {
+          cap: imageCap,
+          count: imageCount,
+          platform,
+        })}
       </span>,
     )
   }
@@ -526,95 +529,55 @@ function Notes({
     publishing > feedTiles
   ) {
     notes.push(
-      <>
-        {publishing} images publish, and the feed shows the first {feedTiles} —
-        the rest open when the reader taps the post.
-      </>,
+      t('posts.preview.notes.feedTiles', {
+        count: publishing,
+        tiles: feedTiles,
+      }),
     )
   }
 
   if (carousel) {
-    notes.push(
-      <>
-        A carousel: the reader swipes through the slides and only the first is
-        in the feed, so it carries the post. Every slide is cropped to the first
-        one's shape.
-      </>,
-    )
+    notes.push(t('posts.preview.notes.carousel'))
   }
 
   if (videoCount > 0 && !story) {
-    notes.push(
-      <>
-        {videoCount === 1 ? 'The video is' : `The ${videoCount} videos are`}{' '}
-        drawn as {videoCount === 1 ? 'its poster frame' : 'their poster frames'}{' '}
-        — the same still {platformName} shows before playback. Nothing here
-        plays, and the poster is generated rather than chosen.
-      </>,
-    )
+    notes.push(t('posts.preview.notes.videos', { count: videoCount, platform }))
   }
 
   if (pdfCount > 0) {
-    notes.push(
-      <>
-        {pdfCount === 1 ? 'A PDF is attached' : `${pdfCount} PDFs are attached`}{' '}
-        and not drawn above — {platformName} treats documents as their own kind
-        of post, which this preview does not cover.
-      </>,
-    )
+    notes.push(t('posts.preview.notes.pdfs', { count: pdfCount, platform }))
   }
 
   if (missingImages > 0) {
-    notes.push(
-      <>
-        {missingImages === 1 ? 'One image has' : `${missingImages} images have`}{' '}
-        no download link yet, so {missingImages === 1 ? 'it is' : 'they are'}{' '}
-        missing from the card — object storage may not be configured.
-      </>,
-    )
+    notes.push(t('posts.preview.notes.missingImages', { count: missingImages }))
   }
 
   if (missingPosters > 0) {
     notes.push(
-      <>
-        {missingPosters === 1
-          ? 'One video has'
-          : `${missingPosters} videos have`}{' '}
-        no poster frame, so {missingPosters === 1 ? 'it is' : 'they are'}{' '}
-        missing from the card. The upload is fine — the frame is taken after it
-        lands, and that step did not run.
-      </>,
+      t('posts.preview.notes.missingPosters', { count: missingPosters }),
     )
   }
 
   if (!accountConnected) {
-    notes.push(
-      <>
-        No {platformName} account is connected, so the name and picture above
-        are placeholders.
-      </>,
-    )
+    notes.push(t('posts.preview.notes.noAccount', { platform }))
   }
 
   // `!thread` matters: on a thread the limit is per post, so measuring the
   // whole text against it is wrong in both directions — it fires on threads
   // that are fine, and stays silent about which post is actually too long.
-  // The per-post version of this note is above.
+  // Each post's own verdict is drawn under it on the card instead.
   if (!thread && max !== null && charCount(text) > max) {
     notes.push(
       <span className="text-destructive">
-        The text is past {platformName}'s limit of {formatNumber(max)}{' '}
-        characters and will be rejected.
+        {t('posts.preview.notes.overLimit', {
+          platform,
+          limit: formatNumber(max),
+        })}
       </span>,
     )
   }
 
-  notes.push(
-    <>
-      Everything else is an approximation — the real post depends on the
-      reader's device and on whatever {platformName} changed this week.
-    </>,
-  )
+  notes.push(t('posts.preview.notes.approximation', { platform }))
 
   return (
     <section className="flex flex-col gap-1.5">
@@ -627,6 +590,66 @@ function Notes({
         ))}
       </ul>
     </section>
+  )
+}
+
+/**
+ * A thread the preview has no split for yet, in place of the card (CON-556).
+ *
+ * Pending is skeleton rows — an avatar and two lines each, three of them,
+ * since how many posts are coming is exactly what is not known yet — rather
+ * than an empty card under "each post below". The other three states have no
+ * card to draw at all, so each says why: the request failed (with a retry),
+ * there is nothing written, or no platform to split it for.
+ */
+function ThreadWaiting({
+  state,
+  onRetry,
+}: {
+  state: 'pending' | 'error' | 'empty' | 'noPlatform'
+  onRetry?: () => void
+}) {
+  const { t } = useTranslation()
+
+  if (state === 'pending') {
+    return (
+      <div
+        className="flex flex-col gap-4 rounded-sm border border-border bg-primary p-3"
+        aria-busy="true"
+        aria-label={t('posts.sequence.splitPending')}
+      >
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex gap-2">
+            <Skeleton className="size-9 shrink-0 rounded-full" />
+            <div className="flex flex-1 flex-col gap-2 pt-1">
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-2/3" />
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  if (state === 'error') {
+    return (
+      <p className="text-sm text-warning">
+        {t('posts.sequence.splitFailed')}{' '}
+        {onRetry && (
+          <TextButton onClick={onRetry}>{t('posts.sequence.retry')}</TextButton>
+        )}
+      </p>
+    )
+  }
+
+  return (
+    <Note>
+      {t(
+        state === 'empty'
+          ? 'posts.sequence.splitEmpty'
+          : 'posts.sequence.splitNoPlatform',
+      )}
+    </Note>
   )
 }
 

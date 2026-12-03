@@ -4,6 +4,7 @@ import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { counted } from '@/lib/intl'
 import { cn, formatTitle } from '@/lib'
 import { canEditScheduledAt } from '@/lib/postStatusMachine'
+import { typeLabelWithPosts } from '@/lib/threadSequence'
 import { NotGroundedMark } from '@/components/grounding/NotGroundedMark'
 import { OutsideCampaignMark } from '@/components/campaigns/OutsideCampaignMark'
 import { outsideCampaign } from '@/lib/campaignTarget'
@@ -36,8 +37,12 @@ export function UnscheduledRow({
   const { t } = useTranslation()
   const platform = usePlatformCatalog().resolve(post.platform_id)
   const type = post.platform_post_type
-    ? (platform?.postTypes?.find((pt) => pt.slug === post.platform_post_type)
-        ?.label ?? post.platform_post_type)
+    ? typeLabelWithPosts(
+        t,
+        platform?.postTypes?.find((pt) => pt.slug === post.platform_post_type)
+          ?.label ?? post.platform_post_type,
+        post,
+      )
     : t('posts.postType.auto')
   const ideas = post.idea_count ?? 0
   const meta = [
