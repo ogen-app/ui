@@ -20,6 +20,11 @@ export function relativeTime(
   iso: string | null | undefined,
   now = new Date(),
   locale?: string,
+  /**
+   * What to say inside a minute. A caller on a converted screen passes its
+   * catalogue entry; the rest keep the English default until CON-174.
+   */
+  justNow = 'just now',
 ): string | null {
   if (!iso) return null
   const date = new Date(iso)
@@ -32,5 +37,5 @@ export function relativeTime(
   }
   // The one string here the catalogue should own once these screens are
   // converted (CON-174) — everything else comes out of `Intl`.
-  return 'just now'
+  return justNow
 }

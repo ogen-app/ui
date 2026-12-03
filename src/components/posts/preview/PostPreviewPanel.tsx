@@ -5,7 +5,7 @@ import { usePublishingAccount } from '@/hooks/usePublishingAccount.ts'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { getPlatformMedia } from '@/lib/platformMedia.ts'
 import { relativeTime } from '@/lib/relativeTime.ts'
-import { formatNumber } from '@/lib/intl'
+import { counted, formatNumber } from '@/lib/intl'
 import { useCharLimit } from '@/hooks/useCharLimit'
 import { cn } from '@/lib/styles'
 import { charCount, markdownToSocialText } from '@/lib/socialText.ts'
@@ -197,8 +197,12 @@ export function PostPreviewPanel({
   // Once published, when it actually went out is the truer answer, and both
   // fields are set by then.
   const timeLabel =
-    relativeTime(doc.published_at ?? doc.scheduled_at) ??
-    t('posts.preview.justNow')
+    relativeTime(
+      doc.published_at ?? doc.scheduled_at,
+      new Date(),
+      undefined,
+      t('posts.preview.justNow'),
+    ) ?? t('posts.preview.justNow')
 
   /* No subtitle: LinkedIn's second line is the page's own headline, which we
      do not have. The campaign name went there first and read as if it were
@@ -468,7 +472,7 @@ function Notes({
       notes.push(
         <span className="text-destructive">
           {t('posts.preview.notes.storyManyImages', {
-            count: imageCount,
+            ...counted(imageCount),
             platform,
           })}
         </span>,
@@ -511,8 +515,8 @@ function Notes({
     notes.push(
       <span className="text-destructive">
         {t('posts.preview.notes.imagesCapped', {
-          cap: imageCap,
-          count: imageCount,
+          ...counted(imageCount),
+          cap: formatNumber(imageCap),
           platform,
         })}
       </span>,
@@ -530,8 +534,8 @@ function Notes({
   ) {
     notes.push(
       t('posts.preview.notes.feedTiles', {
-        count: publishing,
-        tiles: feedTiles,
+        ...counted(publishing),
+        tiles: formatNumber(feedTiles),
       }),
     )
   }
@@ -541,21 +545,23 @@ function Notes({
   }
 
   if (videoCount > 0 && !story) {
-    notes.push(t('posts.preview.notes.videos', { count: videoCount, platform }))
+    notes.push(
+      t('posts.preview.notes.videos', { ...counted(videoCount), platform }),
+    )
   }
 
   if (pdfCount > 0) {
-    notes.push(t('posts.preview.notes.pdfs', { count: pdfCount, platform }))
+    notes.push(
+      t('posts.preview.notes.pdfs', { ...counted(pdfCount), platform }),
+    )
   }
 
   if (missingImages > 0) {
-    notes.push(t('posts.preview.notes.missingImages', { count: missingImages }))
+    notes.push(t('posts.preview.notes.missingImages', counted(missingImages)))
   }
 
   if (missingPosters > 0) {
-    notes.push(
-      t('posts.preview.notes.missingPosters', { count: missingPosters }),
-    )
+    notes.push(t('posts.preview.notes.missingPosters', counted(missingPosters)))
   }
 
   if (!accountConnected) {

@@ -44,6 +44,7 @@ import { firstCommentFit, hasFirstComment } from '@/lib/firstComment'
 import { formatNumber } from '@/lib/intl'
 import {
   hasThreadBreaks,
+  planThread,
   runtPositions,
   SEQUENCE_SLUG,
 } from '@/lib/threadSequence'
@@ -181,6 +182,20 @@ type PostEditorSurfaceProps = {
   saving: boolean
   campaignId: string
 }
+
+/**
+ * What the preview draws for a thread whose rules have not loaded yet: the
+ * chain is unknown, so it waits — rather than drawing the whole body as one
+ * post, which is not what will publish.
+ */
+const LOADING_THREAD = planThread({
+  chain: true,
+  content: '',
+  preview: undefined,
+  attachments: [],
+  imageCap: null,
+  videoCap: null,
+})
 
 /**
  * The blockers whose fix is in the writing column, so a press they stop opens
@@ -623,12 +638,14 @@ function PostEditorSurface({
   }, [media.auto, media.checks, t])
 
   // Make it a thread: pins the type, which is all it takes — the body already
-  // says where the posts break.
+  // says where the posts break. Never on a submitted post: its content is
+  // locked (CON-251), and unscheduling comes first.
   const makeThread = useCallback(() => {
+    if (locked) return
     changeDoc((d) => {
       d.platform_post_type = SEQUENCE_SLUG
     })
-  }, [changeDoc])
+  }, [changeDoc, locked])
 
   const checks = useMemo<PostCheck[]>(() => {
     if (!isSequence) {
@@ -646,10 +663,9 @@ function PostEditorSurface({
           status: 'fail',
           detail: t('posts.sequence.check.strayBreaks'),
           problem: { text: t('posts.sequence.check.strayBreaks') },
-          action: {
-            label: t('posts.sequence.check.makeThread'),
-            run: makeThread,
-          },
+          action: locked
+            ? undefined
+            : { label: t('posts.sequence.check.makeThread'), run: makeThread },
         },
       ]
     }
@@ -672,10 +688,13 @@ function PostEditorSurface({
     //
     // Before any of that, the plan may have no answer to judge (CON-556): a
     // request that failed is a failure with a retry, and a body or platform
-    // with nothing to split waits — never "Checking…" for good.
+    // with nothing to split waits — never "Checking…" for good. A failure
+    // after an earlier answer is the same failure: that answer is about an
+    // older body, so judging this one by it could pass a body the server never
+    // split.
     const label = t('posts.sequence.check.label')
     const row: PostCheck =
-      plan.state === 'error'
+      plan.state === 'error' || plan.outdated
         ? {
             id: 'thread-sequence',
             label,
@@ -813,6 +832,7 @@ function PostEditorSurface({
     media.strayBreaks,
     media.retryPreview,
     makeThread,
+    locked,
     platformInfo,
     doc.platform_id,
     doc.content,
@@ -1087,7 +1107,13 @@ function PostEditorSurface({
               doc={doc}
               postType={media.postType}
               attachments={media.attachments}
-              sequence={isSequence ? plan : undefined}
+              sequence={
+                isSequence
+                  ? plan
+                  : media.postType === SEQUENCE_SLUG && !media.ready
+                    ? LOADING_THREAD
+                    : undefined
+              }
               onRetry={media.retryPreview}
             />
           )}

@@ -230,6 +230,21 @@ describe('planThread', () => {
     })
   })
 
+  it('reports a failure even when the kept answer had no posts', () => {
+    // A divider-only body answered with no posts; the next body's request
+    // failed. That is a failure, not an empty body.
+    const result = planThread({
+      chain: true,
+      content: 'A real thread now',
+      preview: preview([]),
+      failed: true,
+      attachments: [],
+      imageCap: 4,
+      videoCap: 1,
+    })
+    expect(result.state).toBe('error')
+  })
+
   it('keeps the last split as out of date when asking again failed', () => {
     const result = planThread({
       chain: true,
