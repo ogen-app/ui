@@ -144,6 +144,36 @@ describe('threadSeamPlugin', () => {
     expect(after[1]).toBe((before[1] as number) + 'Big news: '.length)
   })
 
+  it('keeps the carried seams when only the answer’s freshness changes', () => {
+    // The author rewrote post 2's opening: its seam was carried through the
+    // edit, and the page's stale re-send of the same split must not go looking
+    // for the old words.
+    const { editor, view } = threaded()
+    const at = posOf(editor, 'Scheduled')
+    view.dispatch(
+      view.state.tr.insertText('Planned', at, at + 'Scheduled'.length),
+    )
+    const carried = threadSeamKey.getState(view.state)!.positions
+    setThreadSeams(view, {
+      ...threadSeamKey.getState(view.state)!.input!,
+      stale: true,
+    })
+    expect(threadSeamKey.getState(view.state)!.positions).toEqual(carried)
+    expect(carried[1]).toBe(at)
+  })
+
+  it('looks again when asked to, for a body replaced from outside', () => {
+    const { view } = threaded()
+    const input = threadSeamKey.getState(view.state)!.input!
+    // Everything replaced: the carried positions are meaningless now.
+    view.dispatch(view.state.tr.delete(1, view.state.doc.content.size - 1))
+    setThreadSeams(view, input, { relocate: true })
+    expect(threadSeamKey.getState(view.state)!.positions.slice(1)).toEqual([
+      null,
+      null,
+    ])
+  })
+
   it('knows which post holds the caret', () => {
     const { editor, view } = threaded()
     view.dispatch(

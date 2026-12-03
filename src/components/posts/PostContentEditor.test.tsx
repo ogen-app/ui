@@ -103,6 +103,45 @@ describe('PostContentEditor on a thread', () => {
     expect(queryByRole('button', { name: 'Break here myself' })).toBeNull()
   })
 
+  it('offers no break while the assistant is rewriting the post', async () => {
+    const { container, queryByRole } = render(
+      <PostContentEditor
+        content={BODY}
+        onContentChange={() => {}}
+        busy
+        thread={seams()}
+      />,
+    )
+    await waitFor(() =>
+      expect(container.querySelectorAll('.thread-seam')).toHaveLength(3),
+    )
+    expect(queryByRole('button', { name: 'Break here myself' })).toBeNull()
+  })
+
+  it('finds a post past its divider when post 1 says the same words', async () => {
+    const { container } = render(
+      <PostContentEditor
+        content={'Intro. Next step.\n\n***\n\nNext step.'}
+        onContentChange={() => {}}
+        thread={{
+          ...seams(),
+          seams: [
+            { ...seams().seams[0], needle: 'Intro.' },
+            { ...seams().seams[1], needle: 'Next step.' },
+          ],
+        }}
+      />,
+    )
+    await waitFor(() =>
+      expect(container.querySelectorAll('.thread-seam')).toHaveLength(2),
+    )
+    // The second seam opens the paragraph after the divider, not post 1.
+    const second = container.querySelectorAll('.thread-seam')[1]
+    expect(second.closest('p, [data-content-type]')?.textContent).toBe(
+      'Post 2 · 12 / 280Next step.',
+    )
+  })
+
   it('draws nothing on a post that is not a thread', async () => {
     const { container, findByText } = render(
       <PostContentEditor content={BODY} onContentChange={() => {}} />,

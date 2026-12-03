@@ -54,48 +54,105 @@ function normalise(text: string): string {
 }
 
 /**
+ * What a flattened body holds where the author's divider is: a character
+ * nobody types (U+2063, the invisible separator), so a divider is a fact the
+ * search can see rather than a guess at blank lines.
+ */
+export const DIVIDER_MARK = '\u2063'
+
+/** One post to find: its opening words, and why the post before it ends. */
+export type PostToFind = {
+  needle: string
+  after: 'start' | 'divider' | 'auto'
+}
+
+/**
  * Where each post starts in `text`, as an index into it — or `null` for a post
  * whose opening could not be found (edited since the server answered, say).
  *
- * The first post starts at the first character that is not whitespace,
- * whatever it says: there is nothing before it to be confused with. Every
- * other is looked for after the one before it, so a phrase that recurs is
- * found in the right post, and a post that was not found does not move the
- * search — the next one is still looked for after the last one that was.
+ * The first post starts at the first character that is neither whitespace nor
+ * a divider, whatever it says: there is nothing before it to be confused with.
+ * Every other is looked for after the one before it, and inside the stretch
+ * its break allows:
+ *
+ * - after a **divider**, past the next divider — so a phrase the earlier post
+ *   also says ("Next step." in both) is never found on the wrong side of it;
+ * - after an **auto** break, before the next divider — the server cut inside
+ *   the stretch between two of the author's breaks, never across one.
+ *
+ * A post that is not found does not move the search, except past its own
+ * divider: the next post is still looked for after it.
  */
 export function locatePosts(
   text: string,
-  needles: string[],
+  posts: PostToFind[],
 ): (number | null)[] {
-  // The text with whitespace collapsed, and where each character came from.
-  let flat = ''
+  // The text with whitespace collapsed and lowercased, and where each of its
+  // characters came from. Lowercasing is done here, character by character,
+  // because it can change the length ("İ" lowercases to two), and the map has
+  // to stay true to the text it indexes.
+  let haystack = ''
   const from: number[] = []
   let inSpace = false
   for (let i = 0; i < text.length; i++) {
     const space = /\s/.test(text[i])
     if (space && inSpace) continue
     inSpace = space
-    flat += space ? ' ' : text[i]
-    from.push(i)
+    const out = space ? ' ' : text[i].toLowerCase()
+    for (const ch of out) {
+      haystack += ch
+      from.push(i)
+    }
   }
-  const haystack = flat.toLowerCase()
+
+  // Past a run of dividers, and the space between them: the server drops the
+  // empty posts two dividers in a row would make.
+  const pastDividers = (at: number) => {
+    let i = at
+    while (
+      i < haystack.length &&
+      (haystack[i] === DIVIDER_MARK || haystack[i] === ' ')
+    ) {
+      i++
+    }
+    return i
+  }
+  const nextDivider = (at: number) => {
+    const i = haystack.indexOf(DIVIDER_MARK, at)
+    return i < 0 ? haystack.length : i
+  }
 
   const found: (number | null)[] = []
   let cursor = 0
-  needles.forEach((needle, i) => {
+  posts.forEach(({ needle, after }, i) => {
     if (i === 0) {
-      const first = text.search(/\S/)
-      found.push(first < 0 ? null : first)
-      if (first >= 0) cursor = from.indexOf(first) + 1
+      const first = pastDividers(0)
+      if (first >= haystack.length) {
+        found.push(null)
+        return
+      }
+      found.push(from[first])
+      cursor = first + 1
       return
+    }
+    let start = cursor
+    let end: number
+    if (after === 'divider') {
+      const divider = haystack.indexOf(DIVIDER_MARK, cursor)
+      if (divider < 0) {
+        found.push(null)
+        return
+      }
+      start = pastDividers(divider)
+      // Even unfound, this post owns the divider: the next is looked for past it.
+      cursor = start
+      end = nextDivider(start)
+    } else {
+      end = nextDivider(start)
     }
     const wanted = needle.toLowerCase()
-    if (!wanted) {
-      found.push(null)
-      return
-    }
-    const at = haystack.indexOf(wanted, cursor)
-    if (at < 0) {
+    const at = wanted ? haystack.indexOf(wanted, start) : -1
+    if (at < 0 || at + wanted.length > end) {
       found.push(null)
       return
     }

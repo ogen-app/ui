@@ -5,7 +5,7 @@ import {
   type EditorState,
 } from 'prosemirror-state'
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view'
-import { locatePosts } from '@/lib/threadSeams'
+import { DIVIDER_MARK, locatePosts } from '@/lib/threadSeams'
 
 /**
  * A thread drawn as a thread in its editor (CON-557): a labelled seam where
@@ -73,7 +73,12 @@ type SeamState = {
   decorations: DecorationSet
 }
 
-type Meta = { type: 'set'; input: ThreadSeamInput | null }
+type Meta = {
+  type: 'set'
+  input: ThreadSeamInput | null
+  /** Look the seams up again even if the split is the same one. */
+  relocate: boolean
+}
 
 export const threadSeamKey = new PluginKey<SeamState>('threadSeams')
 
@@ -86,11 +91,24 @@ const EMPTY: SeamState = {
   decorations: DecorationSet.empty,
 }
 
-/** The body as one string, with the document position of every character. */
+/**
+ * The body as one string, with the document position of every character. A
+ * divider block is a `DIVIDER_MARK` of its own, so the search can tell which
+ * side of the author's break a phrase is on.
+ */
 function flatten(doc: Doc) {
   let text = ''
   const pos: number[] = []
   doc.descendants((node, at) => {
+    if (node.type.name === 'divider') {
+      if (text.length > 0) {
+        text += '\n'
+        pos.push(-1)
+      }
+      text += DIVIDER_MARK
+      pos.push(-1)
+      return false
+    }
     if (!node.isTextblock) return true
     if (text.length > 0) {
       text += '\n'
@@ -115,8 +133,24 @@ function locate(doc: Doc, seams: ThreadSeamSpec[]): (number | null)[] {
   const { text, pos } = flatten(doc)
   return locatePosts(
     text,
-    seams.map((s) => s.needle),
+    seams.map((s) => ({ needle: s.needle, after: s.kind })),
   ).map((at) => (at === null || pos[at] < 0 ? null : pos[at]))
+}
+
+/**
+ * Whether two inputs describe the same split: the same posts, opening the same
+ * way and ending for the same reasons. Then the seams already on screen — carried
+ * through every edit since — are where they belong, and looking again would
+ * look for an opening the author may have just rewritten.
+ */
+function sameSplit(a: ThreadSeamInput | null, b: ThreadSeamInput) {
+  return (
+    !!a &&
+    a.seams.length === b.seams.length &&
+    a.seams.every(
+      (s, i) => s.needle === b.seams[i].needle && s.kind === b.seams[i].kind,
+    )
+  )
 }
 
 /** The post a document position falls in: the last one starting at or before it. */
@@ -258,12 +292,17 @@ export function threadSeamPlugin() {
         let next: Omit<SeamState, 'decorations'> = value
         if (meta?.type === 'set') {
           if (!meta.input) return EMPTY
-          // Looked for again only when the server answers or the words on a
-          // seam change — never on a keystroke, which only carries them along.
+          // Looked for again only when the split itself is new — never when
+          // only the answer's freshness or a label changed, and never on a
+          // keystroke, which only carries the seams along. A body replaced
+          // from outside asks for it outright.
           next = {
             ...value,
             input: meta.input,
-            positions: locate(state.doc, meta.input.seams),
+            positions:
+              !meta.relocate && sameSplit(value.input, meta.input)
+                ? value.positions
+                : locate(state.doc, meta.input.seams),
           }
         } else if (tr.docChanged && value.positions.length > 0) {
           next = {
@@ -327,10 +366,11 @@ export function threadSeamPlugin() {
 export function setThreadSeams(
   view: EditorView,
   input: ThreadSeamInput | null,
+  { relocate = false }: { relocate?: boolean } = {},
 ) {
   view.dispatch(
     view.state.tr
-      .setMeta(threadSeamKey, { type: 'set', input } satisfies Meta)
+      .setMeta(threadSeamKey, { type: 'set', input, relocate } satisfies Meta)
       .setMeta('addToHistory', false),
   )
 }
