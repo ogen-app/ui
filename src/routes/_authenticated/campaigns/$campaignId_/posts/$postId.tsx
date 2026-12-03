@@ -11,6 +11,8 @@ import { UpgradeDialog } from '@/components/entitlements/UpgradeDialog'
 import { useUpgradeGate } from '@/components/entitlements/useUpgradeGate'
 import { PostContentEditor } from '@/components/posts/PostContentEditor'
 import { ThreadSplitNote } from '@/components/posts/sequence/ThreadSplitNote'
+import { threadSeams } from '@/components/posts/sequence/threadSeamLabels'
+import { uploadToPost } from '@/components/posts/uploadToPost'
 import { PostLockNotice } from '@/components/posts/PostLockNotice'
 import { PostFailureNotice } from '@/components/posts/PostFailureNotice'
 import { PostPerformanceSection } from '@/components/analytics/PostPerformanceSection'
@@ -582,6 +584,42 @@ function PostEditorSurface({
   // been told about yet. Saving the body *is* saving the thread now.
   const plan = media.plan
 
+  // The thread drawn as one in the editor (CON-557): a seam per post, off the
+  // same plan as the note, the preview and Checks. A new object only when the
+  // server answers, a label changes or the answer goes stale — which is what
+  // makes the editor look the seams up again.
+  const seams = useMemo(
+    () =>
+      isSequence
+        ? threadSeams(t, plan, { stale: media.previewStale, locked })
+        : null,
+    [isSequence, t, plan, media.previewStale, locked],
+  )
+  // The post holding the editor's caret, tinted in the preview; and the post
+  // the preview asked the editor to go to. `at` makes a second click on the
+  // same post a new request.
+  const [currentPost, setCurrentPost] = useState<number | null>(null)
+  const [focusPost, setFocusPost] = useState<{
+    index: number
+    at: number
+  } | null>(null)
+  const selectPost = useCallback(
+    (index: number) => setFocusPost({ index, at: Date.now() }),
+    [],
+  )
+  // A file dropped on a post of the thread lands on that post, through the
+  // same checks as the media card's own drop.
+  const { attachPolicy, upload } = media
+  const dropOnPost = useCallback(
+    (files: File[], index: number) =>
+      void uploadToPost(t, files, {
+        policy: attachPolicy,
+        room: null,
+        upload: (within) => upload(within, index),
+      }),
+    [t, attachPolicy, upload],
+  )
+
   // What the media card's per-thumbnail picker offers. Excerpts rather than
   // numbers alone: telling post 4 from post 5 by counting paragraphs back in
   // the editor is not something to ask of anyone.
@@ -1021,6 +1059,10 @@ function PostEditorSurface({
                     chosenHighlight={highlights.chosen}
                     onChooseHighlight={pickHighlight}
                     onHighlightStatus={highlights.onBodyStatus}
+                    thread={seams}
+                    focusPost={focusPost}
+                    onCurrentPost={setCurrentPost}
+                    onDropOnPost={dropOnPost}
                   />
                   {isSequence && (
                     <ThreadSplitNote
@@ -1115,6 +1157,8 @@ function PostEditorSurface({
                     : undefined
               }
               onRetry={media.retryPreview}
+              currentPost={seams ? currentPost : null}
+              onSelectPost={seams ? selectPost : undefined}
             />
           )}
           {tab === 'checks' && (

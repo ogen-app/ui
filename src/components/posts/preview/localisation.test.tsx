@@ -127,16 +127,17 @@ describe('the thread preview in Spanish', () => {
         })}
       />,
     )
-    expect(
-      screen.getByText(
-        '300/280 caracteres: esta publicación es demasiado larga',
-      ),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Demasiado larga · 300 / 280')).toBeInTheDocument()
     expect(screen.getAllByText('Tu cuenta').length).toBeGreaterThan(0)
+    expect(screen.getByText('1/2')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Hilo completo' })).toBeVisible()
+    expect(screen.getByRole('radio', { name: 'En el feed' })).toBeVisible()
     expect(screen.getByText(/Todo lo demás es una aproximación/)).toBeVisible()
     expect(screen.getByText(/No hay ninguna cuenta de X/)).toBeVisible()
     for (const english of [
-      /this post is too long/,
+      /Too long/,
+      /Whole thread/,
+      /In the feed/,
       /Your account/,
       /Everything else is an approximation/,
       /No X account is connected/,

@@ -1,15 +1,15 @@
-import { describe, expect, it } from 'vitest'
-import { render } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 import { TwitterPreview } from './TwitterPreview'
 import { ThreadsPreview } from './ThreadsPreview'
 import type { PreviewProps, PreviewSequenceItem } from './types'
 
 /**
- * One verdict for "too long" (CON-556): the cards draw the over-limit line on
- * the gate's word (`over`, off the post's own errors) and on nothing else — a
- * post the browser would count as long but the gate passed gets no line, and
- * the reverse.
+ * A thread on the X and Threads cards (CON-556/557): each post's problems are
+ * the panel's words off the plan's verdicts, never a count the card makes;
+ * each post is numbered and points back at the editor; and the feed view is
+ * the first post alone.
  */
 
 const base: PreviewProps = {
@@ -22,35 +22,74 @@ const base: PreviewProps = {
   charLimit: 280,
 }
 
-const item = (text: string, over: boolean): PreviewSequenceItem => ({
+const item = (text: string, problems: string[] = []): PreviewSequenceItem => ({
   text,
   media: [],
-  count: [...text].length,
-  over,
+  problems,
 })
+
+const THREAD = [
+  item('Short'),
+  item('x'.repeat(300), ['Too long · 300 / 280']),
+  item('Third'),
+]
 
 describe.each([
   ['X', TwitterPreview],
   ['Threads', ThreadsPreview],
 ])('the %s card', (_name, Card) => {
-  it('marks only the posts the gate refused', () => {
-    const { getAllByText } = render(
-      <Card
-        {...base}
-        sequence={[item('Short', false), item('x'.repeat(300), true)]}
-      />,
-    )
-    expect(
-      getAllByText('300/280 characters — this post is too long'),
-    ).toHaveLength(1)
+  it('draws the problems it is given, under their post', () => {
+    render(<Card {...base} sequence={THREAD} />)
+    expect(screen.getAllByText('Too long · 300 / 280')).toHaveLength(1)
   })
 
-  it('takes the gate at its word over a count of its own', () => {
-    // 300 characters by the browser's count, passed by the gate (it counts
-    // visible text): no line, because the gate is the only verdict.
-    const { queryByText } = render(
-      <Card {...base} sequence={[item('x'.repeat(300), false)]} />,
-    )
-    expect(queryByText(/this post is too long/)).not.toBeInTheDocument()
+  it('takes the verdict at its word over a count of its own', () => {
+    // 300 characters by the browser's count, passed by the gate: no line.
+    render(<Card {...base} sequence={[item('x'.repeat(300)), item('y')]} />)
+    expect(screen.queryByText(/Too long/)).not.toBeInTheDocument()
   })
+
+  it('numbers each post, and goes to it in the editor when pressed', () => {
+    const onSelectPost = vi.fn()
+    render(
+      <Card
+        {...base}
+        sequence={THREAD}
+        current={1}
+        onSelectPost={onSelectPost}
+      />,
+    )
+    expect(screen.getByText('2/3')).toBeInTheDocument()
+    const second = screen.getByRole('button', {
+      name: 'Post 2 of 3 — go to it in the editor',
+    })
+    expect(second).toHaveAttribute('aria-current', 'true')
+    expect(second).toHaveClass('bg-accent/5')
+    fireEvent.click(second)
+    expect(onSelectPost).toHaveBeenCalledWith(1)
+    fireEvent.keyDown(
+      screen.getByRole('button', {
+        name: 'Post 3 of 3 — go to it in the editor',
+      }),
+      { key: 'Enter' },
+    )
+    expect(onSelectPost).toHaveBeenLastCalledWith(2)
+  })
+
+  it('shows only the first post in the feed', () => {
+    render(<Card {...base} sequence={THREAD} feed={{ replies: 2 }} />)
+    expect(screen.getByText('Short')).toBeInTheDocument()
+    expect(screen.queryByText('Third')).not.toBeInTheDocument()
+    expect(screen.queryByText('1/3')).not.toBeInTheDocument()
+  })
+})
+
+it('offers the rest of the thread the way X does', () => {
+  render(<TwitterPreview {...base} sequence={THREAD} feed={{ replies: 2 }} />)
+  expect(screen.getByText('Show this thread')).toBeInTheDocument()
+})
+
+it('counts the replies the way Threads does', () => {
+  render(<ThreadsPreview {...base} sequence={THREAD} feed={{ replies: 2 }} />)
+  expect(screen.getByText('2 replies')).toBeInTheDocument()
 })

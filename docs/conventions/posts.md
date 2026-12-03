@@ -201,6 +201,17 @@ rules follow, and each of them is a thing not to undo:
   platform — and a failure after an earlier answer keeps that answer as
   `outdated`, dimmed, rather than showing it as current. No surface draws an
   empty card or "0 posts".
+- **A thread is drawn as one, and only drawn** (CON-557). The editor labels
+  where each post begins (`posts/editor/threadSeamPlugin`) — number, length
+  against the limit, files, and a dashed seam with "Break here myself" where
+  the server cut for length — as ProseMirror decorations, so nothing reaches
+  the saved Markdown. A seam is found by its post's opening words in the
+  editor's text (`lib/threadSeams`), not by the server's offsets: those count
+  into the Markdown the server was sent, which for an assistant-written body
+  is not the editor's. The preview numbers its posts and points back: the
+  caret's post is tinted there, and pressing a post puts the caret in it. A
+  file dropped on a post uploads with that post's `segment_index`, through
+  the media card's own checks (`uploadToPost`).
 - **`segment_index` is optional and NULL means the root.** A file nobody moved
   needs no index written for it. The server still answers **422** to setting one
   on a post that is not a `thread`, on the upload and the PATCH alike, and that

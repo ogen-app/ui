@@ -1056,6 +1056,37 @@ have hit, none of them needing the new editor design:
   divider sends Auto to `thread`, and a pinned single post with one fails its
   Checks row and its transition, as the server's gate does.
 
+**Drawn as a thread** (CON-557, concepts A and P1 of the beta review, with
+P2's "In the feed" view). The editor stays one BlockNote surface and the body
+one Markdown string; what changed is what is drawn over it.
+
+- **Seams are decorations, not a divider block of our own.** The quality marks
+  had already shown the way (`quality/highlightPlugin`): a decoration is not in
+  the document, so it never reaches the saved Markdown, never dirties the post
+  and never enters undo. A custom divider block would have needed a schema
+  change and its own serialiser, for a label.
+- **A seam is found by text, not by offset.** CON-553 gives each post's span
+  in code points over the Markdown the server was sent. That is the editor's
+  own serialisation only for a body the editor saved; an assistant-written or
+  generated body is in its own dialect until the next save, and per-block
+  serialisation does not even add up to the whole (a numbered item reads
+  "1. b" alone and "2. b" in its list). So `lib/threadSeams` looks for each
+  post's opening words in the editor's text, in order — the method the quality
+  marks use — and the server still decides how many posts there are, why each
+  ends and what is wrong with it. A post that cannot be found gets no seam
+  rather than a guessed one.
+- **Seams move with the text and are looked for again only per answer.** An
+  edit maps them through the transaction; a new answer, a changed label or the
+  answer going stale re-locates them. Stale seams are dimmed.
+- **"Break here myself" is one transaction.** Mid-paragraph it splits the
+  block and inserts the divider between the halves in ProseMirror, not through
+  BlockNote's block API: the halves of a split share an id until BlockNote
+  mends it, so "insert before this block" cannot tell them apart.
+- **A drop on a post is the post's.** On a thread the plugin takes a file
+  drop ahead of BlockNote's own image handling and reports the post it landed
+  on; the page uploads it with that `segment_index` through `uploadToPost`, the
+  checks the media card's drop runs.
+
 **Where.** `lib/threadSequence.ts` (+ test), `hooks/useThreadPreview.ts`,
 `previewThread` in `services/api/posts.ts`, `lib/postTypeAuto.ts`
 (`demotedFrom`), the `plan` and `demotedType` in `hooks/usePostMedia.ts`,

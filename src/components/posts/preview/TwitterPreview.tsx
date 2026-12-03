@@ -15,7 +15,8 @@ import {
   PreviewSurface,
 } from './previewParts.tsx'
 import { TWITTER as C } from './previewTheme.ts'
-import { OverLimitLine } from './OverLimitLine.tsx'
+import { PostProblems } from './PostProblems.tsx'
+import { SequenceRow } from './SequenceRow.tsx'
 import type {
   PreviewAuthor,
   PreviewProps,
@@ -47,27 +48,52 @@ export function TwitterPreview({
   author,
   timeLabel,
   postType,
-  charLimit,
   sequence,
+  current = null,
+  onSelectPost,
+  feed = null,
 }: PreviewProps) {
+  const { t } = useTranslation()
   const thread = postType === 'thread' && !!sequence
-  const posts: PreviewSequenceItem[] = sequence ?? [
-    { text, media, count: 0, over: false },
-  ]
+  const all: PreviewSequenceItem[] = sequence ?? [{ text, media, problems: [] }]
+  // In the feed a thread is its first post and a way into the rest.
+  const posts = feed ? all.slice(0, 1) : all
 
   return (
     <PreviewSurface style={{ borderRadius: 16 }}>
-      {posts.map((post, i) => (
-        <Tweet
-          key={i}
-          post={post}
-          author={author}
-          timeLabel={timeLabel}
-          thread={thread}
-          charLimit={charLimit}
-          connector={i < posts.length - 1}
-        />
-      ))}
+      {posts.map((post, i) => {
+        const tweet = (
+          <Tweet
+            post={post}
+            author={author}
+            timeLabel={timeLabel}
+            thread={thread}
+            connector={i < posts.length - 1}
+          />
+        )
+        return thread && !feed ? (
+          <SequenceRow
+            key={i}
+            index={i}
+            total={posts.length}
+            current={current === i}
+            onSelect={onSelectPost}
+          >
+            {tweet}
+          </SequenceRow>
+        ) : (
+          <div key={i}>{tweet}</div>
+        )
+      })}
+      {/* X's own link under a thread's first post in a timeline. */}
+      {feed && feed.replies > 0 && (
+        <div
+          className="px-3 pb-3 pl-[60px]"
+          style={{ color: C.link, fontSize: 15 }}
+        >
+          {t('posts.sequence.preview.showThread')}
+        </div>
+      )}
     </PreviewSurface>
   )
 }
@@ -77,17 +103,14 @@ function Tweet({
   author,
   timeLabel,
   thread,
-  charLimit,
   connector,
 }: {
-  /** The post's text, media and the gate's verdict on its length. */
+  /** The post's text, media and what is wrong with it. */
   post: PreviewSequenceItem
   author: PreviewAuthor
   timeLabel: string
-  /** Part of a thread: text is shown whole, and over-length is called out. */
+  /** Part of a thread: text is shown whole, and its problems are called out. */
   thread: boolean
-  /** The network's ceiling, from the API. Null while it loads. */
-  charLimit?: number | null
   /** Draw the line down to the next post. */
   connector: boolean
 }) {
@@ -171,13 +194,7 @@ function Tweet({
             281 characters, so there is nothing authentic to reproduce, and
             "which post in the thread is too long" is unanswerable from the
             notes alone once a thread runs past a few segments. */}
-        {thread && post.over && (
-          <OverLimitLine
-            count={post.count}
-            limit={charLimit ?? null}
-            color={C.danger}
-          />
-        )}
+        {thread && <PostProblems problems={post.problems} color={C.danger} />}
 
         {media.length > 0 && (
           // X rounds and outlines the media block rather than letting it

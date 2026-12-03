@@ -1,4 +1,4 @@
-import { useMemo, type JSX, type ReactNode } from 'react'
+import { useMemo, useState, type JSX, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RailPanel } from '@/components/page-primitives/RailPanel'
 import { usePublishingAccount } from '@/hooks/usePublishingAccount.ts'
@@ -31,6 +31,7 @@ import {
   type StoryNetwork,
 } from './types.ts'
 import { SmallHeading } from '@/components/page-primitives/SmallHeading'
+import { Segmented } from '@/components/ui/segmented'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TextButton } from '@/components/ui/text-button'
 
@@ -120,6 +121,8 @@ export function PostPreviewPanel({
   attachments,
   sequence,
   onRetry,
+  currentPost = null,
+  onSelectPost,
   onClose,
 }: {
   doc: Post
@@ -148,6 +151,10 @@ export function PostPreviewPanel({
   sequence?: ThreadPlan<PostAttachmentWithValidation>
   /** Asks for the thread's split again, after the request failed. */
   onRetry?: () => void
+  /** The thread's post the editor's caret is in (CON-557). */
+  currentPost?: number | null
+  /** Puts the editor's caret in a post of the thread. */
+  onSelectPost?: (index: number) => void
   onClose?: () => void
 }) {
   const { t } = useTranslation()
@@ -244,17 +251,46 @@ export function PostPreviewPanel({
   // side, and there is one owner of them by design.
   const previewSequence = useMemo(() => {
     if (!sequence || sequence.state !== 'ready') return undefined
-    return sequence.posts.map((post) => ({
-      // Already flattened: the segments arrive from the server as the Markdown
-      // the author typed, and `planThread` runs each through
-      // `markdownToSocialText` on the way out — so this is plain text, cut
-      // where the server cut it.
-      text: post.text,
-      media: toPreviewMedia(post.attachments),
-      count: post.count,
-      over: post.issues.includes('too-long'),
-    }))
-  }, [sequence])
+    const ceiling = sequence.charLimit
+    return sequence.posts.map((post) => {
+      // Worded here, off the plan's verdicts — the same ones the editor's
+      // seams and the Checks row read — so the three say the same thing.
+      const problems: string[] = []
+      if (post.issues.includes('too-long')) {
+        problems.push(
+          ceiling === null
+            ? t('posts.sequence.preview.tooLongNoLimit')
+            : t('posts.sequence.preview.tooLong', {
+                length: formatNumber(post.count),
+                limit: formatNumber(ceiling),
+              }),
+        )
+      }
+      if (post.issues.includes('too-many-images')) {
+        problems.push(t('posts.sequence.preview.tooManyImages'))
+      }
+      if (post.issues.includes('too-many-videos')) {
+        problems.push(t('posts.sequence.preview.tooManyVideos'))
+      }
+      if (post.runt) problems.push(t('posts.sequence.preview.runt'))
+      return {
+        // Already flattened: the segments arrive from the server as the
+        // Markdown the author typed, and `planThread` runs each through
+        // `markdownToSocialText` on the way out — so this is plain text, cut
+        // where the server cut it.
+        text: post.text,
+        media: toPreviewMedia(post.attachments),
+        problems,
+      }
+    })
+  }, [sequence, t])
+
+  // The whole thread, or the thread as most readers meet it: its first post
+  // and the network's way into the rest (CON-557's P2). A choice for this
+  // look at the post, so it is the panel's and not remembered.
+  const [view, setView] = useState<'whole' | 'feed'>('whole')
+  const inFeed =
+    view === 'feed' && !!previewSequence && previewSequence.length > 1
 
   // The platform's own ceiling on images in one post. Anything past it cannot
   // publish, so the card is drawn from the images that can — otherwise the
@@ -346,6 +382,24 @@ export function PostPreviewPanel({
                   )}
                 </p>
               )}
+              {previewSequence && previewSequence.length > 1 && (
+                <Segmented
+                  size="sm"
+                  value={view}
+                  onChange={setView}
+                  aria-label={t('posts.sequence.preview.viewLabel')}
+                  options={[
+                    {
+                      value: 'whole',
+                      label: t('posts.sequence.preview.wholeThread'),
+                    },
+                    {
+                      value: 'feed',
+                      label: t('posts.sequence.preview.inFeed'),
+                    },
+                  ]}
+                />
+              )}
               <div className={cn(sequence?.outdated && 'opacity-50')}>
                 <Renderer
                   text={text}
@@ -356,6 +410,13 @@ export function PostPreviewPanel({
                   postType={postType}
                   charLimit={limit}
                   sequence={previewSequence}
+                  current={currentPost}
+                  onSelectPost={onSelectPost}
+                  feed={
+                    inFeed
+                      ? { replies: (previewSequence?.length ?? 1) - 1 }
+                      : null
+                  }
                 />
               </div>
             </>
