@@ -47,17 +47,22 @@ export function followFiles<T extends { id: string }>(
         next.set(a.id, keys[i])
         continue
       }
-      // Posts that open with its words, else the ones that contain them. A
-      // file already on one of them stays; one that could be any of several
-      // stays too — two posts that open alike are no address.
+      // Posts that open with its words, else the ones that contain them.
       let found = matches(keys, (k) => k === home)
       if (found.length === 0) found = matches(bodies, (b) => b.includes(home))
-      const to = found.length === 1 ? found[0] : -1
-      if (found.includes(i) || to < 0) {
+      // Already on one of them, or its words were rewritten: it stays, and
+      // its post is its home.
+      if (found.includes(i) || found.length === 0) {
         next.set(a.id, keys[i])
         continue
       }
-      moves.push({ id: a.id, to })
+      // Any of several: two posts that open alike are no address. It stays,
+      // and keeps its home, so an undo still finds it where it belongs.
+      if (found.length > 1) {
+        next.set(a.id, home)
+        continue
+      }
+      moves.push({ id: a.id, to: found[0] })
       next.set(a.id, home)
     }
   })
