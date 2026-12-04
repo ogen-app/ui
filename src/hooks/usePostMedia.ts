@@ -326,10 +326,11 @@ export function usePostMedia(post: Post) {
     publishedLength,
     /**
      * What the server would split this body into, for a post offered the
-     * split; `undefined` until it answers, or when asking failed.
+     * split; `undefined` until it answers about the body in the editor — an
+     * older body's count is no promise about this one — or when asking failed.
      */
     splitPreview:
-      splittable && preview && !previewFailed
+      splittable && preview && !previewFailed && !previewStale
         ? { posts: preview.segments.length, max: preview.max_segments }
         : undefined,
   }

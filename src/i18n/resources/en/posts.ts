@@ -978,17 +978,17 @@ export const posts = {
     split: 'Split into a thread',
     rewrite: 'Rewrite as a thread',
     makes_one:
-      'Splitting keeps every word and makes {{count}} post. You can move or remove any break.',
+      'Splitting keeps every word and makes {{formatted}} post. You can move or remove any break.',
     makes_other:
-      'Splitting keeps every word and makes {{count}} posts. You can move or remove any break.',
+      'Splitting keeps every word and makes {{formatted}} posts. You can move or remove any break.',
     /** Before the preview has said how many posts it makes. */
     keepsWords: 'Splitting keeps every word. You can move or remove any break.',
     tooLong:
       'This would be more than {{max}} posts, so only a rewrite will fit.',
-    done_one: 'Split into {{count}} post at paragraphs and sentences.',
-    done_other: 'Split into {{count}} posts at paragraphs and sentences.',
+    done_one: 'Split into {{formatted}} post at paragraphs and sentences.',
+    done_other: 'Split into {{formatted}} posts at paragraphs and sentences.',
     mediaStays_one: 'The image stays on post 1.',
-    mediaStays_other: 'The {{count}} images stay on post 1.',
+    mediaStays_other: 'The {{formatted}} images stay on post 1.',
     undo: 'Undo',
     undone: 'Back to a single post.',
     undoFailed: "Couldn't undo the split",

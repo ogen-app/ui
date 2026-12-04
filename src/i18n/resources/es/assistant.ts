@@ -934,9 +934,9 @@ export const assistant: Translation['assistant'] = {
   reply: {
     openClone: 'Abrir la copia',
     adaptedAsThread_one:
-      'Adaptado para {{platform}} como {{count}} publicación',
+      'Adaptado para {{platform}} como {{formatted}} publicación',
     adaptedAsThread_other:
-      'Adaptado para {{platform}} como {{count}} publicaciones',
+      'Adaptado para {{platform}} como {{formatted}} publicaciones',
     done: 'Hecho.',
     cancelledPost: 'Cancelado.',
     cancelledCampaign:

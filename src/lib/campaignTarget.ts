@@ -24,12 +24,23 @@ export function outsideCampaign(
   const target = targets.find((tp) => tp.id === post.platform_id)
   if (!target) return 'platform'
   if (
-    target.post_types.length > 0 &&
     post.platform_post_type &&
-    !target.post_types.includes(post.platform_post_type)
+    !takesType(target.post_types, post.platform_post_type)
   )
     return 'postType'
   return null
+}
+
+/**
+ * Whether a campaign's entry for a platform takes this post type. An empty
+ * selection is "no restriction", and so is no entry at all — a platform the
+ * campaign does not list restricts nothing on its own.
+ */
+export function takesType(
+  postTypes: readonly string[] | undefined,
+  slug: string,
+): boolean {
+  return !postTypes || postTypes.length === 0 || postTypes.includes(slug)
 }
 
 function stillToGo(status: PostStatus): boolean {

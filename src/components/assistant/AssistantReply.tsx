@@ -26,6 +26,7 @@ import { postKey } from '@/hooks/usePost'
 import { SEQUENCE_SLUG } from '@/lib/threadSequence'
 import { getPost } from '@/services/api/posts'
 import { cn } from '@/lib'
+import { counted } from '@/lib/intl'
 import {
   subjectCampaignId,
   type AssistantAction,
@@ -378,7 +379,7 @@ function CloneCard({ clone }: { clone: NonNullable<AssistantTurn['clone']> }) {
           <span className="text-sm text-foreground">
             {t('assistant.reply.adaptedAsThread', {
               platform: copy.platform.name,
-              count: posts,
+              ...counted(posts),
             })}
           </span>
         )}

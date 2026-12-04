@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/services/api/errors'
 import { restorePost, splitThread } from '@/services/api/posts'
-import { flushPendingSave } from '@/lib/pendingSaves'
 import { useToastStore } from '@/stores/toastStore'
 import type { Post } from '@/types/posts'
 import { postKey } from './usePost'
@@ -21,10 +20,6 @@ vi.mock('@/services/api/posts', async (importOriginal) => ({
   splitThread: vi.fn(),
   restorePost: vi.fn(),
 }))
-vi.mock('@/lib/pendingSaves', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/pendingSaves')>()),
-  flushPendingSave: vi.fn(async () => {}),
-}))
 
 const post = (over: Partial<Post> = {}) =>
   ({
@@ -35,6 +30,8 @@ const post = (over: Partial<Post> = {}) =>
     ...over,
   }) as Post
 
+const saveNow = vi.fn(async () => true)
+
 function harness() {
   const qc = new QueryClient({
     defaultOptions: { mutations: { retry: false } },
@@ -42,7 +39,9 @@ function harness() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={qc}>{children}</QueryClientProvider>
   )
-  const hook = renderHook(() => useSplitThread(post()), { wrapper })
+  const hook = renderHook(() => useSplitThread({ post: post(), saveNow }), {
+    wrapper,
+  })
   return { qc, hook }
 }
 
@@ -54,7 +53,8 @@ const lastToast = () => {
 beforeEach(() => {
   vi.mocked(splitThread).mockReset()
   vi.mocked(restorePost).mockReset()
-  vi.mocked(flushPendingSave).mockClear()
+  saveNow.mockReset()
+  saveNow.mockResolvedValue(true)
   useToastStore.setState({ toasts: [] })
 })
 
@@ -76,10 +76,9 @@ describe('useSplitThread', () => {
     act(() => hook.result.current.split())
     await waitFor(() => expect(lastToast()?.variant).toBe('success'))
 
-    expect(flushPendingSave).toHaveBeenCalledWith('p1')
-    expect(
-      vi.mocked(flushPendingSave).mock.invocationCallOrder[0],
-    ).toBeLessThan(vi.mocked(splitThread).mock.invocationCallOrder[0])
+    expect(saveNow.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(splitThread).mock.invocationCallOrder[0],
+    )
     expect(qc.getQueryData(postKey('p1'))).toBe(thread)
     expect(lastToast()).toMatchObject({
       title: 'Split into 3 posts at paragraphs and sentences.',
@@ -120,5 +119,29 @@ describe('useSplitThread', () => {
         'The post changed while it was being split. Try again.',
       ),
     )
+  })
+
+  it('splits nothing when the save before it failed', async () => {
+    saveNow.mockResolvedValue(false)
+    const { hook } = harness()
+
+    act(() => hook.result.current.split())
+    await waitFor(() => expect(hook.result.current.busy).toBe(false))
+    expect(saveNow).toHaveBeenCalledOnce()
+    expect(splitThread).not.toHaveBeenCalled()
+    // The autosave has already said why; nothing more is toasted here.
+    expect(useToastStore.getState().toasts).toHaveLength(0)
+  })
+
+  it('splits once however often it is pressed', async () => {
+    vi.mocked(splitThread).mockReturnValue(new Promise(() => {}))
+    const { hook } = harness()
+
+    act(() => {
+      hook.result.current.split()
+      hook.result.current.split()
+    })
+    await waitFor(() => expect(splitThread).toHaveBeenCalledOnce())
+    expect(hook.result.current.busy).toBe(true)
   })
 })

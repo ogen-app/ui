@@ -757,17 +757,19 @@ export const posts: Translation['posts'] = {
     split: 'Dividir en un hilo',
     rewrite: 'Reescribir como hilo',
     makes_one:
-      'Al dividirlo se conservan todas las palabras y queda {{count}} publicación. Puedes mover o quitar cualquier corte.',
+      'Al dividirlo se conservan todas las palabras y queda {{formatted}} publicación. Puedes mover o quitar cualquier corte.',
     makes_other:
-      'Al dividirlo se conservan todas las palabras y quedan {{count}} publicaciones. Puedes mover o quitar cualquier corte.',
+      'Al dividirlo se conservan todas las palabras y quedan {{formatted}} publicaciones. Puedes mover o quitar cualquier corte.',
     keepsWords:
       'Al dividirlo se conservan todas las palabras. Puedes mover o quitar cualquier corte.',
     tooLong:
       'Serían más de {{max}} publicaciones, así que solo cabe una reescritura.',
-    done_one: 'Dividido en {{count}} publicación por párrafos y frases.',
-    done_other: 'Dividido en {{count}} publicaciones por párrafos y frases.',
+    done_one: 'Dividido en {{formatted}} publicación por párrafos y frases.',
+    done_other:
+      'Dividido en {{formatted}} publicaciones por párrafos y frases.',
     mediaStays_one: 'La imagen se queda en la publicación 1.',
-    mediaStays_other: 'Las {{count}} imágenes se quedan en la publicación 1.',
+    mediaStays_other:
+      'Las {{formatted}} imágenes se quedan en la publicación 1.',
     undo: 'Deshacer',
     undone: 'De nuevo una sola publicación.',
     undoFailed: 'No se pudo deshacer la división',
