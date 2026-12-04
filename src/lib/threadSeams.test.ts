@@ -48,8 +48,10 @@ const divided = (...needles: string[]): PostToFind[] =>
 const D = DIVIDER_MARK
 
 describe('seamTail', () => {
-  it('takes the last line’s last words, cut on a word boundary', () => {
-    expect(seamTail('First line.\n\nAnd **the** close.')).toBe('And the close.')
+  it('takes the last words across lines, cut on a word boundary', () => {
+    expect(seamTail('First line.\n\nAnd **the** close.')).toBe(
+      'First line. And the close.',
+    )
     const tail = seamTail(
       'A long closing sentence that goes on well past the needle length here.',
     )
@@ -155,6 +157,21 @@ describe('locatePosts', () => {
         },
       ]),
     ).toEqual([0, 32])
+  })
+
+  it('tells a repeated closing line from the real end of the post', () => {
+    // CodeRabbit's case: post 1 ends on a line it already said once.
+    const body = 'Read more.\nBody.\nRead more.\nRead more.'
+    expect(
+      locatePosts(body, [
+        { needle: 'Read more.', after: 'start' },
+        {
+          needle: 'Read more.',
+          after: 'auto',
+          tailBefore: seamTail('Read more.\nBody.\nRead more.'),
+        },
+      ]),
+    ).toEqual([0, 28])
   })
 
   it('finds a length break by the pair of words either side of it', () => {
