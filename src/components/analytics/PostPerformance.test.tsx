@@ -152,6 +152,13 @@ describe('PostWhatHappened', () => {
       screen.getByText(/Reach was collected as a total/),
     ).toBeInTheDocument()
     expect(screen.getByText('now · 6 h')).toBeInTheDocument()
+    // Only the total exists, so the switch cannot offer another picture.
+    expect(
+      screen.getByRole('heading', { name: 'Cumulative reach' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('combobox', { name: 'How to read it' }),
+    ).toBeDisabled()
   })
 })
 

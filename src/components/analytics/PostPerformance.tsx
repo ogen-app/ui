@@ -309,9 +309,14 @@ function MeasureChart({
 }) {
   const { t } = useTranslation()
   const { measure } = metric
-  const { mode, interval } = readingShape(reading)
+  // With no history at all there is only the total to draw, whatever reading
+  // was left on from another measure — so the title, the key and the switch
+  // all say the total, and the switch waits for a measure that has a shape.
+  const noHistory = READINGS.every((r) => postSeries(view, measure, r) === null)
+  const shown: PostSeriesReading = noHistory ? 'total' : reading
+  const { mode, interval } = readingShape(shown)
   const cumulative = mode === 'cumulative'
-  const points = postSeries(view, measure, reading)
+  const points = postSeries(view, measure, shown)
   const format = (v: number) => formatMeasure(t, measure, v)
 
   // The band is the server's usual range at each age, behind the running total
@@ -331,7 +336,7 @@ function MeasureChart({
     <div className="mt-2 flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3 className="font-display text-base font-medium">
-          {chartTitle(t, measure, reading)}
+          {chartTitle(t, measure, shown)}
         </h3>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Legend bars={!cumulative} interval={interval} band={hasBand} />
@@ -339,7 +344,8 @@ function MeasureChart({
             variant="button"
             size="sm"
             ariaLabel={t('analytics.post.reading')}
-            value={reading}
+            value={shown}
+            disabled={noHistory}
             onValueChange={(value) => onReading(value as PostSeriesReading)}
             elements={[
               { id: 'total', displayValue: t('analytics.post.readingTotal') },
@@ -550,8 +556,14 @@ function orderedMetrics(metrics: PostMetric[]): PostMetric[] {
   ]
 }
 
+const READINGS: PostSeriesReading[] = ['total', 'hour', 'day']
+
+/**
+ * The tallest bucket drawn. Not seeded with zero: a stretch of revisions is
+ * all below the baseline, and its peak is the least negative of them.
+ */
 function peak(points: PostSeriesPoint[]): number {
-  return Math.max(...points.map((p) => p.value), 0)
+  return points.length > 0 ? Math.max(...points.map((p) => p.value)) : 0
 }
 
 /**
