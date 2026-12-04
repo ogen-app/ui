@@ -110,8 +110,9 @@ type UsePostResult = {
   saving: boolean
   // Writes any pending edit now rather than after the debounce, for an action
   // that needs the server to hold it first — an upload onto a thread's post
-  // needs the stored type to be `thread` already (CON-557).
-  saveNow: () => Promise<void>
+  // needs the stored type to be `thread` already (CON-557). Resolves `false`
+  // when the save failed, so the action can stop rather than go on without it.
+  saveNow: () => Promise<boolean>
   loading: boolean
   error: Error | undefined
 }
@@ -188,9 +189,13 @@ export function usePost(postId: string): UsePostResult {
       updatePost(id, postToPayload(next)),
   })
 
-  const flush = useCallback(async () => {
+  // Resolves `true` when nothing is left unsaved — the edit landed, or there
+  // was none — and `false` when the PUT failed, for the callers that must not
+  // go on without it (`saveNow`). The autosave itself ignores the answer: its
+  // failure is toasted, and the server's copy put back, either way.
+  const flush = useCallback(async (): Promise<boolean> => {
     const next = pendingRef.current
-    if (!next) return
+    if (!next) return true
     timerRef.current = null
     pendingRef.current = null
     const genAtFlush = genRef.current
@@ -217,11 +222,13 @@ export function usePost(postId: string): UsePostResult {
         // skipped (that cache already holds this optimistic copy).
         await landSavedPost(qc, saved)
       }
+      return true
     } catch {
       // Toasted by the mutation-cache default under the `errorTitle` above.
       // The invalidate is what makes that toast necessary: it replaces the
       // user's unsaved edit with the server's copy.
       qc.invalidateQueries({ queryKey: postKey(postId) })
+      return false
     } finally {
       // A new edit may have queued another debounce while the PUT was in
       // flight — only report "saved" when nothing is left to persist.
@@ -258,10 +265,16 @@ export function usePost(postId: string): UsePostResult {
       clearTimeout(timerRef.current)
       timerRef.current = null
     }
-    await flush()
+    return flush()
   }, [flush])
 
-  useEffect(() => registerPendingSave(postId, flushNow), [postId, flushNow])
+  useEffect(
+    () =>
+      registerPendingSave(postId, async () => {
+        await flushNow()
+      }),
+    [postId, flushNow],
+  )
 
   // Status transitions skip the autosave debounce: they're committed
   // user actions, the server enforces a transition graph, and we want

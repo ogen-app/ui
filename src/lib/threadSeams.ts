@@ -193,7 +193,6 @@ export function locatePosts(
       return
     }
     let start = cursor
-    let end: number
     if (after === 'divider') {
       const divider = haystack.indexOf(DIVIDER_MARK, cursor)
       if (divider < 0) {
@@ -203,18 +202,32 @@ export function locatePosts(
       start = pastDividers(divider)
       // Even unfound, this post owns the divider: the next is looked for past it.
       cursor = start
-      end = nextDivider(start)
-    } else {
-      end = nextDivider(start)
-      // Past the previous post's own close, where it can be found there.
-      const tail = tailBefore ? lowerEach(tailBefore) : ''
-      const closes = tail ? haystack.indexOf(tail, previous) : -1
-      if (closes >= 0 && closes + tail.length <= end) {
-        start = Math.max(start, closes + tail.length)
+    }
+    // Either way the post ends by the next divider: a divider post's stretch
+    // is the one it opens, and a length cut never crosses one.
+    const end = nextDivider(start)
+    const wanted = lowerEach(needle)
+    const tail = after === 'auto' && tailBefore ? lowerEach(tailBefore) : ''
+    let at = -1
+    if (after === 'auto') {
+      // The boundary itself: the previous post's close and this one's
+      // opening, side by side. The server cut between two words, so the
+      // editor's text holds the two with nothing but space between — a pair
+      // that, unlike either half, a post does not say twice.
+      if (tail && wanted) {
+        const joint = wordAt(`${tail} ${wanted}`, previous, end)
+        if (joint >= 0) at = joint + tail.length + 1
+      }
+      // Failing that (the boundary's words were edited), after the previous
+      // post's close where that can still be found.
+      if (at < 0 && tail) {
+        const closes = haystack.indexOf(tail, previous)
+        if (closes >= 0 && closes + tail.length <= end) {
+          start = Math.max(start, closes + tail.length)
+        }
       }
     }
-    const wanted = lowerEach(needle)
-    const at = wanted ? wordAt(wanted, start, end) : -1
+    if (at < 0 && wanted) at = wordAt(wanted, start, end)
     if (at < 0) {
       found.push(null)
       return

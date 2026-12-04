@@ -1,5 +1,5 @@
 import type { EditorView } from 'prosemirror-view'
-import { consumeSeamMeta, threadSeamKey } from './threadSeamPlugin'
+import { brokeSeamMeta, threadSeamKey } from './threadSeamPlugin'
 
 /**
  * "Break here myself" (CON-557): a real divider where the server cut a thread
@@ -34,7 +34,7 @@ export function breakThreadAt(
     view.dispatch(
       state.tr
         .insert($pos.before($pos.depth - 1), rule)
-        .setMeta(threadSeamKey, consumeSeamMeta(index)),
+        .setMeta(threadSeamKey, brokeSeamMeta(index)),
     )
     return
   }
@@ -44,6 +44,6 @@ export function breakThreadAt(
   // block opens two tokens later, which is where the rule goes.
   const tr = state.tr.delete(cut, pos).split(cut, 2)
   view.dispatch(
-    tr.insert(cut + 2, rule).setMeta(threadSeamKey, consumeSeamMeta(index)),
+    tr.insert(cut + 2, rule).setMeta(threadSeamKey, brokeSeamMeta(index)),
   )
 }

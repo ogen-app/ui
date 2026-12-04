@@ -272,9 +272,7 @@ describe('postAt', () => {
 })
 
 describe('breakThreadAt', () => {
-  it('takes the seam it made real off the page until the next answer', () => {
-    // Otherwise the seam — mapped to the end of the first half — would offer
-    // the button again, and a second press would add a second divider.
+  it('draws a seam it made real as a divider, and undo brings it back', () => {
     const editor = editorWith('First sentence here. Second sentence starts.')
     const { view } = editor
     setThreadSeams(view, {
@@ -286,9 +284,40 @@ describe('breakThreadAt', () => {
       locked: false,
       breakLabel: 'Break here myself',
     })
-    expect(threadSeamKey.getState(view.state)!.positions[1]).not.toBeNull()
+    const kinds = () =>
+      threadSeamKey
+        .getState(view.state)!
+        .decorations.find()
+        .map((d) => (d.spec as { key?: string }).key)
+        .filter(Boolean)
+        .map((key) => key!.split(':')[2])
+
+    const dispatch = view.dispatch.bind(view)
+    let last!: Transaction
+    view.dispatch = (tr: Transaction) => {
+      last = tr
+      dispatch(tr)
+    }
     breakThreadAt(view, posOf(editor, 'Second'), 1)
-    expect(threadSeamKey.getState(view.state)!.positions[1]).toBeNull()
+
+    // Still a boundary — a drop or a preview click finds post 2 — at the
+    // start of the new block, drawn as a divider with no second button.
+    expect(threadSeamKey.getState(view.state)!.positions[1]).toBe(
+      posOf(editor, 'Second'),
+    )
+    expect(kinds()).toEqual(['start', 'divider'])
+
+    // Undo, as the history plugin does it: the inverted steps, last first.
+    const undo = view.state.tr
+    for (let i = last.steps.length - 1; i >= 0; i--) {
+      undo.step(last.steps[i].invert(last.docs[i]))
+    }
+    view.dispatch(undo)
+    expect(blocksOf(editor)).toEqual([
+      'paragraph:First sentence here. Second sentence starts.',
+    ])
+    expect(threadSeamKey.getState(view.state)!.positions[1]).not.toBeNull()
+    expect(kinds()).toEqual(['start', 'auto'])
   })
 
   it('splits a paragraph at a length break, keeping every word', () => {

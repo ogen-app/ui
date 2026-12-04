@@ -66,7 +66,7 @@ export function ThreadsPreview({
           <ThreadsPost
             text={post.text}
             media={post.media}
-            problems={chain ? post.problems : []}
+            problems={sequence ? post.problems : []}
             handle={handle}
             author={author}
             timeLabel={timeLabel}

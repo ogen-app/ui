@@ -12,7 +12,7 @@ import { useUpgradeGate } from '@/components/entitlements/useUpgradeGate'
 import { PostContentEditor } from '@/components/posts/PostContentEditor'
 import { ThreadSplitNote } from '@/components/posts/sequence/ThreadSplitNote'
 import { threadSeams } from '@/components/posts/sequence/threadSeamLabels'
-import { uploadToPost } from '@/components/posts/uploadToPost'
+import { useThreadDrop } from '@/components/posts/sequence/useThreadDrop'
 import { PostLockNotice } from '@/components/posts/PostLockNotice'
 import { PostFailureNotice } from '@/components/posts/PostFailureNotice'
 import { PostPerformanceSection } from '@/components/analytics/PostPerformanceSection'
@@ -185,7 +185,7 @@ type PostEditorSurfaceProps = {
   cancelling: boolean
   saving: boolean
   /** Writes any pending edit now — see `usePost`'s `saveNow`. */
-  saveNow: () => Promise<void>
+  saveNow: () => Promise<boolean>
   campaignId: string
 }
 
@@ -612,34 +612,15 @@ function PostEditorSurface({
     (index: number) => setFocusPost({ index, at: Date.now() }),
     [],
   )
-  // A file dropped on a post of the thread lands on that post, through the
-  // same checks as the media card's own drop.
-  //
-  // The server takes a `segment_index` only on a post it already holds as a
-  // `thread`, and an automatic post (still a draft, its type unset) is a
-  // thread only on this screen. So a drop on any post but the first pins the
-  // type and saves it before the upload goes: placing a file on post 2 is
-  // something only a thread can mean, so it is the author choosing one. A
-  // drop on post 1 needs no index at all — none is the root — and pins
-  // nothing.
-  const { attachPolicy, upload } = media
-  const storedType = doc.platform_post_type
-  const dropOnPost = useCallback(
-    async (files: File[], index: number) => {
-      if (index > 0 && storedType !== SEQUENCE_SLUG) {
-        changeDoc((d) => {
-          d.platform_post_type = SEQUENCE_SLUG
-        })
-        await saveNow()
-      }
-      await uploadToPost(t, files, {
-        policy: attachPolicy,
-        room: null,
-        upload: (within) => upload(within, index > 0 ? index : undefined),
-      })
-    },
-    [t, attachPolicy, upload, storedType, changeDoc, saveNow],
-  )
+  // A file dropped on a post of the thread lands on that post — see
+  // `useThreadDrop` for why an automatic thread is pinned and saved first.
+  const dropOnPost = useThreadDrop({
+    storedType: doc.platform_post_type,
+    changeDoc,
+    saveNow,
+    policy: media.attachPolicy,
+    upload: media.upload,
+  })
 
   // What the media card's per-thumbnail picker offers. Excerpts rather than
   // numbers alone: telling post 4 from post 5 by counting paragraphs back in

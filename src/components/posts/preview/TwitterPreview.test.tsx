@@ -127,6 +127,12 @@ it('leaves a carousel’s own controls to the carousel', () => {
 describe('the feed view of a long first post', () => {
   const long = [item(`${'word '.repeat(120)}end`), item('Two')]
 
+  it('still says what is wrong with it', () => {
+    const wrong = [item('One', ['Too long · 300 / 280']), item('Two')]
+    render(<TwitterPreview {...base} sequence={wrong} feed={{ replies: 1 }} />)
+    expect(screen.getByText('Too long · 300 / 280')).toBeInTheDocument()
+  })
+
   it('folds it as X does', () => {
     render(<TwitterPreview {...base} sequence={long} feed={{ replies: 1 }} />)
     expect(screen.getByText('Show more')).toBeInTheDocument()
