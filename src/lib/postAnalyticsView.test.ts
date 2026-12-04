@@ -260,6 +260,7 @@ describe('readSeriesPoints', () => {
         { age_hours: 2, value: 500 },
       ],
       PUBLISHED,
+      true,
     )
 
     // A reading at age 0 was taken inside the first hour, so it lands in the
@@ -279,6 +280,7 @@ describe('readSeriesPoints', () => {
         { age_hours: 4, value: 160 },
       ],
       PUBLISHED,
+      true,
     )
 
     expect(points.map((p) => [p.hour, p.value])).toEqual([
@@ -298,6 +300,7 @@ describe('readSeriesPoints', () => {
         { age_hours: 0, value: 20 },
       ],
       PUBLISHED,
+      false,
     )
 
     // Out of order on purpose: the wire is sorted, the mapper does not rely on it.
@@ -316,6 +319,7 @@ describe('readSeriesPoints', () => {
         { age_hours: 2, value: 280 },
       ],
       PUBLISHED,
+      true,
     )
 
     expect(points.map((p) => p.value)).toEqual([0, 300, -20])
@@ -332,16 +336,62 @@ describe('readSeriesPoints', () => {
           { age_hours: 40, value: 1369 },
         ],
         PUBLISHED,
+        true,
       ),
     ).toEqual([])
-    expect(readSeriesPoints([{ age_hours: 0, value: 0 }], PUBLISHED)).toEqual(
-      [],
-    )
-    expect(readSeriesPoints([], PUBLISHED)).toEqual([])
+    expect(
+      readSeriesPoints([{ age_hours: 0, value: 0 }], PUBLISHED, true),
+    ).toEqual([])
+    expect(readSeriesPoints([], PUBLISHED, false)).toEqual([])
   })
 })
 
 describe('readSeries', () => {
+  it('keeps a real reading at hour 0 that is zero on one measure only', () => {
+    // Two snapshots, the first inside the first hour: reach 100 → 200 and
+    // interactions 0 → 10. The server added no opening, so interactions' zero
+    // is a reading, and dropping it would leave one reading and no history.
+    const series = readSeries(
+      {
+        reach: [
+          { age_hours: 0, value: 100 },
+          { age_hours: 2, value: 200 },
+        ],
+        interactions: [
+          { age_hours: 0, value: 0 },
+          { age_hours: 2, value: 10 },
+        ],
+      },
+      '2026-08-30T06:00:00Z',
+    )
+
+    expect(series.map((s) => s.measure)).toEqual(['reach', 'interactions'])
+    expect(
+      series
+        .find((s) => s.measure === 'interactions')
+        ?.points.map((p) => p.value),
+    ).toEqual([0, 0, 10])
+  })
+
+  it('drops the server’s opening from every line at once', () => {
+    const series = readSeries(
+      {
+        reach: [
+          { age_hours: 0, value: 0 },
+          { age_hours: 5, value: 300 },
+        ],
+        interactions: [
+          { age_hours: 0, value: 0 },
+          { age_hours: 5, value: 4 },
+        ],
+      },
+      '2026-08-30T06:00:00Z',
+    )
+
+    // One snapshot behind the opening on each: no history anywhere.
+    expect(series).toEqual([])
+  })
+
   it('keeps the flows and drops the server’s rate', () => {
     const line = [
       { age_hours: 0, value: 0 },
