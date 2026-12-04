@@ -41,15 +41,19 @@ export function seamNeedle(markdown: string): string {
 }
 
 /**
- * The close of a post as the editor shows it: its last line's last words, cut
- * on a word boundary from the front. What the next post is looked for *after*
- * when the server cut between the two for length (`PostToFind.tailBefore`).
+ * The close of a post as the editor shows it: its last words, across lines,
+ * cut on a word boundary from the front. What the next post is looked for
+ * *after* when the server cut between the two for length
+ * (`PostToFind.tailBefore`) — across lines, because a short closing line
+ * ("Read more.") is just what a post repeats, and the line before it is what
+ * tells the copies apart.
  */
 export function seamTail(markdown: string): string {
-  const lines = (markdown ?? '').split(/\r?\n/)
-  const lastLine =
-    [...lines].reverse().find((line) => line.trim().length > 0) ?? ''
-  const collapsed = plainLine(lastLine)
+  const collapsed = (markdown ?? '')
+    .split(/\r?\n/)
+    .map(plainLine)
+    .filter(Boolean)
+    .join(' ')
   if (collapsed.length <= NEEDLE_CHARS) return collapsed
   const cut = collapsed.slice(-NEEDLE_CHARS)
   const space = cut.indexOf(' ')

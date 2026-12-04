@@ -190,52 +190,70 @@ export function usePost(postId: string): UsePostResult {
   })
 
   // Resolves `true` when nothing is left unsaved — the edit landed, or there
-  // was none — and `false` when the PUT failed, for the callers that must not
+  // was none (after any PUT already in flight lands) — and `false` when the
+  // PUT failed, for the callers that must not
   // go on without it (`saveNow`). The autosave itself ignores the answer: its
   // failure is toasted, and the server's copy put back, either way.
-  const flush = useCallback(async (): Promise<boolean> => {
+  // The PUT a flush has in flight, for `saveNow` to wait on: an edit already
+  // sent is no longer pending, but it is not saved until its answer lands.
+  const inflightRef = useRef<Promise<boolean> | null>(null)
+
+  const flush = useCallback((): Promise<boolean> => {
     const next = pendingRef.current
-    if (!next) return true
-    timerRef.current = null
-    pendingRef.current = null
-    const genAtFlush = genRef.current
-    try {
-      // `postId` here is the closure's — the post this flush was armed for.
-      // The sources come off the cache rather than the response: this PUT no
-      // longer sends `used_asset_ids` (CON-233), so its answer carries the set
-      // as the server read it *before* an attach that may have landed since.
-      const saved = withHeldSources(
-        await saveDoc({ id: postId, next }),
-        qc.getQueryData<Post>(postKey(postId)),
-      )
-      if (genRef.current === genAtFlush) {
-        qc.setQueryData(postKey(postId), saved)
-        // The same row, in the list the calendar reads. Gen-guarded with the
-        // write above so two overlapping flushes can't land out of order —
-        // the newer one follows within a debounce either way.
-        await landSavedPost(qc, saved)
-      } else if (postId !== postIdRef.current) {
-        // The gen counter moved because the editor switched posts and typing
-        // resumed — a *different* post's words, so the ordering concern above
-        // doesn't apply, and no later flush for this post is coming. The row
-        // is keyed by its own id, so land it; only the editor-key write is
-        // skipped (that cache already holds this optimistic copy).
-        await landSavedPost(qc, saved)
+    if (!next) return inflightRef.current ?? Promise.resolve(true)
+    const run = (async (): Promise<boolean> => {
+      timerRef.current = null
+      pendingRef.current = null
+      const genAtFlush = genRef.current
+      try {
+        // `postId` here is the closure's — the post this flush was armed for.
+        // The sources come off the cache rather than the response: this PUT no
+        // longer sends `used_asset_ids` (CON-233), so its answer carries the set
+        // as the server read it *before* an attach that may have landed since.
+        const saved = withHeldSources(
+          await saveDoc({ id: postId, next }),
+          qc.getQueryData<Post>(postKey(postId)),
+        )
+        if (genRef.current === genAtFlush) {
+          qc.setQueryData(postKey(postId), saved)
+          // The same row, in the list the calendar reads. Gen-guarded with the
+          // write above so two overlapping flushes can't land out of order —
+          // the newer one follows within a debounce either way.
+          await landSavedPost(qc, saved)
+        } else if (postId !== postIdRef.current) {
+          // The gen counter moved because the editor switched posts and typing
+          // resumed — a *different* post's words, so the ordering concern above
+          // doesn't apply, and no later flush for this post is coming. The row
+          // is keyed by its own id, so land it; only the editor-key write is
+          // skipped (that cache already holds this optimistic copy).
+          await landSavedPost(qc, saved)
+        }
+        return true
+      } catch {
+        // Toasted by the mutation-cache default under the `errorTitle` above.
+        // The invalidate is what makes that toast necessary: it replaces the
+        // user's unsaved edit with the server's copy.
+        qc.invalidateQueries({ queryKey: postKey(postId) })
+        return false
+      } finally {
+        // A new edit may have queued another debounce while the PUT was in
+        // flight — only report "saved" when nothing is left to persist.
+        if (pendingRef.current === null && timerRef.current === null) {
+          setSaving(false)
+        }
       }
-      return true
-    } catch {
-      // Toasted by the mutation-cache default under the `errorTitle` above.
-      // The invalidate is what makes that toast necessary: it replaces the
-      // user's unsaved edit with the server's copy.
-      qc.invalidateQueries({ queryKey: postKey(postId) })
-      return false
-    } finally {
-      // A new edit may have queued another debounce while the PUT was in
-      // flight — only report "saved" when nothing is left to persist.
-      if (pendingRef.current === null && timerRef.current === null) {
-        setSaving(false)
-      }
-    }
+    })()
+    // Saved only when every PUT still out has landed, this one and any
+    // before it.
+    const earlier = inflightRef.current
+    const all = earlier
+      ? Promise.all([earlier, run]).then((done) => done.every(Boolean))
+      : run
+    inflightRef.current = all
+    void all.finally(() => {
+      if (inflightRef.current === all) inflightRef.current = null
+    })
+    return all
   }, [postId, qc, saveDoc])
 
   const changeDoc = useCallback(

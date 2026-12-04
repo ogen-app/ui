@@ -75,6 +75,12 @@ export function useThreadDrop({
           if (!(await pin.saved)) return
           // The type changed while this waited: no post to put the files on.
           if (pinned.current !== pin) segmentIndex = undefined
+        } else if (!(await saveNow())) {
+          // Thread as the cache has it, perhaps picked by hand a moment ago
+          // and still on its way: the upload waits for that save to land
+          // (`saveNow` waits on one already in flight too), and goes nowhere
+          // if it failed.
+          return
         }
       }
       await uploadToPost(t, files, {

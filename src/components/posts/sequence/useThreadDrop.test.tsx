@@ -118,10 +118,35 @@ describe('useThreadDrop', () => {
     expect(upload).toHaveBeenCalledWith([expect.any(File)], undefined)
   })
 
-  it('uploads straight away on a thread the server already holds', async () => {
-    const { drop, saveNow, upload } = harness('thread', Promise.resolve(true))
+  it('uploads at once on a thread with nothing left to save', async () => {
+    const { drop, changeDoc, upload } = harness('thread', Promise.resolve(true))
     await act(() => drop([file()], 2))
-    expect(saveNow).not.toHaveBeenCalled()
+    expect(changeDoc).not.toHaveBeenCalled()
     expect(upload).toHaveBeenCalledWith([expect.any(File)], 2)
+  })
+
+  it('waits for a Thread picked by hand to be saved', async () => {
+    // The picker writes the cache at once and the server a save later; a drop
+    // in that window waits for the save rather than sending an index first.
+    const save = deferred()
+    const { drop, changeDoc, upload } = harness('thread', save.promise)
+    let dropped!: Promise<void>
+    act(() => {
+      dropped = drop([file()], 1)
+    })
+    await Promise.resolve()
+    expect(upload).not.toHaveBeenCalled()
+    await act(async () => {
+      save.resolve(true)
+      await dropped
+    })
+    expect(changeDoc).not.toHaveBeenCalled()
+    expect(upload).toHaveBeenCalledWith([expect.any(File)], 1)
+  })
+
+  it('sends nothing when that save failed', async () => {
+    const { drop, upload } = harness('thread', Promise.resolve(false))
+    await act(() => drop([file()], 1))
+    expect(upload).not.toHaveBeenCalled()
   })
 })
