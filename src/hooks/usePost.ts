@@ -162,15 +162,17 @@ export function usePost(postId: string): UsePostResult {
   const pendingRef = useRef<Post | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const genRef = useRef(0)
-  // The post a server write is out for (`serverWrite`). While it is, that
-  // post's debounce holds its PUT rather than send fields the write is
-  // replacing. One at a time: the split and its undo never overlap.
-  const heldRef = useRef<string | null>(null)
-  // A held edit left behind by a post switch during the write: the pending
-  // slot is shared by every post this hook visits, so it waits here. It is
-  // still that post's latest edit — coming back and editing builds on it
-  // (`changeDoc`) — and the write settles it either way it ends.
-  const strandedRef = useRef<{ postId: string; post: Post } | null>(null)
+  // The posts a server write is out for (`serverWrite`), by id. While one
+  // is, that post's debounce holds its PUT rather than send fields the write
+  // is replacing. Per post: a split on A and another on B overlap when the
+  // author moves between them, and A ending must not release B.
+  const heldRef = useRef(new Set<string>())
+  // Held edits left behind by a post switch during their post's write, by
+  // id: the pending slot is shared by every post this hook visits, so each
+  // waits here. It is still that post's latest edit — coming back and
+  // editing builds on it (`changeDoc`) — and the write settles it either way
+  // it ends.
+  const strandedRef = useRef(new Map<string, Post>())
   // The post the editor is on *now*, readable from a flush that outlived a
   // post switch — `postId` in that closure is the post the flush was armed
   // for, which is exactly the comparison `flush` needs to make.
@@ -287,11 +289,10 @@ export function usePost(postId: string): UsePostResult {
     (fn: (p: Post) => void) => {
       // Back on a post whose edit was set aside mid-write: that edit is the
       // newest copy, and this one goes on top of it, not beside it.
-      const stranded =
-        !pendingRef.current && strandedRef.current?.postId === postId
-          ? strandedRef.current.post
-          : null
-      if (stranded) strandedRef.current = null
+      const stranded = pendingRef.current
+        ? undefined
+        : strandedRef.current.get(postId)
+      if (stranded) strandedRef.current.delete(postId)
       const base =
         pendingRef.current ?? stranded ?? qc.getQueryData<Post>(postKey(postId))
       if (!base) return
@@ -307,7 +308,7 @@ export function usePost(postId: string): UsePostResult {
         timerRef.current = null
         // A server write is out: this edit was built on the post before it,
         // so it waits to be carried onto the answer (`serverWrite`).
-        if (heldRef.current === postId) return
+        if (heldRef.current.has(postId)) return
         void flush()
       }, SAVE_DEBOUNCE_MS)
     },
@@ -347,7 +348,7 @@ export function usePost(postId: string): UsePostResult {
       )?.platform_id
       // Held from the start, the save before the write included: an edit
       // made, or a post left, while that save is out must wait too.
-      heldRef.current = postId
+      heldRef.current.add(postId)
       let saved: Post | null = null
       try {
         if (!(await flushNow())) return null
@@ -355,7 +356,7 @@ export function usePost(postId: string): UsePostResult {
         saved = postOf(result)
         return result
       } finally {
-        heldRef.current = null
+        heldRef.current.delete(postId)
         settleHeld(saved, owned, platformBefore)
       }
     },
@@ -377,9 +378,8 @@ export function usePost(postId: string): UsePostResult {
     platformBefore: string | undefined,
   ) {
     const open = postIdRef.current === postId
-    const stranded =
-      strandedRef.current?.postId === postId ? strandedRef.current.post : null
-    if (stranded) strandedRef.current = null
+    const stranded = strandedRef.current.get(postId) ?? null
+    strandedRef.current.delete(postId)
     // On the post, the pending edit was built on any set-aside one (see
     // `changeDoc`), so it is the newer of the two.
     const edit = (open ? pendingRef.current : null) ?? stranded
@@ -688,10 +688,10 @@ export function usePost(postId: string): UsePostResult {
       // Leaving a post whose server write is still out: its edit cannot be
       // sent yet — it holds fields the write is replacing — so it is set
       // aside for that write to carry and save (`serverWrite`).
-      if (heldRef.current === postId && pendingRef.current) {
+      if (heldRef.current.has(postId) && pendingRef.current) {
         if (timerRef.current) clearTimeout(timerRef.current)
         timerRef.current = null
-        strandedRef.current = { postId, post: pendingRef.current }
+        strandedRef.current.set(postId, pendingRef.current)
         pendingRef.current = null
         return
       }
