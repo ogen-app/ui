@@ -882,11 +882,12 @@ export interface PostSeriesPoint {
  * That also makes it impossible for the rate chart to disagree with the two
  * charts above it.
  *
- * **Nothing exposes this yet.** The rows are there — Zernio is swept every
- * thirty minutes and the snapshots are kept for ninety days, which is finer than
- * the hour this is bucketed to — but no endpoint hands back the history, only
- * the latest figures. This shape is the ask: `GET /api/analytics/posts/:id/series`
- * with a granularity, over the snapshot table.
+ * Read from CON-250's running totals (`GET /api/analytics/posts/:id`) by
+ * `readSeries` in `lib/postAnalyticsView`. Zernio is swept every thirty minutes
+ * and a snapshot is written only when a figure changes, so the hours between
+ * readings are hours nothing moved; snapshots are kept for ninety days, and a
+ * post older than that, or one whose platform only ever reports a single
+ * total, can still have no history for a measure.
  */
 export interface PostSeries {
   measure: MeasureId

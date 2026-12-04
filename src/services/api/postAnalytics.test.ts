@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   fetchPostAnalytics,
+  fetchPostStats,
   isMeasured,
   isNotPublishedViaPublisher,
   isPending,
   isPostAnalyticsUnavailable,
 } from './postAnalytics'
-import type { PostAnalyticsSnapshot } from '@/types/analytics'
+import type { PostAnalyticsSnapshot, PostStats } from '@/types/analytics'
 
 /**
  * The executable statement of the `GET /api/posts/:id/analytics` contract
@@ -171,5 +172,68 @@ describe('fetchPostAnalytics', () => {
     stubFetch(jsonResponse(404, { error: 'post not found' }))
 
     await expect(fetchPostAnalytics('p1')).rejects.toThrow('post not found')
+  })
+})
+
+const STATS: PostStats = {
+  updated_at: '2026-08-30T09:00:00Z',
+  still_counting: true,
+  post: { post_id: 'p1', published_at: '2026-08-29T06:00:00Z' },
+  overview: {
+    state: 'ready',
+    cards: [
+      {
+        metric: 'reach',
+        value: 4200,
+        against_typical: 1.4,
+        delta_pct: 40,
+        band: 'above',
+        typical: { p25: 2100, p50: 3000, p75: 3900 },
+      },
+    ],
+  },
+  series: {
+    reach: [
+      { age_hours: 0, value: 0 },
+      { age_hours: 3, value: 2400 },
+    ],
+  },
+}
+
+describe('fetchPostStats', () => {
+  it('asks the analytics prefix and unwraps the envelope', async () => {
+    const fetchMock = stubFetch(
+      jsonResponse(200, { available: true, data: STATS }),
+    )
+
+    const stats = await fetchPostStats('p1')
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/analytics/posts/p1')
+    expect(stats?.series.reach).toHaveLength(2)
+  })
+
+  it('reads an unavailable envelope as nothing to add', async () => {
+    stubFetch(
+      jsonResponse(200, {
+        available: false,
+        reason: 'not_configured',
+        data: null,
+      }),
+    )
+
+    expect(await fetchPostStats('p1')).toBeNull()
+  })
+
+  it('throws the 409 for a post that never went out through a publisher', async () => {
+    stubFetch(
+      jsonResponse(409, {
+        code: 'not_published_via_publisher',
+        error: 'post has not been published through a publisher',
+      }),
+    )
+
+    expect(
+      isNotPublishedViaPublisher(await rejection(fetchPostStats('p1'))),
+    ).toBe(true)
   })
 })

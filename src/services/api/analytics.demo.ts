@@ -75,7 +75,7 @@ import type {
  * The same mode also answers `GET /api/posts/:id/analytics`, for any published
  * post — linked or not, since a local post never went out through a publisher.
  * The figures are seeded off the post's id; the history behind each measure
- * card, which no endpoint serves yet, is spread out of those figures so a
+ * card, which the demo has no rows for, is spread out of those figures so a
  * running total ends on the number at the top of its card.
  *
  * Delete this file and the `demoMode()` branches in `analytics.ts`,

@@ -2,12 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { t } from '@/test/i18n'
 import {
   buildPostPerformanceView,
+  readComparisons,
   readMaturity,
   readMetrics,
   readPublication,
+  readSeries,
+  readSeriesPoints,
   type PostFacts,
 } from '@/lib/postAnalyticsView'
-import type { AnalyticsMetrics, PostAnalyticsSnapshot } from '@/types/analytics'
+import type {
+  AnalyticsMetrics,
+  PostAnalyticsSnapshot,
+  PostStats,
+  PostStatsCard,
+} from '@/types/analytics'
 
 /**
  * What the mapper does with the wire, and — more to the point — what it
@@ -90,7 +98,19 @@ describe('readMetrics', () => {
     expect(metrics.find((m) => m.measure === 'interactions')?.value).toBe(102)
   })
 
-  it('carries no comparison, because nothing serves one per post', () => {
+  it('counts interactions as the server does, without saves', () => {
+    // Saves have a measure of their own, and the server's interactions — the
+    // history and the typical range drawn against this figure — leave them out.
+    const metrics = readMetrics(
+      { ...ZERO, likes: 10, comments: 2, shares: 1, saves: 40 },
+      'instagram',
+    )
+
+    expect(metrics.find((m) => m.measure === 'interactions')?.value).toBe(13)
+    expect(metrics.find((m) => m.measure === 'saves')?.value).toBe(40)
+  })
+
+  it('carries no comparison of its own — that is CON-250’s', () => {
     const metric = readMetrics({ ...ZERO, reach: 4200 }, 'linkedin').find(
       (m) => m.measure === 'reach',
     )
@@ -159,6 +179,195 @@ describe('readPublication', () => {
   })
 })
 
+function card(
+  metric: PostStatsCard['metric'],
+  over: Partial<PostStatsCard> = {},
+): PostStatsCard {
+  return {
+    metric,
+    value: 0,
+    against_typical: 1,
+    delta_pct: 0,
+    band: 'typical',
+    ...over,
+  }
+}
+
+function stats(
+  over: {
+    cards?: PostStatsCard[]
+    series?: PostStats['series']
+  } = {},
+): PostStats {
+  return {
+    updated_at: '2026-08-30T11:30:00Z',
+    still_counting: true,
+    post: { post_id: 'p1', published_at: '2026-08-30T06:00:00Z' },
+    overview: { state: 'ready', cards: over.cards ?? [] },
+    series: over.series ?? {},
+  }
+}
+
+describe('readComparisons', () => {
+  it('reads the typical post off the median and the range off the quartiles', () => {
+    const [reach] = readComparisons(
+      [{ measure: 'reach', value: 1369 }],
+      [card('reach', { typical: { p25: 700, p50: 980, p75: 1300 } })],
+    )
+
+    expect(reach.typical).toBe(980)
+    expect(reach.expected).toEqual({ low: 700, high: 1300 })
+  })
+
+  it('compares nothing on a thin baseline', () => {
+    // "no typical yet" is then exactly what it says, and only on this card.
+    const [reach, impressions] = readComparisons(
+      [
+        { measure: 'reach', value: 1369 },
+        { measure: 'impressions', value: 2062 },
+      ],
+      [
+        card('reach', {
+          against_typical: null,
+          delta_pct: null,
+          band: undefined,
+          baseline: 'insufficient_history',
+        }),
+        card('impressions', { typical: { p25: 1, p50: 2, p75: 3 } }),
+      ],
+    )
+
+    expect(reach).toEqual({ measure: 'reach', value: 1369 })
+    expect(impressions.typical).toBe(2)
+  })
+
+  it('leaves a figure with no card as it was', () => {
+    const views = { measure: 'views' as const, value: 50 }
+
+    expect(readComparisons([views], [card('reach')])).toEqual([views])
+  })
+})
+
+describe('readSeriesPoints', () => {
+  const PUBLISHED = '2026-08-30T06:00:00Z'
+
+  it('turns a running total into what arrived in each hour', () => {
+    const points = readSeriesPoints(
+      [
+        { age_hours: 0, value: 0 },
+        { age_hours: 0, value: 120 },
+        { age_hours: 1, value: 410 },
+        { age_hours: 2, value: 500 },
+      ],
+      PUBLISHED,
+    )
+
+    // A reading at age 0 was taken inside the first hour, so it lands in the
+    // bucket that ends at hour 1.
+    expect(points).toEqual([
+      { at: '2026-08-30T07:00:00.000Z', hour: 1, value: 120 },
+      { at: '2026-08-30T08:00:00.000Z', hour: 2, value: 290 },
+      { at: '2026-08-30T09:00:00.000Z', hour: 3, value: 90 },
+    ])
+  })
+
+  it('fills the hours between readings, so the axis stays elapsed time', () => {
+    const points = readSeriesPoints(
+      [
+        { age_hours: 0, value: 0 },
+        { age_hours: 1, value: 100 },
+        { age_hours: 4, value: 160 },
+      ],
+      PUBLISHED,
+    )
+
+    expect(points.map((p) => [p.hour, p.value])).toEqual([
+      [1, 0],
+      [2, 100],
+      [3, 0],
+      [4, 0],
+      [5, 60],
+    ])
+  })
+
+  it('sums two readings in the same hour into one bucket', () => {
+    const points = readSeriesPoints(
+      [
+        { age_hours: 2, value: 50 },
+        { age_hours: 2, value: 80 },
+        { age_hours: 0, value: 20 },
+      ],
+      PUBLISHED,
+    )
+
+    // Out of order on purpose: the wire is sorted, the mapper does not rely on it.
+    expect(points.map((p) => [p.hour, p.value])).toEqual([
+      [1, 20],
+      [2, 0],
+      [3, 60],
+    ])
+  })
+
+  it('keeps a total revised down, so the running total ends on the figure', () => {
+    const points = readSeriesPoints(
+      [
+        { age_hours: 0, value: 0 },
+        { age_hours: 1, value: 300 },
+        { age_hours: 2, value: 280 },
+      ],
+      PUBLISHED,
+    )
+
+    expect(points.map((p) => p.value)).toEqual([0, 300, -20])
+    expect(points.reduce((sum, p) => sum + p.value, 0)).toBe(280)
+  })
+
+  it('is no history with a single reading behind the opening point', () => {
+    // The (0, 0) is the server's, not a reading: counted, one total would be
+    // drawn as a line from nothing — the shape nobody recorded.
+    expect(
+      readSeriesPoints(
+        [
+          { age_hours: 0, value: 0 },
+          { age_hours: 40, value: 1369 },
+        ],
+        PUBLISHED,
+      ),
+    ).toEqual([])
+    expect(readSeriesPoints([{ age_hours: 0, value: 0 }], PUBLISHED)).toEqual(
+      [],
+    )
+    expect(readSeriesPoints([], PUBLISHED)).toEqual([])
+  })
+})
+
+describe('readSeries', () => {
+  it('keeps the flows and drops the server’s rate', () => {
+    const line = [
+      { age_hours: 0, value: 0 },
+      { age_hours: 1, value: 10 },
+      { age_hours: 2, value: 20 },
+    ]
+    const series = readSeries(
+      {
+        reach: line,
+        interactions: line,
+        engagement_rate: [
+          { age_hours: 0, value: 0 },
+          { age_hours: 1, value: 0.04 },
+          { age_hours: 2, value: 0.05 },
+        ],
+        saves: [{ age_hours: 0, value: 0 }],
+      },
+      '2026-08-30T06:00:00Z',
+    )
+
+    // The rate is divided fresh from interactions and reach on screen, and a
+    // measure with too few readings is left out for its card to say so.
+    expect(series.map((s) => s.measure)).toEqual(['reach', 'interactions'])
+  })
+})
+
 describe('readMaturity', () => {
   it('is unpublished with no date', () => {
     expect(readMaturity(null, NOW)).toBe('unpublished')
@@ -189,15 +398,54 @@ describe('buildPostPerformanceView', () => {
     expect(view.maturity).toBe('counting')
   })
 
-  it('leaves every comparison absent — none of them has a source', () => {
-    const view = buildPostPerformanceView(t, snapshot(), FACTS, NOW)
+  it('leaves the comparisons with no source absent', () => {
+    const view = buildPostPerformanceView(t, snapshot(), FACTS, NOW, stats())
 
     expect(view.percentile).toBeNull()
     expect(view.sample).toBeUndefined()
     expect(view.insight).toBeNull()
-    // No endpoint reads the snapshot history, so a post has figures and no
-    // shape. The measure cards see this and say so rather than drawing a line.
+  })
+
+  it('stands on its figures alone when there are no statistics', () => {
+    const view = buildPostPerformanceView(
+      t,
+      snapshot({ analytics: { ...ZERO, reach: 4200 } }),
+      FACTS,
+      NOW,
+    )
+
+    expect(view.metrics.find((m) => m.measure === 'reach')).toEqual({
+      measure: 'reach',
+      value: 4200,
+    })
     expect(view.series).toEqual([])
+  })
+
+  it('draws the history and the typical range from the statistics', () => {
+    const view = buildPostPerformanceView(
+      t,
+      snapshot({ analytics: { ...ZERO, reach: 900 } }),
+      FACTS,
+      NOW,
+      stats({
+        cards: [card('reach', { typical: { p25: 400, p50: 600, p75: 800 } })],
+        series: {
+          reach: [
+            { age_hours: 0, value: 0 },
+            { age_hours: 1, value: 500 },
+            { age_hours: 3, value: 900 },
+          ],
+        },
+      }),
+    )
+
+    expect(view.metrics.find((m) => m.measure === 'reach')).toEqual({
+      measure: 'reach',
+      value: 900,
+      typical: 600,
+      expected: { low: 400, high: 800 },
+    })
+    expect(view.series.map((s) => s.measure)).toEqual(['reach'])
   })
 
   it('measures nothing on a post that has not gone out', () => {
