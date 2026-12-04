@@ -8,6 +8,7 @@ import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { seamNeedle } from '@/lib/threadSeams'
 import {
+  HISTORY_META,
   layoutOf,
   postAt,
   setThreadLine,
@@ -150,6 +151,30 @@ describe('threadLinePlugin', () => {
     expect(opens(view)[1]).toBe('New T')
   })
 
+  it('finds its posts again after an undo, rather than piling them up', () => {
+    const view = editorWith('One.\n\n***\n\nTwo.\n\n***\n\nThree.')
+    setThreadLine(
+      view,
+      input([
+        post('One.', 'start'),
+        post('Two.', 'divider'),
+        post('Three.', 'divider'),
+      ]),
+    )
+    const before = view.state.doc
+    runThreadAction(view, 'down', 0)
+    // What prosemirror-history's undo does: the old body back, marked as such.
+    view.dispatch(
+      view.state.tr
+        .replaceWith(0, view.state.doc.content.size, before.content)
+        .setMeta(HISTORY_META, { redo: false }),
+    )
+    expect(opens(view)).toEqual(['One.', 'Two.', 'Three'])
+    expect(threadLayout(view.state)!.posts.map((p) => p.server)).toEqual([
+      0, 1, 2,
+    ])
+  })
+
   it('moves a post down with one step, the dividers staying put', () => {
     const view = editorWith('One.\n\n***\n\nTwo.\n\n***\n\nThree.')
     setThreadLine(
@@ -276,6 +301,13 @@ describe('splitPoint', () => {
     // "Go here now." is 12 characters on screen but goes out as
     // "Go here (https://example.com/abcdefghij) now.", which is far over 20.
     expect(splitPoint(d, 3, d.content.size, 20)?.words).toBe('Go')
+  })
+
+  it('counts an emoji as one character, as the server does', () => {
+    const smiles = editorWith('Hi 😀😀😀. Next words here.')
+    const d = smiles.state.doc
+    // Seven characters to the full stop; as UTF-16 it would be ten.
+    expect(splitPoint(d, 3, d.content.size, 9)?.words).toBe('Hi 😀😀😀.')
   })
 
   it('has nothing to offer when the first word does not fit', () => {
