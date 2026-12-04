@@ -420,6 +420,7 @@ export const posts = {
       empty: 'Empty posts are left out when it publishes.',
       /** In an empty post, where its words go. */
       write: 'Write post {{n}}',
+      dropRefused: 'Write something in this post first, then add its files.',
     },
     /**
      * Beside the title (CON-584): what the thread publishes as. `posts` is

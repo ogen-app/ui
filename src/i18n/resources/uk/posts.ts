@@ -358,6 +358,8 @@ export const posts: UkrainianTranslation['posts'] = {
       splitAfter: 'Розірвати після «…{{words}}»',
       empty: 'Порожні дописи не публікуються.',
       write: 'Напишіть допис {{n}}',
+      dropRefused:
+        'Спершу напишіть щось у цьому дописі, а потім додайте файли.',
     },
     summary: {
       posts_one: '{{formatted}} допис',

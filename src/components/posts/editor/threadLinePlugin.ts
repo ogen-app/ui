@@ -96,6 +96,8 @@ export const THREAD_ACTION_EVENT = 'threadline:action'
 export const THREAD_DROP_EVENT = 'threadline:drop'
 /** The caret moved into another post (`detail`: the server's index, or `null`). */
 export const THREAD_CURRENT_EVENT = 'threadline:current'
+/** Files dropped on a post the server has not counted yet: nowhere to go. */
+export const THREAD_DROP_REFUSED_EVENT = 'threadline:dropRefused'
 
 /** `index` is the post as drawn, counting posts the server has not seen yet. */
 export type ThreadActionDetail = { action: ThreadAction; index: number }
@@ -169,38 +171,62 @@ const EMPTY: LineState = {
 function flatten(doc: Doc, from = 0, to = doc.content.size) {
   let text = ''
   const pos: number[] = []
+  /**
+   * What publishing adds after a character: a link goes out as
+   * "label (url)" (`lib/socialText`), so its last character carries the URL.
+   */
+  const extra: number[] = []
   doc.nodesBetween(from, to, (node, at) => {
     if (node.type.name === 'divider') {
       if (text.length > 0) {
         text += '\n'
         pos.push(-1)
+        extra.push(0)
       }
       text += DIVIDER_MARK
       pos.push(-1)
+      extra.push(0)
       return false
     }
     if (!node.isTextblock) return true
     if (text.length > 0) {
       text += '\n'
       pos.push(-1)
+      extra.push(0)
     }
-    node.forEach((child, offset) => {
+    let label = ''
+    node.forEach((child, offset, index) => {
       const base = at + 1 + offset
       if (child.isText && child.text) {
         for (let i = 0; i < child.text.length; i++) {
           const p = base + i
           if (p < from || p >= to) continue
           pos.push(p)
+          extra.push(0)
           text += child.text[i]
+        }
+        const href = linkOf(child)
+        label = href ? label + child.text : ''
+        const next = index + 1 < node.childCount ? node.child(index + 1) : null
+        if (href && (!next || linkOf(next) !== href) && extra.length > 0) {
+          if (label !== href) extra[extra.length - 1] += href.length + 3
+          label = ''
         }
       } else if (base >= from && base < to) {
         pos.push(base)
+        extra.push(0)
         text += ' '
       }
     })
     return false
   })
-  return { text, pos }
+  return { text, pos, extra }
+}
+
+/** The URL a piece of text links to, if it does. */
+function linkOf(node: Doc): string | null {
+  const mark = node.marks.find((m) => m.type.name === 'link')
+  return mark ? String(mark.attrs.href ?? '') || null : null
 }
 
 function locate(doc: Doc, posts: ThreadLinePost[]): (number | null)[] {
@@ -349,12 +375,12 @@ export function splitPoint(
   to: number,
   limit: number,
 ): { pos: number; words: string } | null {
-  const { text, pos } = flatten(doc, from, to)
+  const { text, pos, extra } = flatten(doc, from, to)
   // A block break is a paragraph break in the published text: two characters.
   const visible: number[] = []
   let count = 0
   for (let i = 0; i < text.length; i++) {
-    count += text[i] === '\n' ? 2 : 1
+    count += (text[i] === '\n' ? 2 : 1) + extra[i]
     visible.push(count)
   }
   let sentence = -1
@@ -604,6 +630,21 @@ function suggestDOM(view: EditorView, d: Drawn, k: number) {
   return row
 }
 
+/**
+ * A number per set of words, so a widget is rebuilt when the language changes
+ * — the page builds a new set then — and not otherwise.
+ */
+const wordsIds = new WeakMap<ThreadLineWords, number>()
+let nextWordsId = 0
+function wordsId(words: ThreadLineWords): number {
+  let id = wordsIds.get(words)
+  if (id === undefined) {
+    id = ++nextWordsId
+    wordsIds.set(words, id)
+  }
+  return id
+}
+
 function decorate(doc: Doc, state: Omit<LineState, 'decorations'>) {
   const { input, positions, active } = state
   if (!input || !drawn(state)) return DecorationSet.empty
@@ -611,7 +652,7 @@ function decorate(doc: Doc, state: Omit<LineState, 'decorations'>) {
   if (layout.posts.length === 0) return DecorationSet.empty
   const d: Drawn = { layout, input, active, doc }
   const decorations: Decoration[] = []
-  const fingerprint = `${input.stale}:${input.locked}:${active}`
+  const fingerprint = `${input.stale}:${input.locked}:${active}:${input.limit}:${wordsId(input.words)}`
 
   // Every block in the gutter, on the line; the author's dividers give way to
   // the gap the line draws between posts.
@@ -630,7 +671,7 @@ function decorate(doc: Doc, state: Omit<LineState, 'decorations'>) {
     decorations.push(
       Decoration.widget(post.start, numberDOM(d, k), {
         side: -1,
-        key: `num:${k}:${spec?.warn}:${k === active}:${spec?.count}:${layout.posts.length}`,
+        key: `num:${k}:${spec?.warn}:${spec?.count}:${layout.posts.length}:${fingerprint}`,
         ignoreSelection: true,
       }),
     )
@@ -758,8 +799,12 @@ export function threadLinePlugin() {
         )
         event.preventDefault()
         const server = layout.posts[k]?.server
-        // A post the server has not seen yet has no index to upload onto.
-        if (server == null) return true
+        // A post the server has not seen yet has no index to upload onto:
+        // the page says so, rather than the files vanishing.
+        if (server == null) {
+          view.dom.dispatchEvent(new CustomEvent(THREAD_DROP_REFUSED_EVENT))
+          return true
+        }
         view.dom.dispatchEvent(
           new CustomEvent<ThreadDropDetail>(THREAD_DROP_EVENT, {
             detail: { files: Array.from(files), index: server },

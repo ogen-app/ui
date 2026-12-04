@@ -113,6 +113,8 @@ export const posts: Translation['posts'] = {
       splitAfter: 'Cortar tras «…{{words}}»',
       empty: 'Las publicaciones vacías no se publican.',
       write: 'Escribe la publicación {{n}}',
+      dropRefused:
+        'Escribe algo en esta publicación primero y luego añade sus archivos.',
     },
     summary: {
       posts_one: '{{formatted}} publicación',

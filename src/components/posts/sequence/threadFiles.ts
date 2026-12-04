@@ -1,0 +1,67 @@
+import { seamNeedle } from '@/lib/threadSeams'
+import type { ThreadPlan } from '@/lib/threadSequence'
+
+/**
+ * Which post each file of a thread belongs to, kept by the post's words
+ * rather than its number (CON-584).
+ *
+ * A file is stored against an index (`segment_index`), and every edit the
+ * thread line makes — a move, a merge, a post added or split off above it,
+ * and the undo of any of them — renumbers the posts after it. Rewriting the
+ * index at the moment of the edit cannot keep up: two edits before the server
+ * answers, or one undone, leave files on the wrong post. So each file
+ * remembers the opening words of the post it is on, and every fresh split the
+ * server returns is the moment to put it back on that post:
+ *
+ * - the post that still opens with those words, wherever it now is;
+ * - failing that, the post whose words contain them — the one it was merged
+ *   into;
+ * - failing both (the opening was rewritten), the file stays where it is and
+ *   remembers its new post instead.
+ */
+
+/** Attachment id → the opening words of the post it belongs to. */
+export type FileHomes = Map<string, string>
+
+export type FileMove = { id: string; to: number }
+
+const normal = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim()
+
+/**
+ * The moves that put each file back on its own post, and what every file
+ * remembers after them. A file seen for the first time is where it belongs.
+ */
+export function followFiles<T extends { id: string }>(
+  plan: ThreadPlan<T>,
+  homes: FileHomes,
+): { moves: FileMove[]; homes: FileHomes } {
+  const keys = plan.posts.map((p) => normal(seamNeedle(p.source)))
+  const bodies = plan.posts.map((p) => normal(p.text))
+  const next: FileHomes = new Map()
+  const moves: FileMove[] = []
+
+  plan.posts.forEach((post, i) => {
+    for (const a of post.attachments) {
+      const home = homes.get(a.id)
+      if (!home) {
+        next.set(a.id, keys[i])
+        continue
+      }
+      let to = keys.indexOf(home)
+      if (to < 0) to = bodies.findIndex((b) => b.includes(home))
+      if (to < 0 || to === i) {
+        next.set(a.id, keys[i])
+        continue
+      }
+      moves.push({ id: a.id, to })
+      next.set(a.id, home)
+    }
+  })
+  return { moves, homes: next }
+}
+
+/** What a file put on post `index` by hand remembers. */
+export function homeOf<T>(plan: ThreadPlan<T>, index: number): string | null {
+  const post = plan.posts[index]
+  return post ? normal(seamNeedle(post.source)) : null
+}

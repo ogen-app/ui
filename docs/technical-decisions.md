@@ -1108,9 +1108,19 @@ what is drawn, and what the author can do from it, changed.
   moves or merges: one the server cut from a longer stretch has no edges of
   the author's to move.
 - **A move or a merge says where its posts now are** (`placeMeta`): mapping
-  positions through a replaced range would pile them at its edge. And it says
-  where each post's files belong now (`reindex`), which the page writes back
-  as `segment_index`.
+  positions through a replaced range would pile them at its edge.
+- **Files follow their post's words, not its number** (`sequence/threadFiles`).
+  A file is stored against an index, and a move, a merge, a post added or
+  split off above it — or the undo of any of them — renumbers the posts.
+  Rewriting indexes at the moment of the edit could not keep up: two edits
+  before the server answered, or one undone, left files on the wrong post. So
+  each file remembers the opening words of its post, and every fresh split
+  puts it back on the post that opens with them (or, after a merge, contains
+  them). It is written only on a post the server holds as a `thread` and only
+  when nothing is saving: the server refuses a `segment_index` anywhere else.
+  A file moved by hand with the media card's picker takes its new post as its
+  home. A file dropped on a post the server has not counted yet is refused
+  with a toast, not lost.
 - **Ogen never cuts a post the author can see.** Over the limit, a post is
   offered "Split after …" at its last full sentence that fits, counted on the
   editor's text; the server's verdict is what says it is over. A break the
