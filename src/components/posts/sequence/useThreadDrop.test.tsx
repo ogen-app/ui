@@ -22,24 +22,32 @@ function deferred() {
   return { promise, resolve }
 }
 
-function harness(storedType: string, saved: Promise<boolean>) {
+function harness(storedType: string, ...saves: Promise<boolean>[]) {
   const changeDoc = vi.fn()
-  const saveNow = vi.fn(() => saved)
+  const saveNow = vi.fn(() => saves.shift() ?? Promise.resolve(true))
   const upload = vi.fn(async (_files: File[], _index?: number) => ({
     uploaded: 1,
     errors: [] as string[],
     ids: [] as string[],
   }))
-  const hook = renderHook(() =>
-    useThreadDrop({
-      storedType,
-      changeDoc,
-      saveNow,
-      policy: { max: null } as unknown as MediaPolicy,
-      upload,
-    }),
+  const hook = renderHook(
+    ({ type }: { type: string }) =>
+      useThreadDrop({
+        storedType: type,
+        changeDoc,
+        saveNow,
+        policy: { max: null } as unknown as MediaPolicy,
+        upload,
+      }),
+    { initialProps: { type: storedType } },
   )
-  return { drop: hook.result.current, changeDoc, saveNow, upload }
+  return {
+    drop: (files: File[], index: number) => hook.result.current(files, index),
+    retype: (type: string) => hook.rerender({ type }),
+    changeDoc,
+    saveNow,
+    upload,
+  }
 }
 
 describe('useThreadDrop', () => {
@@ -65,10 +73,42 @@ describe('useThreadDrop', () => {
     expect(upload.mock.calls.map((c) => c[1])).toEqual([1, 2])
   })
 
-  it('uploads nothing when the save failed', async () => {
-    const { drop, upload } = harness('', Promise.resolve(false))
+  it('uploads nothing when the save failed, and tries it again next time', async () => {
+    const { drop, saveNow, upload } = harness(
+      '',
+      Promise.resolve(false),
+      Promise.resolve(true),
+    )
     await act(() => drop([file()], 1))
     expect(upload).not.toHaveBeenCalled()
+    // The cache may still show the `thread` the server never took: the next
+    // indexed drop saves it again rather than trusting it.
+    await act(() => drop([file()], 1))
+    expect(saveNow).toHaveBeenCalledTimes(2)
+    expect(upload).toHaveBeenCalledWith([expect.any(File)], 1)
+  })
+
+  it('pins afresh after Auto is chosen again, even mid-save', async () => {
+    const save = deferred()
+    const { drop, retype, saveNow, upload } = harness('', save.promise)
+    let first!: Promise<void>
+    act(() => {
+      first = drop([file()], 1)
+    })
+    retype('thread')
+    // The author picks Auto again before the save lands.
+    retype('')
+    await act(async () => {
+      save.resolve(true)
+      await first
+    })
+    // The waiting drop keeps its file, without an index the server would
+    // refuse on a post that is not a thread.
+    expect(upload).toHaveBeenLastCalledWith([expect.any(File)], undefined)
+
+    await act(() => drop([file()], 2))
+    expect(saveNow).toHaveBeenCalledTimes(2)
+    expect(upload).toHaveBeenLastCalledWith([expect.any(File)], 2)
   })
 
   it('sends no index, and pins nothing, for a drop on post 1', async () => {

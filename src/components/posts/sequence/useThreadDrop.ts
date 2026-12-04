@@ -6,6 +6,12 @@ import { SEQUENCE_SLUG } from '@/lib/threadSequence'
 import type { Post } from '@/types/posts'
 import { uploadToPost } from '../uploadToPost'
 
+/** The save that made an automatic post a thread, and how it went. */
+type Pin = {
+  saved: Promise<boolean>
+  state: 'pending' | 'saved' | 'failed'
+}
+
 /**
  * Files dropped on a post of a thread in the editor (CON-557): uploaded onto
  * that post, through the same checks as the media card's own drop.
@@ -19,9 +25,13 @@ import { uploadToPost } from '../uploadToPost'
  *
  * The type is on screen the moment it is pinned and on the server only once
  * its save lands, so every indexed drop waits on that one save — including a
- * second drop that already sees `thread` in the cache — and none goes on if it
- * failed (the save's own toast says why). Kept per pin: once the type is
- * something else again, the next indexed drop pins afresh.
+ * second drop that already sees `thread` in the cache. A save that failed is
+ * tried again by the next indexed drop rather than trusted: until the server's
+ * copy comes back, the cache still shows the `thread` it never took. And a pin
+ * is dropped the moment the type is anything else, pending or not — the
+ * author chose Auto again, so the next indexed drop pins afresh, and a drop
+ * still waiting uploads its files without an index rather than onto a post
+ * the server will not hold.
  */
 export function useThreadDrop({
   storedType,
@@ -39,39 +49,38 @@ export function useThreadDrop({
   upload: (files: File[], segmentIndex?: number) => Promise<UploadResult>
 }) {
   const { t } = useTranslation()
-  const pinned = useRef<{ saved: Promise<boolean>; settled: boolean } | null>(
-    null,
-  )
+  const pinned = useRef<Pin | null>(null)
 
   useEffect(() => {
-    if (storedType !== SEQUENCE_SLUG && pinned.current?.settled) {
-      pinned.current = null
-    }
+    if (storedType !== SEQUENCE_SLUG) pinned.current = null
   }, [storedType])
 
   return useCallback(
     async (files: File[], index: number) => {
-      if (index > 0) {
-        if (storedType !== SEQUENCE_SLUG && !pinned.current) {
+      let segmentIndex: number | undefined = index > 0 ? index : undefined
+      if (segmentIndex !== undefined) {
+        let pin = pinned.current
+        if ((storedType !== SEQUENCE_SLUG && !pin) || pin?.state === 'failed') {
           changeDoc((d) => {
             d.platform_post_type = SEQUENCE_SLUG
           })
-          const pin = { saved: saveNow(), settled: false }
-          void pin.saved.then(() => {
-            pin.settled = true
+          const next: Pin = { saved: saveNow(), state: 'pending' }
+          void next.saved.then((ok) => {
+            next.state = ok ? 'saved' : 'failed'
           })
-          pinned.current = pin
+          pinned.current = pin = next
         }
-        const pin = pinned.current
-        if (pin && !(await pin.saved)) {
-          if (pinned.current === pin) pinned.current = null
-          return
+        if (pin) {
+          // Failed: nothing goes up, and the next indexed drop tries again.
+          if (!(await pin.saved)) return
+          // The type changed while this waited: no post to put the files on.
+          if (pinned.current !== pin) segmentIndex = undefined
         }
       }
       await uploadToPost(t, files, {
         policy,
         room: null,
-        upload: (within) => upload(within, index > 0 ? index : undefined),
+        upload: (within) => upload(within, segmentIndex),
       })
     },
     [t, storedType, changeDoc, saveNow, policy, upload],
