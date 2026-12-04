@@ -160,6 +160,12 @@ type Meta =
 
 export const threadLineKey = new PluginKey<LineState>('threadLine')
 
+/**
+ * The meta prosemirror-history (BlockNote's undo, via `@tiptap/pm/history`)
+ * puts on an undo or a redo: its plugin key, `history`, as a string.
+ */
+export const HISTORY_META = 'history$'
+
 const EMPTY: LineState = {
   input: null,
   positions: [],
@@ -380,7 +386,13 @@ export function splitPoint(
   const visible: number[] = []
   let count = 0
   for (let i = 0; i < text.length; i++) {
-    count += (text[i] === '\n' ? 2 : 1) + extra[i]
+    // Characters as the server counts them, one per code point: the second
+    // half of a surrogate pair (an emoji, say) adds nothing.
+    const low =
+      /[\uDC00-\uDFFF]/.test(text[i]) &&
+      i > 0 &&
+      /[\uD800-\uDBFF]/.test(text[i - 1])
+    count += (low ? 0 : text[i] === '\n' ? 2 : 1) + extra[i]
     visible.push(count)
   }
   let sentence = -1
@@ -755,6 +767,11 @@ export function threadLinePlugin() {
           }
         } else if (meta?.type === 'place') {
           next = { ...value, positions: meta.positions }
+        } else if (tr.docChanged && value.input && tr.getMeta(HISTORY_META)) {
+          // An undo or a redo: mapping through the reversing edit would pile a
+          // move's posts on the edge of its range, and leave a merged post
+          // unfound. The words are back where they were, so look again.
+          next = { ...value, positions: locate(state.doc, value.input.posts) }
         } else if (tr.docChanged && value.positions.length > 0) {
           next = {
             ...value,
