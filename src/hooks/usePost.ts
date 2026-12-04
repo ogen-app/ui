@@ -162,9 +162,14 @@ export function usePost(postId: string): UsePostResult {
   const pendingRef = useRef<Post | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const genRef = useRef(0)
-  // How many server writes are out (`serverWrite`). While any is, the
-  // debounce holds its PUT rather than send fields the write is replacing.
-  const heldRef = useRef(0)
+  // The post a server write is out for (`serverWrite`). While it is, that
+  // post's debounce holds its PUT rather than send fields the write is
+  // replacing. One at a time: the split and its undo never overlap.
+  const heldRef = useRef<string | null>(null)
+  // A held edit left behind by a post switch during the write: the pending
+  // slot is shared by every post this hook visits, so it waits here, for
+  // its own post's write to carry and save it.
+  const strandedRef = useRef<{ postId: string; post: Post } | null>(null)
   // The post the editor is on *now*, readable from a flush that outlived a
   // post switch — `postId` in that closure is the post the flush was armed
   // for, which is exactly the comparison `flush` needs to make.
@@ -293,7 +298,7 @@ export function usePost(postId: string): UsePostResult {
         timerRef.current = null
         // A server write is out: this edit was built on the post before it,
         // so it waits to be carried onto the answer (`serverWrite`).
-        if (heldRef.current > 0) return
+        if (heldRef.current === postId) return
         void flush()
       }, SAVE_DEBOUNCE_MS)
     },
@@ -319,26 +324,67 @@ export function usePost(postId: string): UsePostResult {
   // author's on the rest. Then it saves as any edit does.
   const serverWrite = useCallback<ServerWrite>(
     async (write, postOf, owned) => {
+      // Not the post the editor is on — an Undo pressed after moving to
+      // another one. The pending slot is that other post's, so it is left
+      // alone, and only this post's entry takes the answer.
+      if (postIdRef.current !== postId) {
+        const result = await write()
+        qc.setQueryData(postKey(postId), postOf(result))
+        return result
+      }
       if (!(await flushNow())) return null
-      heldRef.current += 1
+      const before = qc.getQueryData<Post>(postKey(postId))
+      heldRef.current = postId
       try {
         const result = await write()
         const saved = postOf(result)
-        const pending = pendingRef.current
-        if (pending) {
-          const rebased: Post = { ...pending }
-          for (const key of owned) Object.assign(rebased, { [key]: saved[key] })
-          pendingRef.current = rebased
+        const carry = (edit: Post): Post => {
+          const rebased: Post = { ...edit }
+          for (const key of owned) {
+            // A type belongs to its platform: an edit that moved the post to
+            // another keeps the type chosen with it, not the write's.
+            if (
+              key === 'platform_post_type' &&
+              edit.platform_id !== before?.platform_id
+            ) {
+              continue
+            }
+            Object.assign(rebased, { [key]: saved[key] })
+          }
+          return rebased
+        }
+        const stranded =
+          strandedRef.current?.postId === postId ? strandedRef.current : null
+        if (stranded) {
+          // Saved straight to its post: the editor has moved on, and the
+          // pending slot is another post's now.
+          strandedRef.current = null
+          const next = carry(stranded.post)
+          qc.setQueryData(postKey(postId), next)
+          void saveDoc({ id: postId, next }).then(
+            (response) => {
+              const landed = withHeldSources(
+                response,
+                qc.getQueryData<Post>(postKey(postId)),
+              )
+              qc.setQueryData(postKey(postId), landed)
+              return landSavedPost(qc, landed)
+            },
+            // Toasted by the mutation cache; the server's copy stands.
+            () => qc.invalidateQueries({ queryKey: postKey(postId) }),
+          )
+        } else if (pendingRef.current && postIdRef.current === postId) {
+          pendingRef.current = carry(pendingRef.current)
           genRef.current += 1
-          qc.setQueryData(postKey(postId), rebased)
+          qc.setQueryData(postKey(postId), pendingRef.current)
         } else {
           qc.setQueryData(postKey(postId), saved)
         }
         return result
       } finally {
-        heldRef.current -= 1
+        if (heldRef.current === postId) heldRef.current = null
         if (
-          heldRef.current === 0 &&
+          postIdRef.current === postId &&
           pendingRef.current &&
           timerRef.current === null
         ) {
@@ -346,7 +392,7 @@ export function usePost(postId: string): UsePostResult {
         }
       }
     },
-    [flushNow, flush, postId, qc],
+    [flushNow, flush, postId, qc, saveDoc],
   )
 
   useEffect(
@@ -603,13 +649,23 @@ export function usePost(postId: string): UsePostResult {
 
   useEffect(() => {
     return () => {
+      // Leaving a post whose server write is still out: its edit cannot be
+      // sent yet — it holds fields the write is replacing — so it is set
+      // aside for that write to carry and save (`serverWrite`).
+      if (heldRef.current === postId && pendingRef.current) {
+        if (timerRef.current) clearTimeout(timerRef.current)
+        timerRef.current = null
+        strandedRef.current = { postId, post: pendingRef.current }
+        pendingRef.current = null
+        return
+      }
       if (timerRef.current) {
         clearTimeout(timerRef.current)
         timerRef.current = null
         void flush()
       }
     }
-  }, [flush])
+  }, [flush, postId])
 
   return {
     doc: query.data,
