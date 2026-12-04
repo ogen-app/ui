@@ -96,6 +96,23 @@ describe('followFiles', () => {
     expect(homes.get('f')).toBe('better opening.')
   })
 
+  it('never moves a file between two posts that open alike', () => {
+    const twins = plan([
+      post('Read more.'),
+      post('Alpha.'),
+      post('Read more.', ['f']),
+    ])
+    const first = followFiles(twins, new Map())
+    // Seen again with nothing moved: it stays on the second "Read more."
+    expect(followFiles(twins, first.homes).moves).toEqual([])
+    // Its post moved up: two posts still open with its words, so it stays.
+    const { moves } = followFiles(
+      plan([post('Read more.', ['f']), post('Read more.'), post('Alpha.')]),
+      first.homes,
+    )
+    expect(moves).toEqual([])
+  })
+
   it('names the home of a file moved by hand', () => {
     expect(homeOf(plan([post('Alpha.'), post('Beta.')]), 1)).toBe('beta.')
     expect(homeOf(plan([post('Alpha.')]), 3)).toBeNull()

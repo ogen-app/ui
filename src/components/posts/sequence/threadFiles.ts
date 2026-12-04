@@ -47,9 +47,13 @@ export function followFiles<T extends { id: string }>(
         next.set(a.id, keys[i])
         continue
       }
-      let to = keys.indexOf(home)
-      if (to < 0) to = bodies.findIndex((b) => b.includes(home))
-      if (to < 0 || to === i) {
+      // Posts that open with its words, else the ones that contain them. A
+      // file already on one of them stays; one that could be any of several
+      // stays too — two posts that open alike are no address.
+      let found = matches(keys, (k) => k === home)
+      if (found.length === 0) found = matches(bodies, (b) => b.includes(home))
+      const to = found.length === 1 ? found[0] : -1
+      if (found.includes(i) || to < 0) {
         next.set(a.id, keys[i])
         continue
       }
@@ -58,6 +62,11 @@ export function followFiles<T extends { id: string }>(
     }
   })
   return { moves, homes: next }
+}
+
+/** The indexes of the items that pass. */
+function matches(items: string[], test: (item: string) => boolean): number[] {
+  return items.flatMap((item, j) => (test(item) ? [j] : []))
 }
 
 /** What a file put on post `index` by hand remembers. */
