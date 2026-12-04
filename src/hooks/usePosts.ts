@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  clonePost,
   createPost,
   deletePost,
   listCampaignPosts,
@@ -10,6 +11,7 @@ import {
   updatePost,
 } from '@/services/api/posts'
 import { invalidateCampaignPosts, invalidatePostLists } from '@/lib/postCache'
+import { refusedThreadCap, type DuplicateTarget } from '@/lib/threadSplit'
 import { atDefaultTime } from '@/lib/postSchedule'
 import { forgetFailedCovers } from '@/lib/failedCovers'
 import { PRESIGN_REFRESH_MS } from '@/lib/presignedUrls'
@@ -245,102 +247,69 @@ export function useAddPostTo() {
 }
 
 /**
- * What a copy of a post starts life as (CON-251).
+ * Copies a post into a new draft in the same campaign, on its own platform or
+ * another of the campaign's, and opens it.
  *
- * Built field by field rather than through `postToPayload`, because what
- * carries over is a decision and not a round-trip: the payload names exactly
- * what the copy is *about* — the words, the channel, the call to action and the
- * documents it was written from — and everything left out is left out on
- * purpose.
+ * The server's clone (`POST /api/posts/:id/clone`) rather than a create built
+ * here: it copies the files, which no client create can, and it is the one
+ * place a long post becomes a thread on the way to X or Threads (CON-555,
+ * CON-558) — a draft that would otherwise land failing its Length check. The
+ * copy is an unscheduled draft; the original's date, permalink and publishing
+ * outcome stay with the post that went out.
  *
- * - **The schedule and the status** belong to the post that went out, so the
- *   copy starts as an unscheduled draft rather than inheriting a date in the
- *   past.
- * - **`media_urls`** is the server's rendering of the original's attachments.
- *   Copying the strings would give the new post a calendar thumbnail of files
- *   it does not have — attachments are their own resource, uploaded per post,
- *   and nothing on the API copies them.
- * - **`published_at`, `publisher_post_id` and `published_url`** are the
- *   server's, and naming them here would claim the copy is the thing that was
- *   published — the last one literally: a draft carrying the original's
- *   permalink would offer a "view post" link to somebody else's post.
- *
- * The account *is* carried: a repurposed post almost always goes out as the
- * same one, and a picker that has to tolerate a disconnected value already
- * does.
- *
- * So is the first comment with its delay (CON-360) — the copy stays on the
- * original's platform, which is the one case the server's own clone carries
- * them in too. Its outcome (`first_comment_status` and the rest) is the
- * original's and stays behind, for the same reason `published_url` does.
- *
- * And the format (CON-329) and the series (CON-496): the shape a post took is
- * what made it worth repurposing, and the server's clone keeps both too.
- */
-function duplicatePayload(post: Post, title: string): PostPayload {
-  return {
-    campaign_id: post.campaign_id,
-    platform_id: post.platform_id,
-    platform_post_type: post.platform_post_type,
-    social_account_id: post.social_account_id,
-    title,
-    content: post.content,
-    cta_type: post.cta_type,
-    cta_url: post.cta_url,
-    target_audience_notes: post.target_audience_notes,
-    used_asset_ids: post.used_asset_ids,
-    campaign_type_phase_id: post.campaign_type_phase_id,
-    status: 'draft',
-    scheduled_at: null,
-    first_comment: post.first_comment,
-    first_comment_delay_minutes: post.first_comment_delay_minutes,
-    content_format: post.content_format,
-    // Same campaign, so the series still belongs to it (CON-496).
-    series_id: post.series_id ?? null,
-  }
-}
-
-/**
- * Copies a post into a new draft in the same campaign, and opens it.
- *
- * The one forward move a published post has: `published` is terminal, so the
- * bottom bar's commit slot has no transition left to offer, and repurposing
- * what already worked is what people actually want next.
+ * A copy on the same platform keeps the "(copy)" suffix so the two are told
+ * apart in a list; one on another platform is named by the server, after the
+ * network it went to. An untitled post copies to an untitled draft.
  *
  * It navigates rather than landing the draft silently — a copy you are not
  * taken to is indistinguishable from a button that did nothing.
  */
 export function useDuplicatePost(campaignId: string) {
-  const create = useCreatePost()
   const navigate = useNavigate()
+  const qc = useQueryClient()
   const { t } = useTranslation()
 
-  const run = useCallback(
-    (post: Post) => {
-      // An untitled post copies to an untitled draft: "(copy)" on its own
-      // names nothing, and the title is Ogen's own label on every platform
-      // but YouTube.
+  const clone = useMutation({
+    // Worded below: a thread too long to make is the reason, not a failure.
+    meta: { errorToast: false },
+    mutationFn: ({ post, target }: { post: Post; target: DuplicateTarget }) => {
+      const sameNetwork = target.platformId === post.platform_id
       const source = post.title.trim()
-      const title = source
-        ? t('posts.duplicate.titleSuffix', { title: source })
-        : ''
-      create.mutate(duplicatePayload(post, title), {
-        onSuccess: (created) => {
-          toast.success(t('posts.duplicate.success'))
-          void navigate({
-            to: '/campaigns/$campaignId/posts/$postId',
-            params: { campaignId, postId: created.id },
-          })
-        },
-        onError: () => {
-          toast.error(t('posts.duplicate.error'))
-        },
+      return clonePost(post.id, {
+        target_platform_id: target.platformId,
+        target_post_type: target.postType,
+        title: !sameNetwork
+          ? null
+          : source
+            ? t('posts.duplicate.titleSuffix', { title: source })
+            : '',
       })
     },
-    [create, navigate, campaignId, t],
+    onSuccess: (created) => {
+      invalidateCampaignPosts(qc, campaignId)
+      toast.success(t('posts.duplicate.success'))
+      void navigate({
+        to: '/campaigns/$campaignId/posts/$postId',
+        params: { campaignId, postId: created.id },
+      })
+    },
+    onError: (error) => {
+      const max = refusedThreadCap(error)
+      toast.error(
+        max === null
+          ? t('posts.duplicate.error')
+          : t('posts.duplicate.tooLong', { max }),
+      )
+    },
+  })
+
+  const { mutate } = clone
+  const run = useCallback(
+    (post: Post, target: DuplicateTarget) => mutate({ post, target }),
+    [mutate],
   )
 
-  return { run, running: create.isPending }
+  return { run, running: clone.isPending }
 }
 
 /**

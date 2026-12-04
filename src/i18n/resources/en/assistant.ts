@@ -1000,6 +1000,9 @@ export const assistant = {
 
   reply: {
     openClone: 'Open the clone',
+    /** A copy adapted for X or Threads that came back as a thread (CON-554). */
+    adaptedAsThread_one: 'Adapted for {{platform}} as {{count}} post',
+    adaptedAsThread_other: 'Adapted for {{platform}} as {{count}} posts',
     /** A turn that finished with nothing to say. */
     done: 'Done.',
     /** A post turn writes once, at the end, so stopping it undoes nothing. */

@@ -25,7 +25,16 @@ export type ToastRecord = {
  * just made. Choosing it closes the toast. A toast is gone in seconds, so an
  * action must never be the only way to reach anything.
  */
-export type ToastAction = { label: string; onClick: () => void }
+export type ToastAction = {
+  label: string
+  onClick: () => void
+  /**
+   * Take focus when the toast appears — for an action that answers the
+   * button just pressed, like Undo after a split (CON-558), so the keyboard
+   * is where the next step is. The toast holds while focus is in it.
+   */
+  focus?: boolean
+}
 
 export type ToastOptions = {
   description?: string

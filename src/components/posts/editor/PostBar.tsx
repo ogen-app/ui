@@ -6,6 +6,7 @@ import {
   ArrowUUpLeftIcon,
   CalendarPlusIcon,
   CalendarXIcon,
+  CaretDownIcon,
   CaretLeftIcon,
   CaretRightIcon,
   CheckCircleIcon,
@@ -22,6 +23,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -54,8 +56,14 @@ type Props = {
   buttons: PostStatusAction[]
   /** The one step back, if the post can also still move forward. */
   back: PostStatusAction | null
-  /** Copy this post into a new draft — offered on a published post only. */
-  duplicate: { run: () => void; running: boolean } | null
+  /**
+   * Copy this post into a new draft — offered on a published post only, once
+   * per platform it can go to (CON-558).
+   */
+  duplicate: {
+    targets: { key: string; label: string; run: () => void }[]
+    running: boolean
+  } | null
   /** What happens to the post next (CON-195), or null when nothing will. */
   publishStatus: PublishStatus | null
   /** A transition or a cancellation is in flight. */
@@ -176,23 +184,50 @@ export function PostBar({
             onBlocked={onBlocked}
           />
         ) : (
-          duplicate && (
-            <Button
-              type="button"
-              variant="defaultInverted"
-              size="sm"
-              className="h-8"
-              disabled={duplicate.running}
-              loading={duplicate.running}
-              onClick={duplicate.run}
-            >
-              <CopyIcon />
-              <span>{t('posts.duplicate.action')}</span>
-            </Button>
-          )
+          duplicate && <DuplicateMenu duplicate={duplicate} />
         )}
       </div>
     </div>
+  )
+}
+
+/**
+ * "Duplicate into draft", and where to: this platform first, then the
+ * campaign's others — each as it is, or split into a thread on the way when
+ * it is too long for one post there (CON-558). A menu even with one entry, so
+ * the button always says where the copy lands before it is made.
+ */
+function DuplicateMenu({
+  duplicate,
+}: {
+  duplicate: NonNullable<Props['duplicate']>
+}) {
+  const { t } = useTranslation()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="defaultInverted"
+          size="sm"
+          className="h-8"
+          disabled={duplicate.running}
+          loading={duplicate.running}
+        >
+          <CopyIcon />
+          <span>{t('posts.duplicate.action')}</span>
+          <CaretDownIcon />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>{t('posts.duplicate.action')}</DropdownMenuLabel>
+        {duplicate.targets.map((target) => (
+          <DropdownMenuItem key={target.key} onSelect={target.run}>
+            <span>{target.label}</span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

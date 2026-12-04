@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { ArrowRightIcon, WarningIcon } from '@phosphor-icons/react'
 import { Link } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import type { TFunction } from 'i18next'
@@ -21,6 +22,9 @@ import { FoundationResults } from './FoundationResults'
 import { RepairResults } from './RepairResults'
 import { LineDiff } from './LineDiff'
 import { useAssistantStore } from '@/stores/assistantStore'
+import { postKey } from '@/hooks/usePost'
+import { SEQUENCE_SLUG } from '@/lib/threadSequence'
+import { getPost } from '@/services/api/posts'
 import { cn } from '@/lib'
 import {
   subjectCampaignId,
@@ -354,14 +358,33 @@ function actionLabel(t: TFunction, action: AssistantAction): string | null {
  */
 function CloneCard({ clone }: { clone: NonNullable<AssistantTurn['clone']> }) {
   const { t } = useTranslation()
+  // A long post adapted for X or Threads comes back as a thread (CON-554).
+  // The result says only that it is one, so how many posts it came to is read
+  // off the copy itself — the editor's own entry, which opening it reuses.
+  const { data: copy } = useQuery({
+    queryKey: postKey(clone.postId),
+    queryFn: () => getPost(clone.postId),
+  })
+  const posts =
+    copy?.platform_post_type === SEQUENCE_SLUG ? copy.thread_segments.length : 0
   return (
     <Link
       to="/campaigns/$campaignId/posts/$postId"
       params={{ campaignId: clone.campaignId, postId: clone.postId }}
       className="group flex items-center gap-2 border-y border-border py-2.5"
     >
-      <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-        {t('assistant.reply.openClone')}
+      <span className="flex min-w-0 flex-1 flex-col">
+        {posts > 1 && copy?.platform && (
+          <span className="text-sm text-foreground">
+            {t('assistant.reply.adaptedAsThread', {
+              platform: copy.platform.name,
+              count: posts,
+            })}
+          </span>
+        )}
+        <span className="truncate text-sm font-medium text-foreground">
+          {t('assistant.reply.openClone')}
+        </span>
       </span>
       <ArrowRightIcon
         aria-hidden
