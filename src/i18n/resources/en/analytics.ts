@@ -576,42 +576,65 @@ export const analytics = {
     notScheduled: 'Not scheduled',
     noDateSet: 'No date set',
     campaign: 'Campaign',
-    overviewTitle: 'Performance overview',
-    overviewWindow: 'over its first {{span}}',
+    title: 'What happened',
+    window: 'first {{span}}',
     unpublishedTitle: 'Nothing to measure yet',
     unpublishedBody:
       "This post hasn't gone out. Once it does, what it earns shows up here — and how that compares with what your posts normally do.",
     silentTitle: 'Nothing back from the platform yet',
     silentBody:
       "This post is out. The platform hasn't reported any numbers for it — that usually takes a few hours.",
+    // The lead sentence: how fast the post earned its reach, against yours.
+    paceFirst_one: 'the first hour',
+    paceFirst_other: 'the first {{count}} hours',
+    paceTwice:
+      'Half of its reach so far came in {{first}}, twice as fast as your usual post.',
+    paceFaster:
+      'Half of its reach so far came in {{first}}, {{times}}× as fast as your usual post.',
+    paceSlower:
+      'Half of its reach so far came in {{first}}, slower than your usual post ({{typical}}).',
+    paceSame:
+      'Half of its reach so far came in {{first}}, about as fast as your usual post.',
+    paceStillCounting: 'It is still counting.',
+    // The tile's comparison with a typical post of yours at the same age.
+    chipAbove: 'above',
+    chipTypical: 'typical',
+    chipBelow: 'below',
+    chipTimes: '{{value}}× typical',
     reading: 'How to read it',
     readingTotal: 'Running total',
     readingHour: 'Per hour',
     readingDay: 'Per day',
-    noHistoryLabel: 'No history recorded for this post',
+    chartPerHour: '{{measure}} per hour',
+    chartPerDay: '{{measure}} per day',
+    legendThisPost: 'this post',
+    legendEachHour: 'each hour',
+    legendEachDay: 'each day',
+    legendUsualAtAge: 'your usual range at this age',
+    axisPublished: 'published',
+    axisHours: '{{count}} h',
+    axisDays: '{{count}} d',
+    axisNow: 'now · {{span}}',
+    tooltipUsual: 'usual {{low}}–{{high}}',
     noHistoryBasis:
       '{{measure}} was collected as a total. Nothing recorded how it arrived, so there is no shape to draw.',
     noHourReached: 'No hour reached enough people to divide',
     noDayReached: 'No day reached enough people to divide',
     tryTheDay:
       'Try the day, or the running total — both have enough behind them to divide by.',
-    peakPerHour: 'peak {{value}} an hour',
-    peakPerDay: 'peak {{value}} a day',
-    legendRateTotal:
-      'The rate so far — interactions divided by everyone reached up to that point.',
-    legendTotal:
-      'Running total since publishing — the line ends on the figure above.',
-    legendRateHour:
-      'The rate it was running at each hour. A gap is an hour with nothing in it — or one too quiet to divide.',
-    legendRateDay:
-      'The rate it was running at each day. A gap is a day with nothing in it — or one too quiet to divide.',
-    legendHour:
-      'What arrived in each hour. A gap is an hour with nothing in it.',
-    legendDay: 'What arrived in each day. A gap is a day with nothing in it.',
+    // The first line under the chart, about the picked measure.
+    bandAbove:
+      '{{measure}} is above your usual range for a post this age: {{value}} against a typical {{typical}}.',
+    bandTypical:
+      '{{measure}} is within your usual range for a post this age: {{value}} against a typical {{typical}}.',
+    bandBelow:
+      '{{measure}} is below your usual range for a post this age: {{value}} against a typical {{typical}}.',
+    smallNumber:
+      '{{value}} against {{typical}} is a small number — read it as a hint, not a finding.',
     maturityCounting:
       'Still counting — every figure above is a floor rather than a result.',
-    maturitySettling: 'Past its peak, and still adding a little.',
-    maturityFinal: 'This post has stopped earning — these numbers are final.',
+    settleNote:
+      'Still counting: your posts usually settle by {{span}}, so every figure is a floor.',
     percentile: 'Better than {{percentile}}% of your posts.',
     percentileBasis: 'Ranked on reach against {{count}} measured posts',
     updated: 'Updated {{when}}',

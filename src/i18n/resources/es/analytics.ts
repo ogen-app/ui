@@ -532,42 +532,62 @@ export const analytics: Translation['analytics'] = {
     notScheduled: 'Sin programar',
     noDateSet: 'Sin fecha',
     campaign: 'Campaña',
-    overviewTitle: 'Resumen de rendimiento',
-    overviewWindow: 'en sus primeras {{span}}',
+    title: 'Qué ha pasado',
+    window: '{{span}} desde que salió',
     unpublishedTitle: 'Aún no hay nada que medir',
     unpublishedBody:
       'Esta publicación no ha salido. Cuando salga, aquí aparecerá lo que gane — y cómo se compara con lo que suelen hacer tus publicaciones.',
     silentTitle: 'La plataforma todavía no ha dicho nada',
     silentBody:
       'Esta publicación ya ha salido. La plataforma no ha reportado ningún número sobre ella — eso suele tardar unas horas.',
+    paceFirst_one: 'la primera hora',
+    paceFirst_other: 'las primeras {{count}} horas',
+    paceTwice:
+      'La mitad de su alcance hasta ahora llegó en {{first}}, el doble de rápido que tu publicación habitual.',
+    paceFaster:
+      'La mitad de su alcance hasta ahora llegó en {{first}}, {{times}}× más rápido que tu publicación habitual.',
+    paceSlower:
+      'La mitad de su alcance hasta ahora llegó en {{first}}, más despacio que tu publicación habitual ({{typical}}).',
+    paceSame:
+      'La mitad de su alcance hasta ahora llegó en {{first}}, más o menos al ritmo de tu publicación habitual.',
+    paceStillCounting: 'Todavía sigue sumando.',
+    chipAbove: 'por encima',
+    chipTypical: 'habitual',
+    chipBelow: 'por debajo',
+    chipTimes: '{{value}}× lo habitual',
     reading: 'Cómo leerlo',
     readingTotal: 'Total acumulado',
     readingHour: 'Por hora',
     readingDay: 'Por día',
-    noHistoryLabel: 'No hay historial registrado de esta publicación',
+    chartPerHour: '{{measure}} por hora',
+    chartPerDay: '{{measure}} por día',
+    legendThisPost: 'esta publicación',
+    legendEachHour: 'cada hora',
+    legendEachDay: 'cada día',
+    legendUsualAtAge: 'tu rango habitual a esta edad',
+    axisPublished: 'publicada',
+    axisHours: '{{count}} h',
+    axisDays: '{{count}} d',
+    axisNow: 'ahora · {{span}}',
+    tooltipUsual: 'habitual {{low}}–{{high}}',
     noHistoryBasis:
       '{{measure}} se recogió como total. No se registró cómo llegó, así que no hay forma que dibujar.',
     noHourReached: 'Ninguna hora alcanzó a suficiente gente para dividir',
     noDayReached: 'Ningún día alcanzó a suficiente gente para dividir',
     tryTheDay:
       'Prueba con el día, o con el total acumulado — ambos tienen suficiente detrás para dividir.',
-    peakPerHour: 'máximo {{value}} por hora',
-    peakPerDay: 'máximo {{value}} por día',
-    legendRateTotal:
-      'La tasa hasta ahora — interacciones divididas entre toda la gente alcanzada hasta ese punto.',
-    legendTotal:
-      'Total acumulado desde la publicación — la línea termina en la cifra de arriba.',
-    legendRateHour:
-      'La tasa a la que iba cada hora. Un hueco es una hora sin nada — o demasiado tranquila para dividir.',
-    legendRateDay:
-      'La tasa a la que iba cada día. Un hueco es un día sin nada — o demasiado tranquilo para dividir.',
-    legendHour: 'Lo que llegó en cada hora. Un hueco es una hora sin nada.',
-    legendDay: 'Lo que llegó en cada día. Un hueco es un día sin nada.',
+    bandAbove:
+      '{{measure}} está por encima de tu rango habitual para una publicación de esta edad: {{value}} frente a un {{typical}} habitual.',
+    bandTypical:
+      '{{measure}} está dentro de tu rango habitual para una publicación de esta edad: {{value}} frente a un {{typical}} habitual.',
+    bandBelow:
+      '{{measure}} está por debajo de tu rango habitual para una publicación de esta edad: {{value}} frente a un {{typical}} habitual.',
+    smallNumber:
+      '{{value}} frente a {{typical}} es un número pequeño — tómalo como una pista, no como una conclusión.',
     maturityCounting:
       'Sigue contando — cada cifra de arriba es un suelo y no un resultado.',
-    maturitySettling: 'Ha pasado su punto álgido y todavía suma un poco.',
-    maturityFinal:
-      'Esta publicación ha dejado de ganar — estos números son definitivos.',
+    settleNote:
+      'Sigue contando: tus publicaciones suelen asentarse en {{span}}, así que cada cifra es un suelo.',
     percentile: 'Mejor que el {{percentile}} % de tus publicaciones.',
     percentileBasis:
       'Clasificada por alcance frente a {{count}} publicaciones medidas',

@@ -97,8 +97,9 @@ export async function fetchPostAnalytics(
  * throw like CON-93's, and the hook asks under the same gate so neither is
  * normally reached.
  *
- * The demo has no answer of its own: `demoPostHistory` draws the history over
- * whatever the live path built, so here it reads as nothing to add.
+ * The demo is not asked here: `demoPostStats` answers in the hook, over the
+ * figures the demo handed out for the same post, so here it reads as nothing
+ * to add.
  */
 export async function fetchPostStats(
   postId: string,

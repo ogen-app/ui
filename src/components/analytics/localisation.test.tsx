@@ -89,7 +89,7 @@ describe('the post surface in Spanish', () => {
     })
 
     expect(screen.getByText('La publicación')).toBeInTheDocument()
-    expect(screen.getByText('Resumen de rendimiento')).toBeInTheDocument()
+    expect(screen.getByText('Qué ha pasado')).toBeInTheDocument()
     // The maturity note: 47 hours old, so still counting.
     expect(
       screen.getByText(/Sigue contando — cada cifra de arriba/),
@@ -107,9 +107,8 @@ describe('the post surface in Spanish', () => {
     // table and the catalogue now sit either side of.
     expect(screen.getAllByText('Alcance').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Tasa de interacción').length).toBeGreaterThan(0)
-    // No typical to compare against on this endpoint, and it says so — on
-    // every tile in the overview, and again beside every measure card's own
-    // headline figure, which is why this is a floor rather than a count.
+    // No typical to compare against without the post's statistics, and it
+    // says so on every tile.
     expect(
       screen.getAllByText('aún no hay valor habitual').length,
     ).toBeGreaterThanOrEqual(view.metrics.length)
@@ -125,7 +124,7 @@ describe('the post surface in Spanish', () => {
     // them surviving a language switch means a `t()` was missed.
     for (const english of [
       'The post',
-      'Performance overview',
+      'What happened',
       'Still counting',
       'no typical yet',
       'Running total',

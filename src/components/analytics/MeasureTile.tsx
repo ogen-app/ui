@@ -5,6 +5,7 @@ import {
 } from '@phosphor-icons/react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib'
+import { formatNumber } from '@/lib/intl'
 import { Sparkbars, Sparkline } from './charts'
 import { FigureTile } from './shell'
 import {
@@ -19,7 +20,7 @@ import {
   type Delta,
   type Verdict,
 } from './format'
-import type { MeasureId, MeasureReading, PostMetric } from './types'
+import type { MeasureId, MeasureReading, Point, PostMetric } from './types'
 
 /**
  * One measure, with both halves of the temporal axis.
@@ -172,41 +173,37 @@ export function DeltaChip({
  * The same tile, on a single post.
  *
  * Deliberately the same anatomy as {@link MeasureTile} — label, figure,
- * comparison, which side of usual — because the post card is the campaign card
- * asked about one post, and two visual languages for one idea is two things to
- * learn. Only what is compared differs: a period has a *previous period*, a post
- * has *a typical post of yours*, and neither is the other.
+ * comparison, shape — because the post card is the campaign card asked about
+ * one post, and two visual languages for one idea is two things to learn. Only
+ * what is compared differs: a period has a *previous period*, a post has *a
+ * typical post of yours at the same age*, and neither is the other.
  *
  * The plain label, not the period one. "Cumulative reach" names a total earned
  * across a window; on one post the number is just its reach, and borrowing the
  * period word would imply a window that isn't there.
  *
- * Not selectable, unlike the period tile. On the campaign card selection is
- * what lets five figures share one chart; on a post every measure already has a
- * card of its own with its own history under it, so a tile that could be pressed
- * would be a second way to reach something already on screen.
+ * Selectable, as on the campaign: the tiles pick which measure the one chart
+ * under them draws (CON-562).
  */
 export function PostMeasureTile({
   metric,
-  ageCorrected,
+  points,
+  selected,
+  onSelect,
   className,
 }: {
   metric: PostMetric
-  /**
-   * Whether `typical` is what a typical post had earned *by this age* rather
-   * than what one finishes on. It changes only the tooltip, but it is the
-   * difference between an honest comparison and the age lie.
-   */
-  ageCorrected: boolean
+  /** The running total the chart draws for it, or `null` with no history. */
+  points: Point[] | null
+  selected?: boolean
+  onSelect?: () => void
   className?: string
 }) {
   const { t } = useTranslation()
   const copy = measureCopy(t, metric.measure)
-  const d = delta(metric.measure, metric.value, metric.typical ?? null)
-  const v = verdict(metric.value, metric.expected ?? null)
 
   return (
-    <FigureTile className={className}>
+    <FigureTile selected={selected} onSelect={onSelect} className={className}>
       <span className="text-xs text-secondary-foreground" title={copy.hint}>
         {copy.label}
       </span>
@@ -215,28 +212,76 @@ export function PostMeasureTile({
         {formatMeasure(t, metric.measure, metric.value)}
       </span>
 
-      <div className="flex items-center gap-2">
-        {d ? (
-          <DeltaChip
-            delta={d}
-            title={
-              ageCorrected
-                ? t('analytics.tile.vsTypicalAtAge')
-                : t('analytics.tile.vsTypical')
-            }
-          />
-        ) : (
-          // Not "nothing to compare": on a post the thing missing is a history
-          // to compare *against*, and saying so is the difference between a
-          // young workspace and a broken card.
-          <span className="text-xs text-tertiary-foreground">
-            {t('analytics.tile.noTypicalYet')}
-          </span>
-        )}
-      </div>
+      <TypicalChip metric={metric} />
 
-      <VerdictLine measure={metric.measure} verdict={v} />
+      {points && points.length > 1 && (
+        <Sparkline points={points} step className="mt-auto pt-2" />
+      )}
     </FigureTile>
+  )
+}
+
+/**
+ * Against a typical post of yours at the same age: "↑ above · 1.4× typical".
+ *
+ * The side is the server's band and the multiple its own figure, read as they
+ * come — the sentence under the chart says the same side, from the same field.
+ * Coloured the way the measure runs, and grey when it is typical.
+ */
+function TypicalChip({ metric }: { metric: PostMetric }) {
+  const { t } = useTranslation()
+  if (!metric.band || metric.againstTypical === undefined) {
+    // Not "nothing to compare": on a post the thing missing is a history to
+    // compare *against*, and saying so is the difference between a young
+    // workspace and a broken card.
+    return (
+      <span className="text-xs text-tertiary-foreground">
+        {t('analytics.tile.noTypicalYet')}
+      </span>
+    )
+  }
+
+  const side: Verdict = metric.band === 'typical' ? 'within' : metric.band
+  const good = verdictIsGood(metric.measure, side)
+  const Icon =
+    metric.band === 'above'
+      ? ArrowUpRightIcon
+      : metric.band === 'below'
+        ? ArrowDownRightIcon
+        : ArrowRightIcon
+
+  return (
+    <span
+      title={t('analytics.tile.vsTypicalAtAge')}
+      className="inline-flex flex-wrap items-center gap-x-1 text-xs text-tertiary-foreground"
+    >
+      <span
+        className={cn(
+          'inline-flex items-center gap-1 font-medium',
+          good === null
+            ? 'text-secondary-foreground'
+            : good
+              ? 'text-positive'
+              : 'text-negative',
+        )}
+      >
+        <Icon className="size-3 shrink-0" weight="bold" aria-hidden />
+        {metric.band === 'above'
+          ? t('analytics.post.chipAbove')
+          : metric.band === 'below'
+            ? t('analytics.post.chipBelow')
+            : t('analytics.post.chipTypical')}
+      </span>
+      <span aria-hidden>·</span>
+      <span className="tabular-nums">
+        {t('analytics.post.chipTimes', {
+          value: formatNumber(metric.againstTypical, {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          }),
+        })}
+      </span>
+    </span>
   )
 }
 
@@ -247,11 +292,8 @@ export function PostMeasureTile({
  * campaign card and named in the note on the post card. Here it only has to say
  * which side of usual this is on, and colour it the way the measure runs.
  *
- * Exported because the post's measure cards carry the same line beside a figure
- * that is too big to sit in a tile — one sentence, one wording, one place it can
- * be argued with.
  */
-export function VerdictLine({
+function VerdictLine({
   measure,
   verdict: v,
 }: {

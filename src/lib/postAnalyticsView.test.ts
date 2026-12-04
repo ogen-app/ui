@@ -5,9 +5,11 @@ import {
   readComparisons,
   readMaturity,
   readMetrics,
+  readPace,
   readPublication,
   readSeries,
   readSeriesPoints,
+  readTypical,
   type PostFacts,
 } from '@/lib/postAnalyticsView'
 import type {
@@ -197,14 +199,34 @@ function stats(
   over: {
     cards?: PostStatsCard[]
     series?: PostStats['series']
+    typical_series?: PostStats['typical_series']
+    lifespan?: PostStats['lifespan']
+    narrative?: PostStats['overview']['narrative']
+    still_counting?: boolean
   } = {},
 ): PostStats {
   return {
     updated_at: '2026-08-30T11:30:00Z',
-    still_counting: true,
-    post: { post_id: 'p1', published_at: '2026-08-30T06:00:00Z' },
-    overview: { state: 'ready', cards: over.cards ?? [] },
+    still_counting: over.still_counting ?? true,
+    post: {
+      post_id: 'p1',
+      published_at: '2026-08-30T06:00:00Z',
+      age_hours: 6,
+    },
+    overview: {
+      state: 'ready',
+      window_label: 'first 6 hours',
+      cards: over.cards ?? [],
+      narrative: over.narrative ?? [],
+    },
     series: over.series ?? {},
+    typical_series: over.typical_series ?? {},
+    lifespan: over.lifespan ?? {
+      half_life_hours: null,
+      typical_half_life_hours: null,
+      typical_settled_hours: null,
+      settled_posts: null,
+    },
   }
 }
 
@@ -217,6 +239,18 @@ describe('readComparisons', () => {
 
     expect(reach.typical).toBe(980)
     expect(reach.expected).toEqual({ low: 700, high: 1300 })
+  })
+
+  it('carries the server’s multiple and side of usual as they come', () => {
+    // The chip and the sentence under the chart read these; re-deriving the
+    // side from the quartiles could put them on different sides of the server.
+    const [reach] = readComparisons(
+      [{ measure: 'reach', value: 1369 }],
+      [card('reach', { against_typical: 1.4, band: 'above' })],
+    )
+
+    expect(reach.againstTypical).toBe(1.4)
+    expect(reach.band).toBe('above')
   })
 
   it('compares nothing on a thin baseline', () => {
@@ -418,6 +452,57 @@ describe('readSeries', () => {
   })
 })
 
+describe('readTypical', () => {
+  it('reads the usual range at each age, in order, as low, mid and high', () => {
+    const [reach] = readTypical({
+      reach: [
+        { age_hours: 24, p25: 520, p50: 730, p75: 990 },
+        { age_hours: 0, p25: 0, p50: 0, p75: 0 },
+      ],
+    })
+
+    expect(reach.measure).toBe('reach')
+    expect(reach.points).toEqual([
+      { hour: 0, low: 0, mid: 0, high: 0 },
+      { hour: 24, low: 520, mid: 730, high: 990 },
+    ])
+  })
+
+  it('draws no band from a single point', () => {
+    expect(
+      readTypical({ saves: [{ age_hours: 5, p25: 1, p50: 2, p75: 3 }] }),
+    ).toEqual([])
+  })
+
+  it('keeps the rate’s range, which does not open on zero', () => {
+    const curves = readTypical({
+      engagement_rate: [
+        { age_hours: 24, p25: 0.017, p50: 0.025, p75: 0.034 },
+        { age_hours: 48, p25: 0.018, p50: 0.026, p75: 0.035 },
+      ],
+    })
+
+    expect(curves.map((c) => c.measure)).toEqual(['engagement_rate'])
+  })
+})
+
+describe('readPace', () => {
+  it('reads the half-lives and the settling time, nulls and all', () => {
+    expect(
+      readPace({
+        half_life_hours: 9,
+        typical_half_life_hours: null,
+        typical_settled_hours: 96,
+        settled_posts: 42,
+      }),
+    ).toEqual({ halfLife: 9, typicalHalfLife: null, settledBy: 96 })
+  })
+
+  it('is nothing without the statistics', () => {
+    expect(readPace(undefined)).toBeNull()
+  })
+})
+
 describe('readMaturity', () => {
   it('is unpublished with no date', () => {
     expect(readMaturity(null, NOW)).toBe('unpublished')
@@ -431,6 +516,13 @@ describe('readMaturity', () => {
     // `final` would need the workspace's maturation curve, which lives on
     // `/analytics/learnings` and not here. `settling` stays true at any age.
     expect(readMaturity('2026-01-01T00:00:00Z', NOW)).toBe('settling')
+  })
+
+  it('takes the server’s still counting over the age rule', () => {
+    // Six hours old, but this workspace's posts settle fast.
+    expect(readMaturity('2026-08-30T06:00:00Z', NOW, false)).toBe('settling')
+    // A month old, and still moving.
+    expect(readMaturity('2026-07-30T06:00:00Z', NOW, true)).toBe('counting')
   })
 })
 
@@ -453,7 +545,7 @@ describe('buildPostPerformanceView', () => {
 
     expect(view.percentile).toBeNull()
     expect(view.sample).toBeUndefined()
-    expect(view.insight).toBeNull()
+    expect(view.insights).toEqual([])
   })
 
   it('stands on its figures alone when there are no statistics', () => {
@@ -494,8 +586,58 @@ describe('buildPostPerformanceView', () => {
       value: 900,
       typical: 600,
       expected: { low: 400, high: 800 },
+      againstTypical: 1,
+      band: 'typical',
     })
     expect(view.series.map((s) => s.measure)).toEqual(['reach'])
+  })
+
+  it('carries the band, the pace and the findings from the statistics', () => {
+    const view = buildPostPerformanceView(
+      t,
+      snapshot({ analytics: { ...ZERO, reach: 900 } }),
+      FACTS,
+      NOW,
+      stats({
+        still_counting: false,
+        typical_series: {
+          reach: [
+            { age_hours: 0, p25: 0, p50: 0, p75: 0 },
+            { age_hours: 6, p25: 400, p50: 600, p75: 800 },
+          ],
+        },
+        lifespan: {
+          half_life_hours: 2,
+          typical_half_life_hours: 4,
+          typical_settled_hours: 96,
+          settled_posts: 42,
+        },
+        narrative: [
+          {
+            id: 'half_life',
+            severity: 'note',
+            text: 'Half-life measured across 42 finished posts.',
+          },
+        ],
+      }),
+    )
+
+    expect(view.ageHours).toBe(6)
+    expect(view.maturity).toBe('settling')
+    expect(view.typical.map((c) => c.measure)).toEqual(['reach'])
+    expect(view.pace).toEqual({
+      halfLife: 2,
+      typicalHalfLife: 4,
+      settledBy: 96,
+    })
+    expect(view.insights).toEqual([
+      {
+        id: 'half_life',
+        text: 'Half-life measured across 42 finished posts.',
+        tone: 'neutral',
+        basis: undefined,
+      },
+    ])
   })
 
   it('measures nothing on a post that has not gone out', () => {

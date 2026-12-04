@@ -1,16 +1,20 @@
 import type { TFunction } from 'i18next'
 import type {
+  Insight,
   MeasureId,
   PostIdentity,
   PostMaturity,
   PostMetric,
+  PostPace,
   PostPerformanceView,
   PostSeries,
   PostSeriesPoint,
+  PostTypicalCurve,
 } from '@/components/analytics/types'
 import { isReported, type WireMeasure } from '@/lib/platformMeasures'
 import { formatDate, formatRelative } from '@/lib/intl'
 import type {
+  AnalyticsInsight,
   AnalyticsMetrics,
   PlatformAnalyticsRow,
   PostAnalyticsSnapshot,
@@ -30,7 +34,7 @@ import type {
  * where the wire and the design disagree, and the disagreement is the point:
  * the server owns the data, the design owns the questions, and everything the
  * design asks for that has no source is answered *absent* here rather than
- * invented — `percentile`, `sample` and `insight` still have none. See
+ * invented — `percentile` and `sample` still have none. See
  * `docs/analytics-contract.md` §5.
  */
 
@@ -185,9 +189,12 @@ export function readMetrics(
  *
  * The median is the typical post and the quartiles its range — both already
  * age-corrected by the server, which scores the post against what the
- * workspace's posts on the same platform had **at the same age**. A card on a
- * thin baseline carries `insufficient_history` and no range, and its figure
- * keeps no comparison: "no typical yet" is then exactly what it says.
+ * workspace's posts on the same platform had **at the same age**. The
+ * multiplier and the side of usual are the server's own scoring of the same
+ * comparison, carried as they come so the tile's chip says what the server
+ * said. A card on a thin baseline carries `insufficient_history` and nothing
+ * to compare with, and its figure keeps no comparison: "no typical yet" is
+ * then exactly what it says.
  */
 export function readComparisons(
   metrics: PostMetric[],
@@ -195,12 +202,62 @@ export function readComparisons(
 ): PostMetric[] {
   return metrics.map((metric) => {
     const card = cards.find((c) => c.metric === metric.measure)
-    if (!card?.typical || card.baseline === 'insufficient_history') {
-      return metric
+    if (!card || card.baseline === 'insufficient_history') return metric
+    const out: PostMetric = { ...metric }
+    if (card.against_typical !== null) out.againstTypical = card.against_typical
+    if (card.band) out.band = card.band
+    if (card.typical) {
+      const { p25, p50, p75 } = card.typical
+      out.typical = p50
+      out.expected = { low: p25, high: p75 }
     }
-    const { p25, p50, p75 } = card.typical
-    return { ...metric, typical: p50, expected: { low: p25, high: p75 } }
+    return out
   })
+}
+
+/**
+ * The usual range at every age, per measure, as the chart's band.
+ *
+ * Taken as the server cut it — a point per age-day, ending on the post's own
+ * age — and not filled in: a day the server skipped had too thin a baseline to
+ * say anything, and the chart draws straight across it the way it draws
+ * between any two days. Under two points there is no band to draw.
+ */
+export function readTypical(
+  series: PostStats['typical_series'] | undefined,
+): PostTypicalCurve[] {
+  return SERIES_MEASURES.concat('engagement_rate').flatMap((measure) => {
+    const points = [...(series?.[measure] ?? [])]
+      .sort((a, b) => a.age_hours - b.age_hours)
+      .map((p) => ({ hour: p.age_hours, low: p.p25, mid: p.p50, high: p.p75 }))
+    return points.length > 1 ? [{ measure, points }] : []
+  })
+}
+
+/** The lifespan figures, or `null` when the statistics never came. */
+export function readPace(
+  lifespan: PostStats['lifespan'] | undefined,
+): PostPace | null {
+  if (!lifespan) return null
+  return {
+    halfLife: lifespan.half_life_hours,
+    typicalHalfLife: lifespan.typical_half_life_hours,
+    settledBy: lifespan.typical_settled_hours,
+  }
+}
+
+/**
+ * The server's findings about the post. Neutral, all of them: they say where
+ * the post stands against usual and how its half-life was measured, and the
+ * tone of the first is already on the tile it repeats.
+ */
+function readInsight(insight: AnalyticsInsight): Insight {
+  return {
+    id: insight.id,
+    text: insight.text,
+    tone: 'neutral',
+    basis: insight.note,
+  }
 }
 
 /** The flows a series is kept for. The rate is derived, never carried. */
@@ -303,6 +360,9 @@ const STILL_COUNTING_HOURS = 72
 /**
  * How far along a post's numbers are.
  *
+ * `still_counting` from the post's statistics decides it when they came; the
+ * age rule below is the fallback without them.
+ *
  * **`final` is never returned.** Saying a post has stopped earning takes the
  * workspace's own maturation curve — `/analytics/learnings` has one, this
  * endpoint does not — and claiming it from age alone would put "these numbers
@@ -313,8 +373,12 @@ const STILL_COUNTING_HOURS = 72
 export function readMaturity(
   publishedAt: string | null,
   now: Date,
+  stillCounting: boolean | null = null,
 ): PostMaturity {
   if (!publishedAt) return 'unpublished'
+  // The server's answer when it gave one: it reads the workspace's own settling
+  // time, where the three days below are a stand-in for it.
+  if (stillCounting !== null) return stillCounting ? 'counting' : 'settling'
   return hoursSince(publishedAt, now) < STILL_COUNTING_HOURS
     ? 'counting'
     : 'settling'
@@ -363,8 +427,13 @@ export function buildPostPerformanceView(
   stats: PostStats | null = null,
 ): PostPerformanceView {
   const publication = readPublication(snapshot, facts)
-  const maturity = readMaturity(facts.publishedAt, now)
+  const maturity = readMaturity(
+    facts.publishedAt,
+    now,
+    stats ? stats.still_counting : null,
+  )
   const hours = facts.publishedAt ? hoursSince(facts.publishedAt, now) : 0
+  const live = stats !== null && maturity !== 'unpublished'
 
   const post: PostIdentity = {
     title: facts.title,
@@ -412,11 +481,15 @@ export function buildPostPerformanceView(
             readMetrics(snapshot.analytics, publication.platform),
             stats?.overview.cards ?? [],
           ),
-    series:
-      stats && maturity !== 'unpublished'
-        ? readSeries(stats.series, facts.publishedAt ?? stats.post.published_at)
-        : [],
-    insight: null,
+    series: live
+      ? readSeries(stats.series, facts.publishedAt ?? stats.post.published_at)
+      : [],
+    // Whole hours, never under one: the axis ends on "now", and a post a few
+    // minutes old still needs an hour of axis to put its first reading on.
+    ageHours: maturity === 'unpublished' ? 0 : Math.max(1, Math.ceil(hours)),
+    typical: live ? readTypical(stats.typical_series) : [],
+    pace: live ? readPace(stats.lifespan) : null,
+    insights: live ? (stats.overview.narrative ?? []).map(readInsight) : [],
     // Display-ready, like every other field on the view: the card renders it
     // straight into "Updated …", so an ISO string would land there verbatim.
     // When Ogen last *looked*, which is the honest reading of a figure that is

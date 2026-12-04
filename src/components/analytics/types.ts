@@ -807,6 +807,58 @@ export interface PostMetric {
   typical?: number
   /** The range this workspace's posts normally land in, on the same basis. */
   expected?: { low: number; high: number }
+  /**
+   * The figure ÷ a typical post's at the same age, as the server worked it
+   * out — `1.4` is 1.4× typical. Absent on a thin baseline.
+   */
+  againstTypical?: number
+  /**
+   * Which side of usual the server put the figure on. Read as it comes rather
+   * than re-derived from `expected`, so the chip and the sentence under the
+   * chart can never disagree with each other or with the server.
+   */
+  band?: PostBand
+}
+
+export type PostBand = 'above' | 'typical' | 'below'
+
+/**
+ * Where a typical post of this workspace stood at one age, on one measure:
+ * the quartiles as `low` and `high`, the median as `mid`.
+ */
+export interface PostTypicalPoint {
+  /** Hours since publishing. */
+  hour: number
+  low: number
+  mid: number
+  high: number
+}
+
+/**
+ * The usual range over a post's life, drawn behind its running total.
+ *
+ * Day resolution — the server's baseline is sampled per age-day — and drawn as
+ * straight lines between the days, which is what a reader assumes of a band
+ * anyway. Flows open on zero at publication; the rate does not, and is drawn
+ * flat at its current-age range instead (see `PostMetric.expected`).
+ */
+export interface PostTypicalCurve {
+  measure: MeasureId
+  points: PostTypicalPoint[]
+}
+
+/**
+ * How fast the post earned, against how fast yours usually do — the numbers
+ * behind the card's lead sentence. Each is `null` when there is nothing to
+ * read it from, and the sentence is then left out rather than half-said.
+ */
+export interface PostPace {
+  /** Hours until this post had half the reach it has now. */
+  halfLife: number | null
+  /** The same, for a typical post of this workspace. */
+  typicalHalfLife: number | null
+  /** By when a typical post has earned 95% of what it ever will. */
+  settledBy: number | null
 }
 
 /**
@@ -897,12 +949,10 @@ export interface PostSeries {
 /**
  * A post's own numbers — everything the post surface is built from.
  *
- * One view behind several cards rather than one card: which post this is, then
- * an overview carrying every figure it reported and what we make of them, then a
- * card per measure with its own history and its own switch for how to read it.
- * They are cards for the same reason the campaign's sections are — a card is a
- * promise that its number is maintained, and a measure the platform never
- * reported simply has no card rather than a gap inside one.
+ * Two cards: which post this is, then "What happened" — every figure it
+ * reported as a tile, the picked one drawn against the range your posts
+ * usually reach at the same age, and what we make of it (CON-562). A measure
+ * the platform never reported simply has no tile.
  *
  * The tiles, the insight boxes and the note at the foot are the campaign's, on
  * purpose: a post is a campaign of one, and giving the smallest surface its own
@@ -956,8 +1006,20 @@ export interface PostPerformanceView {
    * picture on every finished post, so it said nothing about the post it was on.
    */
   series: PostSeries[]
-  /** Why it did what it did. The percentile line is derived, not carried. */
-  insight: Insight | null
+  /**
+   * Hours since publishing, which is where the chart's x-axis ends ("now ·
+   * 70 h"). `0` for a post that has not gone out.
+   */
+  ageHours: number
+  /** The usual range at each age, per measure the server had one for. */
+  typical: PostTypicalCurve[]
+  /** How fast it earned. `null` without the post's statistics. */
+  pace: PostPace | null
+  /**
+   * What the server found, in its own words (`overview.narrative`). The line
+   * about the picked measure is derived on the card, not carried.
+   */
+  insights: Insight[]
   /** When these numbers last moved — the note at the foot, as on every card. */
   lastRefreshedAt?: string
 }
