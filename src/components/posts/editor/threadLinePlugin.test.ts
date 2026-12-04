@@ -303,6 +303,16 @@ describe('splitPoint', () => {
     expect(splitPoint(d, 3, d.content.size, 20)?.words).toBe('Go')
   })
 
+  it('never cuts inside a link’s label, whose URL comes after it', () => {
+    const linked = editorWith(
+      'Read [the full launch notes](https://example.com/abc) today. More.',
+    )
+    const d = linked.state.doc
+    // "Read the full" fits on screen, but the URL publishes after the whole
+    // label: the only safe cut before the link is after "Read".
+    expect(splitPoint(d, 3, d.content.size, 20)?.words).toBe('Read')
+  })
+
   it('counts an emoji as one character, as the server does', () => {
     const smiles = editorWith('Hi 😀😀😀. Next words here.')
     const d = smiles.state.doc
