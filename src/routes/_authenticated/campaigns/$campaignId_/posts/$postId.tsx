@@ -9,10 +9,14 @@ import { Explainer } from '@/components/page-primitives/Explainer'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { UpgradeDialog } from '@/components/entitlements/UpgradeDialog'
 import { useUpgradeGate } from '@/components/entitlements/useUpgradeGate'
+import { acceptAttribute } from '@/lib/postMedia'
 import { PostContentEditor } from '@/components/posts/PostContentEditor'
-import { ThreadSplitNote } from '@/components/posts/sequence/ThreadSplitNote'
+import { ThreadSummary } from '@/components/posts/sequence/ThreadSummary'
 import { ThreadSplitOffer } from '@/components/posts/sequence/ThreadSplitOffer'
-import { threadSeams } from '@/components/posts/sequence/threadSeamLabels'
+import {
+  threadLineInput,
+  threadLineWords,
+} from '@/components/posts/sequence/threadLineInput'
 import { useThreadDrop } from '@/components/posts/sequence/useThreadDrop'
 import { PostLockNotice } from '@/components/posts/PostLockNotice'
 import { PostFailureNotice } from '@/components/posts/PostFailureNotice'
@@ -639,16 +643,20 @@ function PostEditorSurface({
   // been told about yet. Saving the body *is* saving the thread now.
   const plan = media.plan
 
-  // The thread drawn as one in the editor (CON-557): a seam per post, off the
-  // same plan as the note, the preview and Checks. A new object only when the
-  // server answers, a label changes or the answer goes stale — which is what
-  // makes the editor look the seams up again.
-  const seams = useMemo(
+  // The thread written as one in the editor (CON-584): each post numbered
+  // down a thread line, off the same plan as the summary, the preview and
+  // Checks. A new object only when the server answers or the answer goes
+  // stale — which is what makes the editor look the posts up again.
+  const lineWords = useMemo(() => threadLineWords(t), [t])
+  const line = useMemo(
     () =>
       isSequence
-        ? threadSeams(t, plan, { stale: media.previewStale, locked })
+        ? threadLineInput(plan, lineWords, t, {
+            stale: media.previewStale,
+            locked,
+          })
         : null,
-    [isSequence, t, plan, media.previewStale, locked],
+    [isSequence, plan, lineWords, t, media.previewStale, locked],
   )
   // The post holding the editor's caret, tinted in the preview; and the post
   // the preview asked the editor to go to. `at` makes a second click on the
@@ -671,6 +679,21 @@ function PostEditorSurface({
     policy: media.attachPolicy,
     upload: media.upload,
   })
+
+  // A post moved or merged in the editor: its files go with it. Read off the
+  // plan, like the picker below, so a file lands where it will publish.
+  const reindexMedia = useCallback(
+    (reindex: number[]) => {
+      plan.posts.forEach((post, i) => {
+        const to = reindex[i]
+        if (to === undefined || to === i) return
+        for (const a of post.attachments) {
+          media.assignSegment({ attachmentId: a.id, segmentIndex: to })
+        }
+      })
+    },
+    [plan, media],
+  )
 
   // What the media card's per-thumbnail picker offers. Excerpts rather than
   // numbers alone: telling post 4 from post 5 by counting paragraphs back in
@@ -1088,38 +1111,53 @@ function PostEditorSurface({
               <div className="rounded-md border border-border bg-primary p-6">
                 <div className="flex flex-col">
                   <div className="mb-4 flex flex-col">
-                    <div className="relative">
-                      {/* Same type as the textarea, or the marks drift off
+                    {/* The title, and beside it what the thread publishes as
+                      (CON-584): the posts are numbered in the editor, so the
+                      total and the rule sit with the post's name. */}
+                    <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-6">
+                      <div className="relative min-w-0 flex-1">
+                        {/* Same type as the textarea, or the marks drift off
                       their letters. */}
-                      <TitleHighlights
-                        title={titleDraft}
-                        marks={titleMarks}
-                        chosen={highlights.chosen}
-                        className="text-4xl font-bold tracking-tight"
-                      />
-                      <textarea
-                        ref={titleRef}
-                        value={titleDraft}
-                        onChange={(e) => {
-                          const next = e.target.value.replace(/\n/g, '')
-                          handleTitleChange(next)
-                        }}
-                        onClick={(e) =>
-                          pickTitleHighlight(e.currentTarget.selectionStart)
-                        }
-                        // No placeholder once locked: "Title" under a published
-                        // post reads as a field waiting to be filled in, and
-                        // nobody can fill it in. An untitled post that has gone
-                        // out simply has no title.
-                        placeholder={
-                          locked
-                            ? undefined
-                            : t('posts.editor.titlePlaceholder')
-                        }
-                        readOnly={locked || splitter.busy}
-                        rows={1}
-                        className="relative block resize-none overflow-hidden bg-transparent border-0 outline-none w-full text-4xl font-bold tracking-tight placeholder:text-tertiary-foreground"
-                      />
+                        <TitleHighlights
+                          title={titleDraft}
+                          marks={titleMarks}
+                          chosen={highlights.chosen}
+                          className="text-4xl font-bold tracking-tight"
+                        />
+                        <textarea
+                          ref={titleRef}
+                          value={titleDraft}
+                          onChange={(e) => {
+                            const next = e.target.value.replace(/\n/g, '')
+                            handleTitleChange(next)
+                          }}
+                          onClick={(e) =>
+                            pickTitleHighlight(e.currentTarget.selectionStart)
+                          }
+                          // No placeholder once locked: "Title" under a published
+                          // post reads as a field waiting to be filled in, and
+                          // nobody can fill it in. An untitled post that has gone
+                          // out simply has no title.
+                          placeholder={
+                            locked
+                              ? undefined
+                              : t('posts.editor.titlePlaceholder')
+                          }
+                          readOnly={locked || splitter.busy}
+                          rows={1}
+                          className="relative block resize-none overflow-hidden bg-transparent border-0 outline-none w-full text-4xl font-bold tracking-tight placeholder:text-tertiary-foreground"
+                        />
+                      </div>
+                      {isSequence && (
+                        <div className="shrink-0 sm:max-w-[45%] sm:pt-3">
+                          <ThreadSummary
+                            plan={plan}
+                            platform={platformInfo(doc.platform_id)?.name ?? ''}
+                            stale={media.previewStale}
+                            onRetry={media.retryPreview}
+                          />
+                        </div>
+                      )}
                     </div>
                     {/* Only where the platform publishes a title and caps it —
                       YouTube today. Elsewhere the title is Ogen's own label
@@ -1132,9 +1170,10 @@ function PostEditorSurface({
                     />
                   </div>
                   {/* One editor for every post type, threads included: a thread
-                    is the same Markdown body, and the chain is derived from
-                    it. The Explainer teaches the divider; the note below
-                    reports what the body actually became. */}
+                    is the same Markdown body, numbered down a thread line in
+                    the editor itself (CON-584). The Explainer teaches how to
+                    add a post; the summary beside the title reports what the
+                    body actually became. */}
                   {isSequence && (
                     <Explainer id="post-thread-sequence" className="mb-6">
                       {t('posts.sequence.explainer')}
@@ -1160,18 +1199,13 @@ function PostEditorSurface({
                     chosenHighlight={highlights.chosen}
                     onChooseHighlight={pickHighlight}
                     onHighlightStatus={highlights.onBodyStatus}
-                    thread={seams}
+                    thread={line}
                     focusPost={focusPost}
                     onCurrentPost={setCurrentPost}
                     onDropOnPost={dropOnPost}
+                    onReindexMedia={reindexMedia}
+                    mediaAccept={acceptAttribute(media.attachPolicy)}
                   />
-                  {isSequence && (
-                    <ThreadSplitNote
-                      plan={plan}
-                      stale={media.previewStale}
-                      onRetry={media.retryPreview}
-                    />
-                  )}
                 </div>
               </div>
               {/* What publishes with the words: the files, then the comment. */}
@@ -1258,8 +1292,8 @@ function PostEditorSurface({
                     : undefined
               }
               onRetry={media.retryPreview}
-              currentPost={seams ? currentPost : null}
-              onSelectPost={seams ? selectPost : undefined}
+              currentPost={line ? currentPost : null}
+              onSelectPost={line ? selectPost : undefined}
             />
           )}
           {tab === 'checks' && (

@@ -1242,96 +1242,336 @@
 }
 
 /*
- * A thread's seams in the post editor (CON-557): a label where each post
- * begins, drawn as ProseMirror widgets (`posts/editor/threadSeamPlugin`).
- * A divider the author typed becomes the seam's rule; a break the server made
- * for length is dashed, with a way to make it real. Unlayered for the reason
- * the quality marks are: BlockNote's stylesheet is too.
+ * A thread written as one in the post editor (CON-584, concept B1): every
+ * block in a gutter on a 1px thread line, a number where each post begins,
+ * and under each post its pictures, counts, actions and problem — all
+ * ProseMirror decorations (`posts/editor/threadLinePlugin`). The author's
+ * divider is not drawn; the gap between two posts is, with the way to add
+ * one. Unlayered for the reason the quality marks are: BlockNote's stylesheet
+ * is too.
+ *
+ * Geometry: the gutter is 40px, the line sits at 11.5px, and the number, the
+ * "+" and the dot on a length break are centred on it.
  */
-.thread-seam {
+.thread-block,
+.thread-between {
+  position: relative;
+  padding-left: 40px;
+}
+.thread-block::before,
+.thread-between::before {
+  content: '';
+  position: absolute;
+  left: 11.5px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+}
+/* A length break's foot sits inside its block, which already has both. */
+.thread-block .thread-between {
+  padding-left: 0;
+}
+.thread-block .thread-between::before {
+  display: none;
+}
+/* The line ends at the last "+". */
+.thread-between:has(.thread-gap--end)::before {
+  bottom: 16px;
+}
+.thread-break {
+  display: none;
+}
+
+.thread-num {
+  position: absolute;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  margin-left: -40px;
+  margin-top: -2px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-mark);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--secondary-foreground);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+.thread-num--warn {
+  border-color: var(--warning);
+  color: var(--warning-ink);
+}
+.ProseMirror-focused .thread-num--current {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--primary);
+}
+
+.thread-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  user-select: none;
+}
+.thread-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.thread-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+.thread-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 28px;
+}
+.thread-meta__left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  min-width: 0;
+}
+.thread-kicker {
+  margin-right: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--secondary-foreground);
+}
+/* On the post holding the caret — while the editor has it — and always on a
+   touch screen. */
+.thread-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2px;
+  margin-left: -8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease-out;
+}
+.thread-kicker + .thread-actions {
+  margin-left: 0;
+}
+.ProseMirror-focused .thread-foot--current .thread-actions,
+.thread-actions:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.thread-action,
+.thread-go {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  font: inherit;
+  font-size: var(--text-control);
+  line-height: var(--text-control--line-height);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+.thread-action {
+  color: var(--secondary-foreground);
+}
+.thread-action:hover {
+  background: var(--tertiary);
+  color: var(--foreground);
+}
+.thread-action:active {
+  background: var(--quaternary);
+}
+.thread-go {
+  margin-left: -4px;
+  font-weight: 500;
+  color: var(--accent-ink);
+}
+.thread-go:hover {
+  background: var(--tertiary);
+}
+.thread-action:focus-visible,
+.thread-go:focus-visible,
+.thread-add:focus-visible .thread-add__plus {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.thread-figs {
+  display: flex;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--secondary-foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.thread-foot--stale .thread-figs {
+  opacity: 0.5;
+}
+.thread-count--over {
+  color: var(--warning-ink);
+}
+.thread-flag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  font-size: var(--text-control);
+  line-height: var(--text-control--line-height);
+  color: var(--warning-ink);
+}
+.thread-flag--quiet {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--secondary-foreground);
+}
+
+/* Between two posts the author broke, and after the last: a "+". */
+.thread-gap {
+  display: flex;
+  align-items: center;
+  height: 32px;
+}
+.thread-add {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 100%;
+  margin-left: -40px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.thread-add:focus-visible {
+  outline: none;
+}
+.thread-add__plus {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--primary);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--secondary-foreground);
+  transition:
+    border-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+.thread-add__label {
+  font-size: var(--text-control);
+  line-height: var(--text-control--line-height);
+  color: var(--accent-ink);
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+}
+.thread-add:hover .thread-add__plus,
+.thread-add:focus-visible .thread-add__plus {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.thread-add:hover .thread-add__label,
+.thread-add:focus-visible .thread-add__label {
+  opacity: 1;
+}
+
+/* Where the server cut for length: a dashed suggestion to keep or ignore. */
+.thread-suggest {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 4px;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
-  color: var(--secondary-foreground);
+  margin: 8px 0;
   user-select: none;
-  transition: opacity 0.15s ease-out;
 }
-.thread-seam::after {
+.thread-suggest::before {
   content: '';
+  position: absolute;
+  z-index: 1;
+  left: -32.5px;
+  width: 8px;
+  height: 8px;
+  border: 1px dashed var(--accent);
+  border-radius: 50%;
+  background: var(--primary);
+}
+.thread-suggest__label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--accent-ink);
+  white-space: nowrap;
+}
+.thread-suggest__line {
   flex: 1;
   min-width: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px dashed var(--accent);
 }
-.thread-seam--start::after {
-  border-top-color: transparent;
+
+/* A post with no words yet says what to write, in place of BlockNote's hint. */
+.thread-empty {
+  position: relative;
 }
-.thread-seam--auto::after {
-  border-top-style: dashed;
+.thread-empty .bn-inline-content::before {
+  content: none !important;
 }
-/* A length break in the middle of a paragraph takes a line of its own. */
-.thread-seam--inline {
-  margin: 4px 0;
+.thread-empty::after {
+  content: attr(data-thread-placeholder);
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--tertiary-foreground);
+  pointer-events: none;
 }
-.thread-seam--warn {
-  color: var(--warning-ink);
+
+@media (pointer: coarse) {
+  .thread-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .thread-action,
+  .thread-go,
+  .thread-add {
+    min-height: 44px;
+  }
 }
-.thread-seam--warn::after {
-  border-top-color: var(--warning);
-}
-.thread-seam--start.thread-seam--warn::after {
-  border-top-color: transparent;
-}
-/* Waiting on the server's answer for the body on screen. */
-.thread-seam--stale {
-  opacity: 0.5;
-}
-.thread-seam__label {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.thread-seam__break {
-  order: 1;
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  /* A control's words, not the caption's (`text-control`). */
-  font-size: var(--text-control);
-  line-height: var(--text-control--line-height);
-  font-weight: 500;
-  color: var(--accent-ink);
-  cursor: pointer;
-  white-space: nowrap;
-  text-underline-offset: 2px;
-}
-.thread-seam__break:hover,
-.thread-seam__break:focus-visible {
-  text-decoration: underline;
-}
-.thread-seam__break:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-/* The author's divider, drawn as the seam's own rule below it instead. */
-.thread-seam-rule hr {
-  visibility: hidden;
-  margin: 0;
-}
-.thread-seam-rule {
-  min-height: 8px;
-}
-/* The post holding the caret, quietly — the preview tints the same one. */
-.thread-post-current {
-  background-color: color-mix(in oklch, var(--accent) 5%, transparent);
-  box-shadow:
-    -8px 0 0 color-mix(in oklch, var(--accent) 5%, transparent),
-    8px 0 0 color-mix(in oklch, var(--accent) 5%, transparent);
+@media (prefers-reduced-motion: reduce) {
+  .thread-num,
+  .thread-actions,
+  .thread-action,
+  .thread-go,
+  .thread-add__plus,
+  .thread-add__label {
+    transition: none;
+  }
 }
 
 /* The chosen Fix first row (CON-441) as police tape: 8px stripes of `--tape`

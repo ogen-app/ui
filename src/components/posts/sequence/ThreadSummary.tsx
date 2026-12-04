@@ -2,14 +2,17 @@ import { useTranslation } from 'react-i18next'
 import { WarningCircleIcon } from '@phosphor-icons/react'
 
 import { cn } from '@/lib/styles'
+import { counted, formatNumber } from '@/lib/intl'
 import type { ThreadPlan } from '@/lib/threadSequence'
 import { TextButton } from '@/components/ui/text-button'
 
 type Props = {
   plan: ThreadPlan<unknown>
+  /** The platform's name, as the post's header names it. */
+  platform: string
   /**
    * The body has moved on and the server has not answered about it yet. The
-   * note is dimmed rather than replaced: a count that flickers back to
+   * summary is dimmed rather than replaced: a count that flickers back to
    * "working it out" on every keystroke is harder to read than one that is
    * briefly a keystroke behind.
    */
@@ -19,24 +22,18 @@ type Props = {
 }
 
 /**
- * What the body will actually publish as, under the editor (CON-284).
+ * What the thread will publish as, beside the post's title (CON-584): "3 posts
+ * · X · 280 characters each", and how many of them are over the limit.
  *
- * Deliberately **not** an `<Explainer>`. It carries a count and a verdict, and
- * an Explainer can be dismissed for good — the teaching about dividers lives
- * in one above the editor, and this line has to survive its dismissal because
- * it is the only place on the screen that says the body just became six posts
- * instead of five.
+ * It replaces the note that sat under the editor (CON-284/556): the posts are
+ * numbered in the editor itself now, so what is left to say is the total and
+ * the rule — and, when there is no split to report, why not. Every number is
+ * off the server's own split, so it is a report rather than a prediction.
  *
- * It is also the only feedback the split gets in the editor itself: the
- * document stays one Markdown body, exactly as every other post type, so the
- * chain is summarised here in a sentence and drawn in full in the preview.
- *
- * Every number in here came off the server's own split (CON-284 R2), so the
- * sentence is a report rather than a prediction. When there is no split to
- * report it says why — nothing written yet, no platform, or a request that
- * failed — rather than "working it out" for good (CON-556).
+ * Deliberately not an `<Explainer>`: it carries a count and a verdict, and an
+ * Explainer can be dismissed for good.
  */
-export function ThreadSplitNote({ plan, stale, onRetry }: Props) {
+export function ThreadSummary({ plan, platform, stale, onRetry }: Props) {
   const { t } = useTranslation()
 
   const retry = onRetry && (
@@ -71,41 +68,43 @@ export function ThreadSplitNote({ plan, stale, onRetry }: Props) {
       {retry}
     </>
   )
+  const dim = stale || plan.outdated
 
   if (plan.overflowed) {
     return (
-      <Line warning stale={stale || plan.outdated} keep={outdated}>
+      <Line warning stale={dim} keep={outdated}>
         {t('posts.sequence.splitOverflow', { max: plan.maxPosts ?? 0 })}
       </Line>
     )
   }
 
-  // Nothing was broken, so naming the rule that would have done it says the
-  // note did work it did not do — "broken at your dividers" over a body with
-  // none. One post is the whole verdict.
+  // One post is not a thread yet: it publishes as a post.
   if (plan.posts.length === 1) {
     return (
-      <Line stale={stale || plan.outdated} keep={outdated}>
+      <Line stale={dim} keep={outdated}>
         {t('posts.sequence.splitSingle')}
       </Line>
     )
   }
 
-  // Two sentences, and which one is true is the split's own mode rather than
-  // anything counted here: a body with a divider line in it is broken exactly
-  // where the author said, and one without is packed to the ceiling.
+  const over = plan.posts.filter((p) => p.issues.includes('too-long')).length
+  const total = t('posts.sequence.summary.posts', counted(plan.posts.length))
+  const rule =
+    plan.charLimit === null
+      ? t('posts.sequence.summary.noLimit', { posts: total, platform })
+      : t('posts.sequence.summary.limit', {
+          posts: total,
+          platform,
+          limit: formatNumber(plan.charLimit),
+        })
   return (
-    <Line stale={stale || plan.outdated} keep={outdated}>
-      {plan.rule === 'divider'
-        ? t('posts.sequence.splitByDivider', { count: plan.posts.length })
-        : t('posts.sequence.splitByLimit', {
-            count: plan.posts.length,
-            // Auto mode only ever produces more than one message when the
-            // server had a ceiling to pack to — without one `SplitThread`
-            // returns the whole body as a single segment — so this branch
-            // always has a limit to name.
-            limit: plan.charLimit ?? 0,
-          })}
+    <Line stale={dim} keep={outdated}>
+      {rule}
+      {over > 0 && (
+        <span className="text-warning">
+          {t('posts.sequence.summary.over', counted(over))}
+        </span>
+      )}
     </Line>
   )
 }
@@ -125,10 +124,10 @@ function Line({
   return (
     <p
       className={cn(
-        'mt-3 text-xs',
+        'text-xs',
         warning
           ? 'flex items-start gap-2 text-warning'
-          : 'text-tertiary-foreground',
+          : 'text-secondary-foreground',
       )}
     >
       {warning && (

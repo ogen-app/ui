@@ -4,7 +4,7 @@ import { i18next, loadLocaleResources } from '@/i18n'
 import { planThread } from '@/lib/threadSequence'
 import type { Post } from '@/types/posts'
 import { PostPreviewPanel } from './PostPreviewPanel'
-import { ThreadSplitNote } from '../sequence/ThreadSplitNote'
+import { ThreadSummary } from '../sequence/ThreadSummary'
 
 /**
  * The thread preview in a language that is not English (CON-556).
@@ -147,10 +147,11 @@ describe('the thread preview in Spanish', () => {
     }
   })
 
-  it('words the split note in Spanish', () => {
+  it('words the thread summary in Spanish', () => {
     render(
-      <ThreadSplitNote
+      <ThreadSummary
         plan={planThread({ ...base, preview: undefined, idle: 'empty' })}
+        platform="X"
       />,
     )
     expect(

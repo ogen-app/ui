@@ -317,24 +317,8 @@ export const posts: UkrainianTranslation['posts'] = {
 
   sequence: {
     explainer:
-      'Це публікується як ланцюжок дописів, кожен із яких відповідає на попередній. Щоб поставити розрив, введіть --- в окремому рядку — розриви будуть саме там, де ви їх поставите, хоч якої довжини вийде кожен допис. Якщо роздільників немає зовсім, текст буде поділено автоматично відповідно до ліміту символів.',
+      'Кожна пронумерована частина виходить окремим дописом — відповіддю на попередній. Натисніть +, щоб додати допис, або введіть --- в окремому рядку, щоб поставити розрив.',
 
-    splitByDivider_one:
-      'Вийде {{count}} допис — розриви там, де ви поставили роздільник.',
-    splitByDivider_few:
-      'Вийдуть {{count}} дописи — розриви там, де ви поставили роздільник.',
-    splitByDivider_many:
-      'Вийде {{count}} дописів — розриви там, де ви поставили роздільник.',
-    splitByDivider_other:
-      'Вийде {{count}} допису — розриви там, де ви поставили роздільник.',
-    splitByLimit_one:
-      'Вийде {{count}} допис — текст поділено під ліміт у {{limit}} символів.',
-    splitByLimit_few:
-      'Вийдуть {{count}} дописи — текст поділено під ліміт у {{limit}} символів.',
-    splitByLimit_many:
-      'Вийде {{count}} дописів — текст поділено під ліміт у {{limit}} символів.',
-    splitByLimit_other:
-      'Вийде {{count}} допису — текст поділено під ліміт у {{limit}} символів.',
     splitSingle: 'Вийде одним дописом.',
     splitPending: 'Визначаємо, як це поділити на дописи…',
     splitEmpty: 'Напишіть тред, і перегляд покаже кожен допис.',
@@ -344,9 +328,9 @@ export const posts: UkrainianTranslation['posts'] = {
     retry: 'Повторити',
     moveFailed: 'Не вдалося перенести цей файл до іншого допису.',
     typeWithCount: '{{type}} · {{n}}',
-    seam: {
-      label: 'Допис {{n}} · {{length}} / {{limit}}',
-      labelNoLimit: 'Допис {{n}} · {{length}} символів',
+    line: {
+      count: '{{length}} / {{limit}}',
+      countNoLimit: '{{length}} символів',
       images_one: '{{formatted}} зображення',
       images_few: '{{formatted}} зображення',
       images_many: '{{formatted}} зображень',
@@ -355,10 +339,37 @@ export const posts: UkrainianTranslation['posts'] = {
       videos_few: '{{formatted}} відео',
       videos_many: '{{formatted}} відео',
       videos_other: '{{formatted}} відео',
-      autoBreak: 'автоматичний розрив',
       aria: 'Допис {{n}} з {{total}}, {{length}} з {{limit}} символів',
       ariaNoLimit: 'Допис {{n}} з {{total}}, {{length}} символів',
-      breakHere: 'Розірвати тут самому',
+      ariaNoCount: 'Допис {{n}} з {{total}}',
+      shownInFeed: 'Видно у стрічці',
+      addMedia: 'Додати медіа',
+      moveUp: 'Вище',
+      moveDown: 'Нижче',
+      merge: 'Об’єднати з дописом {{n}}',
+      addHere: 'Додати допис тут',
+      addEnd: 'Додати допис у кінці',
+      autoBreak: 'Ogen розриває тут через довжину',
+      keepBreak: 'Залишити цей розрив',
+      over_one: 'На {{formatted}} понад ліміт.',
+      over_few: 'На {{formatted}} понад ліміт.',
+      over_many: 'На {{formatted}} понад ліміт.',
+      over_other: 'На {{formatted}} понад ліміт.',
+      splitAfter: 'Розірвати після «…{{words}}»',
+      empty: 'Порожні дописи не публікуються.',
+      write: 'Напишіть допис {{n}}',
+    },
+    summary: {
+      posts_one: '{{formatted}} допис',
+      posts_few: '{{formatted}} дописи',
+      posts_many: '{{formatted}} дописів',
+      posts_other: '{{formatted}} допису',
+      limit: '{{posts}} · {{platform}} · до {{limit}} символів кожен',
+      noLimit: '{{posts}} · {{platform}}',
+      over_one: ' · {{formatted}} понад ліміт',
+      over_few: ' · {{formatted}} понад ліміт',
+      over_many: ' · {{formatted}} понад ліміт',
+      over_other: ' · {{formatted}} понад ліміт',
     },
     preview: {
       position: '{{n}}/{{total}}',

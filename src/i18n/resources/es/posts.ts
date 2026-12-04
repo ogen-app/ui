@@ -78,16 +78,8 @@ export const posts: Translation['posts'] = {
 
   sequence: {
     explainer:
-      'Esto se publica como una cadena de publicaciones, cada una respondiendo a la anterior. Escribe --- en una línea aparte donde quieras un corte: ahí van los cortes, exactamente donde los pongas y por larga que salga cada publicación. Si no hay ningún divisor, se reparte solo para caber en el límite de caracteres.',
+      'Cada parte numerada sale como una publicación propia, en respuesta a la anterior. Pulsa + para añadir una publicación, o escribe --- en una línea aparte para cortar ahí.',
 
-    splitByDivider_one:
-      'Se publica como {{count}} publicación, cortada donde pusiste un divisor.',
-    splitByDivider_other:
-      'Se publica como {{count}} publicaciones, cortadas donde pusiste un divisor.',
-    splitByLimit_one:
-      'Se publica como {{count}} publicación, repartida para caber en {{limit}} caracteres.',
-    splitByLimit_other:
-      'Se publica como {{count}} publicaciones, repartidas para caber en {{limit}} caracteres.',
     splitSingle: 'Se publica como una sola publicación.',
     splitPending: 'Calculando en cuántas publicaciones se divide esto…',
     splitEmpty: 'Escribe el hilo y la vista previa mostrará cada publicación.',
@@ -97,17 +89,38 @@ export const posts: Translation['posts'] = {
     retry: 'Reintentar',
     moveFailed: 'No se pudo mover este archivo a otra publicación.',
     typeWithCount: '{{type}} · {{n}}',
-    seam: {
-      label: 'Publicación {{n}} · {{length}} / {{limit}}',
-      labelNoLimit: 'Publicación {{n}} · {{length}} caracteres',
+    line: {
+      count: '{{length}} / {{limit}}',
+      countNoLimit: '{{length}} caracteres',
       images_one: '{{formatted}} imagen',
       images_other: '{{formatted}} imágenes',
       videos_one: '{{formatted}} vídeo',
       videos_other: '{{formatted}} vídeos',
-      autoBreak: 'corte automático',
       aria: 'Publicación {{n}} de {{total}}, {{length}} de {{limit}} caracteres',
       ariaNoLimit: 'Publicación {{n}} de {{total}}, {{length}} caracteres',
-      breakHere: 'Cortar aquí yo',
+      ariaNoCount: 'Publicación {{n}} de {{total}}',
+      shownInFeed: 'Se ve en el feed',
+      addMedia: 'Añadir multimedia',
+      moveUp: 'Subir',
+      moveDown: 'Bajar',
+      merge: 'Unir con la publicación {{n}}',
+      addHere: 'Añadir una publicación aquí',
+      addEnd: 'Añadir una publicación al final',
+      autoBreak: 'Ogen corta aquí por longitud',
+      keepBreak: 'Mantener este corte',
+      over_one: '{{formatted}} por encima del límite.',
+      over_other: '{{formatted}} por encima del límite.',
+      splitAfter: 'Cortar tras «…{{words}}»',
+      empty: 'Las publicaciones vacías no se publican.',
+      write: 'Escribe la publicación {{n}}',
+    },
+    summary: {
+      posts_one: '{{formatted}} publicación',
+      posts_other: '{{formatted}} publicaciones',
+      limit: '{{posts}} · {{platform}} · {{limit}} caracteres cada una',
+      noLimit: '{{posts}} · {{platform}}',
+      over_one: ' · {{formatted}} por encima del límite',
+      over_other: ' · {{formatted}} por encima del límite',
     },
     preview: {
       position: '{{n}}/{{total}}',

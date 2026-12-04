@@ -23,17 +23,18 @@ import {
 } from './quality/highlightPlugin.ts'
 import {
   focusThreadPost,
-  setThreadSeams,
-  THREAD_BREAK_EVENT,
+  setThreadLine,
+  THREAD_ACTION_EVENT,
   THREAD_CURRENT_EVENT,
   THREAD_DROP_EVENT,
-  threadSeamPlugin,
-  type ThreadBreakDetail,
+  threadLayout,
+  threadLinePlugin,
+  type ThreadActionDetail,
   type ThreadCurrentDetail,
   type ThreadDropDetail,
-  type ThreadSeamInput,
-} from './editor/threadSeamPlugin.ts'
-import { breakThreadAt } from './editor/threadBreak.ts'
+  type ThreadLineInput,
+} from './editor/threadLinePlugin.ts'
+import { runThreadAction } from './editor/threadEdits.ts'
 
 // Image block is intentionally disabled here — posts are per-platform and
 // the image affordance will be re-enabled conditionally per post type.
@@ -71,10 +72,10 @@ type PostContentEditorProps = {
   /** What became of each asked-for span: found, the whole post, or edited. */
   onHighlightStatus?: (statuses: Record<number, SpanStatus>) => void
   /**
-   * The thread's seams, when the post is one (CON-557), or `null`. Re-located
+   * The thread's line, when the post is one (CON-584), or `null`. Re-located
    * only when the object changes — the page builds it per server answer.
    */
-  thread?: ThreadSeamInput | null
+  thread?: ThreadLineInput | null
   /**
    * Put the caret in this post. `at` makes a repeat of the same post a new
    * request — clicking post 3 in the preview twice moves the caret twice.
@@ -82,8 +83,15 @@ type PostContentEditorProps = {
   focusPost?: { index: number; at: number } | null
   /** The caret moved into another post of the thread. */
   onCurrentPost?: (index: number | null) => void
-  /** Files dropped on a post of the thread. */
+  /** Files dropped on, or added to, a post of the thread (the server's index). */
   onDropOnPost?: (files: File[], index: number) => void | Promise<void>
+  /**
+   * A post was moved or merged, so its files belong to another post now: the
+   * server's post `i` is post `reindex[i]`.
+   */
+  onReindexMedia?: (reindex: number[]) => void
+  /** What the file picker behind a post's "Add media" accepts. */
+  mediaAccept?: string
 }
 
 const DEFAULT_CONTENT = [{ type: 'paragraph' as const }]
@@ -101,6 +109,8 @@ export function PostContentEditor({
   focusPost = null,
   onCurrentPost,
   onDropOnPost,
+  onReindexMedia,
+  mediaAccept = 'image/*,video/*',
 }: PostContentEditorProps) {
   const frozen = readOnly || busy
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -118,26 +128,42 @@ export function PostContentEditor({
         prosemirrorPlugins: [qualityHighlightPlugin()],
       }),
       createExtension({
-        key: 'threadSeams',
-        prosemirrorPlugins: [threadSeamPlugin()],
+        key: 'threadLine',
+        prosemirrorPlugins: [threadLinePlugin()],
       }),
     ],
   })
 
   // While the assistant rewrites the post the editor is frozen and nothing it
-  // shows is saved, so the seams take no action then either: a divider put in
-  // now would sit on screen unsaved until the assistant's answer replaced it.
-  const seamInput = useMemo(
+  // shows is saved, so the line offers nothing to press then either: a divider
+  // put in now would sit on screen unsaved until the assistant's answer
+  // replaced it.
+  const lineInput = useMemo(
     () =>
       thread && frozen && !thread.locked ? { ...thread, locked: true } : thread,
     [thread, frozen],
   )
-  const breakAt = useCallback(
-    ({ pos, index }: ThreadBreakDetail) => {
+
+  // "Add media" on a post: a file picker, then the same upload a drop makes.
+  const fileRef = useRef<HTMLInputElement>(null)
+  const mediaFor = useRef<number | null>(null)
+  const act = useCallback(
+    ({ action, index }: ThreadActionDetail) => {
       if (frozen) return
-      breakThreadAt(editor.prosemirrorView, pos, index)
+      const view = editor.prosemirrorView
+      if (action === 'media') {
+        const layout = lineInput && threadLayout(view.state)
+        const server = layout?.posts[index]?.server
+        if (server == null) return
+        mediaFor.current = server
+        fileRef.current?.click()
+        return
+      }
+      const { reindex } = runThreadAction(view, action, index)
+      if (reindex) onReindexMedia?.(reindex)
+      view.focus()
     },
-    [editor, frozen],
+    [editor, frozen, lineInput, onReindexMedia],
   )
 
   // The plugin reports on the editor's DOM; declared before the effects that
@@ -154,19 +180,19 @@ export function PostContentEditor({
       const { files, index } = (e as CustomEvent<ThreadDropDetail>).detail
       void onDropOnPost?.(files, index)
     }
-    const brk = (e: Event) =>
-      breakAt((e as CustomEvent<ThreadBreakDetail>).detail)
+    const action = (e: Event) =>
+      act((e as CustomEvent<ThreadActionDetail>).detail)
     dom.addEventListener(HIGHLIGHT_CHOOSE_EVENT, choose)
     dom.addEventListener(HIGHLIGHT_STATUS_EVENT, status)
     dom.addEventListener(THREAD_CURRENT_EVENT, current)
     dom.addEventListener(THREAD_DROP_EVENT, drop)
-    dom.addEventListener(THREAD_BREAK_EVENT, brk)
+    dom.addEventListener(THREAD_ACTION_EVENT, action)
     return () => {
       dom.removeEventListener(HIGHLIGHT_CHOOSE_EVENT, choose)
       dom.removeEventListener(HIGHLIGHT_STATUS_EVENT, status)
       dom.removeEventListener(THREAD_CURRENT_EVENT, current)
       dom.removeEventListener(THREAD_DROP_EVENT, drop)
-      dom.removeEventListener(THREAD_BREAK_EVENT, brk)
+      dom.removeEventListener(THREAD_ACTION_EVENT, action)
     }
   }, [
     editor,
@@ -174,7 +200,7 @@ export function PostContentEditor({
     onHighlightStatus,
     onCurrentPost,
     onDropOnPost,
-    breakAt,
+    act,
   ])
 
   // Load on mount, and re-load whenever `content` changes from the outside —
@@ -192,19 +218,19 @@ export function PostContentEditor({
     // not an edit of the old one: look the spans up again rather than map
     // every mark through the replacement and call them all edited.
     if (highlights) setHighlights(editor.prosemirrorView, highlights)
-    // The same for the seams: found again in the new words.
-    if (seamInput) {
-      setThreadSeams(editor.prosemirrorView, seamInput, { relocate: true })
+    // The same for the thread's posts: found again in the new words.
+    if (lineInput) {
+      setThreadLine(editor.prosemirrorView, lineInput, { relocate: true })
     }
     readyRef.current = true
-  }, [editor, content, highlights, seamInput])
+  }, [editor, content, highlights, lineInput])
 
-  // After the load above, like the highlights: the seams are looked for in
-  // the post on screen. `thread` is a new object only when the server
-  // answered or a label changed.
+  // After the load above, like the highlights: the posts are looked for in
+  // the body on screen. `thread` is a new object only when the server
+  // answered or the answer went stale.
   useEffect(() => {
-    setThreadSeams(editor.prosemirrorView, seamInput)
-  }, [editor, seamInput])
+    setThreadLine(editor.prosemirrorView, lineInput)
+  }, [editor, lineInput])
 
   useEffect(() => {
     if (focusPost) focusThreadPost(editor.prosemirrorView, focusPost.index)
@@ -259,7 +285,29 @@ export function PostContentEditor({
         editable={!frozen}
         onChange={handleChange}
         theme="light"
+        // On a thread the gutter is the thread line's: its numbers sit where
+        // BlockNote's drag handle would, and its own controls add and move
+        // posts.
+        sideMenu={!thread}
+        className={cn(thread && 'thread-editor')}
       />
+      {thread && (
+        <input
+          ref={fileRef}
+          type="file"
+          multiple
+          accept={mediaAccept}
+          hidden
+          onChange={(e) => {
+            const files = Array.from(e.currentTarget.files ?? [])
+            e.currentTarget.value = ''
+            const index = mediaFor.current
+            if (files.length > 0 && index !== null) {
+              void onDropOnPost?.(files, index)
+            }
+          }}
+        />
+      )}
     </div>
   )
 }

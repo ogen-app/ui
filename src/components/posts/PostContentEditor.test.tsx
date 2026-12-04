@@ -2,151 +2,260 @@ import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, waitFor } from '@testing-library/react'
 import { seamNeedle } from '@/lib/threadSeams'
 import { PostContentEditor } from './PostContentEditor'
-import type { ThreadSeamInput } from './editor/threadSeamPlugin'
+import type {
+  ThreadLineInput,
+  ThreadLinePost,
+  ThreadLineWords,
+} from './editor/threadLinePlugin'
 
 /**
- * The seams in the mounted editor (CON-557): the plugin rides BlockNote's
- * own extension list, draws a label where each post begins, and "Break here
- * myself" saves a divider into the body without touching a word.
+ * The thread line in the mounted editor (CON-584): the plugin rides
+ * BlockNote's own extension list, numbers each post down a line, and every
+ * control under a post saves an edit of the one body — dividers added,
+ * removed or moved, never a word changed.
  */
 
 vi.mock('@/services/api/images', () => ({ uploadImage: vi.fn() }))
 
-const BODY =
-  'One post here.\n\n***\n\nTwo starts. Three starts here after a cut.'
+const words: ThreadLineWords = {
+  count: (length, limit) => `${length} / ${limit}`,
+  aria: (n, total) => `Post ${n} of ${total}`,
+  shownInFeed: 'Shown in the feed',
+  addMedia: 'Add media',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  merge: (n) => `Merge with post ${n}`,
+  addHere: 'Add a post here',
+  addEnd: 'Add a post at the end',
+  autoBreak: 'Ogen breaks here for length',
+  keepBreak: 'Keep this break',
+  over: (by) => `${by} over the limit.`,
+  splitAfter: (w) => `Split after “…${w}”`,
+  empty: 'Empty posts are left out when it publishes.',
+  write: (n) => `Write post ${n}`,
+}
 
-function seams(locked = false): ThreadSeamInput {
+function post(
+  text: string,
+  kind: ThreadLinePost['kind'],
+  over: Partial<ThreadLinePost> = {},
+): ThreadLinePost {
   return {
-    stale: false,
-    locked,
-    breakLabel: 'Break here myself',
-    seams: [
-      {
-        label: 'Post 1 · 14 / 280',
-        aria: 'Post 1 of 3',
-        warn: false,
-        kind: 'start',
-        needle: seamNeedle('One post here.'),
-      },
-      {
-        label: 'Post 2 · 12 / 280',
-        aria: 'Post 2 of 3',
-        warn: true,
-        kind: 'divider',
-        needle: seamNeedle('Two starts.'),
-      },
-      {
-        label: 'Post 3 · 30 / 280 · auto break',
-        aria: 'Post 3 of 3',
-        warn: false,
-        kind: 'auto',
-        needle: seamNeedle('Three starts here after a cut.'),
-      },
-    ],
+    kind,
+    needle: seamNeedle(text),
+    count: text.length,
+    warn: false,
+    overBy: 0,
+    media: [],
+    thumbs: [],
+    ...over,
   }
 }
 
-describe('PostContentEditor on a thread', () => {
-  it('labels each post where it begins', async () => {
-    const { container } = render(
-      <PostContentEditor
-        content={BODY}
-        onContentChange={() => {}}
-        thread={seams()}
-      />,
-    )
+function line(
+  posts: ThreadLinePost[],
+  { locked = false, limit = 280 }: { locked?: boolean; limit?: number } = {},
+): ThreadLineInput {
+  return { posts, limit, stale: false, locked, words }
+}
+
+/** Three posts: two the author broke, the third cut from the second for length. */
+const BODY =
+  'One post here.\n\n***\n\nTwo starts. Three starts here after a cut.'
+const THREE = () =>
+  line([
+    post('One post here.', 'start'),
+    post('Two starts.', 'divider', { warn: true }),
+    post('Three starts here after a cut.', 'auto', {
+      tailBefore: 'Two starts.',
+    }),
+  ])
+
+/** Three posts, every one broken by the author. */
+const BROKEN = 'One.\n\n***\n\nTwo.\n\n***\n\nThree.'
+const BROKEN_LINE = () =>
+  line([
+    post('One.', 'start'),
+    post('Two.', 'divider'),
+    post('Three.', 'divider'),
+  ])
+
+/** Renders, waits for the line, and returns what saving would send. */
+async function mount(
+  content: string,
+  thread: ThreadLineInput | null,
+  props: Partial<Parameters<typeof PostContentEditor>[0]> = {},
+) {
+  const onContentChange = vi.fn()
+  const utils = render(
+    <PostContentEditor
+      content={content}
+      onContentChange={onContentChange}
+      thread={thread}
+      {...props}
+    />,
+  )
+  if (thread) {
     await waitFor(() =>
-      expect(container.querySelectorAll('.thread-seam')).toHaveLength(3),
+      expect(
+        utils.container.querySelectorAll('.thread-num').length,
+      ).toBeGreaterThan(0),
     )
-    const labels = [...container.querySelectorAll('.thread-seam')].map((el) =>
-      el.getAttribute('aria-label'),
-    )
-    expect(labels).toEqual(['Post 1 of 3', 'Post 2 of 3', 'Post 3 of 3'])
-    expect(container.querySelector('.thread-seam--warn')).toHaveTextContent(
-      'Post 2 · 12 / 280',
-    )
-    expect(container.querySelectorAll('.thread-seam-rule')).toHaveLength(1)
+  }
+  return { ...utils, onContentChange }
+}
+
+/** Presses a control and lets the autosave run. */
+async function press(button: HTMLElement) {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  fireEvent.click(button)
+  await act(async () => {
+    vi.advanceTimersByTime(600)
+  })
+  vi.useRealTimers()
+}
+
+describe('PostContentEditor on a thread', () => {
+  it('numbers each post down a thread line', async () => {
+    const { container, getAllByText } = await mount(BODY, THREE())
+    const numbers = [...container.querySelectorAll('.thread-num')]
+    expect(numbers.map((n) => n.getAttribute('aria-label'))).toEqual([
+      'Post 1 of 3',
+      'Post 2 of 3',
+      'Post 3 of 3',
+    ])
+    expect(numbers.map((n) => n.textContent)).toEqual(['1', '2', '3'])
+    expect(numbers[1]).toHaveClass('thread-num--warn')
+    // The author's divider gives way to the line; it is not drawn as a rule.
+    expect(container.querySelectorAll('.thread-break')).toHaveLength(1)
+    expect(getAllByText('Shown in the feed')).toHaveLength(1)
+    // The server's length cut is offered, not drawn as a post boundary.
+    expect(getAllByText('Ogen breaks here for length')).toHaveLength(1)
   })
 
-  it('makes a length break a divider of the author’s own', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    const onContentChange = vi.fn()
-    const { findByRole } = render(
-      <PostContentEditor
-        content={BODY}
-        onContentChange={onContentChange}
-        thread={seams()}
-      />,
-    )
-    fireEvent.click(await findByRole('button', { name: 'Break here myself' }))
-    await act(async () => {
-      vi.advanceTimersByTime(600)
-    })
-    vi.useRealTimers()
+  it('keeps a length break as a divider of the author’s own', async () => {
+    const { findByRole, onContentChange } = await mount(BODY, THREE())
+    await press(await findByRole('button', { name: 'Keep this break' }))
     expect(onContentChange).toHaveBeenLastCalledWith(
       'One post here.\n\n***\n\nTwo starts.\n\n***\n\nThree starts here after a cut.\n',
     )
   })
 
-  it('offers no break on a locked post', async () => {
-    const { container, queryByRole } = render(
-      <PostContentEditor
-        content={BODY}
-        onContentChange={() => {}}
-        readOnly
-        thread={seams(true)}
-      />,
+  it('adds an empty post at the end, numbered and waiting for its words', async () => {
+    const { container, findByRole } = await mount(BROKEN, BROKEN_LINE())
+    fireEvent.click(
+      await findByRole('button', { name: 'Add a post at the end' }),
     )
     await waitFor(() =>
-      expect(container.querySelectorAll('.thread-seam')).toHaveLength(3),
+      expect(container.querySelectorAll('.thread-num')).toHaveLength(4),
     )
-    expect(queryByRole('button', { name: 'Break here myself' })).toBeNull()
+    expect(
+      container.querySelector('[data-thread-placeholder]'),
+    ).toHaveAttribute('data-thread-placeholder', 'Write post 4')
   })
 
-  it('offers no break while the assistant is rewriting the post', async () => {
-    const { container, queryByRole } = render(
-      <PostContentEditor
-        content={BODY}
-        onContentChange={() => {}}
-        busy
-        thread={seams()}
-      />,
+  it('moves a post down, and its files go with it', async () => {
+    const onReindexMedia = vi.fn()
+    const { findAllByRole, onContentChange } = await mount(
+      BROKEN,
+      BROKEN_LINE(),
+      { onReindexMedia },
     )
-    await waitFor(() =>
-      expect(container.querySelectorAll('.thread-seam')).toHaveLength(3),
+    const [first] = await findAllByRole('button', { name: 'Move down' })
+    await press(first)
+    expect(onContentChange).toHaveBeenLastCalledWith(
+      'Two.\n\n***\n\nOne.\n\n***\n\nThree.\n',
     )
-    expect(queryByRole('button', { name: 'Break here myself' })).toBeNull()
+    expect(onReindexMedia).toHaveBeenCalledWith([1, 0, 2])
+  })
+
+  it('merges a post into the one above, and its files with it', async () => {
+    const onReindexMedia = vi.fn()
+    const { findByRole, onContentChange } = await mount(BROKEN, BROKEN_LINE(), {
+      onReindexMedia,
+    })
+    await press(await findByRole('button', { name: 'Merge with post 1' }))
+    expect(onContentChange).toHaveBeenLastCalledWith(
+      'One.\n\nTwo.\n\n***\n\nThree.\n',
+    )
+    expect(onReindexMedia).toHaveBeenCalledWith([0, 0, 1])
+  })
+
+  it('splits a post over the limit after its last full sentence that fits', async () => {
+    const text = 'First sentence here. Second sentence here.'
+    const { findByRole, onContentChange } = await mount(
+      `${text}\n\n***\n\nAnother.`,
+      line(
+        [
+          post(text, 'start', { warn: true, overBy: 17 }),
+          post('Another.', 'divider'),
+        ],
+        { limit: 25 },
+      ),
+    )
+    await press(
+      await findByRole('button', {
+        name: 'Split after “…First sentence here.”',
+      }),
+    )
+    expect(onContentChange).toHaveBeenLastCalledWith(
+      'First sentence here.\n\n***\n\nSecond sentence here.\n\n***\n\nAnother.\n',
+    )
+  })
+
+  it('adds media to a post through a file picker, onto that post', async () => {
+    const onDropOnPost = vi.fn()
+    const { container, findAllByRole } = await mount(BROKEN, BROKEN_LINE(), {
+      onDropOnPost,
+    })
+    const second = (await findAllByRole('button', { name: 'Add media' }))[1]
+    fireEvent.click(second)
+    const input = container.querySelector('input[type="file"]')!
+    const file = new File(['x'], 'a.png', { type: 'image/png' })
+    fireEvent.change(input, { target: { files: [file] } })
+    expect(onDropOnPost).toHaveBeenCalledWith([file], 1)
+  })
+
+  it('offers nothing to press on a locked post', async () => {
+    const { container, queryByRole } = await mount(
+      BODY,
+      { ...THREE(), locked: true },
+      { readOnly: true },
+    )
+    expect(container.querySelectorAll('.thread-num')).toHaveLength(3)
+    for (const name of [
+      'Keep this break',
+      'Add a post at the end',
+      'Add media',
+    ]) {
+      expect(queryByRole('button', { name })).toBeNull()
+    }
+  })
+
+  it('offers nothing to press while the assistant is rewriting the post', async () => {
+    const { queryByRole } = await mount(BODY, THREE(), { busy: true })
+    expect(queryByRole('button', { name: 'Keep this break' })).toBeNull()
+    expect(queryByRole('button', { name: 'Add a post at the end' })).toBeNull()
   })
 
   it('finds a post past its divider when post 1 says the same words', async () => {
-    const { container } = render(
-      <PostContentEditor
-        content={'Intro. Next step.\n\n***\n\nNext step.'}
-        onContentChange={() => {}}
-        thread={{
-          ...seams(),
-          seams: [
-            { ...seams().seams[0], needle: 'Intro.' },
-            { ...seams().seams[1], needle: 'Next step.' },
-          ],
-        }}
-      />,
+    const { container } = await mount(
+      'Intro. Next step.\n\n***\n\nNext step.',
+      line([
+        { ...post('Intro. Next step.', 'start'), needle: 'Intro.' },
+        { ...post('Next step.', 'divider'), needle: 'Next step.' },
+      ]),
     )
-    await waitFor(() =>
-      expect(container.querySelectorAll('.thread-seam')).toHaveLength(2),
-    )
-    // The second seam opens the paragraph after the divider, not post 1.
-    const second = container.querySelectorAll('.thread-seam')[1]
-    expect(second.closest('p, [data-content-type]')?.textContent).toBe(
-      'Post 2 · 12 / 280Next step.',
+    const second = container.querySelectorAll('.thread-num')[1]
+    // The second number opens the paragraph after the divider, not post 1.
+    expect(second.closest('[data-content-type]')?.textContent).toBe(
+      '2Next step.',
     )
   })
 
   it('draws nothing on a post that is not a thread', async () => {
-    const { container, findByText } = render(
-      <PostContentEditor content={BODY} onContentChange={() => {}} />,
-    )
+    const { container, findByText } = await mount(BODY, null)
     await findByText(/One post here/)
-    expect(container.querySelector('.thread-seam')).toBeNull()
+    expect(container.querySelector('.thread-num')).toBeNull()
   })
 })

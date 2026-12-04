@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@testing-library/react'
 
-import { ThreadSplitNote } from './ThreadSplitNote'
-import type { ThreadPlan } from '@/lib/threadSequence'
+import { ThreadSummary } from './ThreadSummary'
+import type { ThreadIssue, ThreadPlan } from '@/lib/threadSequence'
 
 /**
- * The note under the editor never says "working it out" for good (CON-556):
- * each state with no split to report has its own sentence, and a failed
- * request offers a retry.
+ * The summary beside the title (CON-584): the total and the rule when there
+ * is a split, and why not when there is none — never "working it out" for
+ * good (CON-556).
  */
 
 function plan(over: Partial<ThreadPlan<unknown>> = {}): ThreadPlan<unknown> {
@@ -25,7 +25,7 @@ function plan(over: Partial<ThreadPlan<unknown>> = {}): ThreadPlan<unknown> {
   }
 }
 
-const posts = (n: number) =>
+const posts = (n: number, issues: (i: number) => ThreadIssue[] = () => []) =>
   Array.from({ length: n }, (_, i) => ({
     position: i + 1,
     text: `p${i}`,
@@ -36,15 +36,39 @@ const posts = (n: number) =>
     attachments: [],
     images: 0,
     videos: 0,
-    issues: [],
+    issues: issues(i),
   }))
 
-describe('ThreadSplitNote', () => {
+describe('ThreadSummary', () => {
+  it('says how many posts, where, and to what limit', () => {
+    const { container } = render(
+      <ThreadSummary
+        plan={plan({ posts: posts(3), singular: false })}
+        platform="X"
+      />,
+    )
+    expect(container).toHaveTextContent('3 posts · X · 280 characters each')
+  })
+
+  it('counts the posts over the limit, in the warning colour', () => {
+    const { getByText } = render(
+      <ThreadSummary
+        plan={plan({
+          posts: posts(3, (i) => (i === 2 ? ['too-long'] : [])),
+          singular: false,
+        })}
+        platform="X"
+      />,
+    )
+    expect(getByText('· 1 over the limit')).toHaveClass('text-warning')
+  })
+
   it('offers a retry when asking failed with nothing to show', () => {
     const onRetry = vi.fn()
     const { getByText, getByRole } = render(
-      <ThreadSplitNote
+      <ThreadSummary
         plan={plan({ state: 'error', pending: true })}
+        platform="X"
         onRetry={onRetry}
       />,
     )
@@ -55,21 +79,23 @@ describe('ThreadSplitNote', () => {
 
   it('says the last split may be out of date, and still shows it', () => {
     const { getByText, getByRole } = render(
-      <ThreadSplitNote
+      <ThreadSummary
         plan={plan({ posts: posts(3), singular: false, outdated: true })}
+        platform="X"
         onRetry={() => {}}
       />,
     )
-    expect(
-      getByText('Publishes as 3 posts, broken where you put a divider.'),
-    ).toHaveClass('opacity-50')
+    expect(getByText(/3 posts · X/)).toHaveClass('opacity-50')
     expect(getByText('This may be out of date.')).toBeInTheDocument()
     expect(getByRole('button', { name: 'Retry' })).toBeInTheDocument()
   })
 
   it('names an empty body and a missing platform', () => {
     const empty = render(
-      <ThreadSplitNote plan={plan({ state: 'empty', pending: true })} />,
+      <ThreadSummary
+        plan={plan({ state: 'empty', pending: true })}
+        platform="X"
+      />,
     )
     expect(
       empty.getByText('Write the thread, and the preview shows each post.'),
@@ -77,7 +103,10 @@ describe('ThreadSplitNote', () => {
     empty.unmount()
 
     const { getByText } = render(
-      <ThreadSplitNote plan={plan({ state: 'noPlatform', pending: true })} />,
+      <ThreadSummary
+        plan={plan({ state: 'noPlatform', pending: true })}
+        platform=""
+      />,
     )
     expect(
       getByText('Pick X or Threads to see how this splits.'),
@@ -86,13 +115,14 @@ describe('ThreadSplitNote', () => {
 
   it("quotes the server's post cap", () => {
     const { getByText } = render(
-      <ThreadSplitNote
+      <ThreadSummary
         plan={plan({
           posts: posts(13),
           singular: false,
           maxPosts: 12,
           overflowed: true,
         })}
+        platform="X"
       />,
     )
     expect(getByText(/more than 12 posts/)).toBeInTheDocument()
