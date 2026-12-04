@@ -154,10 +154,14 @@ export type PostStats = {
   updated_at: string
   /** The post is younger than the workspace's settling time. */
   still_counting: boolean
-  post: { post_id: string; published_at: string }
+  post: { post_id: string; published_at: string; age_hours: number }
   overview: {
     state: 'ready' | 'awaiting_platform'
+    /** Server-authored English ("first 70 hours"). Not a catalogue key. */
+    window_label: string
     cards: PostStatsCard[]
+    /** Server-authored English findings. Empty while awaiting the platform. */
+    narrative: AnalyticsInsight[]
   }
   /**
    * A running total per metric since publishing — never a per-bucket value.
@@ -166,6 +170,39 @@ export type PostStats = {
    * only when a figure changed.
    */
   series: Partial<Record<PostStatsMetric, PostStatsPoint[]>>
+  /**
+   * The usual range of the workspace's posts on this platform at each age, per
+   * metric (CON-563). Day resolution: a point per age-day, at the day's end,
+   * with the last one at the post's own age and equal to `cards[].typical`.
+   * Flow metrics open on (0, 0, 0, 0); a metric with no usual range at the
+   * post's age is left out. Always present, `{}` when empty.
+   */
+  typical_series: Partial<Record<PostStatsMetric, PostStatsTypicalPoint[]>>
+  /** How fast this post and the workspace's posts earn (CON-563). */
+  lifespan: PostStatsLifespan
+}
+
+export type PostStatsTypicalPoint = {
+  age_hours: number
+  p25: number
+  p50: number
+  p75: number
+}
+
+/** Every field nullable: a thin workspace has no lifespan curve. */
+export type PostStatsLifespan = {
+  /**
+   * This post's own reach half-life so far: the age of the first snapshot
+   * that reached half its current reach. `null` under two snapshots or with
+   * no reach.
+   */
+  half_life_hours: number | null
+  /** The workspace's: half of what a post of yours earns arrives by then. */
+  typical_half_life_hours: number | null
+  /** The workspace's: 95% of what a post of yours earns arrives by then. */
+  typical_settled_hours: number | null
+  /** How many finished posts the two typical figures are read off. */
+  settled_posts: number | null
 }
 
 export type PostStatsMetric =

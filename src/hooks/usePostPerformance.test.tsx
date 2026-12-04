@@ -87,9 +87,15 @@ function run(status: PostStatus, publisherPostId: string | null = 'z_1') {
 const STATS: PostStats = {
   updated_at: '2026-08-22T07:00:00Z',
   still_counting: true,
-  post: { post_id: 'post_1', published_at: FACTS.publishedAt ?? '' },
+  post: {
+    post_id: 'post_1',
+    published_at: FACTS.publishedAt ?? '',
+    age_hours: 5,
+  },
   overview: {
     state: 'ready',
+    window_label: 'first 5 hours',
+    narrative: [],
     cards: [
       {
         metric: 'reach',
@@ -107,6 +113,13 @@ const STATS: PostStats = {
       { age_hours: 2, value: 3000 },
       { age_hours: 5, value: 4210 },
     ],
+  },
+  typical_series: {},
+  lifespan: {
+    half_life_hours: null,
+    typical_half_life_hours: null,
+    typical_settled_hours: null,
+    settled_posts: null,
   },
 }
 

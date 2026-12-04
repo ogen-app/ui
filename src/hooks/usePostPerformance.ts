@@ -9,7 +9,7 @@ import {
   isPostAnalyticsUnavailable,
 } from '@/services/api/postAnalytics'
 import { ApiError } from '@/services/api/errors'
-import { demoMode, demoPostHistory } from '@/services/api/analytics.demo'
+import { demoMode, demoPostStats } from '@/services/api/analytics.demo'
 import {
   buildPostPerformanceView,
   type PostFacts,
@@ -163,10 +163,13 @@ export function usePostPerformance(
   const view = useMemo(() => {
     if (!answer || isPending(answer)) return null
     const now = new Date()
-    const built = buildPostPerformanceView(t, answer, facts, now, statsData)
-    return demo === 'demo'
-      ? demoPostHistory(built, postId, facts.publishedAt, now)
-      : built
+    // The demo answers the statistics too, over the figures it answered
+    // above, and goes through the same mapper the live answer does.
+    const stats =
+      demo === 'demo'
+        ? demoPostStats(answer, postId, facts.publishedAt, now)
+        : statsData
+    return buildPostPerformanceView(t, answer, facts, now, stats)
   }, [answer, facts, t, demo, postId, statsData])
 
   if (!published) return { state: 'unpublished' }

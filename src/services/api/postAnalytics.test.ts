@@ -178,9 +178,11 @@ describe('fetchPostAnalytics', () => {
 const STATS: PostStats = {
   updated_at: '2026-08-30T09:00:00Z',
   still_counting: true,
-  post: { post_id: 'p1', published_at: '2026-08-29T06:00:00Z' },
+  post: { post_id: 'p1', published_at: '2026-08-29T06:00:00Z', age_hours: 27 },
   overview: {
     state: 'ready',
+    window_label: 'first 27 hours',
+    narrative: [],
     cards: [
       {
         metric: 'reach',
@@ -197,6 +199,13 @@ const STATS: PostStats = {
       { age_hours: 0, value: 0 },
       { age_hours: 3, value: 2400 },
     ],
+  },
+  typical_series: {},
+  lifespan: {
+    half_life_hours: null,
+    typical_half_life_hours: null,
+    typical_settled_hours: null,
+    settled_posts: null,
   },
 }
 

@@ -14,11 +14,12 @@ import type {
   PerformersBoard,
   PostAnalyticsAnswer,
   PostAnalyticsSnapshot,
+  PostStats,
+  PostStatsCard,
+  PostStatsMetric,
+  PostStatsPoint,
 } from '@/types/analytics'
-import type {
-  PostPerformanceView,
-  PostSeriesPoint,
-} from '@/components/analytics/types'
+import type { PostSeriesPoint } from '@/components/analytics/types'
 import type {
   AnalyticsPlatformQuery,
   AnalyticsWindowQuery,
@@ -957,49 +958,153 @@ function buildPostSnapshot(postId: string, now: Date): PostAnalyticsSnapshot {
 }
 
 /**
- * What the wire cannot say yet, filled in for the demo: each measure's hourly
- * history, a typical post to hold it against, and a rank once it settles.
+ * `GET /api/analytics/posts/:post_id` for one published post, built over the
+ * figures {@link demoPostAnalytics} handed out for it: each measure's running
+ * total since publishing, the usual range at every age, the half-lives and the
+ * server's findings. Handed to the same mapper the live answer goes through,
+ * so the demo exercises the mapping rather than standing in for it.
  */
-export function demoPostHistory(
-  view: PostPerformanceView,
+export function demoPostStats(
+  snapshot: PostAnalyticsSnapshot,
   postId: string,
   publishedAt: string | null,
   now: Date = new Date(),
-): PostPerformanceView {
-  const age = publishedAt
-    ? Math.floor((now.getTime() - Date.parse(publishedAt)) / HOUR_MS)
-    : 48
+): PostStats {
+  const published =
+    publishedAt ?? new Date(now.getTime() - 48 * HOUR_MS).toISOString()
+  const age = Math.max(
+    1,
+    Math.floor((now.getTime() - Date.parse(published)) / HOUR_MS),
+  )
   const hours = Math.min(Math.max(age, 2), HISTORY_HOURS)
-  const start = publishedAt
-    ? Date.parse(publishedAt)
-    : now.getTime() - hours * HOUR_MS
+  const start = Date.parse(published)
+  const a = snapshot.analytics
+  const flows: [PostStatsMetric, number][] = [
+    ['reach', a.reach],
+    ['impressions', a.impressions],
+    ['interactions', a.likes + a.comments + a.shares],
+    ['saves', a.saves],
+    ['clicks', a.clicks],
+  ]
+
+  const series: PostStats['series'] = {}
+  for (const [metric, value] of flows) {
+    series[metric] = readings(
+      spread(value, hours, start, rng(`post:${postId}:${metric}`)),
+    )
+  }
+
+  // A typical post's final figure, and how far along it is at each age: a
+  // saturating curve, so the band rises steeply and flattens like a post does.
   const r = rng(`post:${postId}:typical`)
-  const settled = view.maturity === 'settling'
+  const along = (h: number) =>
+    (1 - Math.exp(-h / TYPICAL_HALF_LIFE_SCALE)) /
+    (1 - Math.exp(-age / TYPICAL_HALF_LIFE_SCALE))
+  const typicalAt = (value: number) => value * (0.6 + r() * 0.7)
+  const days = Array.from(
+    { length: Math.min(Math.ceil(age / 24), 90) },
+    (_, d) => Math.min((d + 1) * 24, age),
+  )
+
+  const cards: PostStatsCard[] = []
+  const typical_series: PostStats['typical_series'] = {}
+  for (const [metric, value] of [
+    ...flows,
+    ['engagement_rate', a.engagement_rate] as [PostStatsMetric, number],
+  ]) {
+    const p50 = typicalAt(value)
+    const rate = metric === 'engagement_rate'
+    const against = p50 > 0 ? value / p50 : null
+    cards.push({
+      metric,
+      value,
+      against_typical: against === null ? null : Math.round(against * 10) / 10,
+      delta_pct:
+        against === null ? null : Math.round((against - 1) * 1000) / 10,
+      band:
+        against === null
+          ? undefined
+          : against >= 1.2
+            ? 'above'
+            : against <= 0.8
+              ? 'below'
+              : 'typical',
+      typical: { p25: p50 * 0.72, p50, p75: p50 * 1.38 },
+    })
+    typical_series[metric] = [
+      ...(rate ? [] : [{ age_hours: 0, p25: 0, p50: 0, p75: 0 }]),
+      ...days.map((h) => {
+        const mid = rate ? p50 : p50 * along(h)
+        return { age_hours: h, p25: mid * 0.72, p50: mid, p75: mid * 1.38 }
+      }),
+    ]
+  }
+
+  const reach = series.reach ?? []
+  const finalReach = reach[reach.length - 1]?.value ?? 0
+  const half = reach.find((p) => p.value >= finalReach / 2)
+  const band = cards[0].band
+  const stillCounting = age < TYPICAL_SETTLED_HOURS
 
   return {
-    ...view,
-    percentile: settled ? 40 + Math.floor(r() * 55) : null,
-    sample: 38,
-    metrics: view.metrics.map((metric) => {
-      const typical = metric.value * (0.6 + r() * 0.7)
-      return {
-        ...metric,
-        typical,
-        expected: { low: typical * 0.7, high: typical * 1.4 },
-      }
-    }),
-    series: view.metrics
-      .filter((metric) => metric.measure !== 'engagement_rate')
-      .map((metric) => ({
-        measure: metric.measure,
-        points: spread(
-          metric.value,
-          hours,
-          start,
-          rng(`post:${postId}:${metric.measure}`),
-        ),
-      })),
+    updated_at: snapshot.last_refreshed_at,
+    still_counting: stillCounting,
+    post: { post_id: postId, published_at: published, age_hours: age },
+    overview: {
+      state: 'ready',
+      window_label: `first ${age} hours`,
+      cards,
+      narrative: [
+        {
+          id: 'pace',
+          severity: 'info',
+          text:
+            band === 'above'
+              ? `Well ahead of where your posts usually are ${age} hours in.`
+              : band === 'below'
+                ? `Behind where your posts usually are ${age} hours in.`
+                : `About where your posts usually are ${age} hours in.`,
+        },
+        {
+          id: 'half_life',
+          severity: 'note',
+          text: 'Half-life measured across 42 finished posts.',
+        },
+      ],
+    },
+    series,
+    typical_series,
+    lifespan: {
+      half_life_hours: finalReach > 0 && half ? half.age_hours : null,
+      typical_half_life_hours: 18,
+      typical_settled_hours: TYPICAL_SETTLED_HOURS,
+      settled_posts: 42,
+    },
   }
+}
+
+/** How fast the demo's typical post earns, and when it is done. */
+const TYPICAL_HALF_LIFE_SCALE = 26
+const TYPICAL_SETTLED_HOURS = 96
+
+/**
+ * Hourly arrivals as the server's change-only running totals: a reading only
+ * where a figure moved, opened on (0, 0), at most sixty of them.
+ */
+function readings(hourly: PostSeriesPoint[]): PostStatsPoint[] {
+  const out: PostStatsPoint[] = [{ age_hours: 0, value: 0 }]
+  let running = 0
+  for (const point of hourly) {
+    if (point.value === 0) continue
+    running += point.value
+    out.push({ age_hours: point.hour - 1, value: running })
+  }
+  if (out.length <= 60) return out
+  const step = Math.ceil((out.length - 1) / 59)
+  return [
+    ...out.filter((_, i) => i % step === 0 && i < out.length - 1),
+    out[out.length - 1],
+  ]
 }
 
 /**

@@ -3,29 +3,29 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { LinkSquare02Icon } from '@hugeicons/core-free-icons'
 import { Card } from '@/components/ui/card'
-import { EmptyChart, PostSeriesChart } from './charts'
+import { TextSelect } from '@/components/ui/text-select'
+import { cn } from '@/lib'
+import { EmptyChart, PostHistoryChart } from './charts'
 import { InsightLine } from './ComparisonSections'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { AccountAvatar } from '@/components/ui/account-avatar'
 import { accountLabel } from '@/lib/publishingAccount'
+import { formatMeasure, measureCopy } from './format'
+import { PostMeasureTile } from './MeasureTile'
 import {
-  bucketSeries,
-  delta,
-  formatMeasure,
-  measureCopy,
-  rateFloor,
-  ratioSeries,
-  runningTotal,
-  verdict,
-} from './format'
-import { DeltaChip, PostMeasureTile, VerdictLine } from './MeasureTile'
-import { Basis, FigureGrid, NotYet } from './shell'
+  bandInsight,
+  countingNote,
+  hourTicks,
+  paceSentence,
+  postSeries,
+  startsAtZero,
+} from './postHistory'
+import { Basis, NotYet } from './shell'
 import {
   readingShape,
   type Insight,
   type MeasureId,
   type PostIdentity,
-  type PostMaturity,
   type PostMetric,
   type PostPerformanceView,
   type PostSeriesPoint,
@@ -33,40 +33,30 @@ import {
 } from './types'
 
 /**
- * A post's numbers, as a surface rather than a card.
+ * A post's numbers, as a surface: which post this is, then what happened to it.
  *
- * Which post this is, then an overview carrying every figure it reported and
- * what we make of the post as a whole, then a card per measure with its own
- * history and its own switch for how to read it. That split is not layout — it
- * is the same rule the campaign surface is built on: **a card is a promise that
- * its number is maintained**, so a measure the platform never reported has no
- * card at all, rather than a hole inside one shared card that keeps claiming to
- * cover it.
- *
- * It also fixes what the one-card version got wrong. Four charts stacked under
- * one switch made that switch a page control wearing a card control's clothes,
- * and pinned every measure to one reading — but a running total is the right
- * picture for reach and the wrong one for saves, which arrive in a handful of
- * bursts and say nothing at all as a smooth climb.
+ * One analytics card rather than a stack of them (CON-562). It is the
+ * campaign's "What happened" asked about one post: tiles that pick the measure,
+ * one chart that answers for the tile picked, drawn against the range your
+ * posts usually reach **at the same age**, then what we make of it. The stack
+ * it replaced gave every measure a card, a switch and a chart of its own, which
+ * made a post six screens long and its comparisons six scrolls apart.
  */
 export function PostAnalyticsSurface({ view }: { view: PostPerformanceView }) {
   return (
     <div className="flex flex-col gap-3">
       <PostIdentityCard post={view.post} />
-      <PostOverviewCard view={view} />
-      {chartedMeasures(view).map((measure) => (
-        <PostMeasureCard key={measure} view={view} measure={measure} />
-      ))}
+      <PostWhatHappened view={view} />
     </div>
   )
 }
 
 /**
- * The measures that get a card, in the order they stack.
+ * The order the tiles run in, and which one opens the chart.
  *
- * Not a fixed list of four any more. Zernio's sweep carries impressions, reach,
- * likes, comments, shares, saves, clicks and views, and which of them come back
- * is the platform's business — a card appears because its measure was reported,
+ * Not a fixed list of six. Zernio's sweep carries impressions, reach, likes,
+ * comments, shares, saves, clicks and views, and which of them come back is
+ * the platform's business — a tile appears because its measure was reported,
  * and a measure that wasn't is silent rather than zero.
  */
 const MEASURE_ORDER: MeasureId[] = [
@@ -208,25 +198,24 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * The post's control panel: every figure it reported, the findings, the notes.
+ * What happened to the post: how fast it took off, every figure it reported,
+ * the picked one drawn over its life, and what we make of it.
  *
- * **Every figure, and no chart.** It is the index of the surface: one row of
- * tiles saying what this post earned on every count the platform reported, in
- * the order the cards below it stack. A reader who wants the whole answer gets
- * it without scrolling, and a reader who wants one of them knows before
- * scrolling that the card is down there — which is what a seven-card surface
- * needs at the top of it and what a two-figure headline could not give.
+ * The lead sentence is about pace because that is the question a single post
+ * raises and a total cannot answer — did it take off, and is it done? It is
+ * left out rather than guessed when either half-life is missing.
  *
- * The charts stay below. The moment this card carries a shape it competes with
- * the card carrying the same shape larger, and the tiles stop being comparable
- * with each other, which is the one thing they are for.
+ * The reading is one dropdown for the one chart, beside its title. A switch
+ * per tile would be six controls for one picture.
  */
-export function PostOverviewCard({ view }: { view: PostPerformanceView }) {
+export function PostWhatHappened({ view }: { view: PostPerformanceView }) {
   const { t } = useTranslation()
+  const [picked, setPicked] = useState<MeasureId | null>(null)
+  const [reading, setReading] = useState<PostSeriesReading>('total')
 
   if (view.maturity === 'unpublished') {
     return (
-      <Card title={t('analytics.post.overviewTitle')}>
+      <Card title={t('analytics.post.title')}>
         <NotYet title={t('analytics.post.unpublishedTitle')}>
           {t('analytics.post.unpublishedBody')}
         </NotYet>
@@ -239,56 +228,55 @@ export function PostOverviewCard({ view }: { view: PostPerformanceView }) {
   // picture of a failed post rather than of a slow API.
   if (view.metrics.length === 0) {
     return (
-      // The window still belongs in the header, and here it is most of the
-      // answer: forty minutes is why there is nothing to show. What is *not*
-      // here is the publication date — that is on the card above, and a header
-      // restating it is the same fact in two type sizes.
-      <Card
-        title={t('analytics.post.overviewTitle')}
-        qualifier={window_(t, view)}
-      >
+      <Card title={t('analytics.post.title')} qualifier={window_(t, view)}>
         <NotYet title={t('analytics.post.silentTitle')}>
           {t('analytics.post.silentBody')}
         </NotYet>
-        <Freshness at={view.lastRefreshedAt} />
+        <Foot view={view} />
       </Card>
     )
   }
 
-  // While a post is still counting, "typical" means what a typical post had
-  // earned by this age. Same field, different basis — and the tiles say so on
-  // the chip, because the two comparisons look identical and mean opposite
-  // things on a four-hour-old post.
-  const ageCorrected = view.maturity !== 'final'
-  const insights = [percentileInsight(t, view), view.insight].filter(
-    (i): i is Insight => i !== null,
-  )
-  // Every measure that came back, in the order the cards below stack — so the
-  // tiles and the scroll tell the same story, and finding the card for a tile
-  // is counting downwards rather than hunting.
   const tiles = orderedMetrics(view.metrics)
+  // Falls back rather than resetting, as on the campaign: Reach when it was
+  // reported, else whatever leads the row.
+  const metric = tiles.find((m) => m.measure === picked) ?? tiles[0]
+  const lead = paceSentence(t, view.pace, view.maturity === 'counting')
+  const insights = [
+    bandInsight(t, metric),
+    percentileInsight(t, view),
+    ...view.insights,
+  ].filter((i): i is Insight => i !== null)
 
   return (
-    <Card
-      title={t('analytics.post.overviewTitle')}
-      qualifier={window_(t, view)}
-    >
+    <Card title={t('analytics.post.title')} qualifier={window_(t, view)}>
+      {lead && <p className="text-sm">{lead}</p>}
+
       {/*
-        Two rows, deliberately, once there are enough figures to need them.
-        Seven tiles across one line are 90px each: every label wraps, "Engagement
-        rate" takes three lines of its own, and the row reads as a strip of
-        fragments. Split in half they are wide enough to hold a label and a
-        figure on one line each, which is the only reason a tile is a tile.
+        Six across once the card is wide enough to hold a label and a figure
+        on one line each, then three, then two — never a row with a hole in
+        it. Fewer tiles keep the same rule on fewer columns.
       */}
-      <FigureGrid columns={tileColumns(tiles.length)}>
-        {tiles.map((metric) => (
-          <PostMeasureTile
-            key={metric.measure}
-            metric={metric}
-            ageCorrected={ageCorrected}
-          />
-        ))}
-      </FigureGrid>
+      <div className="@container">
+        <div className={cn('grid gap-2', tileGrid(tiles.length))}>
+          {tiles.map((m) => (
+            <PostMeasureTile
+              key={m.measure}
+              metric={m}
+              points={sparkline(view, m.measure)}
+              selected={m.measure === metric.measure}
+              onSelect={() => setPicked(m.measure)}
+            />
+          ))}
+        </div>
+      </div>
+
+      <MeasureChart
+        view={view}
+        metric={metric}
+        reading={reading}
+        onReading={setReading}
+      />
 
       {insights.length > 0 && (
         <ul className="mt-1 flex flex-col gap-2">
@@ -300,88 +288,94 @@ export function PostOverviewCard({ view }: { view: PostPerformanceView }) {
         </ul>
       )}
 
-      {/*
-        The two notes share a line. They are both provenance — what the figures
-        above are still doing, and when they last moved — and stacked they read
-        as a paragraph of small print that grows every time something is added
-        to it. Side by side they are one line: the caveat where the reader is
-        already looking, the timestamp in the corner where every card on these
-        surfaces keeps it.
-      */}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-        <Basis>{maturityNote(t, view.maturity)}</Basis>
-        <Freshness at={view.lastRefreshedAt} />
-      </div>
+      <Foot view={view} />
     </Card>
   )
 }
 
-/**
- * One measure, and how the post earned it.
- *
- * The figure sits under the title rather than in a tile: the title already names
- * the measure, and a tile inside a card whose whole subject is that one measure
- * labels it twice and boxes a number with nothing beside it to be compared to.
- *
- * The reading is the card's `choice` — a dropdown at the header's end, the one
- * control a card is allowed. Each card keeps its own, which is half the point of
- * splitting them: reach is read as a running total and saves as a column per
- * day, and one switch above all of them forces the same answer onto both.
- */
-export function PostMeasureCard({
+/** The picked measure's chart: its title, its key, the reading, the plot. */
+function MeasureChart({
   view,
-  measure,
+  metric,
+  reading,
+  onReading,
 }: {
   view: PostPerformanceView
-  measure: MeasureId
+  metric: PostMetric
+  reading: PostSeriesReading
+  onReading: (reading: PostSeriesReading) => void
 }) {
   const { t } = useTranslation()
-  const [reading, setReading] = useState<PostSeriesReading>('total')
-  const copy = measureCopy(t, measure)
-  const metric = view.metrics.find((m) => m.measure === measure)
-  const points = seriesFor(view, measure, reading)
+  const { measure } = metric
   const { mode, interval } = readingShape(reading)
+  const cumulative = mode === 'cumulative'
+  const points = postSeries(view, measure, reading)
+  const format = (v: number) => formatMeasure(t, measure, v)
+
+  // The band is the server's usual range at each age, behind the running total
+  // only: a per-hour column has no "usual" the curve can speak for. The rate
+  // has none over time and is held against its range at the post's age, flat.
+  const rate = measure === 'engagement_rate'
+  const curve = rate
+    ? undefined
+    : view.typical.find((c) => c.measure === measure)?.points
+  const flatBand =
+    rate && metric.expected
+      ? { ...metric.expected, mid: metric.typical }
+      : undefined
+  const hasBand = cumulative && points !== null && Boolean(curve ?? flatBand)
 
   return (
-    <Card
-      title={copy.label}
-      choice={{
-        label: t('analytics.post.reading'),
-        value: reading,
-        onChange: (value) => setReading(value as PostSeriesReading),
-        options: [
-          { id: 'total', displayValue: t('analytics.post.readingTotal') },
-          { id: 'hour', displayValue: t('analytics.post.readingHour') },
-          { id: 'day', displayValue: t('analytics.post.readingDay') },
-        ],
-      }}
-    >
-      {metric && (
-        <MeasureHeadline
-          metric={metric}
-          ageCorrected={view.maturity !== 'final'}
-        />
-      )}
+    <div className="mt-2 flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 className="font-display text-base font-medium">
+          {chartTitle(t, measure, reading)}
+        </h3>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Legend bars={!cumulative} interval={interval} band={hasBand} />
+          <TextSelect
+            variant="button"
+            size="sm"
+            ariaLabel={t('analytics.post.reading')}
+            value={reading}
+            onValueChange={(value) => onReading(value as PostSeriesReading)}
+            elements={[
+              { id: 'total', displayValue: t('analytics.post.readingTotal') },
+              { id: 'hour', displayValue: t('analytics.post.readingHour') },
+              { id: 'day', displayValue: t('analytics.post.readingDay') },
+            ]}
+            className="shrink-0"
+          />
+        </div>
+      </div>
 
       {points === null ? (
-        // Nothing recorded how this arrived — a post published before the sweep
-        // started, or a platform that only ever hands back a current total. The
-        // figure above it is still true, which is why the card stays.
-        <div className="flex flex-col gap-2">
-          <EmptyChart
-            label={t('analytics.post.noHistoryLabel')}
-            className="h-32"
+        // Nothing recorded how this arrived — a post published before the
+        // sweep started, older than the snapshots are kept, or a platform that
+        // only ever hands back a current total. The figure is still true, so it
+        // is drawn where it stands: one dot, at the post's age.
+        <div className="flex flex-col gap-1.5">
+          <PostHistoryChart
+            points={[]}
+            mode="cumulative"
+            interval="hour"
+            ageHours={view.ageHours}
+            ticks={hourTicks(t, view.ageHours)}
+            fromZero={startsAtZero(measure)}
+            endValue={metric.value}
+            formatValue={format}
           />
           <Basis>
-            {t('analytics.post.noHistoryBasis', { measure: copy.label })}
+            {t('analytics.post.noHistoryBasis', {
+              measure: measureCopy(t, measure).label,
+            })}
           </Basis>
         </div>
-      ) : measure === 'engagement_rate' && peak(points) === 0 ? (
+      ) : rate && !cumulative && peak(points) === 0 ? (
         // Only the rate, and only per bucket: on a small post no single hour
         // reaches enough people to divide, so every bucket falls under the
-        // floor. Drawing that as a flat axis would be a picture of a post nobody
-        // engaged with, when the rate is in the figure above. A flow that stayed
-        // at zero through its readings is a recorded zero, and is drawn flat.
+        // floor. Drawing that as a flat axis would be a picture of a post
+        // nobody engaged with, when the rate is in the tile above.
         <div className="flex flex-col gap-2">
           <EmptyChart
             label={
@@ -389,147 +383,138 @@ export function PostMeasureCard({
                 ? t('analytics.post.noHourReached')
                 : t('analytics.post.noDayReached')
             }
-            className="h-32"
           />
           <Basis>{t('analytics.post.tryTheDay')}</Basis>
         </div>
       ) : (
-        <div className="flex flex-col gap-1.5">
-          <PostSeriesChart points={points} mode={mode} interval={interval} />
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <Basis>{legend(t, measure, reading)}</Basis>
-            {/*
-              The scale, but only where the reader hasn't been given it already.
-              On a running total the last point is the figure at the top of the
-              card; per bucket the peak is a number nothing else states, and
-              without it two cards on two scales invite their heights to be read
-              against each other.
-            */}
-            {mode === 'interval' && (
-              <Basis>
-                {t(
-                  interval === 'hour'
-                    ? 'analytics.post.peakPerHour'
-                    : 'analytics.post.peakPerDay',
-                  { value: formatMeasure(t, measure, peak(points)) },
-                )}
-              </Basis>
-            )}
-          </div>
-        </div>
-      )}
-    </Card>
-  )
-}
-
-/**
- * The figure, at the size a card whose whole subject is one measure can give it.
- *
- * The same three parts as the tile — figure, movement against a typical post,
- * which side of usual it lands on — laid along a line rather than stacked in a
- * box, because there is only one of it and nothing beside it to line up with.
- */
-function MeasureHeadline({
-  metric,
-  ageCorrected,
-}: {
-  metric: PostMetric
-  ageCorrected: boolean
-}) {
-  const { t } = useTranslation()
-  const d = delta(metric.measure, metric.value, metric.typical ?? null)
-  const v = verdict(metric.value, metric.expected ?? null)
-
-  return (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <span className="font-display text-3xl font-medium leading-none">
-        {formatMeasure(t, metric.measure, metric.value)}
-      </span>
-      {d ? (
-        <DeltaChip
-          delta={d}
-          title={
-            ageCorrected
-              ? t('analytics.tile.vsTypicalAtAge')
-              : t('analytics.tile.vsTypical')
-          }
+        <PostHistoryChart
+          points={points}
+          mode={mode}
+          interval={interval}
+          ageHours={view.ageHours}
+          ticks={hourTicks(t, view.ageHours)}
+          band={curve}
+          flatBand={flatBand}
+          fromZero={startsAtZero(measure)}
+          formatValue={format}
         />
-      ) : (
-        // Not "nothing to compare": what is missing on a post is a history to
-        // compare *against*, and saying so is the difference between a young
-        // workspace and a broken card.
-        <span className="text-xs text-tertiary-foreground">
-          {t('analytics.tile.noTypicalYet')}
-        </span>
       )}
-      <VerdictLine measure={metric.measure} verdict={v} />
     </div>
   )
 }
 
 /**
- * The span the figures cover, as the header's qualifier.
+ * The chart's own name, which changes with the reading: "Cumulative reach",
+ * "Reach per hour", "Reach per day". The rate's running reading is just its
+ * name — "cumulative engagement rate" is the quantity that doesn't exist.
  *
- * "over its first 26 hours" rather than "26 hours": the figures are everything
- * the post has earned so far, and *first* is what says the window starts at
- * publication rather than being a lens someone chose.
+ * Whole phrases with the measure put in, never a reading word stuck onto a
+ * lower-cased label: casing and word order are the language's business.
  */
-function window_(t: TFunction, view: PostPerformanceView): string | undefined {
-  return view.measuredOver
-    ? t('analytics.post.overviewWindow', { span: view.measuredOver })
-    : undefined
-}
-
-/**
- * How many columns the tile row gets, so that it lands on two lines.
- *
- * Below five it stays one line — four tiles across a content column are already
- * wide enough, and forcing 2×2 there would leave a card with more padding than
- * numbers.
- */
-function tileColumns(count: number): number | undefined {
-  return count >= 5 ? Math.ceil(count / 2) : undefined
-}
-
-/**
- * What the chart under this card is showing.
- *
- * Four whole sentences rather than one assembled from a bucket noun and its
- * article. English alone needs "an hour" against "a day", and every other
- * language has agreement rules of its own — a legend stitched together at
- * runtime is a legend that reads wrong in most of them.
- */
-function legend(
+function chartTitle(
   t: TFunction,
   measure: MeasureId,
   reading: PostSeriesReading,
 ): string {
-  const rate = measure === 'engagement_rate'
-  if (reading === 'total') {
-    return rate
-      ? t('analytics.post.legendRateTotal')
-      : t('analytics.post.legendTotal')
+  const copy = measureCopy(t, measure)
+  if (reading === 'hour') {
+    return t('analytics.post.chartPerHour', { measure: copy.label })
   }
-  if (readingShape(reading).interval === 'hour') {
-    return rate
-      ? t('analytics.post.legendRateHour')
-      : t('analytics.post.legendHour')
+  if (reading === 'day') {
+    return t('analytics.post.chartPerDay', { measure: copy.label })
   }
-  return rate
-    ? t('analytics.post.legendRateDay')
-    : t('analytics.post.legendDay')
+  return measure === 'engagement_rate' ? copy.label : copy.periodLabel
+}
+
+/** The key above the plot: this post, and the range it is held against. */
+function Legend({
+  bars,
+  interval,
+  band,
+}: {
+  bars: boolean
+  interval: 'hour' | 'day'
+  band: boolean
+}) {
+  const { t } = useTranslation()
+  return (
+    <ul className="flex flex-wrap items-center gap-3 text-xs text-tertiary-foreground">
+      <li className="flex items-center gap-1.5">
+        {bars ? (
+          <span
+            className="h-2.5 w-1.5 rounded-[1px] bg-quaternary-foreground"
+            aria-hidden
+          />
+        ) : (
+          <span className="h-0.5 w-4 rounded-full bg-foreground" aria-hidden />
+        )}
+        {!bars
+          ? t('analytics.post.legendThisPost')
+          : interval === 'hour'
+            ? t('analytics.post.legendEachHour')
+            : t('analytics.post.legendEachDay')}
+      </li>
+      {band && (
+        <li className="flex items-center gap-1.5">
+          <span className="h-2.5 w-4 rounded-[2px] bg-quaternary" aria-hidden />
+          {t('analytics.post.legendUsualAtAge')}
+        </li>
+      )}
+    </ul>
+  )
 }
 
 /**
- * Which measures this post gets a card for.
- *
- * A measure earns one by having been reported — a figure, a history, or both.
- * The engagement rate is the exception at both ends: it is never carried as a
- * series and it is never drawn without the two flows it divides, so it appears
- * when its figure does and charts only when interactions and reach are there.
+ * When the numbers last moved, and whether they are still moving — one line,
+ * the provenance of everything above it.
  */
+function Foot({ view }: { view: PostPerformanceView }) {
+  const { t } = useTranslation()
+  const note = countingNote(t, view.maturity === 'counting', view.pace)
+  const parts = [
+    view.lastRefreshedAt
+      ? t('analytics.post.updated', { when: view.lastRefreshedAt })
+      : null,
+    note,
+  ].filter((p): p is string => p !== null)
+  if (parts.length === 0) return null
+  return <Basis>{parts.join(' · ')}</Basis>
+}
+
 /**
- * The overview's tiles, in the order their cards appear below.
+ * The span the figures cover, as the header's qualifier — "first 70 hours".
+ *
+ * *First* is what says the window starts at publication rather than being a
+ * lens someone chose.
+ */
+function window_(t: TFunction, view: PostPerformanceView): string | undefined {
+  return view.measuredOver
+    ? t('analytics.post.window', { span: view.measuredOver })
+    : undefined
+}
+
+/**
+ * The tile row's columns, by how many tiles there are and how wide the card
+ * is — chosen so that no row is left with a hole in it.
+ */
+function tileGrid(count: number): string {
+  if (count === 1) return 'grid-cols-1'
+  if (count === 2) return 'grid-cols-2'
+  if (count === 3) return 'grid-cols-3'
+  if (count === 4) return 'grid-cols-2 @xl:grid-cols-4'
+  if (count === 5) return 'grid-cols-2 @xl:grid-cols-3 @3xl:grid-cols-5'
+  if (count === 6) return 'grid-cols-2 @xl:grid-cols-3 @3xl:grid-cols-6'
+  return 'grid-cols-2 @xl:grid-cols-4 @4xl:grid-cols-7'
+}
+
+/** The running total a tile previews, as the sparkline's points. */
+function sparkline(view: PostPerformanceView, measure: MeasureId) {
+  const points = postSeries(view, measure, 'total')
+  return points ? points.map((p) => ({ date: p.at, value: p.value })) : null
+}
+
+/**
+ * The tiles, in order.
  *
  * Anything the order doesn't name goes on the end rather than being dropped: a
  * measure this file hasn't been taught about is still a figure the platform
@@ -543,62 +528,6 @@ function orderedMetrics(metrics: PostMetric[]): PostMetric[] {
     ...known,
     ...metrics.filter((m) => !MEASURE_ORDER.includes(m.measure)),
   ]
-}
-
-function chartedMeasures(view: PostPerformanceView): MeasureId[] {
-  if (view.maturity === 'unpublished' || view.metrics.length === 0) return []
-  return MEASURE_ORDER.filter(
-    (measure) =>
-      view.metrics.some((m) => m.measure === measure) ||
-      view.series.some((s) => s.measure === measure),
-  )
-}
-
-/**
- * The points a card draws, shaped for the reading on its switch.
- *
- * `null` means *nothing recorded how this arrived* — a state of its own, and
- * not the same as a series of zeroes.
- *
- * The rate is derived here and never carried, because a rate cannot be summed
- * into a day or accumulated into a running total; "cumulative engagement rate"
- * is the mistake `MeasureMeta.kind` exists to prevent. Divided fresh from the
- * two flows at whatever bucketing is on screen, it is honest at all three
- * readings — and it cannot drift from the reach and interactions cards, because
- * it is made out of them.
- */
-function seriesFor(
-  view: PostPerformanceView,
-  measure: MeasureId,
-  reading: PostSeriesReading,
-): PostSeriesPoint[] | null {
-  const { mode, interval } = readingShape(reading)
-  const shape = (points: PostSeriesPoint[]) => {
-    const bucketed = bucketSeries(points, interval)
-    return mode === 'cumulative' ? runningTotal(bucketed) : bucketed
-  }
-  const raw = (id: MeasureId) => {
-    const found = view.series.find((s) => s.measure === id)
-    // Two points is the floor, and it is asked of the **raw** hours rather than
-    // of the buckets: a four-hour-old post summed into days is one column, which
-    // is a fine thing to draw and emphatically not "no history recorded".
-    return found && found.points.length > 1 ? shape(found.points) : null
-  }
-
-  if (measure !== 'engagement_rate') return raw(measure)
-
-  const interactions = raw('interactions')
-  const reach = raw('reach')
-  if (!interactions || !reach) return null
-  // The floor is a per-bucket problem and gets a per-bucket answer. A running
-  // denominator is the post's whole reach so far, so it is past anything worth
-  // flooring by its second point — and zeroing its first would draw a post that
-  // started at 0% and jumped, which is not a thing that happened.
-  return ratioSeries(
-    interactions,
-    reach,
-    mode === 'interval' ? rateFloor(reach) : 0,
-  )
 }
 
 function peak(points: PostSeriesPoint[]): number {
@@ -636,26 +565,4 @@ function percentileInsight(
       ? t('analytics.post.percentileBasis', { count: view.sample })
       : undefined,
   }
-}
-
-/**
- * What the figures above are still doing — the method behind them, which is why
- * it is a note and not a badge.
- *
- * This used to be a coloured dot in the header. A dot is a status mark, status
- * marks belong on claims, and "still counting" is a caveat about the data
- * rather than a finding about the post.
- */
-function maturityNote(t: TFunction, maturity: PostMaturity): string {
-  if (maturity === 'counting') return t('analytics.post.maturityCounting')
-  if (maturity === 'settling') return t('analytics.post.maturitySettling')
-  if (maturity === 'final') return t('analytics.post.maturityFinal')
-  return ''
-}
-
-/** When these numbers last moved. The last beat of every card on these surfaces. */
-function Freshness({ at }: { at?: string }) {
-  const { t } = useTranslation()
-  if (!at) return null
-  return <Basis>{t('analytics.post.updated', { when: at })}</Basis>
 }

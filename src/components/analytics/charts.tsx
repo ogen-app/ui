@@ -1,5 +1,4 @@
 import { LinePath } from '@visx/shape'
-import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib'
 import {
@@ -10,7 +9,15 @@ import {
   type Direction,
 } from './format'
 import { buildScale, Plot, PlotFocus, PLOT_HEIGHT } from './plot'
-import type { Point, Publication } from './types'
+import { bandAt, bucketSpan, totalAt } from './postHistory'
+import type {
+  Point,
+  PostInterval,
+  PostSeriesMode,
+  PostSeriesPoint,
+  PostTypicalPoint,
+  Publication,
+} from './types'
 
 /**
  * The charts, hand-rolled in SVG.
@@ -33,15 +40,17 @@ function path(
   max: number,
   w: number,
   h: number,
+  step = false,
 ): string {
   if (points.length === 0) return ''
   const span = max - min
-  const step = points.length === 1 ? 0 : w / (points.length - 1)
+  const dx = points.length === 1 ? 0 : w / (points.length - 1)
   return points
     .map((p, i) => {
-      const x = i * step
-      const y = h - PAD - ((p.value - min) / span) * (h - PAD * 2)
-      return `${i === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)}`
+      const x = (i * dx).toFixed(2)
+      const y = (h - PAD - ((p.value - min) / span) * (h - PAD * 2)).toFixed(2)
+      if (i === 0) return `M${x},${y}`
+      return step ? `H${x} V${y}` : `L${x},${y}`
     })
     .join(' ')
 }
@@ -50,11 +59,17 @@ function path(
 export function Sparkline({
   points,
   direction = 'flat',
+  step = false,
   className,
 }: {
   points: Point[]
   /** Colours the line by whether the movement was good news. */
   direction?: Direction | 'neutral'
+  /**
+   * Drawn as a staircase — for a post's running total, where a reading holds
+   * until the next one and a slope would draw arrivals nobody saw.
+   */
+  step?: boolean
   className?: string
 }) {
   const { min, max } = extent([points])
@@ -73,7 +88,7 @@ export function Sparkline({
       aria-hidden
     >
       <path
-        d={path(points, min, max, 100, 24)}
+        d={path(points, min, max, 100, 24, step)}
         fill="none"
         strokeWidth={1.5}
         vectorEffect="non-scaling-stroke"
@@ -903,232 +918,333 @@ export function SlotHeatmap({
 }
 
 /**
- * One measure on one post, over the time since it was published.
+ * One measure on one post, along the hours since it was published.
  *
  * Two shapes for one series, because the two questions are different. A
  * **cumulative** line answers *what has it earned* and ends on the figure in
- * the tile above it — the correspondence is the point, so it is drawn filled
- * from the floor, which a running total can honestly do. **Interval** columns
- * answer *when did it earn it*: each bucket stands on its own, a quiet hour is
- * a gap rather than a dip in a line, and a line joining hour 3 to hour 4 would
- * claim a continuity between two separately-counted quantities.
+ * the tile above it. It is drawn step-after — a snapshot is written when a
+ * figure changes and holds until the next one, so a slope between two readings
+ * would draw arrivals nobody saw. **Interval** columns answer *when did it earn
+ * it*: each bucket stands on its own, and a revision hangs below the baseline.
  *
- * The x-axis is elapsed time, not dates. A post's history is read against its
- * own publication — "most of it landed in the first three hours" — and the
- * absolute date is already in the card's header. Day buckets are the exception
- * and get real dates, because by then the reader is thinking in days of the week.
+ * The x-axis is hours since publishing, not dates, and ends on "now". That is
+ * the axis a post is compared with other posts on — the usual range behind the
+ * line is what your posts had **at the same age** — and the date is already
+ * on the card above.
  *
- * No expectation band, unlike the campaign's chart. A per-post band would need
- * the shape of every other post at every hour, which is a second thing to
- * build; the tiles above already carry the comparison.
- *
- * Nothing is written inside the plot, including the scale. A running total
- * peaks in the top-right corner by construction, which is exactly where a
- * corner label goes — so the one number the chart could usefully carry would
- * sit on top of the line it describes. The card puts it under the plot instead,
- * and only for the readings whose scale isn't already the figure above.
+ * Measured, not stretched (`plot.tsx`): the end dot is round, and the figure
+ * beside it sits where the line ends rather than in a corner it would collide
+ * with.
  */
-export function PostSeriesChart({
+export function PostHistoryChart({
   points,
   mode,
   interval,
-  showTicks = true,
+  ageHours,
+  ticks,
+  band,
+  flatBand,
+  fromZero,
+  endValue,
+  formatValue = String,
   className,
 }: {
-  /** Already bucketed to `interval`, and already accumulated when cumulative. */
-  points: { hour: number; at: string; value: number }[]
-  mode: 'cumulative' | 'interval'
-  interval: 'hour' | 'day'
-  /** Off for every chart in a stack but the last — they share one x-axis. */
-  showTicks?: boolean
+  /**
+   * Already shaped for the reading: running totals when cumulative, what
+   * arrived in each bucket otherwise. Empty draws the no-history state — one
+   * dot at the post's age, on `endValue`.
+   */
+  points: PostSeriesPoint[]
+  mode: PostSeriesMode
+  interval: PostInterval
+  /** Where the axis ends: the post's age in hours. */
+  ageHours: number
+  ticks: { hour: number; label: string }[]
+  /** The usual range at each age. Cumulative only. */
+  band?: PostTypicalPoint[]
+  /** A range that holds at every age — the rate's. Cumulative only. */
+  flatBand?: { low: number; mid?: number; high: number }
+  /** Whether the line leaves the floor at publication. Flows do; the rate doesn't. */
+  fromZero: boolean
+  /** The figure the line ends on — and the one dot drawn without history. */
+  endValue?: number
+  formatValue?: (value: number) => string
   className?: string
 }) {
   const { t } = useTranslation()
-  const W = 640
-  const H = 90
-  // Headroom, or the peak ends flush against the top edge and reads as clipped.
-  const values = points.map((p) => p.value)
-  const top = Math.max(...values, 0) * 1.08 || 1
-  // Below zero only when a platform revised a total down: that hour is a column
-  // under the baseline rather than a quiet one. Nothing else is ever negative,
-  // so every other chart keeps its floor at zero.
-  const bottom = Math.min(...values, 0) * 1.08
-  const y = (value: number) =>
-    H - PAD - ((value - bottom) / (top - bottom)) * (H - PAD * 2)
-  // A column *is* a bucket, where a point on a line only marks one — so a
-  // column chart's labels sit over the middle of the slot their bucket stands
-  // in, and a line's sit on the point itself.
-  const ticks = elapsedTicks(t, points, interval).map((tick) =>
-    mode === 'interval'
-      ? { ...tick, fraction: (tick.index + 0.5) / points.length }
-      : tick,
+  const age = Math.max(1, ageHours)
+  const cumulative = mode === 'cumulative'
+  const last = points.length > 0 ? points[points.length - 1].value : endValue
+  const bandPoints = cumulative ? (band ?? []) : []
+  const flat = cumulative ? flatBand : undefined
+
+  const scale = buildScale(
+    [
+      points.map((p) => ({ date: '', value: p.value })),
+      bandPoints.map((p) => ({ date: '', value: p.high })),
+      flat ? [{ date: '', value: flat.high }] : [],
+      last !== undefined ? [{ date: '', value: last }] : [],
+    ],
+    PLOT_HEIGHT,
+    // Room above the line for the figure that ends it.
+    { floor: true, headroom: cumulative ? 1.15 : 1.06 },
   )
+  const fraction = (hour: number) => Math.min(1, Math.max(0, hour / age))
+
+  // What a hover over an hour reads: the running total held at that age, or
+  // the bucket the hour falls in.
+  const valueAt = (hour: number): number | null => {
+    if (points.length === 0) return hour === age ? (endValue ?? null) : null
+    if (cumulative) return totalAt(points, hour)
+    const bucket = points.find((p) => {
+      const { start, end } = bucketSpan(p, interval)
+      return hour > start && hour <= end
+    })
+    return bucket ? bucket.value : null
+  }
 
   return (
     <div className={cn('relative w-full', className)}>
-      {/*
-        Twice the height it started at. `preserveAspectRatio="none"` means this
-        is a pure vertical stretch of the same viewBox — no re-projection, no
-        change to what is drawn — and it buys the one thing these charts were
-        short of: a second wave, an overnight lull and a flattening tail are
-        separations of a few pixels at 64px and legible at 128.
-      */}
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="none"
-        className="h-32 w-full"
-        role="img"
-        aria-label={
-          mode === 'cumulative'
+      <Plot
+        // One index per whole hour, so the plot's own pointer and crosshair
+        // land on an hour, and `x(hour)` is the hour's place on the axis.
+        count={age + 1}
+        align="point"
+        label={
+          cumulative
             ? t('analytics.charts.runningTotalAria')
             : interval === 'hour'
               ? t('analytics.charts.earnedEachHourAria')
               : t('analytics.charts.earnedEachDayAria')
         }
+        scale={scale}
+        tooltip={(hour) => {
+          const value = valueAt(hour)
+          if (value === null) return null
+          const usual = cumulative ? bandAt(bandPoints, hour) : null
+          return (
+            <div className="flex flex-col gap-0.5">
+              <span className="text-tertiary-foreground">
+                {hour === 0
+                  ? t('analytics.post.axisPublished')
+                  : t('analytics.units.elapsed', {
+                      span: formatHours(t, hour),
+                    })}
+              </span>
+              <span className="font-medium tabular-nums">
+                {formatValue(value)}
+              </span>
+              {usual && (
+                <span className="text-tertiary-foreground tabular-nums">
+                  {t('analytics.post.tooltipUsual', {
+                    low: formatValue(usual.low),
+                    high: formatValue(usual.high),
+                  })}
+                </span>
+              )}
+            </div>
+          )
+        }}
       >
-        {/*
-          Only under the line. A column chart's gridlines land in the middle of
-          the columns they are meant to date and draw a stripe up through them;
-          the columns are their own structure, and the labels underneath are
-          enough to find a date by.
-        */}
-        {mode === 'cumulative' &&
-          ticks
-            .slice(1, -1)
-            .map((tick) => (
-              <line
-                key={tick.index}
-                x1={tick.fraction * W}
-                x2={tick.fraction * W}
-                y1={0}
-                y2={H}
-                strokeWidth={1}
-                vectorEffect="non-scaling-stroke"
-                className="stroke-quaternary"
-              />
-            ))}
+        {({ width, height, x, y, active }) => {
+          const at = (hour: number) => fraction(hour) * width
+          return (
+            <>
+              {ticks.slice(1, -1).map((tick) => (
+                <line
+                  key={tick.hour}
+                  x1={at(tick.hour)}
+                  x2={at(tick.hour)}
+                  y1={0}
+                  y2={height}
+                  strokeWidth={1}
+                  className="stroke-quaternary"
+                />
+              ))}
 
-        {mode === 'cumulative' ? (
-          <CumulativePath points={points} y={y} w={W} h={H} />
-        ) : (
-          <IntervalColumns points={points} y={y} w={W} />
-        )}
-      </svg>
+              {bandPoints.length > 1 && (
+                <>
+                  <path
+                    d={`M${bandPoints
+                      .map((p) => `${at(p.hour)},${y(p.high)}`)
+                      .join(' L')} L${[...bandPoints]
+                      .reverse()
+                      .map((p) => `${at(p.hour)},${y(p.low)}`)
+                      .join(' L')} Z`}
+                    className="fill-quaternary"
+                    opacity={0.55}
+                  />
+                  <path
+                    d={`M${bandPoints
+                      .map((p) => `${at(p.hour)},${y(p.mid)}`)
+                      .join(' L')}`}
+                    fill="none"
+                    strokeWidth={1}
+                    strokeDasharray="3 3"
+                    className="stroke-quinary-foreground"
+                  />
+                </>
+              )}
 
-      {showTicks && <TickRow ticks={ticks} />}
+              {flat && (
+                <>
+                  <rect
+                    x={0}
+                    y={y(flat.high)}
+                    width={width}
+                    height={Math.max(1, y(flat.low) - y(flat.high))}
+                    className="fill-quaternary"
+                    opacity={0.55}
+                  />
+                  {flat.mid !== undefined && (
+                    <line
+                      x1={0}
+                      x2={width}
+                      y1={y(flat.mid)}
+                      y2={y(flat.mid)}
+                      strokeWidth={1}
+                      strokeDasharray="3 3"
+                      className="stroke-quinary-foreground"
+                    />
+                  )}
+                </>
+              )}
+
+              {cumulative && points.length > 0 && (
+                <path
+                  d={stepPath(points, fromZero, age, at, y)}
+                  fill="none"
+                  strokeWidth={2}
+                  className="stroke-foreground"
+                  strokeLinejoin="round"
+                />
+              )}
+
+              {!cumulative &&
+                points.map((point) => {
+                  const { start, end } = bucketSpan(point, interval)
+                  const slot = at(end) - at(start)
+                  // A gap between columns only while there is room for one: on
+                  // a three-week-old post the hours are thinner than a pixel,
+                  // and a gap there would be a lie about how many there are.
+                  const bar =
+                    slot > 3 ? Math.max(1, Math.min(slot * 0.7, 40)) : slot
+                  const height = Math.max(
+                    point.value !== 0 ? 0.75 : 0,
+                    Math.abs(y(0) - y(point.value)),
+                  )
+                  const lit = active !== null && active > start && active <= end
+                  return (
+                    <rect
+                      key={point.hour}
+                      x={at(start) + (slot - bar) / 2}
+                      y={point.value < 0 ? y(0) : y(0) - height}
+                      width={Math.max(bar, 0.5)}
+                      height={height}
+                      className={
+                        lit
+                          ? 'fill-tertiary-foreground'
+                          : 'fill-quaternary-foreground'
+                      }
+                    />
+                  )
+                })}
+
+              {cumulative && last !== undefined && (
+                <circle
+                  cx={at(age)}
+                  cy={y(last)}
+                  r={3.5}
+                  className="fill-foreground"
+                />
+              )}
+
+              {cumulative && active !== null && points.length > 0 && (
+                <ActiveDot x={x(active)} value={valueAt(active)} y={y} />
+              )}
+            </>
+          )
+        }}
+      </Plot>
+
+      {cumulative && last !== undefined && (
+        <EndLabel value={formatValue(last)} scale={scale} last={last} />
+      )}
+
+      <TickRow
+        ticks={ticks.map((tick) => ({
+          index: tick.hour,
+          fraction: fraction(tick.hour),
+          label: tick.label,
+        }))}
+      />
     </div>
   )
 }
 
-function CumulativePath({
-  points,
-  y,
-  w,
-  h,
-}: {
-  points: { value: number }[]
-  y: (value: number) => number
-  w: number
-  h: number
-}) {
-  const step = points.length === 1 ? 0 : w / (points.length - 1)
-  const d = points
-    .map(
-      (p, i) =>
-        `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(2)},${y(p.value).toFixed(2)}`,
-    )
-    .join(' ')
-  return (
-    <>
-      <path
-        d={`${d} L${w},${h} L0,${h} Z`}
-        className="fill-quaternary"
-        opacity={0.5}
-      />
-      <path
-        d={d}
-        fill="none"
-        strokeWidth={2}
-        vectorEffect="non-scaling-stroke"
-        className="stroke-foreground"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-    </>
-  )
+/**
+ * The line as a staircase: flat while a reading holds, straight up (or down,
+ * for a revision) when the next one lands, and on to "now" from the last.
+ *
+ * A bucket's total was read during its hour, so it steps at the bucket's start.
+ */
+function stepPath(
+  points: PostSeriesPoint[],
+  fromZero: boolean,
+  age: number,
+  at: (hour: number) => number,
+  y: (value: number) => number,
+): string {
+  const [first, ...rest] = points
+  let d = fromZero
+    ? `M0,${y(0)} H${at(first.hour - 1)} V${y(first.value)}`
+    : `M${at(first.hour - 1)},${y(first.value)}`
+  for (const point of rest) {
+    d += ` H${at(point.hour - 1)} V${y(point.value)}`
+  }
+  return `${d} H${at(age)}`
 }
 
-function IntervalColumns({
-  points,
+function ActiveDot({
+  x,
+  value,
   y,
-  w,
 }: {
-  points: { hour: number; value: number }[]
+  x: number
+  value: number | null
   y: (value: number) => number
-  w: number
 }) {
-  const slot = w / Math.max(points.length, 1)
-  // A three-week-old post has five hundred hourly buckets. At that width the
-  // gap between columns is what disappears, not the columns — so the bar takes
-  // the whole slot once it gets thin enough for a gap to be a lie about how
-  // many there are.
-  const barWidth = slot > 2 ? Math.max(1, Math.min(slot * 0.7, 18)) : slot
-  return (
-    <>
-      {points.map((point, i) => {
-        // From the baseline, up for what arrived and down for a revision.
-        const height = Math.max(
-          point.value !== 0 ? 0.75 : 0,
-          Math.abs(y(0) - y(point.value)),
-        )
-        return (
-          <rect
-            key={point.hour}
-            x={i * slot + (slot - barWidth) / 2}
-            y={point.value < 0 ? y(0) : y(0) - height}
-            width={barWidth}
-            height={height}
-            className="fill-quaternary-foreground"
-          />
-        )
-      })}
-    </>
-  )
+  if (value === null) return null
+  return <PlotFocus x={x} y={y(value)} />
 }
 
 /**
- * Ticks along a post's own timeline. `+3h` while the buckets are hours, real
- * dates once they are days — the switch is the point at which the reader stops
- * thinking "since I posted it" and starts thinking "last Tuesday".
+ * The figure the line ends on, over the end dot.
+ *
+ * HTML rather than SVG `<text>`, like the axis: it is type, and it should wrap
+ * and render like the rest of the card's numbers. Above the dot, because the
+ * line arrives at it from the left at the same height; below it only when the
+ * dot is too near the top for the figure to fit.
  */
-function elapsedTicks(
-  t: TFunction,
-  points: { hour: number; at: string }[],
-  interval: 'hour' | 'day',
-  count = 5,
-): { index: number; fraction: number; label: string }[] {
-  const label = (point: { hour: number; at: string }) =>
-    interval === 'day'
-      ? formatDay(point.at.slice(0, 10))
-      : t('analytics.units.elapsed', { span: formatHours(t, point.hour) })
-
-  // One bucket still gets dated. It only happens per day, on a post younger than
-  // a day, and an undated column is the one case where the axis says less than
-  // the header — `fraction` is fixed up by the caller, which knows a column is
-  // labelled at its middle and a line at its point.
-  if (points.length === 1) {
-    return [{ index: 0, fraction: 0, label: label(points[0]) }]
-  }
-  const n = Math.min(count, points.length)
-  const step = (points.length - 1) / (n - 1)
-  return Array.from({ length: n }, (_, i) => {
-    const index = Math.round(i * step)
-    return {
-      index,
-      fraction: index / (points.length - 1),
-      label: label(points[index]),
-    }
-  })
+function EndLabel({
+  value,
+  scale,
+  last,
+}: {
+  value: string
+  scale: (value: number) => number
+  last: number
+}) {
+  const dot = scale(last)
+  const top = dot < 22 ? dot + 6 : dot - 22
+  return (
+    <span
+      className="pointer-events-none absolute right-0 text-xs font-medium tabular-nums"
+      style={{ top }}
+    >
+      {value}
+    </span>
+  )
 }
 
 /**
