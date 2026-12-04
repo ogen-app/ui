@@ -995,7 +995,9 @@ export function PostHistoryChart({
   // the bucket the hour falls in.
   const valueAt = (hour: number): number | null => {
     if (points.length === 0) return hour === age ? (endValue ?? null) : null
-    if (cumulative) return totalAt(points, hour)
+    // A flow is on the floor until its first reading; the rate has no value
+    // before it, because there was nothing to divide.
+    if (cumulative) return totalAt(points, hour) ?? (fromZero ? 0 : null)
     const bucket = points.find((p) => {
       const { start, end } = bucketSpan(p, interval)
       return hour > start && hour <= end
@@ -1021,7 +1023,10 @@ export function PostHistoryChart({
         tooltip={(hour) => {
           const value = valueAt(hour)
           if (value === null) return null
-          const usual = cumulative ? bandAt(bandPoints, hour) : null
+          // The curve at this age, or the rate's range, which holds at every age.
+          const usual = cumulative
+            ? (bandAt(bandPoints, hour) ?? flat ?? null)
+            : null
           return (
             <div className="flex flex-col gap-0.5">
               <span className="text-tertiary-foreground">
