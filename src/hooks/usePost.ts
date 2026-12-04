@@ -196,11 +196,14 @@ export function usePost(postId: string): UsePostResult {
   // failure is toasted, and the server's copy put back, either way.
   // The PUT a flush has in flight, for `saveNow` to wait on: an edit already
   // sent is no longer pending, but it is not saved until its answer lands.
-  const inflightRef = useRef<Promise<boolean> | null>(null)
+  // Kept per post: arrow-key navigation keeps this hook mounted across posts,
+  // and one post's failed save must not hold up — or fail — another's.
+  const inflightRef = useRef(new Map<string, Promise<boolean>>())
 
   const flush = useCallback((): Promise<boolean> => {
     const next = pendingRef.current
-    if (!next) return inflightRef.current ?? Promise.resolve(true)
+    const inflight = inflightRef.current
+    if (!next) return inflight.get(postId) ?? Promise.resolve(true)
     const run = (async (): Promise<boolean> => {
       timerRef.current = null
       pendingRef.current = null
@@ -245,13 +248,13 @@ export function usePost(postId: string): UsePostResult {
     })()
     // Saved only when every PUT still out has landed, this one and any
     // before it.
-    const earlier = inflightRef.current
+    const earlier = inflight.get(postId)
     const all = earlier
       ? Promise.all([earlier, run]).then((done) => done.every(Boolean))
       : run
-    inflightRef.current = all
+    inflight.set(postId, all)
     void all.finally(() => {
-      if (inflightRef.current === all) inflightRef.current = null
+      if (inflight.get(postId) === all) inflight.delete(postId)
     })
     return all
   }, [postId, qc, saveDoc])
