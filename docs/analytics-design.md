@@ -292,13 +292,14 @@ that mattered flat against the floor. A post small enough that no bucket clears
 the floor says so in place of the chart, and points at the two readings that do
 have enough behind them to divide by.
 
-**This is the one thing on the post surface the API cannot yet answer.** The rows
-are there — Zernio is swept every thirty minutes and the snapshots are kept for
-ninety days, finer than the hour this is bucketed to — but no endpoint hands back
-the history, only the latest figures. The ask is
-`GET /api/analytics/posts/:id/series` with a granularity, over the snapshot
-table. Until it lands every card degrades to its figure alone, which is a state
-the harness carries (*Totals, but no history*) rather than an accident.
+The history is CON-250's `GET /api/analytics/posts/:post_id`: a running total
+at each snapshot, taken apart into hourly arrivals on the client. Zernio is swept
+every thirty minutes and a snapshot is written only when a figure changes, so an
+hour between two readings is an hour nothing moved. A measure with fewer than two
+readings — a post older than the ninety days snapshots are kept, or a platform
+that only ever hands back a current total — degrades to its figure alone, which
+is a state the harness carries (*Totals, but no history*) rather than an
+accident.
 
 The other rules the cards hold to:
 

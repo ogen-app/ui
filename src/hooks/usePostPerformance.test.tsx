@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/services/api/errors'
 import * as service from '@/services/api/postAnalytics'
 import type { PostFacts } from '@/lib/postAnalyticsView'
-import type { AnalyticsMetrics, PostAnalyticsSnapshot } from '@/types/analytics'
+import type {
+  AnalyticsMetrics,
+  PostAnalyticsSnapshot,
+  PostStats,
+} from '@/types/analytics'
 import type { PostStatus } from '@/types/posts'
 import { usePostPerformance } from './usePostPerformance'
 
@@ -80,6 +84,38 @@ function run(status: PostStatus, publisherPostId: string | null = 'z_1') {
   )
 }
 
+const STATS: PostStats = {
+  updated_at: '2026-08-22T07:00:00Z',
+  still_counting: true,
+  post: { post_id: 'post_1', published_at: FACTS.publishedAt ?? '' },
+  overview: {
+    state: 'ready',
+    cards: [
+      {
+        metric: 'reach',
+        value: 4210,
+        against_typical: 1.4,
+        delta_pct: 40,
+        band: 'above',
+        typical: { p25: 2000, p50: 3000, p75: 4000 },
+      },
+    ],
+  },
+  series: {
+    reach: [
+      { age_hours: 0, value: 0 },
+      { age_hours: 2, value: 3000 },
+      { age_hours: 5, value: 4210 },
+    ],
+  },
+}
+
+beforeEach(() => {
+  // The statistics are an addition the surface waits for; answered empty
+  // unless a test is about them.
+  vi.spyOn(service, 'fetchPostStats').mockResolvedValue(null)
+})
+
 afterEach(() => {
   vi.restoreAllMocks()
 })
@@ -93,6 +129,7 @@ describe('usePostPerformance', () => {
     // The gate is the point: without it every draft anyone opens spends a
     // request to be told 409, and logs a red line saying so.
     expect(fetched).not.toHaveBeenCalled()
+    expect(service.fetchPostStats).not.toHaveBeenCalled()
   })
 
   it('asks nothing of a scheduled post either', () => {
@@ -115,6 +152,7 @@ describe('usePostPerformance', () => {
     // a screen someone reloads all day.
     expect(result.current).toEqual({ state: 'unlinked' })
     expect(fetched).not.toHaveBeenCalled()
+    expect(service.fetchPostStats).not.toHaveBeenCalled()
   })
 
   it('builds the view from a snapshot', async () => {
@@ -130,6 +168,33 @@ describe('usePostPerformance', () => {
     ).toBe(4210)
   })
 
+  it('draws the history and the typical post from the statistics', async () => {
+    vi.spyOn(service, 'fetchPostAnalytics').mockResolvedValue(SNAPSHOT)
+    vi.mocked(service.fetchPostStats).mockResolvedValue(STATS)
+    const { result } = run('published')
+
+    await waitFor(() => expect(result.current.state).toBe('measured'))
+    if (result.current.state !== 'measured') throw new Error('not measured')
+    const { view } = result.current
+    expect(view.metrics.find((m) => m.measure === 'reach')?.typical).toBe(3000)
+    const reach = view.series.find((s) => s.measure === 'reach')
+    expect(reach?.points.reduce((sum, p) => sum + p.value, 0)).toBe(4210)
+  })
+
+  it('keeps the figures when the statistics fail', async () => {
+    vi.spyOn(service, 'fetchPostAnalytics').mockResolvedValue(SNAPSHOT)
+    vi.mocked(service.fetchPostStats).mockRejectedValue(
+      new ApiError(404, 'post not found'),
+    )
+    const { result } = run('published')
+
+    // Without them the screen is what it was before they existed: figures,
+    // and no history under them.
+    await waitFor(() => expect(result.current.state).toBe('measured'))
+    if (result.current.state !== 'measured') throw new Error('not measured')
+    expect(result.current.view.series).toEqual([])
+  })
+
   it('waits rather than failing while the sweep has not reached it', async () => {
     vi.spyOn(service, 'fetchPostAnalytics').mockResolvedValue({
       status: 'pending',
@@ -138,6 +203,8 @@ describe('usePostPerformance', () => {
     const { result } = run('published')
 
     await waitFor(() => expect(result.current.state).toBe('waiting'))
+    // Nothing to draw yet, so nothing is asked for it.
+    expect(service.fetchPostStats).not.toHaveBeenCalled()
   })
 
   it('separates a post published by hand and never linked', async () => {

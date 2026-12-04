@@ -46,7 +46,6 @@ Answered and owned. Listed so the client's blockers are visible in one place.
 | # | Waiting on | Ticket | Blocks |
 | --- | --- | --- | --- |
 | A4 | **Copy arrives as prose.** FR7 asks for `type` + `vars`; CON-242 ships a server-composed `title`/`body`. We render from `type` + `data` where we have a key and fall back to English where we don't — so a Spanish workspace reads English for any type this build predates. | CON-285 FR7 | — |
-| N3 | **A per-post series** — `GET /api/analytics/posts/:post_id`, returning per-metric running totals on an age-since-publish axis. **Written and in review** (ogen#130); re-test the client against it when it merges, per CLAUDE.md rule 4. | CON-250 | — |
 | N7 | **`account.avatar_url` is declared and always empty**, `display_name` mirrors `username`. Rows fall back to the initial plus the platform badge and fill in on their own. | **CON-287** | — |
 | S1 | **A content-bank image has no thumbnail**, so the list's preview cell downloads the full file to draw it at 40px. Raised on the image service rather than as its own issue: it is one more output of a pipeline that already writes a normalized derivative. `assetPreview` prefers `thumbnail_url` already, so the client changes nothing when it lands. | CON-281 | — |
 | S3 | **Campaign-scoped assets**, with the workspace bank staying on as workspace-wide knowledge storage (CON-211). | CON-210 | — |
@@ -57,6 +56,9 @@ Answered and owned. Listed so the client's blockers are visible in one place.
 
 Kept for one cycle so nobody re-raises them, then deleted.
 
+- **N3 — a per-post series.** `GET /api/analytics/posts/:post_id` (CON-250)
+  serves running totals per metric and the usual range at the post's age; the
+  post screen reads both since CON-561 (2026-12-04).
 - **B2 — the entitlements and billing reads.** Shipped in CON-243 and grown by
   CON-324/325 (ogen#229): `GET /api/me/entitlements`, `GET /api/public/pricing`,
   `POST /api/workspace/plan`, `GET /api/billing` and `POST /api/billing/portal`.

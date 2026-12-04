@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
   fetchPostAnalytics,
+  fetchPostStats,
   isNotPublishedViaPublisher,
   isPending,
   isPostAnalyticsUnavailable,
@@ -21,6 +22,11 @@ export const POST_PERFORMANCE_KEY = ['analytics', 'post'] as const
 
 export function postPerformanceKey(postId: string) {
   return [...POST_PERFORMANCE_KEY, postId] as const
+}
+
+/** Under the figures' key, so whatever refreshes one refreshes both. */
+function postStatsKey(postId: string) {
+  return [...postPerformanceKey(postId), 'stats'] as const
 }
 
 /**
@@ -126,6 +132,24 @@ export function usePostPerformance(
   })
 
   const answer = query.data
+  const measured = Boolean(answer && !isPending(answer))
+
+  // How the figures arrived, and what a typical post had by the same age
+  // (CON-250). Asked once the figures are in rather than beside them: while
+  // CON-93 says `pending` there is nothing to draw, and a statistics answer
+  // fetched then would sit stale through the minute the figures land in.
+  //
+  // It never fails the surface. Without it the figures still stand, with no
+  // history under them — which is the screen as it was before it existed.
+  const stats = useQuery({
+    queryKey: postStatsKey(postId),
+    queryFn: () => fetchPostStats(postId),
+    enabled: enabled && measured,
+    staleTime: 5 * 60_000,
+    retry: (count, error) => !(error instanceof ApiError) && count < 2,
+  })
+  const statsSettled = !stats.isPending
+  const statsData = stats.data ?? null
 
   // `now` is read here rather than inside the builder so every span on the view
   // moves together, and only when the snapshot does — a fresh `new Date()` per
@@ -139,11 +163,11 @@ export function usePostPerformance(
   const view = useMemo(() => {
     if (!answer || isPending(answer)) return null
     const now = new Date()
-    const built = buildPostPerformanceView(t, answer, facts, now)
+    const built = buildPostPerformanceView(t, answer, facts, now, statsData)
     return demo === 'demo'
       ? demoPostHistory(built, postId, facts.publishedAt, now)
       : built
-  }, [answer, facts, t, demo, postId])
+  }, [answer, facts, t, demo, postId, statsData])
 
   if (!published) return { state: 'unpublished' }
   if (!linked) return { state: 'unlinked' }
@@ -152,5 +176,8 @@ export function usePostPerformance(
   if (isPostAnalyticsUnavailable(query.error)) return { state: 'unavailable' }
   if (query.isError || !answer) return { state: 'error' }
   if (isPending(answer)) return { state: 'waiting' }
+  // Held until the history is in, so a card never says "no history recorded"
+  // for the moment before it draws one.
+  if (!statsSettled) return { state: 'loading' }
   return view ? { state: 'measured', view } : { state: 'error' }
 }

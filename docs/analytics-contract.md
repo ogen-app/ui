@@ -161,16 +161,15 @@ follows, so `availableCriteria` filtered both out of every render they ever
 had. Saves are the one worth re-adding if the field reaches the ranked rows;
 follows per post is not merely unserved but doubtfully attributable.
 
-### 2.3 The post surface has no *series* endpoint
+### 2.3 The post surface reads two endpoints
 
-`PostSeries` in `components/analytics/types.ts` says this, and for the history it
-is true: `post_analytics_snapshots` is written on every metric change and
-retention-pruned, and **no handler reads it** — `models/post_analytics.go:209`
-says so outright. `GET /api/analytics/posts/:id/series` remains the ask.
-
-The post's *current* figures are a different matter, and an earlier draft of this
-report had it wrong: **`GET /api/posts/:id/analytics` exists** and always did
-(CON-93 FR4, `handlers/posts.go:715`). It is unread by this app. See §5.
+The post's *current* figures are `GET /api/posts/:id/analytics` (CON-93 FR4,
+`handlers/posts.go:715`). Its *history* and its comparison with a typical post
+are `GET /api/analytics/posts/:post_id` (CON-250, `analytics/poststat`): a
+running total per metric over the post's own `post_analytics_snapshots` rows,
+and per card the usual range (p25/p50/p75) of the workspace's posts on the same
+platform at the same age. The screen asked only the first until CON-561, which
+is why every measure card said "no history recorded". See §5.
 
 ### 2.4 400s carry machine codes, not prose
 
@@ -220,7 +219,7 @@ value, matched on the display name — and nothing here sends it. So:
    Analytics tab is now the dashboard narrowed to it, and the
    `campaign-analytics` flag and the client-side `/posts` summing it gated were
    deleted on 2026-11-18. Nothing in the app reads `/analytics/posts` any more.
-2. **A per-post series** (§2.3).
+2. **A per-post series.** Landed as CON-250 and read since CON-561 (§2.3).
 3. **Live re-test** (§4).
 
 (3) is something to check on a live workspace rather than something to wait
@@ -250,13 +249,13 @@ The first of the design surfaces taken card by card against the API. Two
 directions at once: what the harness draws and cannot source, and what the
 server sends that nothing draws.
 
-### 5.1 The endpoint nobody calls
+### 5.1 The figures' endpoint
 
 `GET /api/posts/:id/analytics` (`handlers/posts.go:715`, shape in
 `handlers/analytics.go:21`) serves one post's latest engagement from the
-database — no publisher call on the request path. **No client exists for it in
-this repo**: `services/api/analytics.ts` has `/posts` and the three dashboard
-reads, and nothing else. It answers in three ways:
+database — no publisher call on the request path. `services/api/postAnalytics`
+reads it, and reads CON-250's `/api/analytics/posts/:post_id` once it has
+answered with figures. It answers in three ways:
 
 - a full snapshot;
 - `{"status": "pending", "post_id": "…"}` at **200** when the refresh sweep has
@@ -277,22 +276,21 @@ predicate (`isPostAnalyticsUnavailable`).
 | `post.account` | `platform_analytics[].account_username` | **Newly sourced.** Was listed as unavailable |
 | `post.permalink` | `platform_analytics[].platform_post_url` | **Newly sourced** |
 | `post.publishedOn` / `publishedAgo` | the post document, or `published_at` on an `/analytics/posts` row | Formatting is ours |
-| `metrics[].value` | `analytics.{impressions,reach,likes,comments,shares,saves,clicks,views,engagement_rate}` | **All nine measures.** This is the only endpoint that serves the full `MeasureId` set — `/overview` has five, `/performers` five |
+| `metrics[].value` | `analytics.{impressions,reach,likes,comments,shares,saves,clicks,views,engagement_rate}` | **All nine measures.** This is the only endpoint that serves the full `MeasureId` set — `/overview` has five, `/performers` five. Interactions is likes + comments + shares, the server's own sum, so it matches CON-250's series and range |
 | `lastRefreshedAt` | `last_refreshed_at` | Matches |
 | `maturity` | derivable | `published_at` + the server's own rule from `/performers` (`reach_still_accruing` = age < 3 days). The harness's four states are finer than the server's two |
 | `measuredOver` | derivable | now − `published_at` |
-| `metrics[].typical` | **no source** | Nothing serves a per-workspace typical per measure. `/performers`' `against_typical` is a ratio for ranked rows only, and only for reach/interactions |
-| `metrics[].expected` | **no source** | The overview's `band` is per bucket over a window, not per post |
+| `metrics[].typical` | CON-250 `overview.cards[].typical.p50` | The workspace's posts on the same platform at this post's age. Absent on a card marked `baseline: "insufficient_history"` |
+| `metrics[].expected` | CON-250 `overview.cards[].typical.{p25,p75}` | Same basis |
 | `percentile` | **no source** | Would need a distribution the API does not expose |
 | `sample` | **no source** | `/learnings` `scope.measured_posts` is the nearest thing and is workspace-wide, all-time |
 | `insight` | **no source** | Insights are computed per workspace, never per post |
-| `series` | **no source** | §2.3 |
+| `series` | CON-250 `series` | Running totals at each snapshot, turned into hourly arrivals by `readSeries` (`lib/postAnalyticsView`). Its `engagement_rate` line is ignored: the rate is divided from interactions and reach on screen |
 
-So the identity card and the figures are fully serviceable today; the
-comparisons (`typical`, `expected`, `percentile`, `sample`) and the charts are
-not. That is the split a first cut should follow — `MeasureTile` already
-withdraws when `typical`/`expected` are absent, so the card degrades to bare
-numbers rather than breaking.
+So the identity card, the figures, their typical range and the charts are
+served; `percentile`, `sample` and `insight` are not, and withdraw on their own.
+CON-250's `typical_series`, `lifespan` and `narrative` are served and not yet
+drawn — they belong to the redrawn post screen (CON-562).
 
 ### 5.3 Orphaned data — served, drawn by nothing
 

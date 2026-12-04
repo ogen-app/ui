@@ -20,9 +20,8 @@
  * survives the change-detection dedup that keeps the trend table honest.
  *
  * The overview and the board narrow to one campaign (`campaign_id`, CON-288);
- * the lessons refuse one. What the wire still has no answer for is a
- * **per-post series**: the snapshot history is written and retained, but no
- * endpoint reads it.
+ * the lessons refuse one. One post's own history and its comparison with a
+ * typical post are `/posts/:post_id` ({@link PostStats}, CON-250).
  */
 
 /** The engagement block, identical on a post row and inside a platform row. */
@@ -138,6 +137,66 @@ export type PostAnalyticsPending = {
 }
 
 export type PostAnalyticsAnswer = PostAnalyticsSnapshot | PostAnalyticsPending
+
+/**
+ * `GET /api/analytics/posts/:post_id` — one post's statistics (CON-250,
+ * `analytics/poststat`), inside the usual {@link InsightEnvelope}.
+ *
+ * What the post screen reads from it is the two things CON-93 cannot say: how
+ * the figures arrived (`series`) and what a typical post of the workspace had
+ * at the same age (`overview.cards[].typical`). The figures themselves, the
+ * publication's health and the `pending` poll stay on CON-93.
+ *
+ * 404 for an unknown post or another tenant's, 409 for one not published
+ * through a publisher — the same gate as CON-93, so neither is asked for.
+ */
+export type PostStats = {
+  updated_at: string
+  /** The post is younger than the workspace's settling time. */
+  still_counting: boolean
+  post: { post_id: string; published_at: string }
+  overview: {
+    state: 'ready' | 'awaiting_platform'
+    cards: PostStatsCard[]
+  }
+  /**
+   * A running total per metric since publishing — never a per-bucket value.
+   * Starts at (0, 0) unless the first snapshot is at hour 0, is at most 60
+   * points, and carries a point only where a snapshot was written, which is
+   * only when a figure changed.
+   */
+  series: Partial<Record<PostStatsMetric, PostStatsPoint[]>>
+}
+
+export type PostStatsMetric =
+  | 'reach'
+  | 'impressions'
+  | 'interactions'
+  | 'engagement_rate'
+  | 'saves'
+  | 'clicks'
+
+export type PostStatsCard = {
+  metric: PostStatsMetric
+  value: number
+  /** Value ÷ the typical post's at the same age. `null` on a thin baseline. */
+  against_typical: number | null
+  delta_pct: number | null
+  band?: 'above' | 'typical' | 'below'
+  /** Set, to this value only, when the baseline is too thin to compare with. */
+  baseline?: 'insufficient_history'
+  /**
+   * The usual range of the workspace's posts on this platform **at this
+   * post's age**, in the card's unit (engagement rate as a fraction).
+   */
+  typical?: { p25: number; p50: number; p75: number }
+}
+
+export type PostStatsPoint = {
+  /** Whole hours since publishing, rounded down. */
+  age_hours: number
+  value: number
+}
 
 /* ------------------------------------------------ the dashboard endpoints -- */
 

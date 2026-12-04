@@ -1,18 +1,20 @@
 import { apiJson } from './http'
+import { envelopeUnavailable } from './analytics'
 import { demoMode, demoPostAnalytics } from './analytics.demo'
 import { ApiError } from './errors'
 import type {
+  InsightEnvelope,
   PostAnalyticsAnswer,
   PostAnalyticsPending,
   PostAnalyticsSnapshot,
+  PostStats,
 } from '@/types/analytics'
 
 /**
  * One post's own figures — `GET /api/posts/:id/analytics` (CON-93 FR4).
  *
- * The endpoint has existed since CON-93 and nothing in this app has ever called
- * it; the campaign and workspace surfaces read `/api/analytics/*`, which is
- * tenant-scoped and cannot answer about a single post. See
+ * The post screen's figures, its publication's health and its `pending` poll.
+ * How those figures arrived is CON-250's {@link fetchPostStats}. See
  * `docs/analytics-contract.md` §5.
  *
  * It lives here rather than in `analytics.ts` because it is not on that prefix,
@@ -84,4 +86,27 @@ export async function fetchPostAnalytics(
     `/api/posts/${postId}/analytics`,
     'Unable to fetch analytics for this post',
   )
+}
+
+/**
+ * This post's history and its comparison with a typical post —
+ * `GET /api/analytics/posts/:post_id` (CON-250).
+ *
+ * `null` when the envelope says there is nothing to read, which on this
+ * endpoint means the deployment has no analytics database. Its 404 and 409
+ * throw like CON-93's, and the hook asks under the same gate so neither is
+ * normally reached.
+ *
+ * The demo has no answer of its own: `demoPostHistory` draws the history over
+ * whatever the live path built, so here it reads as nothing to add.
+ */
+export async function fetchPostStats(
+  postId: string,
+): Promise<PostStats | null> {
+  if (demoMode() !== 'live') return null
+  const envelope = await apiJson<InsightEnvelope<PostStats>>(
+    `/api/analytics/posts/${postId}`,
+    'Unable to fetch statistics for this post',
+  )
+  return envelopeUnavailable(envelope) ? null : envelope.data
 }
