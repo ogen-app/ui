@@ -947,8 +947,14 @@ export function PostSeriesChart({
   const W = 640
   const H = 90
   // Headroom, or the peak ends flush against the top edge and reads as clipped.
-  const top = Math.max(...points.map((p) => p.value), 0) * 1.08 || 1
-  const y = (value: number) => H - PAD - (value / top) * (H - PAD * 2)
+  const values = points.map((p) => p.value)
+  const top = Math.max(...values, 0) * 1.08 || 1
+  // Below zero only when a platform revised a total down: that hour is a column
+  // under the baseline rather than a quiet one. Nothing else is ever negative,
+  // so every other chart keeps its floor at zero.
+  const bottom = Math.min(...values, 0) * 1.08
+  const y = (value: number) =>
+    H - PAD - ((value - bottom) / (top - bottom)) * (H - PAD * 2)
   // A column *is* a bucket, where a point on a line only marks one — so a
   // column chart's labels sit over the middle of the slot their bucket stands
   // in, and a line's sit on the point itself.
@@ -1005,7 +1011,7 @@ export function PostSeriesChart({
         {mode === 'cumulative' ? (
           <CumulativePath points={points} y={y} w={W} h={H} />
         ) : (
-          <IntervalColumns points={points} y={y} w={W} h={H} />
+          <IntervalColumns points={points} y={y} w={W} />
         )}
       </svg>
 
@@ -1056,12 +1062,10 @@ function IntervalColumns({
   points,
   y,
   w,
-  h,
 }: {
   points: { hour: number; value: number }[]
   y: (value: number) => number
   w: number
-  h: number
 }) {
   const slot = w / Math.max(points.length, 1)
   // A three-week-old post has five hundred hourly buckets. At that width the
@@ -1072,15 +1076,16 @@ function IntervalColumns({
   return (
     <>
       {points.map((point, i) => {
+        // From the baseline, up for what arrived and down for a revision.
         const height = Math.max(
-          point.value > 0 ? 0.75 : 0,
-          y(0) - y(point.value),
+          point.value !== 0 ? 0.75 : 0,
+          Math.abs(y(0) - y(point.value)),
         )
         return (
           <rect
             key={point.hour}
             x={i * slot + (slot - barWidth) / 2}
-            y={h - PAD - height}
+            y={point.value < 0 ? y(0) : y(0) - height}
             width={barWidth}
             height={height}
             className="fill-quaternary-foreground"

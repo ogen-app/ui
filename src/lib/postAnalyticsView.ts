@@ -236,15 +236,18 @@ const HOUR_MS = 3_600_000
  *   counted, it would turn one total into a line from nothing, which is exactly
  *   the shape nobody recorded. Asked of the readings rather than of the
  *   buckets, because the buckets of one reading at hour 40 are forty.
+ *
+ * Whether the first point is that opening is `opened`, decided across every
+ * line by {@link readSeries}: a real reading at hour 0 can be zero on one
+ * measure and not on another, and only the opening is zero on all of them.
  */
 export function readSeriesPoints(
   points: PostStatsPoint[],
   publishedAt: string,
+  opened: boolean,
 ): PostSeriesPoint[] {
   const readings = [...points].sort((a, b) => a.age_hours - b.age_hours)
-  if (readings[0]?.age_hours === 0 && readings[0].value === 0) {
-    readings.shift()
-  }
+  if (opened) readings.shift()
   if (readings.length < 2) return []
 
   const arrived = new Map<number, number>()
@@ -276,8 +279,16 @@ export function readSeries(
   series: PostStats['series'],
   publishedAt: string,
 ): PostSeries[] {
+  // The server opens every line or none — one rule over the same snapshots — so
+  // the opening is the hour-0 point that is zero on every line at once.
+  const lines = Object.values(series).filter((line) => line.length > 0)
+  const opened =
+    lines.length > 0 &&
+    lines.every((line) =>
+      line.some((point) => point.age_hours === 0 && point.value === 0),
+    )
   return SERIES_MEASURES.flatMap((measure) => {
-    const points = readSeriesPoints(series[measure] ?? [], publishedAt)
+    const points = readSeriesPoints(series[measure] ?? [], publishedAt, opened)
     return points.length > 0 ? [{ measure, points }] : []
   })
 }

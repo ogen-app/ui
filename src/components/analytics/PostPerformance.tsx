@@ -376,11 +376,12 @@ export function PostMeasureCard({
             {t('analytics.post.noHistoryBasis', { measure: copy.label })}
           </Basis>
         </div>
-      ) : peak(points) === 0 ? (
-        // Only ever the rate, and only per bucket: on a small post no single
-        // hour reaches enough people to divide, so every bucket falls under the
+      ) : measure === 'engagement_rate' && peak(points) === 0 ? (
+        // Only the rate, and only per bucket: on a small post no single hour
+        // reaches enough people to divide, so every bucket falls under the
         // floor. Drawing that as a flat axis would be a picture of a post nobody
-        // engaged with, when the rate is in the figure above.
+        // engaged with, when the rate is in the figure above. A flow that stayed
+        // at zero through its readings is a recorded zero, and is drawn flat.
         <div className="flex flex-col gap-2">
           <EmptyChart
             label={
