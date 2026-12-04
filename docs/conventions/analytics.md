@@ -25,9 +25,10 @@ keep it accurate when these rules change.
   long as it is on — invented figures about a workspace's own posts are
   indistinguishable from real ones, and somebody would act on them. The same
   mode answers a single post's `GET /api/posts/:id/analytics` for any published
-  post, linked or not, and fills in the per-measure history no endpoint serves
-  yet (`demoPostHistory`), so the post's measure cards and their reading
-  dropdown can be looked at.
+  post, linked or not, and draws a per-measure history and typical range over
+  it (`demoPostHistory`) — live, those come from CON-250's
+  `GET /api/analytics/posts/:post_id`, which the demo does not answer — so the
+  post's measure cards and their reading dropdown can be looked at.
 
 - **Charts are hand-rolled SVG, except the two full-card plots.**
   `components/analytics/charts.tsx` draws sparklines, heatmaps, the decay
