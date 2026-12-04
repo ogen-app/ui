@@ -86,11 +86,13 @@ type Meta =
       relocate: boolean
     }
   /**
-   * A seam the author has just made a divider of ("Break here myself"): it is
-   * no longer the server's cut, so it is not drawn — nor offered again — until
-   * the next answer finds the divider and draws it solid.
+   * The step that made a seam a divider ("Break here myself"): that seam
+   * follows its text to the start of the new block, past the divider, rather
+   * than staying at the end of the block before. Its position is kept, so a
+   * drop or a preview click still finds the post — and an undo carries it
+   * back to the cut, where it is a length break again.
    */
-  | { type: 'consume'; index: number }
+  | { type: 'broke'; index: number }
 
 export const threadSeamKey = new PluginKey<SeamState>('threadSeams')
 
@@ -238,6 +240,15 @@ function seamDOM(
   }
 }
 
+/** Whether the block holding `$pos` comes straight after a divider block. */
+function followsDivider($pos: ReturnType<Doc['resolve']>): boolean {
+  const depth = $pos.depth - 2
+  if (depth < 0) return false
+  const index = $pos.index(depth)
+  if (index === 0) return false
+  return $pos.node(depth).child(index - 1).firstChild?.type.name === 'divider'
+}
+
 function decorate(doc: Doc, state: Omit<SeamState, 'decorations'>) {
   const { input, positions, current } = state
   if (!input || input.seams.length < 2) return DecorationSet.empty
@@ -245,9 +256,16 @@ function decorate(doc: Doc, state: Omit<SeamState, 'decorations'>) {
 
   positions.forEach((pos, i) => {
     if (pos === null) return
-    const spec = input.seams[i]
     const $pos = doc.resolve(pos)
     const inline = $pos.parent.isTextblock && $pos.parentOffset > 0
+    // A length break the author has since made a divider of is drawn as one —
+    // solid, and offering no second divider — until the next answer says so
+    // itself. Undo takes the divider away, and the seam is a length break
+    // again.
+    const spec =
+      input.seams[i].kind === 'auto' && !inline && followsDivider($pos)
+        ? { ...input.seams[i], kind: 'divider' as const }
+        : input.seams[i]
     decorations.push(
       Decoration.widget(pos, seamDOM(spec, i, input, inline), {
         side: -1,
@@ -329,9 +347,12 @@ export function threadSeamPlugin() {
             // `-1`: text typed at the very start of a post belongs to it, so
             // its seam stays in front.
             positions: value.positions.map((p, i) =>
-              p === null || (meta?.type === 'consume' && meta.index === i)
+              p === null
                 ? null
-                : tr.mapping.map(p, -1),
+                : tr.mapping.map(
+                    p,
+                    meta?.type === 'broke' && meta.index === i ? 1 : -1,
+                  ),
             ),
           }
         } else if (!tr.selectionSet) {
@@ -384,9 +405,9 @@ export function threadSeamPlugin() {
 }
 
 /** Hands the plugin its seams (or `null` to clear them), changing no content. */
-/** The meta that marks a seam as made into a divider — see `Meta`. */
-export function consumeSeamMeta(index: number): Meta {
-  return { type: 'consume', index }
+/** The meta on the step that made a seam a divider — see `Meta`. */
+export function brokeSeamMeta(index: number): Meta {
+  return { type: 'broke', index }
 }
 
 export function setThreadSeams(

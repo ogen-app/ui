@@ -157,6 +157,22 @@ describe('locatePosts', () => {
     ).toEqual([0, 32])
   })
 
+  it('finds a length break by the pair of words either side of it', () => {
+    // The opening repeats inside post 1 *after* a copy of its close; only the
+    // close and the opening together mark where post 1 really ends.
+    const body = 'Act now. Then more. Act now. Read this. Then more.'
+    expect(
+      locatePosts(body, [
+        { needle: '', after: 'start' },
+        {
+          needle: 'Then more.',
+          after: 'auto',
+          tailBefore: 'Act now. Then more. Act now. Read this.',
+        },
+      ]),
+    ).toEqual([0, 40])
+  })
+
   it('lowercases the needle the way it lowercases the text', () => {
     // A whole string turns a word-final capital sigma into ς; one character
     // at a time turns it into σ. Both sides must do the same.

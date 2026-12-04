@@ -67,8 +67,10 @@ export function TwitterPreview({
             post={post}
             author={author}
             timeLabel={timeLabel}
-            // In the feed the first post folds like any other post does.
-            thread={thread && !feed}
+            // In the feed the first post folds like any other post does; what
+            // is wrong with it is still said.
+            whole={thread && !feed}
+            problems={thread ? post.problems : []}
             connector={i < posts.length - 1}
           />
         )
@@ -103,15 +105,18 @@ function Tweet({
   post,
   author,
   timeLabel,
-  thread,
+  whole,
+  problems,
   connector,
 }: {
   /** The post's text, media and what is wrong with it. */
   post: PreviewSequenceItem
   author: PreviewAuthor
   timeLabel: string
-  /** Part of a thread: text is shown whole, and its problems are called out. */
-  thread: boolean
+  /** A thread's post, shown whole: no fold, which would hide what is over. */
+  whole: boolean
+  /** What is wrong with it, called out under it. */
+  problems: string[]
   /** Draw the line down to the next post. */
   connector: boolean
 }) {
@@ -169,7 +174,7 @@ function Tweet({
         </div>
 
         <div className="pt-0.5">
-          {thread ? (
+          {whole ? (
             // No fold: within a thread the whole segment is the post, and
             // hiding its tail behind "Show more" would hide exactly the part
             // that puts it over the limit.
@@ -195,7 +200,7 @@ function Tweet({
             281 characters, so there is nothing authentic to reproduce, and
             "which post in the thread is too long" is unanswerable from the
             notes alone once a thread runs past a few segments. */}
-        {thread && <PostProblems problems={post.problems} color={C.danger} />}
+        <PostProblems problems={problems} color={C.danger} />
 
         {media.length > 0 && (
           // X rounds and outlines the media block rather than letting it
