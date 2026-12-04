@@ -279,4 +279,64 @@ describe('usePost serverWrite', () => {
     })
     vi.useRealTimers()
   })
+
+  it('keeps another post’s hold when one write ends first', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { client, hook } = harness()
+    client.setQueryData(postKey('p2'), { ...single, id: 'p2' })
+    api.getPost.mockImplementation(async (id: string) => ({ ...single, id }))
+    api.updatePost.mockClear()
+
+    // A split on p1, then the author moves to p2 and splits that too.
+    const splitA = deferred<Post>()
+    let writtenA!: Promise<Post | null>
+    act(() => {
+      writtenA = hook.result.current.serverWrite(
+        () => splitA.promise,
+        (p) => p,
+        ['content', 'platform_post_type'],
+      )
+    })
+    hook.rerender({ id: 'p2' })
+    await waitFor(() => expect(hook.result.current.doc?.id).toBe('p2'))
+    const splitB = deferred<Post>()
+    let writtenB!: Promise<Post | null>
+    act(() => {
+      writtenB = hook.result.current.serverWrite(
+        () => splitB.promise,
+        (p) => p,
+        ['content', 'platform_post_type'],
+      )
+    })
+    act(() => {
+      hook.result.current.changeDoc((d) => {
+        d.first_comment = 'On p2'
+      })
+    })
+
+    // p1's split ends first; p2's edit still waits for its own.
+    await act(async () => {
+      splitA.resolve(thread)
+      await writtenA
+      await vi.advanceTimersByTimeAsync(1_000)
+    })
+    expect(api.updatePost.mock.calls.filter((c) => c[0] === 'p2')).toEqual([])
+
+    await act(async () => {
+      splitB.resolve({ ...thread, id: 'p2' })
+      await writtenB
+    })
+    await waitFor(() =>
+      expect(
+        api.updatePost.mock.calls.filter((c) => c[0] === 'p2'),
+      ).toHaveLength(1),
+    )
+    const [, payload] = api.updatePost.mock.calls.find((c) => c[0] === 'p2')!
+    expect(payload).toMatchObject({
+      content: thread.content,
+      platform_post_type: 'thread',
+      first_comment: 'On p2',
+    })
+    vi.useRealTimers()
+  })
 })
