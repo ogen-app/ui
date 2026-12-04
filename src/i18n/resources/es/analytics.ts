@@ -541,7 +541,7 @@ export const analytics: Translation['analytics'] = {
     silentBody:
       'Esta publicación ya ha salido. La plataforma no ha reportado ningún número sobre ella — eso suele tardar unas horas.',
     paceFirst_one: 'la primera hora',
-    paceFirst_other: 'las primeras {{count}} horas',
+    paceFirst_other: 'las primeras {{formatted}} horas',
     paceTwice:
       'La mitad de su alcance hasta ahora llegó en {{first}}, el doble de rápido que tu publicación habitual.',
     paceFaster:
@@ -566,10 +566,12 @@ export const analytics: Translation['analytics'] = {
     legendEachDay: 'cada día',
     legendUsualAtAge: 'tu rango habitual a esta edad',
     axisPublished: 'publicada',
-    axisHours: '{{count}} h',
-    axisDays: '{{count}} d',
+    axisHours: '{{formatted}} h',
+    axisDays: '{{formatted}} d',
     axisNow: 'ahora · {{span}}',
     tooltipUsual: 'habitual {{low}}–{{high}}',
+    peakPerHour: 'máximo {{value}} por hora',
+    peakPerDay: 'máximo {{value}} por día',
     noHistoryBasis:
       '{{measure}} se recogió como total. No se registró cómo llegó, así que no hay forma que dibujar.',
     noHourReached: 'Ninguna hora alcanzó a suficiente gente para dividir',

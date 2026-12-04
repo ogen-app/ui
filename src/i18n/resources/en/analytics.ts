@@ -586,7 +586,7 @@ export const analytics = {
       "This post is out. The platform hasn't reported any numbers for it — that usually takes a few hours.",
     // The lead sentence: how fast the post earned its reach, against yours.
     paceFirst_one: 'the first hour',
-    paceFirst_other: 'the first {{count}} hours',
+    paceFirst_other: 'the first {{formatted}} hours',
     paceTwice:
       'Half of its reach so far came in {{first}}, twice as fast as your usual post.',
     paceFaster:
@@ -612,10 +612,12 @@ export const analytics = {
     legendEachDay: 'each day',
     legendUsualAtAge: 'your usual range at this age',
     axisPublished: 'published',
-    axisHours: '{{count}} h',
-    axisDays: '{{count}} d',
+    axisHours: '{{formatted}} h',
+    axisDays: '{{formatted}} d',
     axisNow: 'now · {{span}}',
     tooltipUsual: 'usual {{low}}–{{high}}',
+    peakPerHour: 'peak {{value}} an hour',
+    peakPerDay: 'peak {{value}} a day',
     noHistoryBasis:
       '{{measure}} was collected as a total. Nothing recorded how it arrived, so there is no shape to draw.',
     noHourReached: 'No hour reached enough people to divide',

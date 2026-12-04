@@ -254,11 +254,12 @@ export function PostWhatHappened({ view }: { view: PostPerformanceView }) {
 
       {/*
         Six across once the card is wide enough to hold a label and a figure
-        on one line each, then three, then two — never a row with a hole in
-        it. Fewer tiles keep the same rule on fewer columns.
+        on one line each, then three, then two. A wrapping row rather than a
+        grid, so a last row that comes up short stretches across the card
+        instead of leaving a hole.
       */}
       <div className="@container">
-        <div className={cn('grid gap-2', tileGrid(tiles.length))}>
+        <div className="flex flex-wrap gap-2">
           {tiles.map((m) => (
             <PostMeasureTile
               key={m.measure}
@@ -266,6 +267,7 @@ export function PostWhatHappened({ view }: { view: PostPerformanceView }) {
               points={sparkline(view, m.measure)}
               selected={m.measure === metric.measure}
               onSelect={() => setPicked(m.measure)}
+              className={cn('grow', tileBasis(tiles.length))}
             />
           ))}
         </div>
@@ -387,17 +389,34 @@ function MeasureChart({
           <Basis>{t('analytics.post.tryTheDay')}</Basis>
         </div>
       ) : (
-        <PostHistoryChart
-          points={points}
-          mode={mode}
-          interval={interval}
-          ageHours={view.ageHours}
-          ticks={hourTicks(t, view.ageHours)}
-          band={curve}
-          flatBand={flatBand}
-          fromZero={startsAtZero(measure)}
-          formatValue={format}
-        />
+        <div className="flex flex-col gap-1.5">
+          <PostHistoryChart
+            points={points}
+            mode={mode}
+            interval={interval}
+            ageHours={view.ageHours}
+            ticks={hourTicks(t, view.ageHours)}
+            band={curve}
+            flatBand={flatBand}
+            fromZero={startsAtZero(measure)}
+            formatValue={format}
+          />
+          {/*
+            The bars' scale, said once. The running total ends on its own
+            figure; a column chart has no number on it otherwise, and a scale
+            only a pointer can read is no scale for a keyboard.
+          */}
+          {!cumulative && (
+            <Basis className="text-right">
+              {t(
+                interval === 'hour'
+                  ? 'analytics.post.peakPerHour'
+                  : 'analytics.post.peakPerDay',
+                { value: format(peak(points)) },
+              )}
+            </Basis>
+          )}
+        </div>
       )}
     </div>
   )
@@ -494,17 +513,18 @@ function window_(t: TFunction, view: PostPerformanceView): string | undefined {
 }
 
 /**
- * The tile row's columns, by how many tiles there are and how wide the card
- * is — chosen so that no row is left with a hole in it.
+ * How wide a tile starts, by how many there are and how wide the card is.
+ * Every tile grows into what is left, so a row with fewer in it fills the
+ * card rather than leaving a slot empty. `basis-0` puts them all on one line.
  */
-function tileGrid(count: number): string {
-  if (count === 1) return 'grid-cols-1'
-  if (count === 2) return 'grid-cols-2'
-  if (count === 3) return 'grid-cols-3'
-  if (count === 4) return 'grid-cols-2 @xl:grid-cols-4'
-  if (count === 5) return 'grid-cols-2 @xl:grid-cols-3 @3xl:grid-cols-5'
-  if (count === 6) return 'grid-cols-2 @xl:grid-cols-3 @3xl:grid-cols-6'
-  return 'grid-cols-2 @xl:grid-cols-4 @4xl:grid-cols-7'
+function tileBasis(count: number): string {
+  const half = 'basis-[calc(50%-0.3rem)]'
+  if (count <= 3) return 'basis-0'
+  if (count === 4) return cn(half, '@xl:basis-0')
+  if (count <= 6) {
+    return cn(half, '@xl:basis-[calc(33.33%-0.35rem)]', '@3xl:basis-0')
+  }
+  return cn(half, '@xl:basis-[calc(25%-0.4rem)]', '@4xl:basis-0')
 }
 
 /** The running total a tile previews, as the sparkline's points. */
