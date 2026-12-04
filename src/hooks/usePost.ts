@@ -684,14 +684,17 @@ export function usePost(postId: string): UsePostResult {
   }, [qc, status, scheduledAt]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    // The same Set and Map for the hook's life; only their contents change.
+    const held = heldRef.current
+    const stranded = strandedRef.current
     return () => {
       // Leaving a post whose server write is still out: its edit cannot be
       // sent yet — it holds fields the write is replacing — so it is set
       // aside for that write to carry and save (`serverWrite`).
-      if (heldRef.current.has(postId) && pendingRef.current) {
+      if (held.has(postId) && pendingRef.current) {
         if (timerRef.current) clearTimeout(timerRef.current)
         timerRef.current = null
-        strandedRef.current.set(postId, pendingRef.current)
+        stranded.set(postId, pendingRef.current)
         pendingRef.current = null
         return
       }
