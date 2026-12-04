@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { outsideCampaign } from '@/lib/campaignTarget'
+import { outsideCampaign, takesType } from '@/lib/campaignTarget'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageContainer } from '@/components/page-primitives/PageContainer'
@@ -516,7 +516,8 @@ function PostEditorSurface({
       length: media.publishedLength,
       takesThread: (id) =>
         !!platformRow(id)?.supported_post_types.includes(SEQUENCE_SLUG) &&
-        (entry(id)?.post_types.includes(SEQUENCE_SLUG) ?? true),
+        // An empty selection is "no restriction" (`lib/campaignTarget`).
+        takesType(entry(id)?.post_types, SEQUENCE_SLUG),
       singleLimit: (id) =>
         contentLimitFor(platformRow(id)?.text_constraints, ''),
     })
@@ -734,7 +735,7 @@ function PostEditorSurface({
   // threads, offered above the body and on its failing Length row. The split
   // is the server's; the rewrite is the assistant's, asked in this post's own
   // thread like anything else typed there.
-  const splitter = useSplitThread(doc)
+  const splitter = useSplitThread({ post: doc, saveNow })
   const offer = splitOffer({
     locked,
     sequence: isSequence,
@@ -1109,7 +1110,7 @@ function PostEditorSurface({
                             ? undefined
                             : t('posts.editor.titlePlaceholder')
                         }
-                        readOnly={locked}
+                        readOnly={locked || splitter.busy}
                         rows={1}
                         className="relative block resize-none overflow-hidden bg-transparent border-0 outline-none w-full text-4xl font-bold tracking-tight placeholder:text-tertiary-foreground"
                       />
@@ -1139,7 +1140,7 @@ function PostEditorSurface({
                       platform={platformInfo(doc.platform_id)?.name ?? ''}
                       onSplit={split}
                       onRewrite={rewriteAsThread}
-                      splitting={splitter.splitting}
+                      splitting={splitter.busy}
                       rewriting={assistantRunning}
                     />
                   )}
@@ -1147,7 +1148,8 @@ function PostEditorSurface({
                     content={doc.content}
                     onContentChange={handleContentChange}
                     readOnly={locked}
-                    busy={assistantRunning}
+                    // A split lands a new body; one typed meanwhile is lost.
+                    busy={assistantRunning || splitter.busy}
                     highlights={highlights.bodySpans}
                     chosenHighlight={highlights.chosen}
                     onChooseHighlight={pickHighlight}

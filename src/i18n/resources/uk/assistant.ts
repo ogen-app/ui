@@ -999,13 +999,14 @@ export const assistant: UkrainianTranslation['assistant'] = {
 
   reply: {
     openClone: 'Відкрити копію',
-    adaptedAsThread_one: 'Адаптовано для {{platform}} як тред: {{count}} допис',
+    adaptedAsThread_one:
+      'Адаптовано для {{platform}} як тред: {{formatted}} допис',
     adaptedAsThread_few:
-      'Адаптовано для {{platform}} як тред: {{count}} дописи',
+      'Адаптовано для {{platform}} як тред: {{formatted}} дописи',
     adaptedAsThread_many:
-      'Адаптовано для {{platform}} як тред: {{count}} дописів',
+      'Адаптовано для {{platform}} як тред: {{formatted}} дописів',
     adaptedAsThread_other:
-      'Адаптовано для {{platform}} як тред: {{count}} допису',
+      'Адаптовано для {{platform}} як тред: {{formatted}} допису',
     done: 'Готово.',
     cancelledPost: 'Скасовано.',
     cancelledCampaign:

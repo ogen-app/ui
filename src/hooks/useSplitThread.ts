@@ -2,13 +2,13 @@ import { useCallback, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { postKey } from '@/hooks/usePost'
-import { flushPendingSave } from '@/lib/pendingSaves'
 import { landSavedPost } from '@/lib/postCache'
 import {
   localWriteKey,
   postAttachmentsKey,
   postVersionsKey,
 } from '@/lib/queryKeys'
+import { counted } from '@/lib/intl'
 import { refusedThreadCap } from '@/lib/threadSplit'
 import { ApiError } from '@/services/api/errors'
 import {
@@ -31,8 +31,12 @@ const UNDO_TOAST_MS = 10_000
  *
  * Saves the editor's pending edit first — the server splits the *stored* body,
  * so a keystroke still in the debounce would be split as it was, then land
- * afterwards and put the single post back. The answer is the whole post, so it
- * goes straight into the editor's cache and the lists, as a restore's does.
+ * afterwards and put the single post back. A save that fails stops it there:
+ * splitting the older stored body would report success over words the author
+ * can still see. The answer is the whole post, so it goes straight into the
+ * editor's cache and the lists, as a restore's does — which is why `busy`
+ * freezes the body and the title until it has landed, and a second press while
+ * either write is out does nothing.
  *
  * Undo is one restore of the version the split recorded before it. The toast
  * is the only way to it besides the post's history, and that is enough: the
@@ -43,10 +47,21 @@ const UNDO_TOAST_MS = 10_000
  * refused about — the offer turns to the rewrite on it. Any other refusal is
  * toasted.
  */
-export function useSplitThread(post: Pick<Post, 'id' | 'content'>) {
+export function useSplitThread({
+  post,
+  saveNow,
+}: {
+  post: Pick<Post, 'id' | 'content'>
+  /** Writes the editor's pending edit now; `false` when that failed. */
+  saveNow: () => Promise<boolean>
+}) {
   const qc = useQueryClient()
   const { t } = useTranslation()
   const [refused, setRefused] = useState<{ content: string; max: number }>()
+  const writeKey = localWriteKey(postKey(post.id))
+  // Synchronous, unlike `isPending`: a double press lands in the same tick.
+  const writing = () =>
+    qc.isMutating({ mutationKey: writeKey, exact: true }) > 0
 
   // The local-write key holds back the stream's own `post.thread_split` for
   // this post while the answer lands — a refetch then would fetch the same
@@ -63,34 +78,48 @@ export function useSplitThread(post: Pick<Post, 'id' | 'content'>) {
   )
 
   const undoMutation = useMutation({
-    mutationKey: localWriteKey(postKey(post.id)),
-    meta: { errorTitle: t('posts.splitThread.undoFailed') },
+    mutationKey: writeKey,
+    // Triaged below: a failed save has already said so.
+    meta: { errorToast: false },
     mutationFn: async (versionNumber: number) => {
-      await flushPendingSave(post.id)
+      if (!(await saveNow())) throw new SaveFailed()
       return restorePost(post.id, versionNumber)
     },
     onSuccess: async (restored) => {
       await land(restored)
       toast.success(t('posts.splitThread.undone'))
     },
+    onError: (error) => {
+      if (error instanceof SaveFailed) return
+      toast.error(t('posts.splitThread.undoFailed'))
+    },
   })
-  const { mutate: undo } = undoMutation
+  const { mutate: runUndo } = undoMutation
+  const undo = useCallback(
+    (versionNumber: number) => {
+      if (!writing()) runUndo(versionNumber)
+    },
+    // `writing` reads the client, which is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [runUndo],
+  )
 
   const splitMutation = useMutation({
-    mutationKey: localWriteKey(postKey(post.id)),
-    // Triaged below: a cap refusal is the offer's to show, not a toast's.
+    mutationKey: writeKey,
+    // Triaged below: a cap refusal is the offer's to show, not a toast's, and
+    // a failed save has already said so.
     meta: { errorToast: false },
     mutationFn: async () => {
-      await flushPendingSave(post.id)
+      if (!(await saveNow())) throw new SaveFailed()
       return splitThread(post.id)
     },
     onSuccess: async (result: ThreadSplitResult) => {
       await land(result.post)
       const media = result.media_on_first_post
-      toast.success(t('posts.splitThread.done', { count: result.posts }), {
+      toast.success(t('posts.splitThread.done', counted(result.posts)), {
         description:
           media > 0
-            ? t('posts.splitThread.mediaStays', { count: media })
+            ? t('posts.splitThread.mediaStays', counted(media))
             : undefined,
         duration: UNDO_TOAST_MS,
         action: {
@@ -100,7 +129,8 @@ export function useSplitThread(post: Pick<Post, 'id' | 'content'>) {
         },
       })
     },
-    onError: (error, _vars) => {
+    onError: (error) => {
+      if (error instanceof SaveFailed) return
       const max = refusedThreadCap(error)
       if (max !== null) {
         setRefused({ content: post.content, max })
@@ -118,14 +148,30 @@ export function useSplitThread(post: Pick<Post, 'id' | 'content'>) {
   })
 
   const { mutate: run } = splitMutation
-  const split = useCallback(() => run(), [run])
+  const split = useCallback(
+    () => {
+      if (!writing()) run()
+    },
+    // `writing` reads the client, which is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [run],
+  )
 
   return {
     split,
     splitting: splitMutation.isPending,
-    undoing: undoMutation.isPending,
+    /** A split or its undo is out: the editor holds edits until it lands. */
+    busy: splitMutation.isPending || undoMutation.isPending,
     /** The cap the server refused this very body against, else `null`. */
     refusedMax:
       refused && refused.content === post.content ? refused.max : null,
+  }
+}
+
+/** The save before a split failed — already toasted by the autosave. */
+class SaveFailed extends Error {
+  constructor() {
+    super('The pending edit could not be saved')
+    this.name = 'SaveFailed'
   }
 }

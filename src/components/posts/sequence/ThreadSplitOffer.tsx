@@ -1,6 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { formatNumber } from '@/lib/intl'
+import { counted, formatNumber } from '@/lib/intl'
 import type { SplitOffer } from '@/lib/threadSplit'
 
 type Props = {
@@ -79,10 +79,10 @@ export function ThreadSplitOffer({
       </div>
       <p className="text-xs text-foreground">
         {offer.state === 'rewriteOnly'
-          ? t('posts.splitThread.tooLong', { max: offer.max })
+          ? t('posts.splitThread.tooLong', { max: formatNumber(offer.max) })
           : offer.posts === null
             ? t('posts.splitThread.keepsWords')
-            : t('posts.splitThread.makes', { count: offer.posts })}
+            : t('posts.splitThread.makes', counted(offer.posts))}
       </p>
     </section>
   )

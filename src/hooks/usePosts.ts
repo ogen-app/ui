@@ -12,6 +12,7 @@ import {
 } from '@/services/api/posts'
 import { invalidateCampaignPosts, invalidatePostLists } from '@/lib/postCache'
 import { refusedThreadCap, type DuplicateTarget } from '@/lib/threadSplit'
+import { formatNumber } from '@/lib/intl'
 import { atDefaultTime } from '@/lib/postSchedule'
 import { forgetFailedCovers } from '@/lib/failedCovers'
 import { PRESIGN_REFRESH_MS } from '@/lib/presignedUrls'
@@ -298,7 +299,7 @@ export function useDuplicatePost(campaignId: string) {
       toast.error(
         max === null
           ? t('posts.duplicate.error')
-          : t('posts.duplicate.tooLong', { max }),
+          : t('posts.duplicate.tooLong', { max: formatNumber(max) }),
       )
     },
   })
