@@ -355,28 +355,12 @@ export const posts = {
     /**
      * Teaching, and only teaching — it can be dismissed for good, so nothing
      * a person needs while writing may live here (CLAUDE.md). What the body
-     * actually became is the note under the editor, which cannot be
-     * dismissed.
+     * actually became is the summary beside the title and the numbers down
+     * the thread line, which cannot be dismissed.
      */
     explainer:
-      'This publishes as a chain of posts, each replying to the one before it. Type --- on its own line wherever you want a break, and those are the breaks — exactly where you put them, however long each post comes out. With no divider anywhere, it is broken up for you to fit the character limit.',
+      'Each numbered part goes out as its own post, replying to the one before. Press + to add a post, or type --- on its own line to break here.',
 
-    /**
-     * The note under the editor: what the body will publish as.
-     *
-     * Two sentences and never a third assembled from clauses, because the
-     * two are alternatives rather than halves — a body either carries
-     * dividers, in which case the limit did not come into it, or it carries
-     * none and the limit is the only thing that broke it.
-     */
-    splitByDivider_one:
-      'Publishes as {{count}} post, broken where you put a divider.',
-    splitByDivider_other:
-      'Publishes as {{count}} posts, broken where you put a divider.',
-    splitByLimit_one:
-      'Publishes as {{count}} post, broken up to fit {{limit}} characters.',
-    splitByLimit_other:
-      'Publishes as {{count}} posts, broken up to fit {{limit}} characters.',
     /**
      * One post, and therefore no rule to name: the body has no divider and
      * no blank line, or it has one and still fits. How to make a second post
@@ -404,24 +388,50 @@ export const posts = {
      */
     typeWithCount: '{{type}} · {{n}}',
     /**
-     * The editor's seams (CON-557): one where each post of a thread begins.
-     * `label` is what it shows, the parts joined by " · "; `aria` is what a
-     * screen reader hears. `n`, `total`, `length` and `limit` arrive
-     * formatted.
+     * The editor's thread line (CON-584): each post numbered down a line, its
+     * counts and actions under it. `n`, `total`, `length` and `limit` arrive
+     * formatted; `words` is the post's last words before a suggested cut.
      */
-    seam: {
-      label: 'Post {{n}} · {{length}} / {{limit}}',
-      labelNoLimit: 'Post {{n}} · {{length}} characters',
+    line: {
+      count: '{{length}} / {{limit}}',
+      countNoLimit: '{{length}} characters',
       images_one: '{{formatted}} image',
       images_other: '{{formatted}} images',
       videos_one: '{{formatted}} video',
       videos_other: '{{formatted}} videos',
-      /** Where the server cut the post for length, not the author. */
-      autoBreak: 'auto break',
       aria: 'Post {{n}} of {{total}}, {{length}} of {{limit}} characters',
       ariaNoLimit: 'Post {{n}} of {{total}}, {{length}} characters',
-      /** Turns a length break into a divider of the author's own. */
-      breakHere: 'Break here myself',
+      /** A post the server has not counted yet — one just typed. */
+      ariaNoCount: 'Post {{n}} of {{total}}',
+      /** Under post 1: the one most readers see. */
+      shownInFeed: 'Shown in the feed',
+      addMedia: 'Add media',
+      moveUp: 'Move up',
+      moveDown: 'Move down',
+      merge: 'Merge with post {{n}}',
+      addHere: 'Add a post here',
+      addEnd: 'Add a post at the end',
+      /** Where the server cut for length, offered as a break to keep. */
+      autoBreak: 'Ogen breaks here for length',
+      keepBreak: 'Keep this break',
+      over_one: '{{formatted}} over the limit.',
+      over_other: '{{formatted}} over the limit.',
+      splitAfter: 'Split after “…{{words}}”',
+      empty: 'Empty posts are left out when it publishes.',
+      /** In an empty post, where its words go. */
+      write: 'Write post {{n}}',
+    },
+    /**
+     * Beside the title (CON-584): what the thread publishes as. `posts` is
+     * the worded count, `limit` arrives formatted.
+     */
+    summary: {
+      posts_one: '{{formatted}} post',
+      posts_other: '{{formatted}} posts',
+      limit: '{{posts}} · {{platform}} · {{limit}} characters each',
+      noLimit: '{{posts}} · {{platform}}',
+      over_one: ' · {{formatted}} over the limit',
+      over_other: ' · {{formatted}} over the limit',
     },
     /** The preview's thread, numbered and linked to the editor (CON-557). */
     preview: {

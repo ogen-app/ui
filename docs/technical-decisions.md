@@ -1087,11 +1087,47 @@ one Markdown string; what changed is what is drawn over it.
   on; the page uploads it with that `segment_index` through `uploadToPost`, the
   checks the media card's drop runs.
 
+**Written as a thread** (CON-584, concept B1 — it replaced CON-557's seams,
+which were concept A). The beta editor is one writing surface with every post
+numbered down a thread line, and under each post its pictures, its count
+against the limit, its actions and its problem. Still decorations over the one
+Markdown body (`posts/editor/threadLinePlugin`), still found by text — only
+what is drawn, and what the author can do from it, changed.
+
+- **Posts the server has not counted are drawn too.** The author's dividers
+  are read off the document itself: a stretch between two of them with no
+  server post found in it is a post of its own — empty (one just added), or
+  waiting for an answer. Numbering is by what is drawn, so a new post is
+  numbered the moment it is added; the server's index (`segment_index`) is
+  kept separately for files and the preview.
+- **Every control is one transaction over the body** (`posts/editor/
+  threadEdits`): add a post (a divider and an empty paragraph), move one up or
+  down (two stretches swapped, the dividers between them staying put), merge
+  (the divider between two stretches removed), split after the last sentence
+  that fits, and keep a length break. Only a post that is a stretch of its own
+  moves or merges: one the server cut from a longer stretch has no edges of
+  the author's to move.
+- **A move or a merge says where its posts now are** (`placeMeta`): mapping
+  positions through a replaced range would pile them at its edge. And it says
+  where each post's files belong now (`reindex`), which the page writes back
+  as `segment_index`.
+- **Ogen never cuts a post the author can see.** Over the limit, a post is
+  offered "Split after …" at its last full sentence that fits, counted on the
+  editor's text; the server's verdict is what says it is over. A break the
+  server made for length is offered as one to keep, dashed.
+- **The note under the editor became the summary beside the title**
+  (`ThreadSummary`), with the same states (pending, failed with a Retry, no
+  body, no platform, outdated): the posts are numbered where they are written,
+  so what is left to report is the total and the rule.
+- **The gutter is the line's.** BlockNote's side menu is off on a thread — its
+  drag handle sat where the numbers are, and the line's own controls add and
+  move posts. The current post is marked only while the editor has focus.
+
 **Where.** `lib/threadSequence.ts` (+ test), `hooks/useThreadPreview.ts`,
 `previewThread` in `services/api/posts.ts`, `lib/postTypeAuto.ts`
 (`demotedFrom`), the `plan` and `demotedType` in `hooks/usePostMedia.ts`,
 `setAttachmentSegment` in `services/api/attachments.ts`,
-`components/posts/sequence/ThreadSplitNote.tsx`, the `thread` branch in
+`components/posts/sequence/ThreadSummary.tsx`, the `thread` branch in
 `PostMediaCard`, the `sequence` branch in `lib/postValidation.ts`,
 `TwitterPreview` / `ThreadsPreview` / `PostPreviewPanel`, and the `thread`
 entries in `lib/platformDictionary.ts`.

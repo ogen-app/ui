@@ -201,17 +201,27 @@ rules follow, and each of them is a thing not to undo:
   platform — and a failure after an earlier answer keeps that answer as
   `outdated`, dimmed, rather than showing it as current. No surface draws an
   empty card or "0 posts".
-- **A thread is drawn as one, and only drawn** (CON-557). The editor labels
-  where each post begins (`posts/editor/threadSeamPlugin`) — number, length
-  against the limit, files, and a dashed seam with "Break here myself" where
-  the server cut for length — as ProseMirror decorations, so nothing reaches
-  the saved Markdown. A seam is found by its post's opening words in the
-  editor's text (`lib/threadSeams`), not by the server's offsets: those count
-  into the Markdown the server was sent, which for an assistant-written body
-  is not the editor's. The preview numbers its posts and points back: the
-  caret's post is tinted there, and pressing a post puts the caret in it. A
-  file dropped on a post uploads with that post's `segment_index`, through
-  the media card's own checks (`uploadToPost`).
+- **A thread is written as one** (CON-584, concept B1; it replaced
+  CON-557's seams). Each post is numbered down a thread line in the editor
+  (`posts/editor/threadLinePlugin`), with its pictures, its count against the
+  limit and — on the post holding the caret — Add media, Move up, Move down
+  and Merge under it; a "+" between posts adds one. All of it is ProseMirror
+  decorations, so nothing reaches the saved Markdown, and every control is one
+  transaction over the body (`posts/editor/threadEdits`): dividers added,
+  removed or moved, never a word changed. A post is found by its opening
+  words in the editor's text (`lib/threadSeams`), not by the server's offsets:
+  those count into the Markdown the server was sent, which for an
+  assistant-written body is not the editor's. The author's own dividers are
+  read off the document, so a post the server has not counted yet — one just
+  added — is drawn and numbered at once. Ogen never cuts a post itself: one
+  over the limit is offered "Split after …" at its last full sentence that
+  fits, and a break the server made for length is offered as one to keep. A
+  move or a merge also moves the posts' files (`segment_index`). The total and
+  the rule sit beside the title (`ThreadSummary`), replacing the note under
+  the editor. The preview numbers its posts and points back: the caret's post
+  is tinted there, and pressing a post puts the caret in it. A file dropped on
+  a post uploads with that post's `segment_index`, through the media card's
+  own checks (`uploadToPost`).
 - **A long post becomes a thread by the server's split, never a client cut**
   (CON-555/558). A post on a platform that takes threads, over its single-post
   limit and pinned to a type, is offered "Split into a thread" above the body

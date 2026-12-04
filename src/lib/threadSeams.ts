@@ -1,5 +1,5 @@
 /**
- * Where each post of a thread starts in the editor (CON-557).
+ * Where each post of a thread starts in the editor (CON-557, CON-584).
  *
  * The server splits the body and says where each post sits in it — but in
  * code points over the Markdown it was sent, and that Markdown is not always
@@ -12,7 +12,7 @@
  * ends where it does, and what is wrong with it.
  *
  * Pure, so the hard part is testable without an editor: the ProseMirror plugin
- * (`posts/editor/threadSeamPlugin`) flattens the document, asks this module
+ * (`posts/editor/threadLinePlugin`) flattens the document, asks this module
  * where each post starts, and maps the answers back to document positions.
  */
 
