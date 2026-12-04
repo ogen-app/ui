@@ -209,6 +209,21 @@ describe('PostContentEditor on a thread', () => {
     expect(onDropOnPost).toHaveBeenCalledWith([file], 1)
   })
 
+  it('adds media to the post it was asked on, when another opens alike', async () => {
+    const onDropOnPost = vi.fn()
+    const { container, findAllByRole } = await mount(
+      'Same words.\n\n***\n\nSame words.',
+      line([post('Same words.', 'start'), post('Same words.', 'divider')]),
+      { onDropOnPost },
+    )
+    const second = (await findAllByRole('button', { name: 'Add media' }))[1]
+    fireEvent.click(second)
+    const input = container.querySelector('input[type="file"]')!
+    const file = new File(['x'], 'a.png', { type: 'image/png' })
+    fireEvent.change(input, { target: { files: [file] } })
+    expect(onDropOnPost).toHaveBeenCalledWith([file], 1)
+  })
+
   it('offers nothing to press on a locked post', async () => {
     const { container, queryByRole } = await mount(
       BODY,
