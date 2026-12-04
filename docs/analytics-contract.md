@@ -169,7 +169,9 @@ are `GET /api/analytics/posts/:post_id` (CON-250, `analytics/poststat`): a
 running total per metric over the post's own `post_analytics_snapshots` rows,
 and per card the usual range (p25/p50/p75) of the workspace's posts on the same
 platform at the same age. The screen asked only the first until CON-561, which
-is why every measure card said "no history recorded". See §5.
+is why every measure card said "no history recorded". CON-563 added the usual
+range at every age (`typical_series`) and the half-lives (`lifespan`), which the
+redrawn screen (CON-562) draws as the band and the lead sentence. See §5.
 
 ### 2.4 400s carry machine codes, not prose
 
@@ -278,19 +280,24 @@ predicate (`isPostAnalyticsUnavailable`).
 | `post.publishedOn` / `publishedAgo` | the post document, or `published_at` on an `/analytics/posts` row | Formatting is ours |
 | `metrics[].value` | `analytics.{impressions,reach,likes,comments,shares,saves,clicks,views,engagement_rate}` | **All nine measures.** This is the only endpoint that serves the full `MeasureId` set — `/overview` has five, `/performers` five. Interactions is likes + comments + shares, the server's own sum, so it matches CON-250's series and range |
 | `lastRefreshedAt` | `last_refreshed_at` | Matches |
-| `maturity` | derivable | `published_at` + the server's own rule from `/performers` (`reach_still_accruing` = age < 3 days). The harness's four states are finer than the server's two |
+| `maturity` | CON-250 `still_counting` | Falls back to `published_at` + the server's own rule from `/performers` (`reach_still_accruing` = age < 3 days) when the statistics are absent |
 | `measuredOver` | derivable | now − `published_at` |
 | `metrics[].typical` | CON-250 `overview.cards[].typical.p50` | The workspace's posts on the same platform at this post's age. Absent on a card marked `baseline: "insufficient_history"` |
 | `metrics[].expected` | CON-250 `overview.cards[].typical.{p25,p75}` | Same basis |
+| `metrics[].againstTypical`, `metrics[].band` | CON-250 `overview.cards[].against_typical`, `.band` | The tile's chip and the line under the chart, as the server scored them |
+| `typical` | CON-563 `typical_series` | The usual range at each age-day, drawn as the band behind the running total. The rate's is not drawn over time: it is held flat at its current-age range |
+| `pace` | CON-563 `lifespan` | The post's and the workspace's half-lives and settling time, for the lead sentence and the foot |
+| `ageHours` | derivable | now − `published_at`, where the chart's axis ends |
 | `percentile` | **no source** | Would need a distribution the API does not expose |
 | `sample` | **no source** | `/learnings` `scope.measured_posts` is the nearest thing and is workspace-wide, all-time |
-| `insight` | **no source** | Insights are computed per workspace, never per post |
+| `insights` | CON-250 `overview.narrative` | Server-authored English, shown as it comes |
 | `series` | CON-250 `series` | Running totals at each snapshot, turned into hourly arrivals by `readSeries` (`lib/postAnalyticsView`). Its `engagement_rate` line is ignored: the rate is divided from interactions and reach on screen |
 
 So the identity card, the figures, their typical range and the charts are
-served; `percentile`, `sample` and `insight` are not, and withdraw on their own.
-CON-250's `typical_series`, `lifespan` and `narrative` are served and not yet
-drawn — they belong to the redrawn post screen (CON-562).
+served, and so are the band, the half-lives and the findings; `percentile` and
+`sample` are not, and withdraw on their own. `overview.window_label` is served
+and not read: the header's span is formatted on the client, in the app's
+language.
 
 ### 5.3 Orphaned data — served, drawn by nothing
 

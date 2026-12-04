@@ -25,16 +25,18 @@ keep it accurate when these rules change.
   long as it is on — invented figures about a workspace's own posts are
   indistinguishable from real ones, and somebody would act on them. The same
   mode answers a single post's `GET /api/posts/:id/analytics` for any published
-  post, linked or not, and draws a per-measure history and typical range over
-  it (`demoPostHistory`) — live, those come from CON-250's
-  `GET /api/analytics/posts/:post_id`, which the demo does not answer — so the
-  post's measure cards and their reading dropdown can be looked at.
+  post, linked or not, and its `GET /api/analytics/posts/:post_id` too
+  (`demoPostStats`, built in the hook over the same post's figures) — the
+  history, the usual range at every age and the half-lives — and hands that to
+  the same mapper the live answer goes through, so the post's "What happened"
+  card can be looked at in every reading.
 
-- **Charts are hand-rolled SVG, except the two full-card plots.**
+- **Charts are hand-rolled SVG, except the full-card plots.**
   `components/analytics/charts.tsx` draws sparklines, heatmaps, the decay
   curve, the publication rail and the rank bars itself — every shape is a
   polyline, a band or a grid of rectangles, and rolling them keeps the colours
-  on semantic tokens. `TrendChart` and `ColumnChart` go through `plot.tsx`,
+  on semantic tokens. `TrendChart`, `ColumnChart` and the post's
+  `PostHistoryChart` go through `plot.tsx`,
   which measures real pixels and owns the scale (`@visx/scale`), the pointer
   (`@visx/event`) and the hover card; only the line itself is `@visx/shape`.
   Two things not to undo: the plot is **measured, not stretched** — the old
