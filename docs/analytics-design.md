@@ -188,90 +188,71 @@ aren't:
 
 | Surface | Lives | Entered from |
 |---|---|---|
-| **Post** | A section on the post — which post it is, an overview card, a card per measure | The post itself; drilled into from the campaign surface |
+| **Post** | A section on the post — which post it is, then one "What happened" card | The post itself; drilled into from the campaign surface |
 | **Campaign** | A section within the campaign | Campaign sidebar, Overview card, drill-down |
 | **Workspace** | *Withdrawn for now.* Same composition over a wider set; nothing about it was wrong, there was simply no reason to review two arrangements of one set of cards | — |
 
-**The post is a surface of its own**, and it is a stack of cards rather than
-one: which post this is, an overview, then a card per measure. That was a card
-until it had four charts in it — see below.
+**The post is a surface of its own**, and it is two cards: which post this is,
+then what happened to it (CON-562). It was a stack — an overview of tiles, then a
+card per measure with its own switch and chart — and six charts made a post six
+screens long and its comparisons six scrolls apart.
 
 | Card | Holds |
 |---|---|
 | **The post** | Platform, account, format, when it went out, the way through to the real thing. No figure, no finding |
-| **Performance overview** | Every figure the platform reported, how long they cover, the rank, the notes. No chart |
-| One per measure | The figure, its comparison, its history, and a switch for how to read it |
+| **What happened** | How fast it took off, every figure the platform reported as a tile, the picked one drawn over the post's life against the usual range, what we make of it, and whether it is still counting |
 
 **The identity card comes first, above the figures.** Everything below it is a
-claim about a post — "better than 94% of yours", "+34% on a typical post", a line
-climbing for twelve days — and none of it can be read, sent to anyone or argued
-with until the reader knows *which* post, where it went and when. On a screen
-reached from a list of eleven similar-looking rows, that is not something to
-leave to the browser tab. It carries no figure and no finding, which is what
-keeps it from competing with the overview: it is the caption on the surface
-rather than the first of its cards. The date is carried twice on purpose —
-absolute because that is the half that survives a screenshot, relative because
-"4 hours ago" is the difference between a floor and a result — and it is the one
-card that never withdraws, which is why it can hold the top.
+claim about a post — "+34% on a typical post", a line climbing for twelve days —
+and none of it can be read, sent to anyone or argued with until the reader knows
+*which* post, where it went and when. On a screen reached from a list of eleven
+similar-looking rows, that is not something to leave to the browser tab. It
+carries no figure and no finding: it is the caption on the surface rather than
+the first of its cards. The date is carried twice on purpose — absolute because
+that is the half that survives a screenshot, relative because "4 hours ago" is the
+difference between a floor and a result — and it is the one card that never
+withdraws, which is why it can hold the top.
 
-**The overview holds every figure that came back**, in the order the cards below
-it stack. It is the index of the surface: the whole answer without scrolling, and
-a way to know before scrolling that the card for a given measure is down there.
-It carries no chart, because a shape there would compete with the card below
-carrying the same shape larger and would stop the tiles being comparable with
-each other, which is the one thing they are for. It is also the card that
-survives when no measure card can: a draft, or a post the platform has said
-nothing about, is the overview alone saying which of the two it is.
+**"What happened" is the campaign's card asked about one post.** Tiles that pick
+the measure, one chart that answers for the tile picked, insight lines, the
+freshness note — the same anatomy, so a post is a campaign of one rather than a
+second visual language. Only what is compared differs: a period has a previous
+period, a post has *a typical post of yours at the same age*, and the tile's chip
+says so — "↑ above · 1.4× typical", the server's side of usual and its multiple.
 
-It held reach and impressions alone first. Two figures are a headline and a
-headline is right for a card; they are wrong for the top of a stack of seven,
-where the reader's next question is always *which of these is worth scrolling
-to*.
+**It leads with pace.** "Half of its reach so far came in the first 9 hours,
+twice as fast as your usual post. It is still counting." That is the question one
+post raises and a total cannot answer — did it take off, and is it done? — and it
+is said only when both half-lives are known (CON-563's `lifespan`), never guessed
+from one of them.
 
-**The header says how long the figures cover** — "over its first 26 hours" — in
-the same slot the campaign uses for "over last 28 days". Every figure on the card
-is a total since publishing, and 7,210 reach is a different post at four hours
-than at three weeks; the span is what makes the row readable rather than merely
-true. It is not the same fact as the publication date on the card above: one is
-when it went out, the other is how long it has been earning, and they come apart
-the moment a platform stops reporting on a post that is still live. On the post
-nothing has come back for, the span is most of the answer — forty minutes is
-*why* the card is empty, and without it an empty card reads as a fault.
+**The header says how long the figures cover** — "first 26 hours" — in the same
+slot the campaign uses for "over last 28 days". Every figure is a total since
+publishing, and 7,210 reach is a different post at four hours than at three
+weeks. On the post nothing has come back for, the span is most of the answer —
+forty minutes is *why* the card is empty, and without it an empty card reads as
+a fault.
 
-**The tiles break onto two lines** once there are five or more. Seven across a
-content column are ninety pixels each: every label wraps, "Engagement rate" takes
-three lines of its own, and the row reads as a strip of fragments. Split in half
-— four and three — each tile is wide enough for its label and its figure to sit
-on one line, which is the only thing that makes a tile worth being a tile. Below
-five it stays one line, because 2×2 would be a card with more padding than
-numbers.
+**A tile appears because its measure was reported** — an image post has no views,
+a post with no link has no clicks — and a measure that came back empty is silent
+rather than zero. The row runs six across when the card is wide enough to hold a
+label and a figure on one line each, then three, then two, and never leaves a
+hole in a row.
 
-Everything else the platform reported gets its own card, in the order reach,
-impressions, interactions, engagement rate, saves, clicks, views. **A card
-appears because its measure was reported** — an image post has no views, a post
-with no link has no clicks — which is the same rule the campaign surface is built
-on: a card is a promise that its number is maintained, and a measure that came
-back empty is silent rather than zero.
+**The chart's x-axis is hours since publishing**, from "published" to "now · 70
+h" (days past a week). That is the axis a post is compared with other posts on:
+the shaded band behind the running total is the range your posts usually reach
+**at the same age** (p25–p75, the median dashed), read off CON-563's
+`typical_series`. The running total is a step line — a snapshot holds until the
+next one — and ends on a dot labelled with the tile's figure.
 
-This replaced a single card carrying four stacked charts under one switch. Two
-things were wrong with it. The switch was a page control wearing a card control's
-clothes, and it pinned every measure to one reading — but a running total is the
-right opening picture for reach and the wrong one for saves, which arrive in a
-handful of bursts and say nothing as a smooth climb. And the four measures were
-fixed at four, so saves, clicks and views had nowhere to go.
-
-The figure tiles and the comparison are the campaign's, on purpose. Only what is
-compared differs — a period has a previous period, a post has *a typical post of
-yours* — and that difference is carried on the chip, not in a second visual
-language.
-
-**Three readings, one switch, in each card's top-right corner.**
+**Three readings, one dropdown, beside the chart's title.**
 
 | | Answers | Notes |
 |---|---|---|
-| **Running total** | What has it earned | Default. Its last point is the figure at the top of the card — that correspondence is the reason it leads |
-| **1H** | When did it earn it | Almost everything a post earns arrives in its first day, so this is the granularity the question is actually asked at |
-| **1D** | The same, coarser | For the three-week-old post whose hourly reading is five hundred buckets and a flat tail |
+| **Running total** | What has it earned | Default. Its last point is the figure in the tile — that correspondence is the reason it leads. The only reading with a band |
+| **Per hour** | When did it earn it | Almost everything a post earns arrives in its first day, so this is the granularity the question is actually asked at |
+| **Per day** | The same, coarser | For the three-week-old post whose hourly reading is five hundred buckets and a flat tail |
 
 One switch of three rather than a mode and a bucket on two controls. The pair was
 honest and unusable: the bucket had no effect on a running total, so it had to
@@ -283,7 +264,7 @@ recomputed at whatever bucketing is on screen — the rate so far when the total
 are running, the rate it was earning at when they are not. A rate cannot be
 summed into a day or accumulated into a total; that is the "cumulative engagement
 rate" the flow/level distinction exists to forbid. Deriving it also makes it
-impossible for the rate card to disagree with the reach and interactions cards,
+impossible for the rate's chart to disagree with the reach and interactions tiles,
 because it is made out of them. Per bucket it carries a floor — fifty people
 reached, or a fiftieth of the biggest bucket, whichever is larger — because one
 interaction on one person reached is a 100% engagement rate and the quiet tail of

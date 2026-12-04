@@ -292,7 +292,7 @@ Loaded automatically in `src/config`, `src/devtools`.
 Loaded automatically in `src/components/analytics`.
 
 - The analytics dashboard can be served simulated numbers, for the same browser and behind the same gate.
-- Charts are hand-rolled SVG, except the two full-card plots.
+- Charts are hand-rolled SVG, except the full-card plots.
 - A measure is drawn in one shape, decided in one place.
 
 ### Tiers, billing & entitlements — [`docs/conventions/billing.md`](./docs/conventions/billing.md)
