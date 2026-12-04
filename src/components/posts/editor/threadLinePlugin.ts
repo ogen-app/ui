@@ -182,36 +182,32 @@ function flatten(doc: Doc, from = 0, to = doc.content.size) {
    * "label (url)" (`lib/socialText`), so its last character carries the URL.
    */
   const extra: number[] = []
+  /** The link each character is part of, if any: no cut goes inside one. */
+  const link: (string | null)[] = []
+  const push = (p: number, ch: string, href: string | null = null) => {
+    pos.push(p)
+    extra.push(0)
+    link.push(href)
+    text += ch
+  }
   doc.nodesBetween(from, to, (node, at) => {
     if (node.type.name === 'divider') {
-      if (text.length > 0) {
-        text += '\n'
-        pos.push(-1)
-        extra.push(0)
-      }
-      text += DIVIDER_MARK
-      pos.push(-1)
-      extra.push(0)
+      if (text.length > 0) push(-1, '\n')
+      push(-1, DIVIDER_MARK)
       return false
     }
     if (!node.isTextblock) return true
-    if (text.length > 0) {
-      text += '\n'
-      pos.push(-1)
-      extra.push(0)
-    }
+    if (text.length > 0) push(-1, '\n')
     let label = ''
     node.forEach((child, offset, index) => {
       const base = at + 1 + offset
       if (child.isText && child.text) {
+        const href = linkOf(child)
         for (let i = 0; i < child.text.length; i++) {
           const p = base + i
           if (p < from || p >= to) continue
-          pos.push(p)
-          extra.push(0)
-          text += child.text[i]
+          push(p, child.text[i], href)
         }
-        const href = linkOf(child)
         label = href ? label + child.text : ''
         const next = index + 1 < node.childCount ? node.child(index + 1) : null
         if (href && (!next || linkOf(next) !== href) && extra.length > 0) {
@@ -219,14 +215,12 @@ function flatten(doc: Doc, from = 0, to = doc.content.size) {
           label = ''
         }
       } else if (base >= from && base < to) {
-        pos.push(base)
-        extra.push(0)
-        text += ' '
+        push(base, ' ')
       }
     })
     return false
   })
-  return { text, pos, extra }
+  return { text, pos, extra, link }
 }
 
 /** The URL a piece of text links to, if it does. */
@@ -381,7 +375,7 @@ export function splitPoint(
   to: number,
   limit: number,
 ): { pos: number; words: string } | null {
-  const { text, pos, extra } = flatten(doc, from, to)
+  const { text, pos, extra, link } = flatten(doc, from, to)
   // A block break is a paragraph break in the published text: two characters.
   const visible: number[] = []
   let count = 0
@@ -402,6 +396,9 @@ export function splitPoint(
     if (!/\s/.test(text[i]) || /\s/.test(before)) continue
     // `i` is whitespace after a word: the post would end at `i`.
     if (visible[i - 1] > limit) break
+    // Never inside a link's label: its URL is published after the label, so
+    // a cut there would leave the first half's count unknowable.
+    if (link[i] !== null && link[i] === link[i - 1]) continue
     // The end of a paragraph or of a sentence: where a person would break.
     if (
       text[i] === '\n' ||

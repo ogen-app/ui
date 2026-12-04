@@ -47,13 +47,23 @@ export function followFiles<T extends { id: string }>(
         next.set(a.id, keys[i])
         continue
       }
-      // Posts that open with its words, else the ones that contain them.
+      // Posts that open with its words, else the ones that contain them as a
+      // phrase of their own — a merge — never inside other words.
       let found = matches(keys, (k) => k === home)
-      if (found.length === 0) found = matches(bodies, (b) => b.includes(home))
-      // Already on one of them, or its words were rewritten: it stays, and
-      // its post is its home.
-      if (found.includes(i) || found.length === 0) {
+      const merged = found.length === 0
+      if (merged) {
+        const phrase = asPhrase(home)
+        found = matches(bodies, (b) => phrase.test(b))
+      }
+      // Its words were rewritten: it stays, and its post is its home now.
+      if (found.length === 0) {
         next.set(a.id, keys[i])
+        continue
+      }
+      // Already on its post. One it was merged into keeps the home it
+      // remembers, so undoing the merge takes it back.
+      if (found.includes(i)) {
+        next.set(a.id, merged ? home : keys[i])
         continue
       }
       // Any of several: two posts that open alike are no address. It stays,
@@ -67,6 +77,12 @@ export function followFiles<T extends { id: string }>(
     }
   })
   return { moves, homes: next }
+}
+
+/** `words` as a phrase of its own: starting and ending at a word's edge. */
+function asPhrase(words: string): RegExp {
+  const escaped = words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, 'u')
 }
 
 /** The indexes of the items that pass. */

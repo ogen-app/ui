@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useCreateBlockNote } from '@blocknote/react'
+import type { EditorState } from 'prosemirror-state'
 import { BlockNoteView } from '@blocknote/mantine'
 import {
   BlockNoteSchema,
@@ -28,6 +29,7 @@ import {
   THREAD_CURRENT_EVENT,
   THREAD_DROP_EVENT,
   THREAD_DROP_REFUSED_EVENT,
+  postEnd,
   threadLayout,
   threadLinePlugin,
   type ThreadActionDetail,
@@ -147,16 +149,23 @@ export function PostContentEditor({
 
   // "Add media" on a post: a file picker, then the same upload a drop makes.
   const fileRef = useRef<HTMLInputElement>(null)
-  const mediaFor = useRef<number | null>(null)
+  // The post "Add media" was pressed on, by its opening words: the dialog can
+  // stay open while the posts are renumbered, so it is found again when the
+  // files arrive rather than trusted by number.
+  const mediaFor = useRef<string | null>(null)
   const act = useCallback(
     ({ action, index }: ThreadActionDetail) => {
       if (frozen) return
       const view = editor.prosemirrorView
       if (action === 'media') {
         const layout = lineInput && threadLayout(view.state)
-        const server = layout?.posts[index]?.server
-        if (server == null) return
-        mediaFor.current = server
+        const post = layout?.posts[index]
+        if (!layout || post?.server == null) return
+        mediaFor.current = openingOf(
+          view.state.doc,
+          post.start,
+          postEnd(layout, index),
+        )
         fileRef.current?.click()
         return
       }
@@ -305,13 +314,31 @@ export function PostContentEditor({
           onChange={(e) => {
             const files = Array.from(e.currentTarget.files ?? [])
             e.currentTarget.value = ''
-            const index = mediaFor.current
-            if (files.length > 0 && index !== null) {
-              void onDropOnPost?.(files, index)
+            const opening = mediaFor.current
+            mediaFor.current = null
+            if (files.length === 0 || opening === null) return
+            const view = editor.prosemirrorView
+            const layout = threadLayout(view.state)
+            const found = (layout?.posts ?? []).filter(
+              (post, k) =>
+                post.server !== null &&
+                openingOf(view.state.doc, post.start, postEnd(layout!, k)) ===
+                  opening,
+            )
+            // Gone, or no longer one post: nowhere certain to put them.
+            if (found.length !== 1) {
+              onDropRefused?.()
+              return
             }
+            void onDropOnPost?.(files, found[0].server!)
           }}
         />
       )}
     </div>
   )
+}
+
+/** A post's opening words as the editor holds them: how a post is found again. */
+function openingOf(doc: EditorState['doc'], from: number, to: number): string {
+  return doc.textBetween(from, Math.min(to, from + 48), ' ').trim()
 }

@@ -135,6 +135,39 @@ describe('followFiles', () => {
     expect(undone.moves).toEqual([])
   })
 
+  it('finds a merged post by a phrase, never inside other words', () => {
+    // "ai" was rewritten to "ML"; "daily" contains the letters, not the word.
+    const start = followFiles(
+      plan([post('Alpha.'), post('AI', ['f'])]),
+      new Map(),
+    )
+    const { moves, homes } = followFiles(
+      plan([post('Our daily update.'), post('ML', ['f'])]),
+      start.homes,
+    )
+    expect(moves).toEqual([])
+    expect(homes.get('f')).toBe('ml')
+  })
+
+  it('goes back to its post when a merge is undone', () => {
+    const merged = followFiles(
+      plan([post('Alpha. Bravo.', ['f']), post('Charlie.')]),
+      followFiles(
+        plan([post('Alpha.'), post('Bravo.', ['f']), post('Charlie.')]),
+        new Map(),
+      ).homes,
+    )
+    // On the merged post it remembers Bravo, not Alpha…
+    expect(merged.moves).toEqual([])
+    expect(merged.homes.get('f')).toBe('bravo.')
+    // …so the undone merge sends it back to Bravo.
+    const undone = followFiles(
+      plan([post('Alpha.', ['f']), post('Bravo.'), post('Charlie.')]),
+      merged.homes,
+    )
+    expect(undone.moves).toEqual([{ id: 'f', to: 1 }])
+  })
+
   it('names the home of a file moved by hand', () => {
     expect(homeOf(plan([post('Alpha.'), post('Beta.')]), 1)).toBe('beta.')
     expect(homeOf(plan([post('Alpha.')]), 3)).toBeNull()
