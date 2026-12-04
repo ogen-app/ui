@@ -751,12 +751,41 @@ export const posts: Translation['posts'] = {
     },
   },
 
+  splitThread: {
+    label: 'Demasiado largo para una publicación',
+    over: '<figure>{{count}}</figure> caracteres, escrito para un formato más largo. Una publicación en {{platform}} admite {{limit}}.',
+    split: 'Dividir en un hilo',
+    rewrite: 'Reescribir como hilo',
+    makes_one:
+      'Al dividirlo se conservan todas las palabras y queda {{count}} publicación. Puedes mover o quitar cualquier corte.',
+    makes_other:
+      'Al dividirlo se conservan todas las palabras y quedan {{count}} publicaciones. Puedes mover o quitar cualquier corte.',
+    keepsWords:
+      'Al dividirlo se conservan todas las palabras. Puedes mover o quitar cualquier corte.',
+    tooLong:
+      'Serían más de {{max}} publicaciones, así que solo cabe una reescritura.',
+    done_one: 'Dividido en {{count}} publicación por párrafos y frases.',
+    done_other: 'Dividido en {{count}} publicaciones por párrafos y frases.',
+    mediaStays_one: 'La imagen se queda en la publicación 1.',
+    mediaStays_other: 'Las {{count}} imágenes se quedan en la publicación 1.',
+    undo: 'Deshacer',
+    undone: 'De nuevo una sola publicación.',
+    undoFailed: 'No se pudo deshacer la división',
+    failed: 'No se pudo dividir en un hilo. Inténtalo de nuevo.',
+    changed: 'La publicación cambió mientras se dividía. Inténtalo de nuevo.',
+    instruction: 'Reescribe esto como un hilo',
+  },
+
   duplicate: {
     action: 'Duplicar como borrador',
     pending: 'Duplicando…',
     success: 'Borrador creado',
     error: 'No se pudo duplicar la publicación. Inténtalo de nuevo.',
     titleSuffix: '{{title}} (copia)',
+    asIs: '{{platform}} · tal cual',
+    asThread: '{{platform}} · dividir en un hilo',
+    tooLong:
+      'Son más de {{max}} publicaciones, demasiado para un hilo, así que no se copió.',
   },
 
   notes: {

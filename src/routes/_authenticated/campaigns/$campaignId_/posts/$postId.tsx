@@ -11,6 +11,7 @@ import { UpgradeDialog } from '@/components/entitlements/UpgradeDialog'
 import { useUpgradeGate } from '@/components/entitlements/useUpgradeGate'
 import { PostContentEditor } from '@/components/posts/PostContentEditor'
 import { ThreadSplitNote } from '@/components/posts/sequence/ThreadSplitNote'
+import { ThreadSplitOffer } from '@/components/posts/sequence/ThreadSplitOffer'
 import { threadSeams } from '@/components/posts/sequence/threadSeamLabels'
 import { useThreadDrop } from '@/components/posts/sequence/useThreadDrop'
 import { PostLockNotice } from '@/components/posts/PostLockNotice'
@@ -39,6 +40,9 @@ import {
 } from '@/components/posts/PlannedPostPanel'
 import { PostFirstCommentCard } from '@/components/posts/firstComment/PostFirstCommentCard'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { useSplitThread } from '@/hooks/useSplitThread'
+import { duplicateTargets, splitOffer } from '@/lib/threadSplit'
+import { contentLimitFor } from '@/lib/platformLimits'
 import type { PostTab } from '@/lib/postTabs'
 import { threadIdFor, useAssistantStore } from '@/stores/assistantStore'
 import { charCount } from '@/lib/socialText'
@@ -409,11 +413,8 @@ function PostEditorSurface({
   // Offered on `published` alone, not on every locked status: a scheduled post
   // still has UNSCHEDULE to make, and duplicating one would be a second copy
   // of something that has not happened yet.
-  const duplicate = useDuplicatePost(campaignId)
-  const duplicateAction =
-    doc.status === 'published'
-      ? { run: () => duplicate.run(doc), running: duplicate.running }
-      : null
+  const { run: runDuplicate, running: duplicating } =
+    useDuplicatePost(campaignId)
   // ← / → step to the neighbouring post, unless the keypress belongs to a
   // field the user is typing in.
   usePostArrowNavigation(campaignId, doc.id)
@@ -501,6 +502,48 @@ function PostEditorSurface({
   const campaignQuery = useCampaign(campaignId)
   const campaignName = campaignQuery.data?.name
   const campaignTargets = campaignQuery.data?.target_platforms
+
+  // Where the copy can go: this platform, then the campaign's others — each
+  // either as it is, or split into a thread when it takes one and the body is
+  // too long for a single post there (CON-558).
+  const duplicateAction = useMemo(() => {
+    if (doc.status !== 'published') return null
+    const entry = (id: string) => campaignTargets?.find((tp) => tp.id === id)
+    const targets = duplicateTargets({
+      sourcePlatformId: doc.platform_id,
+      sourceIsThread: doc.platform_post_type === SEQUENCE_SLUG,
+      campaignPlatformIds: campaignTargets?.map((tp) => tp.id) ?? [],
+      length: media.publishedLength,
+      takesThread: (id) =>
+        !!platformRow(id)?.supported_post_types.includes(SEQUENCE_SLUG) &&
+        (entry(id)?.post_types.includes(SEQUENCE_SLUG) ?? true),
+      singleLimit: (id) =>
+        contentLimitFor(platformRow(id)?.text_constraints, ''),
+    })
+    return {
+      running: duplicating,
+      targets: targets.map((target) => {
+        const platform = platformInfo(target.platformId)?.name ?? ''
+        return {
+          key: target.platformId,
+          label: t(
+            target.splits ? 'posts.duplicate.asThread' : 'posts.duplicate.asIs',
+            { platform },
+          ),
+          run: () => runDuplicate(doc, target),
+        }
+      }),
+    }
+  }, [
+    doc,
+    campaignTargets,
+    media.publishedLength,
+    platformRow,
+    platformInfo,
+    runDuplicate,
+    duplicating,
+    t,
+  ])
 
   // What this post did, once it is out there. The facts come off the document
   // because the wire carries none of them — the snapshot knows figures, not
@@ -687,16 +730,52 @@ function PostEditorSurface({
     })
   }, [changeDoc, locked])
 
+  // Split into a thread (CON-558): a long post on a platform that takes
+  // threads, offered above the body and on its failing Length row. The split
+  // is the server's; the rewrite is the assistant's, asked in this post's own
+  // thread like anything else typed there.
+  const splitter = useSplitThread(doc)
+  const offer = splitOffer({
+    locked,
+    sequence: isSequence,
+    storedType: doc.platform_post_type,
+    threadAvailable: media.threadAvailable,
+    length: media.publishedLength,
+    limit: media.maxContentChars,
+    preview: media.splitPreview,
+    refusedMax: splitter.refusedMax,
+  })
+  const canSplit = offer?.state === 'split'
+  const { split } = splitter
+  const send = useAssistantStore((s) => s.send)
+  const openRightPanel = useSettingsStore((s) => s.openRightPanel)
+  const rewriteAsThread = useCallback(() => {
+    openRightPanel('assistant')
+    void send(threadId, t('posts.splitThread.instruction'))
+  }, [openRightPanel, send, threadId, t])
+
   const checks = useMemo<PostCheck[]>(() => {
     if (!isSequence) {
+      // The Length row carries the same fix as the offer above the body, so
+      // the problem and its one-step answer sit together.
+      const lengthFixed = canSplit
+        ? autoChecks.map((check) =>
+            check.id === 'char-limit' && check.status === 'fail'
+              ? {
+                  ...check,
+                  action: { label: t('posts.splitThread.split'), run: split },
+                }
+              : check,
+          )
+        : autoChecks
       // Breaks between posts in a post that is not a thread: the ready gate
       // refuses it (`thread_breaks_in_single_post`, CON-553), so the row says
       // so first, with the one-step fix. Under Auto a broken body resolves to
       // a thread on its own, so this is a pinned single post — or a campaign
       // that offers no thread to resolve to.
-      if (!media.strayBreaks) return autoChecks
+      if (!media.strayBreaks) return lengthFixed
       return [
-        ...autoChecks,
+        ...lengthFixed,
         {
           id: 'thread-breaks',
           label: t('posts.sequence.check.label'),
@@ -872,6 +951,8 @@ function PostEditorSurface({
     media.strayBreaks,
     media.retryPreview,
     makeThread,
+    canSplit,
+    split,
     locked,
     platformInfo,
     doc.platform_id,
@@ -1051,6 +1132,16 @@ function PostEditorSurface({
                     <Explainer id="post-thread-sequence" className="mb-6">
                       {t('posts.sequence.explainer')}
                     </Explainer>
+                  )}
+                  {offer && (
+                    <ThreadSplitOffer
+                      offer={offer}
+                      platform={platformInfo(doc.platform_id)?.name ?? ''}
+                      onSplit={split}
+                      onRewrite={rewriteAsThread}
+                      splitting={splitter.splitting}
+                      rewriting={assistantRunning}
+                    />
                   )}
                   <PostContentEditor
                     content={doc.content}

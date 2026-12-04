@@ -190,6 +190,17 @@ export function invalidationsFor(event: AppEvent): QueryFilters[] {
         // edits, then the copy) — the history is as stale as the post is.
         case 'post.restored':
           return [post, versions, CAMPAIGN_POST_LISTS, WORKSPACE_POST_LIST]
+        // Split into a thread (CON-555): a new body and type, a version or two
+        // behind them, and every file moved onto post 1. The tab that split it
+        // holds this back while its own answer lands (`localWriteKey`).
+        case 'post.thread_split':
+          return [
+            post,
+            versions,
+            { queryKey: postAttachmentsKey(subject.id) },
+            CAMPAIGN_POST_LISTS,
+            WORKSPACE_POST_LIST,
+          ]
         case 'post.scheduled':
           return [post, CAMPAIGN_POST_LISTS, WORKSPACE_POST_LIST]
         // A file was added, changed, moved or removed — by this editor, a

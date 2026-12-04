@@ -212,6 +212,21 @@ rules follow, and each of them is a thing not to undo:
   caret's post is tinted there, and pressing a post puts the caret in it. A
   file dropped on a post uploads with that post's `segment_index`, through
   the media card's own checks (`uploadToPost`).
+- **A long post becomes a thread by the server's split, never a client cut**
+  (CON-555/558). A post on a platform that takes threads, over its single-post
+  limit and pinned to a type, is offered "Split into a thread" above the body
+  and on its failing Length row (`lib/threadSplit`'s `splitOffer`). The button
+  is `POST /api/posts/:id/thread/split`, which writes the dividers, the type
+  and a version in one go — so the editor flushes its autosave first and lands
+  the returned post, and Undo (the toast's, focused) is one `restorePost` of
+  `previous_version_number`. The count it promises is the thread preview's,
+  asked for this post too; over `max_segments`, or after a `thread_too_long`
+  refusal, only "Rewrite as a thread" is offered — an assistant turn in the
+  post's thread. "Duplicate into draft" is the server's clone with a target
+  platform, and sends `target_post_type: thread` where the copy would land too
+  long for one post (`duplicateTargets`), so it is split on the way. An
+  automatic post is not offered the split: Auto already lands on `thread` for
+  a body too long for one post, and the server refuses to split an empty type.
 - **`segment_index` is optional and NULL means the root.** A file nobody moved
   needs no index written for it. The server still answers **422** to setting one
   on a post that is not a `thread`, on the upload and the PATCH alike, and that

@@ -20,6 +20,9 @@ import {
   publishesAsChain,
   SEQUENCE_SLUG,
 } from '@/lib/threadSequence'
+import { splitOffer } from '@/lib/threadSplit'
+import { isSubmitted } from '@/lib/postStatusMachine'
+import { charCount, markdownToSocialText } from '@/lib/socialText'
 import { useThreadPreview } from '@/hooks/useThreadPreview'
 import type { Post } from '@/types/posts'
 import { awaiting } from '@/lib/fetched'
@@ -170,9 +173,31 @@ export function usePostMedia(post: Post) {
     ],
   )
 
+  // A post on a platform that takes threads, too long for a single post: the
+  // editor offers to split it (CON-558). Asked here, before the preview,
+  // because the offer is the one other reader of the split — the count it
+  // promises is the server's, from the same endpoint the thread reads.
+  const threadAvailable = !!rules?.some((r) => publishesAsChain(r.rule))
+  const publishedLength = useMemo(
+    () => charCount(markdownToSocialText(post.content ?? '')),
+    [post.content],
+  )
+  const splittable =
+    splitOffer({
+      locked: isSubmitted(post.status),
+      sequence,
+      storedType: post.platform_post_type,
+      threadAvailable,
+      length: publishedLength,
+      limit: maxContentChars,
+      preview: undefined,
+      refusedMax: null,
+    }) !== null
+
   // Where the body breaks is the server's answer, asked of the body in the
   // editor rather than the one on the row (CON-284 R2). `enabled` is what keeps
-  // every other post type off the endpoint entirely.
+  // every other post type off the endpoint entirely — a thread, and a post
+  // offered the split.
   const {
     preview,
     stale: previewStale,
@@ -182,7 +207,7 @@ export function usePostMedia(post: Post) {
   } = useThreadPreview({
     content: post.content,
     platformId: post.platform_id,
-    enabled: sequence,
+    enabled: sequence || splittable,
   })
 
   // The chain — here rather than in the route because every input it takes is
@@ -295,5 +320,17 @@ export function usePostMedia(post: Post) {
     strayBreaks,
     /** What a thread of one message publishes as instead — see `demotedFrom`. */
     demotedType,
+    /** The platform has a type that publishes as a chain. */
+    threadAvailable,
+    /** The body's length as a platform receives it. */
+    publishedLength,
+    /**
+     * What the server would split this body into, for a post offered the
+     * split; `undefined` until it answers, or when asking failed.
+     */
+    splitPreview:
+      splittable && preview && !previewFailed
+        ? { posts: preview.segments.length, max: preview.max_segments }
+        : undefined,
   }
 }

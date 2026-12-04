@@ -80,6 +80,73 @@ export function previewThread(
   )
 }
 
+/**
+ * What `POST /api/posts/:id/thread/split` answers (CON-555): the post, now a
+ * thread with a divider wherever a post ends, and the version to restore to
+ * undo it.
+ */
+export type ThreadSplitResult = {
+  post: Post
+  /** How many posts the thread came to. */
+  posts: number
+  /** The version holding the body and type from before the split. */
+  previous_version_number: number
+  version_number: number
+  /** Every file the post carries, all of them on post 1 now. */
+  media_on_first_post: number
+}
+
+/**
+ * Turns a long post into a thread, keeping every word (CON-555).
+ *
+ * The server splits the stored body — paragraphs, then sentences, then words —
+ * writes a divider line wherever a post ends, sets the type to `thread` and
+ * records a version, in one write. So the split is the server's like every
+ * other one (see `previewThread`), and undo is one `restorePost` of
+ * `previous_version_number`. It splits what is *stored*: flush pending edits
+ * before calling.
+ *
+ * Refusals carry a `code`: 409 `post_locked`, `already_thread` and
+ * `post_changed`; 422 `thread_unsupported`, `fits_one_post`, `no_body`,
+ * `no_post_type`, and `thread_too_long` with `posts` and `max_posts`.
+ */
+export function splitThread(postId: string): Promise<ThreadSplitResult> {
+  return apiJson<ThreadSplitResult>(
+    `${BASE}/${postId}/thread/split`,
+    'Unable to split the post into a thread',
+    { method: 'POST' },
+  )
+}
+
+/**
+ * Copies a post into a new draft in the same campaign (`POST
+ * /api/posts/:id/clone`) — media, sources, CTA, phase and first comment
+ * included.
+ *
+ * `target_platform_id` retargets the copy, word for word, and
+ * `target_post_type` picks its type; an empty one keeps the source's, or the
+ * target's default when the source's is not offered there. A post that is not
+ * a thread copied with `target_post_type: 'thread'` is split as it is copied,
+ * exactly as `splitThread` splits one in place (CON-555), and over the cap it
+ * is refused with the same 422 `thread_too_long`. `title: null` lets the
+ * server name it — unchanged on the same platform, "<title> (Platform)" on
+ * another.
+ */
+export function clonePost(
+  postId: string,
+  target: {
+    target_platform_id?: string
+    target_post_type?: string
+    title?: string | null
+  },
+): Promise<Post> {
+  return apiJson<Post>(
+    `${BASE}/${postId}/clone`,
+    'Unable to duplicate the post',
+    { method: 'POST', body: target },
+  )
+}
+
 export function createPost(payload: PostPayload): Promise<Post> {
   return apiJson<Post>(BASE, 'Unable to create post', {
     method: 'POST',

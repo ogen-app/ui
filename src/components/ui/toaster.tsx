@@ -48,6 +48,7 @@ export function Toaster() {
             <ToastAction
               altText={t.action.label}
               onClick={t.action.onClick}
+              autoFocus={t.action.focus}
               className="ml-auto"
             >
               {t.action.label}

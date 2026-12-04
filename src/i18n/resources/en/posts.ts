@@ -968,6 +968,37 @@ export const posts = {
   },
 
   /**
+   * "Split into a thread" (CON-558): the offer above a long post on X or
+   * Threads, and the toast after it. `over` wraps the figure in <figure> so
+   * the component can set it; `count`, `limit` arrive formatted there.
+   */
+  splitThread: {
+    label: 'Too long for one post',
+    over: '<figure>{{count}}</figure> characters, written for a longer format. A post on {{platform}} takes {{limit}}.',
+    split: 'Split into a thread',
+    rewrite: 'Rewrite as a thread',
+    makes_one:
+      'Splitting keeps every word and makes {{count}} post. You can move or remove any break.',
+    makes_other:
+      'Splitting keeps every word and makes {{count}} posts. You can move or remove any break.',
+    /** Before the preview has said how many posts it makes. */
+    keepsWords: 'Splitting keeps every word. You can move or remove any break.',
+    tooLong:
+      'This would be more than {{max}} posts, so only a rewrite will fit.',
+    done_one: 'Split into {{count}} post at paragraphs and sentences.',
+    done_other: 'Split into {{count}} posts at paragraphs and sentences.',
+    mediaStays_one: 'The image stays on post 1.',
+    mediaStays_other: 'The {{count}} images stay on post 1.',
+    undo: 'Undo',
+    undone: 'Back to a single post.',
+    undoFailed: "Couldn't undo the split",
+    failed: "Couldn't split this into a thread. Try again.",
+    changed: 'The post changed while it was being split. Try again.',
+    /** What "Rewrite as a thread" asks the assistant, in the post's thread. */
+    instruction: 'Rewrite this as a thread',
+  },
+
+  /**
    * The one forward move a published post has. It is not a status change
    * (`published` has no outgoing edge) but a new post, so the label says
    * where the copy lands rather than what happens to this one.
@@ -979,6 +1010,14 @@ export const posts = {
     error: "The post couldn't be duplicated. Try again.",
     /** Appended to the copy's title so the two are told apart in a list. */
     titleSuffix: '{{title}} (copy)',
+    /**
+     * Where the copy goes (CON-558): the platform's name, and whether it is
+     * copied as it is or split into a thread on the way.
+     */
+    asIs: '{{platform}} · as it is',
+    asThread: '{{platform}} · split into a thread',
+    tooLong:
+      "This is more than {{max}} posts, too long for one thread, so it wasn't copied.",
   },
 
   /**

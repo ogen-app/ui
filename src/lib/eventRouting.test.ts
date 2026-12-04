@@ -114,6 +114,7 @@ describe('invalidationsFor', () => {
       'post.analytics.updated',
       'post.cloned',
       'post.restored',
+      'post.thread_split',
       'post.scheduled',
       'assistant.completed',
       'assistant.failed',
@@ -135,6 +136,14 @@ describe('invalidationsFor', () => {
     expect(keys(e)).toContainEqual(['posts'])
     expect(keys(e)).not.toContainEqual(['post', 'p1'])
     expect(hitsPostLists(e)).toBe(true)
+  })
+
+  it('refreshes the post, its history and its files after a split into a thread', () => {
+    // CON-555: a new body and type, a version behind them, every file on post 1.
+    const e = event('entity:post:p1', 'post.thread_split')
+    expect(keys(e)).toContainEqual(['post', 'p1'])
+    expect(keys(e)).toContainEqual(['post', 'p1', 'attachments'])
+    expect(keys(e)).toContainEqual(['posts'])
   })
 
   it("refreshes every calendar after someone else's assistant turn", () => {
@@ -280,6 +289,7 @@ describe('invalidationsFor', () => {
       ['entity:post:p1', 'assessment.failed'],
       ['entity:post:p1', 'post.cloned'],
       ['entity:post:p1', 'post.restored'],
+      ['entity:post:p1', 'post.thread_split'],
       ['entity:post:p1', 'post.scheduled'],
       ['entity:post:p1', 'post.analytics.updated'],
       ['entity:post:p1', 'post.attachments.changed'],
