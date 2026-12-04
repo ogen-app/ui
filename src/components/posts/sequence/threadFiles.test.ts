@@ -113,6 +113,28 @@ describe('followFiles', () => {
     expect(moves).toEqual([])
   })
 
+  it('keeps its home through an ambiguous step, so an undo finds it right', () => {
+    // Alpha / Read more (with f) / Read more.
+    const start = followFiles(
+      plan([post('Alpha.'), post('Read more.', ['f']), post('Read more.')]),
+      new Map(),
+    )
+    // The pictured post moved above Alpha; f is still stored on slot 1 (Alpha
+    // now), and two posts open with its words: it stays, remembering them.
+    const moved = followFiles(
+      plan([post('Read more.'), post('Alpha.', ['f']), post('Read more.')]),
+      start.homes,
+    )
+    expect(moved.moves).toEqual([])
+    expect(moved.homes.get('f')).toBe('read more.')
+    // Undone: slot 1 is a "Read more." again, so nothing moves onto Alpha.
+    const undone = followFiles(
+      plan([post('Alpha.'), post('Read more.', ['f']), post('Read more.')]),
+      moved.homes,
+    )
+    expect(undone.moves).toEqual([])
+  })
+
   it('names the home of a file moved by hand', () => {
     expect(homeOf(plan([post('Alpha.'), post('Beta.')]), 1)).toBe('beta.')
     expect(homeOf(plan([post('Alpha.')]), 3)).toBeNull()
