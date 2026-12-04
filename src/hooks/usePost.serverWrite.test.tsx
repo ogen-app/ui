@@ -43,8 +43,12 @@ const thread = {
 
 function deferred<T>() {
   let resolve!: (v: T) => void
-  const promise = new Promise<T>((res) => (resolve = res))
-  return { promise, resolve }
+  let reject!: (e: unknown) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
 }
 
 function harness() {
@@ -176,6 +180,102 @@ describe('usePost serverWrite', () => {
     expect(api.updatePost.mock.calls.map((c) => c[0])).toEqual(['p2'])
     expect(api.updatePost.mock.calls[0][1]).toMatchObject({
       title: 'Edited on p2',
+    })
+    vi.useRealTimers()
+  })
+
+  it('saves an edit set aside by a post switch when the write fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { client, hook } = harness()
+    client.setQueryData(postKey('p2'), { ...single, id: 'p2' })
+    api.getPost.mockImplementation(async (id: string) => ({ ...single, id }))
+    api.updatePost.mockClear()
+
+    const split = deferred<Post>()
+    let written!: Promise<Post | null>
+    act(() => {
+      written = hook.result.current.serverWrite(
+        () => split.promise,
+        (p) => p,
+        ['content', 'platform_post_type'],
+      )
+    })
+    act(() => {
+      hook.result.current.changeDoc((d) => {
+        d.first_comment = 'Held'
+      })
+    })
+    // Away to p2 while the write is out.
+    hook.rerender({ id: 'p2' })
+    await waitFor(() => expect(hook.result.current.doc?.id).toBe('p2'))
+
+    await act(async () => {
+      split.reject(new Error('split failed'))
+      await written.catch(() => {})
+    })
+    await waitFor(() => expect(api.updatePost).toHaveBeenCalledOnce())
+    expect(api.updatePost.mock.calls[0][0]).toBe('p1')
+    expect(api.updatePost.mock.calls[0][1]).toMatchObject({
+      first_comment: 'Held',
+      content: single.content,
+      platform_post_type: 'text-post',
+    })
+    vi.useRealTimers()
+  })
+
+  it('carries the write onto edits made after coming back to the post', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { client, hook } = harness()
+    client.setQueryData(postKey('p2'), { ...single, id: 'p2' })
+    api.getPost.mockImplementation(async (id: string) => ({ ...single, id }))
+    api.updatePost.mockClear()
+
+    const split = deferred<Post>()
+    let written!: Promise<Post | null>
+    act(() => {
+      written = hook.result.current.serverWrite(
+        () => split.promise,
+        (p) => p,
+        ['content', 'platform_post_type'],
+      )
+    })
+    act(() => {
+      hook.result.current.changeDoc((d) => {
+        d.first_comment = 'First'
+      })
+    })
+    hook.rerender({ id: 'p2' })
+    await waitFor(() => expect(hook.result.current.doc?.id).toBe('p2'))
+    hook.rerender({ id: 'p1' })
+    await waitFor(() => expect(hook.result.current.doc?.id).toBe('p1'))
+    act(() => {
+      hook.result.current.changeDoc((d) => {
+        d.title = 'Second'
+      })
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000)
+    })
+    // Still held: nothing has gone out with the body as it was.
+    expect(api.updatePost).not.toHaveBeenCalled()
+
+    await act(async () => {
+      split.resolve(thread)
+      await written
+    })
+    await waitFor(() => expect(api.updatePost).toHaveBeenCalled())
+    for (const [id, payload] of api.updatePost.mock.calls) {
+      expect(id).toBe('p1')
+      expect(payload).toMatchObject({
+        content: thread.content,
+        platform_post_type: 'thread',
+      })
+    }
+    expect(
+      api.updatePost.mock.calls[api.updatePost.mock.calls.length - 1][1],
+    ).toMatchObject({
+      first_comment: 'First',
+      title: 'Second',
     })
     vi.useRealTimers()
   })

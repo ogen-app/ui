@@ -167,8 +167,9 @@ export function usePost(postId: string): UsePostResult {
   // replacing. One at a time: the split and its undo never overlap.
   const heldRef = useRef<string | null>(null)
   // A held edit left behind by a post switch during the write: the pending
-  // slot is shared by every post this hook visits, so it waits here, for
-  // its own post's write to carry and save it.
+  // slot is shared by every post this hook visits, so it waits here. It is
+  // still that post's latest edit — coming back and editing builds on it
+  // (`changeDoc`) — and the write settles it either way it ends.
   const strandedRef = useRef<{ postId: string; post: Post } | null>(null)
   // The post the editor is on *now*, readable from a flush that outlived a
   // post switch — `postId` in that closure is the post the flush was armed
@@ -284,7 +285,15 @@ export function usePost(postId: string): UsePostResult {
 
   const changeDoc = useCallback(
     (fn: (p: Post) => void) => {
-      const base = pendingRef.current ?? qc.getQueryData<Post>(postKey(postId))
+      // Back on a post whose edit was set aside mid-write: that edit is the
+      // newest copy, and this one goes on top of it, not beside it.
+      const stranded =
+        !pendingRef.current && strandedRef.current?.postId === postId
+          ? strandedRef.current.post
+          : null
+      if (stranded) strandedRef.current = null
+      const base =
+        pendingRef.current ?? stranded ?? qc.getQueryData<Post>(postKey(postId))
       if (!base) return
       const next = structuredClone(base)
       fn(next)
@@ -332,68 +341,95 @@ export function usePost(postId: string): UsePostResult {
         qc.setQueryData(postKey(postId), postOf(result))
         return result
       }
-      if (!(await flushNow())) return null
-      const before = qc.getQueryData<Post>(postKey(postId))
+      // The platform the write is about, as the author last had it.
+      const platformBefore = (
+        pendingRef.current ?? qc.getQueryData<Post>(postKey(postId))
+      )?.platform_id
+      // Held from the start, the save before the write included: an edit
+      // made, or a post left, while that save is out must wait too.
       heldRef.current = postId
+      let saved: Post | null = null
       try {
+        if (!(await flushNow())) return null
         const result = await write()
-        const saved = postOf(result)
-        const carry = (edit: Post): Post => {
-          const rebased: Post = { ...edit }
-          for (const key of owned) {
-            // A type belongs to its platform: an edit that moved the post to
-            // another keeps the type chosen with it, not the write's.
-            if (
-              key === 'platform_post_type' &&
-              edit.platform_id !== before?.platform_id
-            ) {
-              continue
-            }
-            Object.assign(rebased, { [key]: saved[key] })
-          }
-          return rebased
-        }
-        const stranded =
-          strandedRef.current?.postId === postId ? strandedRef.current : null
-        if (stranded) {
-          // Saved straight to its post: the editor has moved on, and the
-          // pending slot is another post's now.
-          strandedRef.current = null
-          const next = carry(stranded.post)
-          qc.setQueryData(postKey(postId), next)
-          void saveDoc({ id: postId, next }).then(
-            (response) => {
-              const landed = withHeldSources(
-                response,
-                qc.getQueryData<Post>(postKey(postId)),
-              )
-              qc.setQueryData(postKey(postId), landed)
-              return landSavedPost(qc, landed)
-            },
-            // Toasted by the mutation cache; the server's copy stands.
-            () => qc.invalidateQueries({ queryKey: postKey(postId) }),
-          )
-        } else if (pendingRef.current && postIdRef.current === postId) {
-          pendingRef.current = carry(pendingRef.current)
-          genRef.current += 1
-          qc.setQueryData(postKey(postId), pendingRef.current)
-        } else {
-          qc.setQueryData(postKey(postId), saved)
-        }
+        saved = postOf(result)
         return result
       } finally {
-        if (heldRef.current === postId) heldRef.current = null
-        if (
-          postIdRef.current === postId &&
-          pendingRef.current &&
-          timerRef.current === null
-        ) {
-          void flush()
-        }
+        heldRef.current = null
+        settleHeld(saved, owned, platformBefore)
       }
     },
-    [flushNow, flush, postId, qc, saveDoc],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- settleHeld reads refs
+    [flushNow, postId, qc],
   )
+
+  // Ends a server write's hold on its post, successful (`saved`) or not.
+  //
+  // The edit made meanwhile is the post's newest: the pending one if the
+  // editor is on the post, or the one set aside when it left. A successful
+  // write is carried onto it — the server's word on the fields it `owned`,
+  // the author's on the rest — and a failed one leaves it as it was. Then it
+  // saves like any edit: through the debounce on the open post, or straight
+  // to its own post when the editor has moved on.
+  function settleHeld(
+    saved: Post | null,
+    owned: readonly (keyof Post)[],
+    platformBefore: string | undefined,
+  ) {
+    const open = postIdRef.current === postId
+    const stranded =
+      strandedRef.current?.postId === postId ? strandedRef.current.post : null
+    if (stranded) strandedRef.current = null
+    // On the post, the pending edit was built on any set-aside one (see
+    // `changeDoc`), so it is the newer of the two.
+    const edit = (open ? pendingRef.current : null) ?? stranded
+
+    const carry = (from: Post, onto: Post): Post => {
+      const rebased: Post = { ...onto }
+      for (const key of owned) {
+        // A type belongs to its platform: an edit that moved the post to
+        // another keeps the type chosen with it, not the write's.
+        if (
+          key === 'platform_post_type' &&
+          onto.platform_id !== platformBefore
+        ) {
+          continue
+        }
+        Object.assign(rebased, { [key]: from[key] })
+      }
+      return rebased
+    }
+
+    if (!edit) {
+      if (saved) qc.setQueryData(postKey(postId), saved)
+      return
+    }
+    const next = saved ? carry(saved, edit) : edit
+    if (open) {
+      pendingRef.current = next
+      genRef.current += 1
+      qc.setQueryData(postKey(postId), next)
+      if (timerRef.current === null) void flush()
+      return
+    }
+    // The editor is on another post, so the pending slot is not this one's.
+    qc.setQueryData(postKey(postId), next)
+    void saveDoc({ id: postId, next }).then(
+      (response) => {
+        // Back on the post and editing again: that newer edit, built on
+        // `next`, is what the entry should show, and it saves itself.
+        if (postIdRef.current === postId && pendingRef.current) return
+        const landed = withHeldSources(
+          response,
+          qc.getQueryData<Post>(postKey(postId)),
+        )
+        qc.setQueryData(postKey(postId), landed)
+        return landSavedPost(qc, landed)
+      },
+      // Toasted by the mutation cache; the server's copy stands.
+      () => qc.invalidateQueries({ queryKey: postKey(postId) }),
+    )
+  }
 
   useEffect(
     () =>
