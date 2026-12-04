@@ -17,7 +17,7 @@
  */
 
 /** How many characters of a post's opening are looked for. */
-const NEEDLE_CHARS = 48
+export const NEEDLE_CHARS = 48
 
 /** Block-level Markdown a post can open with — none of it is in the text. */
 const BLOCK_PREFIX = /^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+)/

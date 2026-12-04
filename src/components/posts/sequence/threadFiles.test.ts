@@ -168,6 +168,19 @@ describe('followFiles', () => {
     expect(undone.moves).toEqual([{ id: 'f', to: 1 }])
   })
 
+  it('follows a post without spaces into a merge, though its opening was cut', () => {
+    const han = '线'.repeat(60)
+    const start = followFiles(
+      plan([post('Alpha.'), post(han, ['f']), post('Gamma.')]),
+      new Map(),
+    )
+    const { moves } = followFiles(
+      plan([post(`Alpha. ${han}`), post('Gamma.', ['f'])]),
+      start.homes,
+    )
+    expect(moves).toEqual([{ id: 'f', to: 0 }])
+  })
+
   it('names the home of a file moved by hand', () => {
     expect(homeOf(plan([post('Alpha.'), post('Beta.')]), 1)).toBe('beta.')
     expect(homeOf(plan([post('Alpha.')]), 3)).toBeNull()

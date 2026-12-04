@@ -149,10 +149,10 @@ export function PostContentEditor({
 
   // "Add media" on a post: a file picker, then the same upload a drop makes.
   const fileRef = useRef<HTMLInputElement>(null)
-  // The post "Add media" was pressed on, by its opening words: the dialog can
-  // stay open while the posts are renumbered, so it is found again when the
-  // files arrive rather than trusted by number.
-  const mediaFor = useRef<string | null>(null)
+  // The post "Add media" was pressed on: where it was drawn, and its opening
+  // words. The dialog can stay open while the posts are renumbered, so it is
+  // checked again when the files arrive rather than trusted by number.
+  const mediaFor = useRef<{ index: number; opening: string } | null>(null)
   const act = useCallback(
     ({ action, index }: ThreadActionDetail) => {
       if (frozen) return
@@ -161,11 +161,14 @@ export function PostContentEditor({
         const layout = lineInput && threadLayout(view.state)
         const post = layout?.posts[index]
         if (!layout || post?.server == null) return
-        mediaFor.current = openingOf(
-          view.state.doc,
-          post.start,
-          postEnd(layout, index),
-        )
+        mediaFor.current = {
+          index,
+          opening: openingOf(
+            view.state.doc,
+            post.start,
+            postEnd(layout, index),
+          ),
+        }
         fileRef.current?.click()
         return
       }
@@ -314,23 +317,30 @@ export function PostContentEditor({
           onChange={(e) => {
             const files = Array.from(e.currentTarget.files ?? [])
             e.currentTarget.value = ''
-            const opening = mediaFor.current
+            const chosen = mediaFor.current
             mediaFor.current = null
-            if (files.length === 0 || opening === null) return
+            if (files.length === 0 || chosen === null) return
             const view = editor.prosemirrorView
             const layout = threadLayout(view.state)
-            const found = (layout?.posts ?? []).filter(
-              (post, k) =>
-                post.server !== null &&
-                openingOf(view.state.doc, post.start, postEnd(layout!, k)) ===
-                  opening,
-            )
-            // Gone, or no longer one post: nowhere certain to put them.
-            if (found.length !== 1) {
+            const opens = (k: number) =>
+              !!layout &&
+              layout.posts[k]?.server != null &&
+              openingOf(
+                view.state.doc,
+                layout.posts[k].start,
+                postEnd(layout, k),
+              ) === chosen.opening
+            // Still where it was: that post, even if another opens alike.
+            // Moved: the one post that opens with its words.
+            const at = opens(chosen.index)
+              ? [chosen.index]
+              : (layout?.posts ?? []).flatMap((_, k) => (opens(k) ? [k] : []))
+            // Gone, or one of several: nowhere certain to put them.
+            if (at.length !== 1) {
               onDropRefused?.()
               return
             }
-            void onDropOnPost?.(files, found[0].server!)
+            void onDropOnPost?.(files, layout!.posts[at[0]].server!)
           }}
         />
       )}

@@ -1,4 +1,4 @@
-import { seamNeedle } from '@/lib/threadSeams'
+import { NEEDLE_CHARS, seamNeedle } from '@/lib/threadSeams'
 import type { ThreadPlan } from '@/lib/threadSequence'
 
 /**
@@ -79,10 +79,15 @@ export function followFiles<T extends { id: string }>(
   return { moves, homes: next }
 }
 
-/** `words` as a phrase of its own: starting and ending at a word's edge. */
+/**
+ * `words` as a phrase of its own: starting at a word's edge, and ending at one
+ * too unless the opening was cut at the needle's length — text without spaces
+ * (Chinese, say) is cut mid-run, and its next character is no edge.
+ */
 function asPhrase(words: string): RegExp {
   const escaped = words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, 'u')
+  const end = words.length >= NEEDLE_CHARS ? '' : '(?=$|[^\\p{L}\\p{N}])'
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}${end}`, 'u')
 }
 
 /** The indexes of the items that pass. */
