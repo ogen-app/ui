@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { formatNumber } from '@/lib/intl'
+import { counted, formatNumber } from '@/lib/intl'
 import {
   bucketSeries,
   formatMeasure,
@@ -182,7 +182,7 @@ export function paceSentence(
   // the first hour.
   const half = Math.max(1, pace.halfLife)
   const ratio = half / pace.typicalHalfLife
-  const first = t('analytics.post.paceFirst', { count: half })
+  const first = t('analytics.post.paceFirst', counted(half))
 
   let sentence: string
   if (ratio <= PACE_FASTER) {
@@ -290,8 +290,8 @@ export function hourTicks(t: TFunction, ageHours: number): HourTick[] {
   const step = steps.find((s) => span / s <= 4) ?? steps[steps.length - 1]
   const label = (n: number) =>
     days
-      ? t('analytics.post.axisDays', { count: n })
-      : t('analytics.post.axisHours', { count: n })
+      ? t('analytics.post.axisDays', counted(n))
+      : t('analytics.post.axisHours', counted(n))
 
   const ticks: HourTick[] = [
     { hour: 0, label: t('analytics.post.axisPublished') },

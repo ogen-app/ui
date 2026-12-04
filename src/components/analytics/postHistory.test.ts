@@ -71,6 +71,12 @@ describe('paceSentence', () => {
     )
   })
 
+  it('prints the hours the way the language writes numbers', () => {
+    expect(
+      paceSentence(t, pace({ halfLife: 1500, typicalHalfLife: 3000 }), false),
+    ).toMatch(/^Half of its reach so far came in the first 1,500 hours,/)
+  })
+
   it('says nothing when either half-life is missing', () => {
     expect(paceSentence(t, pace({ halfLife: null }), true)).toBeNull()
     expect(paceSentence(t, pace({ typicalHalfLife: null }), true)).toBeNull()

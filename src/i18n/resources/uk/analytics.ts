@@ -595,10 +595,10 @@ export const analytics: UkrainianTranslation['analytics'] = {
     silentTitle: 'Від платформи поки нічого',
     silentBody:
       'Цей допис уже вийшов. Платформа ще не повідомила жодних цифр — зазвичай це займає кілька годин.',
-    paceFirst_one: 'перші {{count}} годину',
-    paceFirst_few: 'перші {{count}} години',
-    paceFirst_many: 'перші {{count}} годин',
-    paceFirst_other: 'перші {{count}} години',
+    paceFirst_one: 'перші {{formatted}} годину',
+    paceFirst_few: 'перші {{formatted}} години',
+    paceFirst_many: 'перші {{formatted}} годин',
+    paceFirst_other: 'перші {{formatted}} години',
     paceTwice:
       'Половину охоплення на цей момент допис набрав за {{first}} — удвічі швидше, ніж ваш звичайний допис.',
     paceFaster:
@@ -623,10 +623,12 @@ export const analytics: UkrainianTranslation['analytics'] = {
     legendEachDay: 'кожен день',
     legendUsualAtAge: 'ваш звичайний діапазон у цьому віці',
     axisPublished: 'опубліковано',
-    axisHours: '{{count}} год',
-    axisDays: '{{count}} д',
+    axisHours: '{{formatted}} год',
+    axisDays: '{{formatted}} д',
     axisNow: 'зараз · {{span}}',
     tooltipUsual: 'зазвичай {{low}}–{{high}}',
+    peakPerHour: 'пік — {{value}} за годину',
+    peakPerDay: 'пік — {{value}} за день',
     noHistoryBasis:
       '«{{measure}}» зібрано як підсумок. Як воно набиралося, ніде не записано, тож форму графіка не побудувати.',
     noHourReached: 'Жодна година не охопила достатньо людей для ділення',
