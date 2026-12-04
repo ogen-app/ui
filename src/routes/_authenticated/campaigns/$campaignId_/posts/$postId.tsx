@@ -60,6 +60,7 @@ import type { PostCheck } from '@/lib/postValidation'
 import { useCampaign } from '@/hooks/useCampaigns'
 import {
   usePost,
+  type ServerWrite,
   type TransitionExtras,
   type TransitionStatusResult,
   type VerifyExternalResult,
@@ -106,6 +107,7 @@ function PostPage() {
     cancelling,
     saving,
     saveNow,
+    serverWrite,
     loading,
     error,
   } = usePost(postId)
@@ -145,6 +147,7 @@ function PostPage() {
       cancelling={cancelling}
       saving={saving}
       saveNow={saveNow}
+      serverWrite={serverWrite}
       campaignId={campaignId}
     />
   )
@@ -190,6 +193,8 @@ type PostEditorSurfaceProps = {
   saving: boolean
   /** Writes any pending edit now — see `usePost`'s `saveNow`. */
   saveNow: () => Promise<boolean>
+  /** A server write around the autosave — see `usePost`'s `serverWrite`. */
+  serverWrite: ServerWrite
   campaignId: string
 }
 
@@ -226,6 +231,7 @@ function PostEditorSurface({
   cancelling,
   saving,
   saveNow,
+  serverWrite,
   campaignId,
 }: PostEditorSurfaceProps) {
   // Only the thread-sequence copy reads this today — the rest of this screen
@@ -735,7 +741,7 @@ function PostEditorSurface({
   // threads, offered above the body and on its failing Length row. The split
   // is the server's; the rewrite is the assistant's, asked in this post's own
   // thread like anything else typed there.
-  const splitter = useSplitThread({ post: doc, saveNow })
+  const splitter = useSplitThread({ post: doc, serverWrite })
   const offer = splitOffer({
     locked,
     sequence: isSequence,

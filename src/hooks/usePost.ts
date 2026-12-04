@@ -113,9 +113,24 @@ type UsePostResult = {
   // needs the stored type to be `thread` already (CON-557). Resolves `false`
   // when the save failed, so the action can stop rather than go on without it.
   saveNow: () => Promise<boolean>
+  // A write the server makes to fields it owns, around this editor's
+  // autosave — see `serverWrite` below.
+  serverWrite: ServerWrite
   loading: boolean
   error: Error | undefined
 }
+
+/**
+ * Runs a write the server makes to fields of the post it owns — a split into
+ * a thread (CON-558) rewrites the body and the type — and lands the post it
+ * answers with. Resolves `null`, having written nothing, when the edit
+ * pending before it could not be saved.
+ */
+export type ServerWrite = <T>(
+  write: () => Promise<T>,
+  postOf: (result: T) => Post,
+  owned: readonly (keyof Post)[],
+) => Promise<T | null>
 
 export function usePost(postId: string): UsePostResult {
   const qc = useQueryClient()
@@ -147,6 +162,9 @@ export function usePost(postId: string): UsePostResult {
   const pendingRef = useRef<Post | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const genRef = useRef(0)
+  // How many server writes are out (`serverWrite`). While any is, the
+  // debounce holds its PUT rather than send fields the write is replacing.
+  const heldRef = useRef(0)
   // The post the editor is on *now*, readable from a flush that outlived a
   // post switch — `postId` in that closure is the post the flush was armed
   // for, which is exactly the comparison `flush` needs to make.
@@ -272,6 +290,10 @@ export function usePost(postId: string): UsePostResult {
       qc.setQueryData(postKey(postId), next)
       if (timerRef.current) clearTimeout(timerRef.current)
       timerRef.current = setTimeout(() => {
+        timerRef.current = null
+        // A server write is out: this edit was built on the post before it,
+        // so it waits to be carried onto the answer (`serverWrite`).
+        if (heldRef.current > 0) return
         void flush()
       }, SAVE_DEBOUNCE_MS)
     },
@@ -288,6 +310,44 @@ export function usePost(postId: string): UsePostResult {
     }
     return flush()
   }, [flush])
+
+  // Saves what is pending, then runs the server's write and lands its post.
+  // An edit made meanwhile — the first comment, a setting — was built on the
+  // post as it was before, and its PUT would write the old body and type back
+  // over the answer. So the debounce holds it, and once the answer is in it
+  // is carried onto it: the server's word on the fields it `owned`, the
+  // author's on the rest. Then it saves as any edit does.
+  const serverWrite = useCallback<ServerWrite>(
+    async (write, postOf, owned) => {
+      if (!(await flushNow())) return null
+      heldRef.current += 1
+      try {
+        const result = await write()
+        const saved = postOf(result)
+        const pending = pendingRef.current
+        if (pending) {
+          const rebased: Post = { ...pending }
+          for (const key of owned) Object.assign(rebased, { [key]: saved[key] })
+          pendingRef.current = rebased
+          genRef.current += 1
+          qc.setQueryData(postKey(postId), rebased)
+        } else {
+          qc.setQueryData(postKey(postId), saved)
+        }
+        return result
+      } finally {
+        heldRef.current -= 1
+        if (
+          heldRef.current === 0 &&
+          pendingRef.current &&
+          timerRef.current === null
+        ) {
+          void flush()
+        }
+      }
+    },
+    [flushNow, flush, postId, qc],
+  )
 
   useEffect(
     () =>
@@ -561,6 +621,7 @@ export function usePost(postId: string): UsePostResult {
     cancelling,
     saving,
     saveNow: flushNow,
+    serverWrite,
     loading: awaiting(query),
     error: query.error ?? undefined,
   }

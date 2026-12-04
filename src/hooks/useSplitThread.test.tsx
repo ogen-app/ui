@@ -6,7 +6,7 @@ import { ApiError } from '@/services/api/errors'
 import { restorePost, splitThread } from '@/services/api/posts'
 import { useToastStore } from '@/stores/toastStore'
 import type { Post } from '@/types/posts'
-import { postKey } from './usePost'
+import { postKey, type ServerWrite } from './usePost'
 import { useSplitThread } from './useSplitThread'
 
 /**
@@ -26,6 +26,7 @@ const post = (over: Partial<Post> = {}) =>
     id: 'p1',
     campaign_id: 'c1',
     content: 'long body',
+    platform_id: 'th',
     platform_post_type: 'text-post',
     ...over,
   }) as Post
@@ -39,7 +40,14 @@ function harness() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={qc}>{children}</QueryClientProvider>
   )
-  const hook = renderHook(() => useSplitThread({ post: post(), saveNow }), {
+  // `usePost`'s contract, without the autosave: save, write, land.
+  const serverWrite: ServerWrite = async (write, postOf) => {
+    if (!(await saveNow())) return null
+    const result = await write()
+    qc.setQueryData(postKey('p1'), postOf(result))
+    return result
+  }
+  const hook = renderHook(() => useSplitThread({ post: post(), serverWrite }), {
     wrapper,
   })
   return { qc, hook }
