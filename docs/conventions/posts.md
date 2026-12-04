@@ -215,8 +215,9 @@ rules follow, and each of them is a thing not to undo:
   read off the document, so a post the server has not counted yet — one just
   added — is drawn and numbered at once. Ogen never cuts a post itself: one
   over the limit is offered "Split after …" at its last full sentence that
-  fits, and a break the server made for length is offered as one to keep. A
-  move or a merge also moves the posts' files (`segment_index`). The total and
+  fits, and a break the server made for length is offered as one to keep. A file follows its post's words, not its number
+  (`sequence/threadFiles`): whatever moved, merged or was undone, the next
+  split puts each file back on its own post. The total and
   the rule sit beside the title (`ThreadSummary`), replacing the note under
   the editor. The preview numbers its posts and points back: the caret's post
   is tinted there, and pressing a post puts the caret in it. A file dropped on

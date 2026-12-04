@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest'
+import type { ThreadPlan, ThreadPost } from '@/lib/threadSequence'
+import { followFiles, homeOf, type FileHomes } from './threadFiles'
+
+/**
+ * Files follow their post's words, not its number (CON-584): whatever the
+ * thread line did to the body, each file goes back onto its own post.
+ */
+
+type File = { id: string }
+
+function post(text: string, files: string[] = []): ThreadPost<File> {
+  return {
+    position: 1,
+    text,
+    count: text.length,
+    source: text,
+    endsWith: 'divider',
+    runt: false,
+    attachments: files.map((id) => ({ id })),
+    images: files.length,
+    videos: 0,
+    issues: [],
+  }
+}
+
+function plan(posts: ThreadPost<File>[]): ThreadPlan<File> {
+  return {
+    posts,
+    state: 'ready',
+    rule: 'divider',
+    charLimit: 280,
+    pending: false,
+    outdated: false,
+    maxPosts: 25,
+    overflowed: false,
+    singular: posts.length === 1,
+  }
+}
+
+/** The homes after a first look at A, B (with file f), C. */
+function seen(): FileHomes {
+  return followFiles(
+    plan([post('Alpha.'), post('Beta.', ['f']), post('Gamma.')]),
+    new Map(),
+  ).homes
+}
+
+describe('followFiles', () => {
+  it('leaves a file where it is the first time it is seen', () => {
+    const { moves, homes } = followFiles(
+      plan([post('Alpha.'), post('Beta.', ['f'])]),
+      new Map(),
+    )
+    expect(moves).toEqual([])
+    expect(homes.get('f')).toBe('beta.')
+  })
+
+  it('follows a post that moved, however many moves came before the answer', () => {
+    // B moved above A, then C above A: the answer is B, C, A, and the file is
+    // still stored against index 1 — which is C's now.
+    const { moves } = followFiles(
+      plan([post('Beta.'), post('Gamma.', ['f']), post('Alpha.')]),
+      seen(),
+    )
+    expect(moves).toEqual([{ id: 'f', to: 0 }])
+  })
+
+  it('follows a post that a new post was added above', () => {
+    const { moves } = followFiles(
+      plan([
+        post('Alpha.'),
+        post('New one.', ['f']),
+        post('Beta.'),
+        post('Gamma.'),
+      ]),
+      seen(),
+    )
+    expect(moves).toEqual([{ id: 'f', to: 2 }])
+  })
+
+  it('follows a post into the one it was merged with', () => {
+    const { moves } = followFiles(
+      plan([post('Alpha. Beta.'), post('Gamma.', ['f'])]),
+      seen(),
+    )
+    expect(moves).toEqual([{ id: 'f', to: 0 }])
+  })
+
+  it('stays on a post whose opening was rewritten, and remembers it instead', () => {
+    const { moves, homes } = followFiles(
+      plan([post('Alpha.'), post('Better opening.', ['f']), post('Gamma.')]),
+      seen(),
+    )
+    expect(moves).toEqual([])
+    expect(homes.get('f')).toBe('better opening.')
+  })
+
+  it('names the home of a file moved by hand', () => {
+    expect(homeOf(plan([post('Alpha.'), post('Beta.')]), 1)).toBe('beta.')
+    expect(homeOf(plan([post('Alpha.')]), 3)).toBeNull()
+  })
+})

@@ -154,31 +154,24 @@ describe('PostContentEditor on a thread', () => {
     ).toHaveAttribute('data-thread-placeholder', 'Write post 4')
   })
 
-  it('moves a post down, and its files go with it', async () => {
-    const onReindexMedia = vi.fn()
+  it('moves a post down, the dividers staying put', async () => {
     const { findAllByRole, onContentChange } = await mount(
       BROKEN,
       BROKEN_LINE(),
-      { onReindexMedia },
     )
     const [first] = await findAllByRole('button', { name: 'Move down' })
     await press(first)
     expect(onContentChange).toHaveBeenLastCalledWith(
       'Two.\n\n***\n\nOne.\n\n***\n\nThree.\n',
     )
-    expect(onReindexMedia).toHaveBeenCalledWith([1, 0, 2])
   })
 
-  it('merges a post into the one above, and its files with it', async () => {
-    const onReindexMedia = vi.fn()
-    const { findByRole, onContentChange } = await mount(BROKEN, BROKEN_LINE(), {
-      onReindexMedia,
-    })
+  it('merges a post into the one above', async () => {
+    const { findByRole, onContentChange } = await mount(BROKEN, BROKEN_LINE())
     await press(await findByRole('button', { name: 'Merge with post 1' }))
     expect(onContentChange).toHaveBeenLastCalledWith(
       'One.\n\nTwo.\n\n***\n\nThree.\n',
     )
-    expect(onReindexMedia).toHaveBeenCalledWith([0, 0, 1])
   })
 
   it('splits a post over the limit after its last full sentence that fits', async () => {

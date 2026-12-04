@@ -10,6 +10,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { UpgradeDialog } from '@/components/entitlements/UpgradeDialog'
 import { useUpgradeGate } from '@/components/entitlements/useUpgradeGate'
 import { acceptAttribute } from '@/lib/postMedia'
+import { toast } from '@/stores/toastStore'
 import { PostContentEditor } from '@/components/posts/PostContentEditor'
 import { ThreadSummary } from '@/components/posts/sequence/ThreadSummary'
 import { ThreadSplitOffer } from '@/components/posts/sequence/ThreadSplitOffer'
@@ -18,6 +19,11 @@ import {
   threadLineWords,
 } from '@/components/posts/sequence/threadLineInput'
 import { useThreadDrop } from '@/components/posts/sequence/useThreadDrop'
+import {
+  followFiles,
+  homeOf,
+  type FileHomes,
+} from '@/components/posts/sequence/threadFiles'
 import { PostLockNotice } from '@/components/posts/PostLockNotice'
 import { PostFailureNotice } from '@/components/posts/PostFailureNotice'
 import { PostPerformanceSection } from '@/components/analytics/PostPerformanceSection'
@@ -680,20 +686,37 @@ function PostEditorSurface({
     upload: media.upload,
   })
 
-  // A post moved or merged in the editor: its files go with it. Read off the
-  // plan, like the picker below, so a file lands where it will publish.
-  const reindexMedia = useCallback(
-    (reindex: number[]) => {
-      plan.posts.forEach((post, i) => {
-        const to = reindex[i]
-        if (to === undefined || to === i) return
-        for (const a of post.attachments) {
-          media.assignSegment({ attachmentId: a.id, segmentIndex: to })
-        }
-      })
-    },
-    [plan, media],
-  )
+  // A thread's files follow their post's words, not its number (CON-584): a
+  // move, a merge, a post added above, or the undo of any of them renumbers
+  // the posts, and each fresh split from the server is when a file is put
+  // back on its own post (`threadFiles`). Written only on a post the server
+  // holds as a thread — it refuses a `segment_index` on any other — and only
+  // once per move, while the optimistic write lands.
+  const fileHomes = useRef<FileHomes>(new Map())
+  const moving = useRef(new Map<string, number>())
+  const freshSplit =
+    isSequence &&
+    plan.state === 'ready' &&
+    !plan.outdated &&
+    !media.previewStale
+  const canPlace =
+    !locked && doc.platform_post_type === SEQUENCE_SLUG && !saving
+  const { assignSegment } = media
+  useEffect(() => {
+    if (!freshSplit) return
+    const { moves, homes } = followFiles(plan, fileHomes.current)
+    fileHomes.current = homes
+    const wanted = new Map(moves.map((m) => [m.id, m.to]))
+    for (const id of moving.current.keys()) {
+      if (!wanted.has(id)) moving.current.delete(id)
+    }
+    if (!canPlace) return
+    for (const { id, to } of moves) {
+      if (moving.current.get(id) === to) continue
+      moving.current.set(id, to)
+      assignSegment({ attachmentId: id, segmentIndex: to })
+    }
+  }, [freshSplit, plan, canPlace, assignSegment])
 
   // What the media card's per-thumbnail picker offers. Excerpts rather than
   // numbers alone: telling post 4 from post 5 by counting paragraphs back in
@@ -715,8 +738,12 @@ function PostEditorSurface({
                   p.attachments.some((a) => a.id === id),
                 ),
               ),
-            assign: (attachmentId: string, index: number) =>
-              media.assignSegment({ attachmentId, segmentIndex: index }),
+            assign: (attachmentId: string, index: number) => {
+              // Moved by hand: this is its post now.
+              const home = homeOf(plan, index)
+              if (home) fileHomes.current.set(attachmentId, home)
+              media.assignSegment({ attachmentId, segmentIndex: index })
+            },
           }
         : undefined,
     [isSequence, plan, media],
@@ -1203,7 +1230,9 @@ function PostEditorSurface({
                     focusPost={focusPost}
                     onCurrentPost={setCurrentPost}
                     onDropOnPost={dropOnPost}
-                    onReindexMedia={reindexMedia}
+                    onDropRefused={() =>
+                      toast.warning(t('posts.sequence.line.dropRefused'))
+                    }
                     mediaAccept={acceptAttribute(media.attachPolicy)}
                   />
                 </div>

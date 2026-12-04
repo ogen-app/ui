@@ -20,15 +20,9 @@ import {
  * block API, for the reason `breakThreadAt` gives: the halves of a split block
  * share an id until BlockNote mends it after the fact.
  *
- * A move or a merge also changes which of the server's posts a file belongs
- * to, so those return where each post's files should go now (`reindex`: the
- * new index of each of the server's posts), and the page moves them.
+ * The files on a post are not moved here: they follow their post's words,
+ * whatever the edit (`sequence/threadFiles`), which also survives an undo.
  */
-
-export type ThreadEditResult = {
-  /** The server's post `i` is now post `reindex[i]`; `undefined` if none moved. */
-  reindex?: number[]
-}
 
 /**
  * A real divider at `pos`, the words left exactly as they were. At the start
@@ -94,14 +88,14 @@ function addPost(view: EditorView, k: number) {
  * them left where they were. Only posts that are a stretch of their own move:
  * one the server cut out of a longer stretch has no edges of the author's.
  */
-function movePost(view: EditorView, k: number, dir: -1 | 1): ThreadEditResult {
+function movePost(view: EditorView, k: number, dir: -1 | 1) {
   const { state } = view
   const layout = threadLayout(state)
   const positions = threadLineKey.getState(state)?.positions
-  if (!layout || !positions) return {}
+  if (!layout || !positions) return
   const a = layout.posts[k]
   const b = layout.posts[k + dir]
-  if (!a || !b || !a.whole || !b.whole) return {}
+  if (!a || !b || !a.whole || !b.whole) return
   const [upper, lower] = dir < 0 ? [b, a] : [a, b]
   const su = layout.segments[upper.segment]
   const sl = layout.segments[lower.segment]
@@ -129,26 +123,20 @@ function movePost(view: EditorView, k: number, dir: -1 | 1): ThreadEditResult {
   const caret = dir < 0 ? lowerAt : upperAt
   tr.setSelection(TextSelection.near(tr.doc.resolve(caret))).scrollIntoView()
   view.dispatch(tr)
-
-  if (a.server === null || b.server === null) return {}
-  const reindex = positions.map((_, i) => i)
-  reindex[a.server] = b.server
-  reindex[b.server] = a.server
-  return { reindex }
 }
 
 /**
  * Post `k` joined to the one above: the divider between them goes, and every
  * block of both stays. Only a post that opens after a divider has one to lose.
  */
-function mergePost(view: EditorView, k: number): ThreadEditResult {
+function mergePost(view: EditorView, k: number) {
   const { state } = view
   const layout = threadLayout(state)
   const positions = threadLineKey.getState(state)?.positions
-  if (!layout || !positions) return {}
+  if (!layout || !positions) return
   const post = layout.posts[k]
   const prev = layout.posts[k - 1]
-  if (!post || !prev || !post.first || post.segment === 0) return {}
+  if (!post || !prev || !post.first || post.segment === 0) return
   const above = layout.segments[post.segment - 1]
   const own = layout.segments[post.segment]
   const tr = state.tr.delete(above.to, own.from)
@@ -159,14 +147,6 @@ function mergePost(view: EditorView, k: number): ThreadEditResult {
   if (post.server !== null && prev.server !== null) placed[post.server] = null
   tr.setMeta(threadLineKey, placeMeta(placed))
   view.dispatch(tr)
-
-  if (post.server === null || prev.server === null) return {}
-  const gone = post.server
-  return {
-    reindex: positions.map((_, i) =>
-      i < gone ? i : i === gone ? prev.server! : i - 1,
-    ),
-  }
 }
 
 /** Post `k`, over the limit, broken after its last full sentence that fits. */
@@ -194,7 +174,7 @@ export function runThreadAction(
   view: EditorView,
   action: ThreadAction,
   index: number,
-): ThreadEditResult {
+) {
   switch (action) {
     case 'add':
       addPost(view, index)

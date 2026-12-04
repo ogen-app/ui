@@ -160,7 +160,7 @@ describe('threadLinePlugin', () => {
         post('Three.', 'divider'),
       ]),
     )
-    const { reindex } = runThreadAction(view, 'down', 0)
+    runThreadAction(view, 'down', 0)
     expect(blocksOf(view)).toEqual([
       'paragraph:Two.',
       'divider:',
@@ -168,7 +168,6 @@ describe('threadLinePlugin', () => {
       'divider:',
       'paragraph:Three.',
     ])
-    expect(reindex).toEqual([1, 0, 2])
     expect(opens(view)).toEqual(['Two.', 'One.', 'Three'])
   })
 
@@ -182,14 +181,13 @@ describe('threadLinePlugin', () => {
         post('Three.', 'divider'),
       ]),
     )
-    const { reindex } = runThreadAction(view, 'merge', 1)
+    runThreadAction(view, 'merge', 1)
     expect(blocksOf(view)).toEqual([
       'paragraph:One.',
       'paragraph:Two.',
       'divider:',
       'paragraph:Three.',
     ])
-    expect(reindex).toEqual([0, 0, 1])
     expect(threadLayout(view.state)!.posts).toHaveLength(2)
   })
 
@@ -268,6 +266,16 @@ describe('splitPoint', () => {
 
   it('falls back to a space when no sentence fits', () => {
     expect(splitPoint(doc, from, to, 9)?.words).toBe('One two')
+  })
+
+  it('counts a link as it publishes: its label and its URL', () => {
+    const linked = editorWith(
+      'Go [here](https://example.com/abcdefghij) now. Tail words.',
+    )
+    const d = linked.state.doc
+    // "Go here now." is 12 characters on screen but goes out as
+    // "Go here (https://example.com/abcdefghij) now.", which is far over 20.
+    expect(splitPoint(d, 3, d.content.size, 20)?.words).toBe('Go')
   })
 
   it('has nothing to offer when the first word does not fit', () => {
