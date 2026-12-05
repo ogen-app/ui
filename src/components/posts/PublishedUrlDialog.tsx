@@ -131,6 +131,13 @@ export function PublishedUrlDialog({
     setSkipping(true)
     const result = await saveUnverified(typedUrl)
     setSkipping(false)
+    // The page has already said why, and opened the Checks tab where the fix
+    // is (`thread_breaks_in_single_post`); a second toast over a dialog left
+    // open would hide it.
+    if (!result.ok && result.handled) {
+      onClose()
+      return
+    }
     if (result.ok) {
       toast.success(
         alreadyPublished

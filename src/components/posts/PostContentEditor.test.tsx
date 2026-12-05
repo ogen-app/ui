@@ -226,7 +226,12 @@ describe('PostContentEditor on a thread', () => {
 
   it('moves a picture onto another post when it is dragged there', async () => {
     const onMoveToPost = vi.fn()
-    const thumb = { id: 'att-1', src: 'https://cdn/a.png', alt: 'A cat' }
+    const thumb = {
+      id: 'att-1',
+      src: 'https://cdn/a.png',
+      alt: 'A cat',
+      label: '',
+    }
     const { container } = await mount(
       BROKEN,
       line([
@@ -262,13 +267,31 @@ describe('PostContentEditor on a thread', () => {
     expect(onMoveToPost).toHaveBeenCalledWith('att-1', 2)
   })
 
+  it('draws a file with no picture as a tile that can still be dragged', async () => {
+    const { container } = await mount(
+      BROKEN,
+      line([
+        post('One.', 'start', {
+          thumbs: [{ id: 'vid-1', src: null, alt: '', label: 'Video' }],
+        }),
+        post('Two.', 'divider'),
+        post('Three.', 'divider'),
+      ]),
+    )
+    const tile = container.querySelector<HTMLElement>('.thread-thumb--file')!
+    expect(tile.textContent).toBe('Video')
+    expect(tile.draggable).toBe(true)
+  })
+
   it('leaves the pictures of a locked post where they are', async () => {
     const { container } = await mount(
       BROKEN,
       line(
         [
           post('One.', 'start', {
-            thumbs: [{ id: 'att-1', src: 'https://cdn/a.png', alt: '' }],
+            thumbs: [
+              { id: 'att-1', src: 'https://cdn/a.png', alt: '', label: '' },
+            ],
           }),
           post('Two.', 'divider'),
           post('Three.', 'divider'),

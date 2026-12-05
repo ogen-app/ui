@@ -48,8 +48,11 @@ export type ThreadLinePost = {
   overBy: number
   /** "1 image", "1 video" — what it carries, worded. */
   media: string[]
-  /** The pictures under the post's text; `id` is the attachment's. */
-  thumbs: { id: string; src: string; alt: string }[]
+  /**
+   * The files under the post's text; `id` is the attachment's. One with no
+   * picture to draw (`src` null) is a tile carrying `label` instead.
+   */
+  thumbs: { id: string; src: string | null; alt: string; label: string }[]
 }
 
 /** Every word the thread line shows, written by the page that holds `t`. */
@@ -555,21 +558,30 @@ function footDOM(view: EditorView, d: Drawn, k: number) {
     const thumbs = document.createElement('div')
     thumbs.className = 'thread-thumbs'
     for (const t of spec.thumbs) {
-      const img = document.createElement('img')
-      img.src = t.src
-      img.alt = t.alt
-      img.className = 'thread-thumb'
-      // A picture is moved to another post by dragging it there (CON-585):
-      // the thread line is the one place a file is put on a post.
-      img.draggable = !locked
+      let tile: HTMLElement
+      if (t.src) {
+        const img = document.createElement('img')
+        img.src = t.src
+        img.alt = t.alt
+        tile = img
+      } else {
+        tile = document.createElement('span')
+        tile.textContent = t.label
+      }
+      tile.className = t.src
+        ? 'thread-thumb'
+        : 'thread-thumb thread-thumb--file'
+      // A file is moved to another post by dragging it there (CON-585): the
+      // thread line is the one place a file is put on a post.
+      tile.draggable = !locked
       if (!locked) {
-        img.addEventListener('dragstart', (event) => {
+        tile.addEventListener('dragstart', (event) => {
           if (!event.dataTransfer) return
           event.dataTransfer.setData(THREAD_FILE_TYPE, t.id)
           event.dataTransfer.effectAllowed = 'move'
         })
       }
-      thumbs.append(img)
+      thumbs.append(tile)
     }
     foot.append(thumbs)
   }
@@ -749,7 +761,7 @@ function decorate(doc: Doc, state: Omit<LineState, 'decorations'>) {
       }
     }
     // Under the post: its foot, then the way to the next one.
-    const footKey = `foot:${k}:${fingerprint}:${spec?.count}:${spec?.overBy}:${spec?.media.join()}:${spec?.thumbs.map((t) => `${t.id}=${t.src}`).join()}:${post.whole}:${post.first}:${next?.whole}:${layout.posts.length}:${post.empty}`
+    const footKey = `foot:${k}:${fingerprint}:${spec?.count}:${spec?.overBy}:${spec?.media.join()}:${spec?.thumbs.map((t) => `${t.id}=${t.src ?? t.label}`).join()}:${post.whole}:${post.first}:${next?.whole}:${layout.posts.length}:${post.empty}`
     if (next && next.segment === post.segment) {
       decorations.push(
         Decoration.widget(
