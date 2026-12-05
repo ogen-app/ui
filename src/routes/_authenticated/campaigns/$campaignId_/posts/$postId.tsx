@@ -63,6 +63,7 @@ import {
   planThread,
   runtPositions,
   SEQUENCE_SLUG,
+  THREAD_BREAKS_RULE,
 } from '@/lib/threadSequence'
 import { getPostTypeLabel } from '@/lib/platformDictionary'
 import { canBeAutomatic, type UnfitReason } from '@/lib/postTypeAuto'
@@ -376,13 +377,60 @@ function PostEditorSurface({
     })
   }, [media.auto, media.demotedType, changeDoc])
 
-  const scheduleResolved = useCallback(() => {
+  // The side column's tab, one choice for every post. Everything that used to
+  // open in the right rail is a tab here now, so the rail stays the
+  // assistant's and Ogen can help with any of it.
+  const tab = useSettingsStore((s) => s.postTab)
+  const setTab = useSettingsStore((s) => s.setPostTab)
+  // A blocked press goes where the fix is: the Overview, its publishing list
+  // flashing, for everything but the two the writing column holds — an
+  // over-long first comment and breaks in a post that is not a thread — which
+  // are read off the Checks tab.
+  const flashBlockers = useCallback(
+    (blockers: PostStatusBlocker[]) => {
+      if (blockers.some((b) => !READ_OFF_CHECKS.has(b.field))) {
+        setTab('overview')
+        setAttention(Date.now())
+      } else {
+        setTab('checks')
+      }
+    },
+    [setTab],
+  )
+
+  // A refusal the client did not see coming: the ready gate found breaks
+  // between posts in a single post (`thread_breaks_in_single_post`) where
+  // `hasThreadBreaks` found none — a body written elsewhere, or the two
+  // tests drifting apart. It lands where the client's own finding would: the
+  // Checks row with "Make it a thread", the Checks tab, and the catalogue's
+  // words rather than the server's English. The finding is about the body it
+  // refused, so it holds only while that body is unchanged.
+  const [refusedBreaks, setRefusedBreaks] = useState<string | null>(null)
+  const strayBreaks =
+    media.strayBreaks || (!isSequence && refusedBreaks === doc.content)
+  const content = doc.content
+  const landRefusal = useCallback(
+    (result: TransitionStatusResult): TransitionStatusResult => {
+      if (result.ok || !result.rules?.includes(THREAD_BREAKS_RULE)) {
+        return result
+      }
+      setRefusedBreaks(content)
+      setTab('checks')
+      toast.error(t('posts.sequence.check.refused'), {
+        description: t('posts.sequence.check.strayBreaks'),
+      })
+      return { ...result, handled: true }
+    },
+    [content, setTab, t],
+  )
+
+  const scheduleResolved = useCallback(async () => {
     pinResolvedPostType()
-    return schedule()
-  }, [pinResolvedPostType, schedule])
+    return landRefusal(await schedule())
+  }, [pinResolvedPostType, schedule, landRefusal])
 
   const transitionResolved = useCallback(
-    (next: PostStatus, extra?: TransitionExtras) => {
+    async (next: PostStatus, extra?: TransitionExtras) => {
       // Every edge but the way back in, rather than a list of the ones that
       // commit the post: the server's rule is about the status the PUT carries,
       // not about how final it is, so MARK AS READY and the manual-publish
@@ -393,9 +441,9 @@ function PostEditorSurface({
       if (!canBeAutomatic(next)) {
         pinResolvedPostType()
       }
-      return transitionStatus(next, extra)
+      return landRefusal(await transitionStatus(next, extra))
     },
-    [pinResolvedPostType, transitionStatus],
+    [pinResolvedPostType, transitionStatus, landRefusal],
   )
 
   // Called once, here, and shared: the header button and the badge menu must
@@ -416,7 +464,7 @@ function PostEditorSurface({
       account,
       postType: media.postType,
       firstCommentBlocker,
-      threadBreaksBlocker: media.strayBreaks
+      threadBreaksBlocker: strayBreaks
         ? t('posts.sequence.check.strayBreaks')
         : undefined,
     },
@@ -438,27 +486,6 @@ function PostEditorSurface({
   // status actions wait for it too — scheduling a post the wrong way is not
   // something the user can see happening, let alone undo.
   const statusBusy = pending || cancelling || allowlistPending
-
-  // The side column's tab, one choice for every post. Everything that used to
-  // open in the right rail is a tab here now, so the rail stays the
-  // assistant's and Ogen can help with any of it.
-  const tab = useSettingsStore((s) => s.postTab)
-  const setTab = useSettingsStore((s) => s.setPostTab)
-  // A blocked press goes where the fix is: the Overview, its publishing list
-  // flashing, for everything but the two the writing column holds — an
-  // over-long first comment and breaks in a post that is not a thread — which
-  // are read off the Checks tab.
-  const flashBlockers = useCallback(
-    (blockers: PostStatusBlocker[]) => {
-      if (blockers.some((b) => !READ_OFF_CHECKS.has(b.field))) {
-        setTab('overview')
-        setAttention(Date.now())
-      } else {
-        setTab('checks')
-      }
-    },
-    [setTab],
-  )
 
   // Owned here rather than inside the Quality tab (CON-183): the Checks tab
   // shows the score and can start a run, and the Quality tab draws that same
@@ -830,7 +857,7 @@ function PostEditorSurface({
       // so first, with the one-step fix. Under Auto a broken body resolves to
       // a thread on its own, so this is a pinned single post — or a campaign
       // that offers no thread to resolve to.
-      if (!media.strayBreaks) return lengthFixed
+      if (!strayBreaks) return lengthFixed
       return [
         ...lengthFixed,
         {
@@ -1005,7 +1032,7 @@ function PostEditorSurface({
     autoChecks,
     plan,
     media.demotedType,
-    media.strayBreaks,
+    strayBreaks,
     media.retryPreview,
     makeThread,
     canSplit,

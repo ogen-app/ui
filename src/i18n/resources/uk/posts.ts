@@ -436,6 +436,7 @@ export const posts: UkrainianTranslation['posts'] = {
         'Дописи {{positions}} дуже короткі — може, це випадкові розриви?',
       runts_other:
         'Дописи {{positions}} дуже короткі — може, це випадкові розриви?',
+      refused: 'Ще не готово до публікації',
       strayBreaks: 'Тут є розриви між дописами, але це не тред.',
       makeThread: 'Зробити тредом',
       singularBreaks:
