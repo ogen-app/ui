@@ -1,3 +1,4 @@
+import { ScissorsIcon } from '@phosphor-icons/react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { counted, formatNumber } from '@/lib/intl'
@@ -25,7 +26,7 @@ type Props = {
  * makes.
  *
  * Over the thread's cap there is no split to offer, so the button stays — for
- * the reason beside it — and the rewrite is the way on.
+ * the reason beside it — and the rewrite is the way on, and so the primary.
  */
 export function ThreadSplitOffer({
   offer,
@@ -58,17 +59,19 @@ export function ThreadSplitOffer({
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
-          variant="accent"
+          // One primary at a time: over the cap the rewrite takes it.
+          variant={tooLong ? 'outline' : 'accent'}
           size="sm"
           disabled={tooLong || busy}
           loading={splitting}
           onClick={onSplit}
         >
+          <ScissorsIcon aria-hidden />
           {t('posts.splitThread.split')}
         </Button>
         <Button
           type="button"
-          variant="outline"
+          variant={tooLong ? 'accent' : 'outline'}
           size="sm"
           disabled={busy}
           loading={rewriting}
