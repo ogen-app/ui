@@ -538,8 +538,24 @@ function numberDOM(d: Drawn, k: number) {
   }
 }
 
-/** A file moved from the keyboard, to be focused again where it lands. */
-let refocus: string | null = null
+/**
+ * A file moved from the keyboard, to be focused again where it lands — in
+ * this editor, on the post it was sent to. Kept until the file is drawn
+ * there, because the move waits on a save and the line can be redrawn in the
+ * meantime (a new split, the caret moving) with the file still on its old
+ * post. One request at a time: the next keyboard move replaces it.
+ */
+const refocus = new WeakMap<EditorView, { id: string; index: number }>()
+
+/**
+ * Whether a file landing may take the focus: only from nobody — the tile that
+ * had it was redrawn away — never from something the author chose meanwhile,
+ * such as a click into the text while the move was saving.
+ */
+function focusIsFree(): boolean {
+  const active = document.activeElement
+  return !active || active === document.body || !active.isConnected
+}
 
 /** What goes under a post: its pictures, its counts and actions, its problem. */
 function footDOM(view: EditorView, d: Drawn, k: number) {
@@ -609,7 +625,7 @@ function footDOM(view: EditorView, d: Drawn, k: number) {
           for (let j = k + step; j >= 0 && j < layout.posts.length; j += step) {
             const server = layout.posts[j].server
             if (server === null) continue
-            refocus = t.id
+            refocus.set(view, { id: t.id, index: server })
             view.dom.dispatchEvent(
               new CustomEvent<ThreadMoveDetail>(THREAD_MOVE_EVENT, {
                 detail: { attachmentId: t.id, index: server },
@@ -620,9 +636,12 @@ function footDOM(view: EditorView, d: Drawn, k: number) {
         })
         // Moved from the keyboard: the tile is drawn again under its new
         // post, and the focus goes with it rather than back to the page.
-        if (refocus === t.id) {
-          refocus = null
-          queueMicrotask(() => tile.focus())
+        const wanted = refocus.get(view)
+        if (wanted?.id === t.id && wanted.index === post.server) {
+          refocus.delete(view)
+          queueMicrotask(() => {
+            if (tile.isConnected && focusIsFree()) tile.focus()
+          })
         }
       }
       thumbs.append(tile)

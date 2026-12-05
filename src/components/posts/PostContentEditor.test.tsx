@@ -295,6 +295,63 @@ describe('PostContentEditor on a thread', () => {
     expect(onMoveToPost).toHaveBeenCalledTimes(2)
   })
 
+  describe('focus after a keyboard move', () => {
+    const cat = {
+      id: 'att-1',
+      src: 'https://cdn/a.png',
+      alt: 'A cat',
+      label: '',
+    }
+    const on = (n: number) =>
+      line(
+        ['One.', 'Two.', 'Three.'].map((text, i) =>
+          post(text, i === 0 ? 'start' : 'divider', {
+            thumbs: i === n ? [cat] : [],
+          }),
+        ),
+      )
+
+    /** Moves the cat from post 2 down, and lands it once the save is in. */
+    async function moveDown(between: (editor: HTMLElement) => void = () => {}) {
+      const onMoveToPost = vi.fn()
+      const onContentChange = vi.fn()
+      const props = { content: BROKEN, onContentChange, onMoveToPost }
+      const utils = render(<PostContentEditor {...props} thread={on(1)} />)
+      const tile = await waitFor(() =>
+        utils.getByRole('img', { name: 'A cat, on post 2' }),
+      )
+      tile.focus()
+      fireEvent.keyDown(tile, { key: 'ArrowDown', altKey: true })
+      expect(onMoveToPost).toHaveBeenCalledWith('att-1', 2)
+
+      // A new split while the move is still saving: the file is drawn on
+      // its old post again, and the request waits.
+      utils.rerender(
+        <PostContentEditor {...props} thread={{ ...on(1), stale: true }} />,
+      )
+      between(utils.container.querySelector<HTMLElement>('.ProseMirror')!)
+
+      utils.rerender(<PostContentEditor {...props} thread={on(2)} />)
+      await act(async () => {})
+      return utils.getByRole('img', { name: 'A cat, on post 3' })
+    }
+
+    it('follows the file to the post it was sent to', async () => {
+      const landed = await moveDown()
+      expect(document.activeElement).toBe(landed)
+    })
+
+    it('never takes it back from a click made while the move was saving', async () => {
+      let editor: HTMLElement | null = null
+      const landed = await moveDown((dom) => {
+        editor = dom
+        dom.focus()
+      })
+      expect(document.activeElement).not.toBe(landed)
+      expect(document.activeElement).toBe(editor)
+    })
+  })
+
   it('draws a file with no picture as a tile that can still be dragged', async () => {
     const { container } = await mount(
       BROKEN,
