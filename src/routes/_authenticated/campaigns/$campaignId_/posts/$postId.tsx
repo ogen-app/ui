@@ -165,15 +165,6 @@ function PostPage() {
 }
 
 /**
- * The first few words of a post, for the media picker's menu. Long enough to
- * recognise the post by, short enough not to reflow the menu.
- */
-function excerpt(text: string): string {
-  const flat = text.replace(/\s+/g, ' ').trim()
-  return flat.length > 48 ? `${flat.slice(0, 47)}…` : flat
-}
-
-/**
  * Why Auto found no format, as catalogue keys.
  *
  * A table of *keys* rather than of copy, so it can sit at module scope without
@@ -745,35 +736,29 @@ function PostEditorSurface({
     }
   }, [freshSplit, plan, canPlace, assignSegment])
 
-  // What the media card's per-thumbnail picker offers. Excerpts rather than
-  // numbers alone: telling post 4 from post 5 by counting paragraphs back in
-  // the editor is not something to ask of anyone.
-  const threadTargets = useMemo(
-    () =>
-      isSequence
-        ? {
-            excerpts: plan.posts.map((p) => excerpt(p.text)),
-            indexFor: (id: string) =>
-              // Read off the plan rather than off `segment_index` directly, so
-              // the picker shows where the file *will* publish: an index left
-              // behind by a deleted paragraph is clamped onto the last post,
-              // and showing the stored number would name a message that is no
-              // longer there.
-              Math.max(
-                0,
-                plan.posts.findIndex((p) =>
-                  p.attachments.some((a) => a.id === id),
-                ),
-              ),
-            assign: (attachmentId: string, index: number) => {
-              // Moved by hand: this is its post now.
-              const home = homeOf(plan, index)
-              if (home) fileHomes.current.set(attachmentId, home)
-              media.assignSegment({ attachmentId, segmentIndex: index })
-            },
-          }
-        : undefined,
-    [isSequence, plan, media],
+  // A picture dragged from under one post onto another, in the editor's
+  // thread line (CON-585) — the one place a file is put on a post, now that
+  // the media card's per-tile picker is gone. Moved by hand, so this post is
+  // its home from now on. An automatic post becomes a thread first, saved
+  // before the move: the server takes a `segment_index` only on a post it
+  // holds as one, and placing a file on a post is something only a thread
+  // can mean (`useThreadDrop` reasons the same way for a dropped file).
+  const moveToPost = useCallback(
+    async (attachmentId: string, index: number) => {
+      if (locked) return
+      const on = plan.posts[index]
+      if (!on || on.attachments.some((a) => a.id === attachmentId)) return
+      const home = homeOf(plan, index)
+      if (doc.platform_post_type !== SEQUENCE_SLUG) {
+        changeDoc((d) => {
+          d.platform_post_type = SEQUENCE_SLUG
+        })
+        if (!(await saveNow())) return
+      }
+      if (home) fileHomes.current.set(attachmentId, home)
+      assignSegment({ attachmentId, segmentIndex: index })
+    },
+    [locked, plan, doc.platform_post_type, changeDoc, saveNow, assignSegment],
   )
 
   // Appended here rather than inside `evaluatePost`, which is a pure module
@@ -1263,6 +1248,7 @@ function PostEditorSurface({
                     onDropRefused={() =>
                       toast.warning(t('posts.sequence.line.dropRefused'))
                     }
+                    onMoveToPost={moveToPost}
                     mediaAccept={acceptAttribute(media.attachPolicy)}
                   />
                 </div>
@@ -1282,7 +1268,7 @@ function PostEditorSurface({
                   describe={(attachmentId, altText) =>
                     media.describe({ attachmentId, altText })
                   }
-                  thread={threadTargets}
+                  thread={isSequence}
                 />
               </div>
               <div className="empty:hidden">

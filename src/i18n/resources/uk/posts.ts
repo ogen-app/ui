@@ -393,10 +393,6 @@ export const posts: UkrainianTranslation['posts'] = {
     splitOverflow:
       'Тут більше ніж {{max}} дописів. Скоротіть текст або опублікуйте його кількома тредами.',
 
-    mediaPerPost: 'Усі обмеження тут — на один допис треду.',
-    mediaOn: 'Допис {{position}}',
-    mediaOnLabel: 'Цей файл іде з дописом {{position}} — оберіть інший',
-
     postCount_one: '{{count}} допис',
     postCount_few: '{{count}} дописи',
     postCount_many: '{{count}} дописів',

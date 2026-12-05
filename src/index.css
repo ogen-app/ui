@@ -1339,6 +1339,10 @@
   border: 1px solid var(--border);
   border-radius: 2px;
 }
+/* Moved to another post by dragging it there (CON-585). */
+.thread-thumb[draggable='true'] {
+  cursor: grab;
+}
 .thread-meta {
   display: flex;
   flex-wrap: wrap;

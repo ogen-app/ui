@@ -113,7 +113,7 @@ export function threadLineInput(
         media,
         thumbs: post.attachments.flatMap((a) => {
           const src = attachmentDisplayUrl(a)
-          return src ? [{ src, alt: a.alt_text ?? '' }] : []
+          return src ? [{ id: a.id, src, alt: a.alt_text ?? '' }] : []
         }),
       }
     }),

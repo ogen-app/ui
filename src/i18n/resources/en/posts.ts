@@ -457,14 +457,6 @@ export const posts = {
     splitOverflow:
       'This is more than {{max}} posts. Shorten it, or publish it as more than one thread.',
 
-    /**
-     * The media card, when the post is a thread. The card's other copy is
-     * still legacy English (CON-174) — these are new, so they are here.
-     */
-    mediaPerPost: 'Every limit here is per post of the thread.',
-    mediaOn: 'Post {{position}}',
-    mediaOnLabel: 'This file rides post {{position}} — pick another',
-
     postCount_one: '{{count}} post',
     postCount_other: '{{count}} posts',
 

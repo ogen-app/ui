@@ -222,7 +222,10 @@ rules follow, and each of them is a thing not to undo:
   the editor. The preview numbers its posts and points back: the caret's post
   is tinted there, and pressing a post puts the caret in it. A file dropped on
   a post uploads with that post's `segment_index`, through the media card's
-  own checks (`uploadToPost`).
+  own checks (`uploadToPost`). **The thread line is the one place a file is
+  put on a post** (CON-585): a picture under one post is dragged onto another
+  to move it there, and the media card offers no per-tile "Post N" picker —
+  on a thread it only lists, orders and removes the files.
 - **A long post becomes a thread by the server's split, never a client cut**
   (CON-555/558). A post on a platform that takes threads, over its single-post
   limit and pinned to a type, is offered "Split into a thread" above the body
