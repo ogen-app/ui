@@ -115,6 +115,8 @@ export const posts: Translation['posts'] = {
       write: 'Escribe la publicación {{n}}',
       dropRefused:
         'Escribe algo en esta publicación primero y luego añade sus archivos.',
+      file: '{{name}}, en la publicación {{n}}. Alt+Arriba o Alt+Abajo lo mueve a otra publicación.',
+      image: 'Imagen',
     },
     summary: {
       posts_one: '{{formatted}} publicación',

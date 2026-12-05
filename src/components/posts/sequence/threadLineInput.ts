@@ -58,6 +58,8 @@ export function threadLineWords(t: TFunction): ThreadLineWords {
     splitAfter: (words) => t('posts.sequence.line.splitAfter', { words }),
     empty: t('posts.sequence.line.empty'),
     write: (n) => t('posts.sequence.line.write', { n: number(n) }),
+    file: (name, n) => t('posts.sequence.line.file', { name, n: number(n) }),
+    image: t('posts.sequence.line.image'),
   }
 }
 

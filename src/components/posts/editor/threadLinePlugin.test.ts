@@ -76,6 +76,8 @@ const words: ThreadLineInput['words'] = {
   splitAfter: say,
   empty: '',
   write: say,
+  file: say,
+  image: '',
 }
 
 function input(posts: ThreadLinePost[], limit = 280): ThreadLineInput {

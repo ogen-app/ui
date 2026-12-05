@@ -360,6 +360,8 @@ export const posts: UkrainianTranslation['posts'] = {
       write: 'Напишіть допис {{n}}',
       dropRefused:
         'Спершу напишіть щось у цьому дописі, а потім додайте файли.',
+      file: '{{name}}, у дописі {{n}}. Alt+↑ або Alt+↓ переносить його в інший допис.',
+      image: 'Зображення',
     },
     summary: {
       posts_one: '{{formatted}} допис',

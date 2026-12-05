@@ -421,6 +421,9 @@ export const posts = {
       /** In an empty post, where its words go. */
       write: 'Write post {{n}}',
       dropRefused: 'Write something in this post first, then add its files.',
+      /** A file under a post, as a screen reader hears it (CON-585). */
+      file: '{{name}}, on post {{n}}. Alt+Up or Alt+Down moves it to another post.',
+      image: 'Image',
     },
     /**
      * Beside the title (CON-584): what the thread publishes as. `posts` is

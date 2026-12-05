@@ -767,7 +767,10 @@ function PostEditorSurface({
       // cache, and its write could reach the server first and be refused.
       // `saveNow` waits on a save already in flight, and is quick with none.
       if (!(await saveNow())) return
-      if (home) fileHomes.current.set(attachmentId, home)
+      // An empty home too — a post opening with no words to find it by: it
+      // tells `followFiles` the file stays where it is, where the old home
+      // would send it back.
+      if (home !== null) fileHomes.current.set(attachmentId, home)
       assignSegment({ attachmentId, segmentIndex: index })
     },
     [locked, plan, doc.platform_post_type, changeDoc, saveNow, assignSegment],
