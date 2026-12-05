@@ -114,3 +114,37 @@ describe('publishing without verification', () => {
     ).not.toBeInTheDocument()
   })
 })
+
+describe('a refusal the page has already explained', () => {
+  /**
+   * The ready gate refused breaks in a single post (CON-585): the editor has
+   * said so and opened Checks, so the dialog gets out of the way rather than
+   * showing a second error over it.
+   */
+  it('closes without a second error', async () => {
+    const onClose = vi.fn()
+    const save = vi.fn().mockResolvedValue({
+      ok: false,
+      error: 'post is not ready for publish',
+      rules: ['thread_breaks_in_single_post'],
+      handled: true,
+    })
+    await renderWithProviders(
+      <PublishedUrlDialog
+        post={makePost('scheduled_for_manual_publishing')}
+        isOpen
+        onClose={onClose}
+        verifyExternal={vi.fn()}
+        saveUnverified={save}
+      />,
+    )
+    const user = userEvent.setup()
+    await user.click(
+      screen.getByRole('button', { name: "I DON'T HAVE THE LINK" }),
+    )
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(
+      screen.queryByText('Unable to mark the post as published'),
+    ).not.toBeInTheDocument()
+  })
+})

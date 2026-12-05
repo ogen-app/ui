@@ -395,24 +395,32 @@ function PostEditorSurface({
   // tests drifting apart. It lands where the client's own finding would: the
   // Checks row with "Make it a thread", the Checks tab, and the catalogue's
   // words rather than the server's English. The finding is about the body it
-  // refused, so it holds only while that body is unchanged.
-  const [refusedBreaks, setRefusedBreaks] = useState<string | null>(null)
+  // refused on the platform it refused it for, so it holds only while both
+  // are unchanged — another platform may take no threads, and no rule.
+  const [refusedBreaks, setRefusedBreaks] = useState<{
+    content: string
+    platformId: string
+  } | null>(null)
   const strayBreaks =
-    media.strayBreaks || (!isSequence && refusedBreaks === doc.content)
+    media.strayBreaks ||
+    (!isSequence &&
+      refusedBreaks?.content === doc.content &&
+      refusedBreaks.platformId === doc.platform_id)
   const content = doc.content
+  const platformId = doc.platform_id
   const landRefusal = useCallback(
     (result: TransitionStatusResult): TransitionStatusResult => {
       if (result.ok || !result.rules?.includes(THREAD_BREAKS_RULE)) {
         return result
       }
-      setRefusedBreaks(content)
+      setRefusedBreaks({ content, platformId })
       setTab('checks')
       toast.error(t('posts.sequence.check.refused'), {
         description: t('posts.sequence.check.strayBreaks'),
       })
       return { ...result, handled: true }
     },
-    [content, setTab, t],
+    [content, platformId, setTab, t],
   )
 
   const scheduleResolved = useCallback(async () => {
@@ -753,8 +761,12 @@ function PostEditorSurface({
         changeDoc((d) => {
           d.platform_post_type = SEQUENCE_SLUG
         })
-        if (!(await saveNow())) return
       }
+      // Every move waits on the save, not only the one that pinned the type:
+      // a second move made while that save is on its way sees `thread` in the
+      // cache, and its write could reach the server first and be refused.
+      // `saveNow` waits on a save already in flight, and is quick with none.
+      if (!(await saveNow())) return
       if (home) fileHomes.current.set(attachmentId, home)
       assignSegment({ attachmentId, segmentIndex: index })
     },
