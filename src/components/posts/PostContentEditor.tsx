@@ -29,6 +29,7 @@ import {
   THREAD_CURRENT_EVENT,
   THREAD_DROP_EVENT,
   THREAD_DROP_REFUSED_EVENT,
+  THREAD_MOVE_EVENT,
   postEnd,
   threadLayout,
   threadLinePlugin,
@@ -36,6 +37,7 @@ import {
   type ThreadCurrentDetail,
   type ThreadDropDetail,
   type ThreadLineInput,
+  type ThreadMoveDetail,
 } from './editor/threadLinePlugin.ts'
 import { runThreadAction } from './editor/threadEdits.ts'
 
@@ -93,6 +95,8 @@ type PostContentEditorProps = {
    * added — so there is no post to upload them onto.
    */
   onDropRefused?: () => void
+  /** A post's picture was dragged onto another post (the server's index). */
+  onMoveToPost?: (attachmentId: string, index: number) => void
   /** What the file picker behind a post's "Add media" accepts. */
   mediaAccept?: string
 }
@@ -113,6 +117,7 @@ export function PostContentEditor({
   onCurrentPost,
   onDropOnPost,
   onDropRefused,
+  onMoveToPost,
   mediaAccept = 'image/*,video/*',
 }: PostContentEditorProps) {
   const frozen = readOnly || busy
@@ -195,12 +200,18 @@ export function PostContentEditor({
     const action = (e: Event) =>
       act((e as CustomEvent<ThreadActionDetail>).detail)
     const refused = () => onDropRefused?.()
+    const move = (e: Event) => {
+      const { attachmentId, index } = (e as CustomEvent<ThreadMoveDetail>)
+        .detail
+      onMoveToPost?.(attachmentId, index)
+    }
     dom.addEventListener(HIGHLIGHT_CHOOSE_EVENT, choose)
     dom.addEventListener(HIGHLIGHT_STATUS_EVENT, status)
     dom.addEventListener(THREAD_CURRENT_EVENT, current)
     dom.addEventListener(THREAD_DROP_EVENT, drop)
     dom.addEventListener(THREAD_ACTION_EVENT, action)
     dom.addEventListener(THREAD_DROP_REFUSED_EVENT, refused)
+    dom.addEventListener(THREAD_MOVE_EVENT, move)
     return () => {
       dom.removeEventListener(HIGHLIGHT_CHOOSE_EVENT, choose)
       dom.removeEventListener(HIGHLIGHT_STATUS_EVENT, status)
@@ -208,6 +219,7 @@ export function PostContentEditor({
       dom.removeEventListener(THREAD_DROP_EVENT, drop)
       dom.removeEventListener(THREAD_ACTION_EVENT, action)
       dom.removeEventListener(THREAD_DROP_REFUSED_EVENT, refused)
+      dom.removeEventListener(THREAD_MOVE_EVENT, move)
     }
   }, [
     editor,
@@ -216,6 +228,7 @@ export function PostContentEditor({
     onCurrentPost,
     onDropOnPost,
     onDropRefused,
+    onMoveToPost,
     act,
   ])
 

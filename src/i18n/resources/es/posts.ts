@@ -142,10 +142,6 @@ export const posts: Translation['posts'] = {
     splitOverflow:
       'Esto son más de {{max}} publicaciones. Acórtalo o publícalo como más de un hilo.',
 
-    mediaPerPost: 'Todos los límites de aquí son por publicación del hilo.',
-    mediaOn: 'Publicación {{position}}',
-    mediaOnLabel: 'Este archivo va en la publicación {{position}}: elige otra',
-
     postCount_one: '{{count}} publicación',
     postCount_other: '{{count}} publicaciones',
 

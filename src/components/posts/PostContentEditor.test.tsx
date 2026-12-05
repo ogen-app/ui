@@ -224,6 +224,64 @@ describe('PostContentEditor on a thread', () => {
     expect(onDropOnPost).toHaveBeenCalledWith([file], 1)
   })
 
+  it('moves a picture onto another post when it is dragged there', async () => {
+    const onMoveToPost = vi.fn()
+    const thumb = { id: 'att-1', src: 'https://cdn/a.png', alt: 'A cat' }
+    const { container } = await mount(
+      BROKEN,
+      line([
+        post('One.', 'start', { thumbs: [thumb] }),
+        post('Two.', 'divider'),
+        post('Three.', 'divider'),
+      ]),
+      { onMoveToPost },
+    )
+    const img = container.querySelector<HTMLImageElement>('.thread-thumb')!
+    expect(img.draggable).toBe(true)
+
+    // A stand-in for the browser's DataTransfer, which jsdom lacks.
+    const store = new Map<string, string>()
+    const dataTransfer = {
+      setData: (type: string, value: string) => store.set(type, value),
+      getData: (type: string) => store.get(type) ?? '',
+      get types() {
+        return [...store.keys()]
+      },
+      effectAllowed: 'all',
+      dropEffect: 'none',
+    }
+    // BlockNote's own drag handling asks where the pointer is, which jsdom
+    // cannot say.
+    document.elementFromPoint ??= () => null
+    fireEvent.dragStart(img, { dataTransfer })
+    // Dropped under the third post: that post's foot, not the next post's.
+    const feet = container.querySelectorAll('[data-thread-post]')
+    const third = feet[feet.length - 1]
+    fireEvent.dragOver(third, { dataTransfer })
+    fireEvent.drop(third, { dataTransfer })
+    expect(onMoveToPost).toHaveBeenCalledWith('att-1', 2)
+  })
+
+  it('leaves the pictures of a locked post where they are', async () => {
+    const { container } = await mount(
+      BROKEN,
+      line(
+        [
+          post('One.', 'start', {
+            thumbs: [{ id: 'att-1', src: 'https://cdn/a.png', alt: '' }],
+          }),
+          post('Two.', 'divider'),
+          post('Three.', 'divider'),
+        ],
+        { locked: true },
+      ),
+      { readOnly: true },
+    )
+    expect(
+      container.querySelector<HTMLImageElement>('.thread-thumb')!.draggable,
+    ).toBe(false)
+  })
+
   it('offers nothing to press on a locked post', async () => {
     const { container, queryByRole } = await mount(
       BODY,

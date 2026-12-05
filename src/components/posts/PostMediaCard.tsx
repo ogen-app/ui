@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  CaretDownIcon,
   FileArrowUpIcon,
   FilePdfIcon,
   ImageBrokenIcon,
@@ -12,13 +11,6 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Image02Icon, PlusSignIcon } from '@hugeicons/core-free-icons'
 import { Card } from '@/components/ui/card'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu.tsx'
 import {
   Tooltip,
   TooltipContent,
@@ -61,21 +53,6 @@ import type { Post } from '@/types/posts.ts'
 const NEW_TILE =
   'flex size-32 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-border bg-transparent text-tertiary-foreground transition-colors hover:border-tertiary-foreground hover:text-primary-foreground'
 
-/**
- * The posts of a thread, when this post publishes as one (CON-196).
- *
- * A thread's ceilings are per post, and so is its media — which is the only
- * part of a thread the body cannot express. So this is where it is said: every
- * thumbnail gains one control naming the post it rides.
- */
-export type ThreadMediaTargets = {
-  /** The first few words of each post, in order. Empty string is allowed. */
-  excerpts: string[]
-  /** Which post carries this file, 0-based. */
-  indexFor: (attachmentId: string) => number
-  assign: (attachmentId: string, index: number) => void
-}
-
 type Props = {
   post: Post
   attachments: PostAttachmentWithValidation[]
@@ -89,8 +66,12 @@ type Props = {
   reorder: (ordered: PostAttachmentWithValidation[]) => void
   /** Saves an image's alt text; rejects when the save fails. */
   describe: (attachmentId: string, altText: string) => Promise<unknown>
-  /** Absent for every post that is not a thread, which is nearly all of them. */
-  thread?: ThreadMediaTargets
+  /**
+   * The post publishes as a thread, whose caps are per post. Which post a
+   * file rides is said in the editor's thread line, under each post, and
+   * moved there by dragging it (CON-584/585) — never here.
+   */
+  thread?: boolean
 }
 
 /**
@@ -224,12 +205,6 @@ export function PostMediaCard({
           : undefined
       }
     >
-      {thread && policy.accepts && (
-        <p className="text-xs text-tertiary-foreground">
-          {t('posts.sequence.mediaPerPost')}
-        </p>
-      )}
-
       {!policy.accepts && attachments.length > 0 && (
         <Notice>
           This post type publishes without media. These files stay attached —
@@ -258,17 +233,13 @@ export function PostMediaCard({
           if (files.length) void handleFiles(files)
         }}
         className={cn(
-          // `items-start` because a thread's tiles carry a picker under them
-          // and the add-media tile must not stretch to match.
+          // `items-start` because an image's tile carries its alt text under
+          // it, and the add-media tile must not stretch to match.
           'flex flex-wrap items-start gap-3 transition-colors',
           dragging && 'bg-tertiary',
         )}
       >
         {attachments.map((att, index) => (
-          // The picker sits under the tile rather than on it: the tile's four
-          // corners are already spoken for (order, warning, size, delete), and
-          // this is the one control that has to read as a word rather than an
-          // icon — "which post carries this" is not guessable from a glyph.
           <div key={att.id} className="flex flex-col gap-1">
             <MediaTile
               attachment={att}
@@ -308,9 +279,6 @@ export function PostMediaCard({
                   onSave={(altText) => describe(att.id, altText)}
                 />
               )}
-            {thread && !frozen && (
-              <ThreadPostPicker attachmentId={att.id} thread={thread} />
-            )}
           </div>
         ))}
 
@@ -428,69 +396,6 @@ export function PostMediaCard({
         />
       )}
     </Card>
-  )
-}
-
-/**
- * Which post of the thread this file rides — the one thing about a thread that
- * cannot be said in the body, so it is said here (CON-196).
- *
- * A radio group rather than a list of "move to" actions: the current post is
- * as much of the answer as the choice is, and on a thumbnail there is no room
- * to show it twice.
- */
-function ThreadPostPicker({
-  attachmentId,
-  thread,
-}: {
-  attachmentId: string
-  thread: ThreadMediaTargets
-}) {
-  const { t } = useTranslation()
-  const current = thread.indexFor(attachmentId)
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label={t('posts.sequence.mediaOnLabel', {
-            position: current + 1,
-          })}
-          className={cn(
-            'flex w-32 items-center justify-between gap-1 px-1.5 py-1 cursor-pointer',
-            'bg-tertiary hover:bg-quaternary text-xs text-tertiary-foreground',
-          )}
-        >
-          <span className="truncate">
-            {t('posts.sequence.mediaOn', { position: current + 1 })}
-          </span>
-          <CaretDownIcon className="size-3 shrink-0" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="max-w-72">
-        <DropdownMenuRadioGroup
-          value={String(current)}
-          onValueChange={(value) => thread.assign(attachmentId, Number(value))}
-        >
-          {thread.excerpts.map((excerpt, i) => (
-            <DropdownMenuRadioItem key={i} value={String(i)}>
-              <span className="shrink-0">
-                {t('posts.sequence.mediaOn', { position: i + 1 })}
-              </span>
-              {/* The excerpt is the post's own words, not copy of ours — it is
-                  how you tell post 4 from post 5 without counting paragraphs
-                  back in the editor. */}
-              {excerpt && (
-                <span className="truncate text-tertiary-foreground">
-                  {excerpt}
-                </span>
-              )}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 
