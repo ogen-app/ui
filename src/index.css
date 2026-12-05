@@ -1354,9 +1354,14 @@
   color: var(--tertiary-foreground);
   background: var(--tertiary);
 }
-/* Moved to another post by dragging it there (CON-585). */
+/* Moved to another post by dragging it there, or with Alt+arrows once
+   focused (CON-585). */
 .thread-thumb[draggable='true'] {
   cursor: grab;
+}
+.thread-thumb:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }
 .thread-meta {
   display: flex;

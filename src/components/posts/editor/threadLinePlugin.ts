@@ -77,6 +77,10 @@ export type ThreadLineWords = {
   splitAfter: (words: string) => string
   empty: string
   write: (n: number) => string
+  /** A file under post `n`, and how to move it from the keyboard. */
+  file: (name: string, n: number) => string
+  /** What a picture with no description is called in that sentence. */
+  image: string
 }
 
 export type ThreadLineInput = {
@@ -534,6 +538,9 @@ function numberDOM(d: Drawn, k: number) {
   }
 }
 
+/** A file moved from the keyboard, to be focused again where it lands. */
+let refocus: string | null = null
+
 /** What goes under a post: its pictures, its counts and actions, its problem. */
 function footDOM(view: EditorView, d: Drawn, k: number) {
   const { input, layout } = d
@@ -571,15 +578,52 @@ function footDOM(view: EditorView, d: Drawn, k: number) {
       tile.className = t.src
         ? 'thread-thumb'
         : 'thread-thumb thread-thumb--file'
-      // A file is moved to another post by dragging it there (CON-585): the
-      // thread line is the one place a file is put on a post.
+      // A file is moved to another post by dragging it there, or from the
+      // keyboard with Alt+Up and Alt+Down (CON-585): the thread line is the
+      // one place a file is put on a post.
       tile.draggable = !locked
       if (!locked) {
+        tile.tabIndex = 0
+        tile.setAttribute(
+          'aria-label',
+          words.file(t.alt || t.label || words.image, k + 1),
+        )
         tile.addEventListener('dragstart', (event) => {
           if (!event.dataTransfer) return
           event.dataTransfer.setData(THREAD_FILE_TYPE, t.id)
           event.dataTransfer.effectAllowed = 'move'
         })
+        tile.addEventListener('keydown', (event) => {
+          if (!event.altKey) return
+          const step =
+            event.key === 'ArrowUp' || event.key === 'ArrowLeft'
+              ? -1
+              : event.key === 'ArrowDown' || event.key === 'ArrowRight'
+                ? 1
+                : 0
+          if (step === 0) return
+          event.preventDefault()
+          event.stopPropagation()
+          // The nearest post the server has counted: one just added has no
+          // index to put a file on yet, and is stepped over.
+          for (let j = k + step; j >= 0 && j < layout.posts.length; j += step) {
+            const server = layout.posts[j].server
+            if (server === null) continue
+            refocus = t.id
+            view.dom.dispatchEvent(
+              new CustomEvent<ThreadMoveDetail>(THREAD_MOVE_EVENT, {
+                detail: { attachmentId: t.id, index: server },
+              }),
+            )
+            return
+          }
+        })
+        // Moved from the keyboard: the tile is drawn again under its new
+        // post, and the focus goes with it rather than back to the page.
+        if (refocus === t.id) {
+          refocus = null
+          queueMicrotask(() => tile.focus())
+        }
       }
       thumbs.append(tile)
     }

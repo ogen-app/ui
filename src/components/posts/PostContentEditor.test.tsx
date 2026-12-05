@@ -33,6 +33,8 @@ const words: ThreadLineWords = {
   splitAfter: (w) => `Split after “…${w}”`,
   empty: 'Empty posts are left out when it publishes.',
   write: (n) => `Write post ${n}`,
+  file: (name, n) => `${name}, on post ${n}`,
+  image: 'Image',
 }
 
 function post(
@@ -265,6 +267,32 @@ describe('PostContentEditor on a thread', () => {
     fireEvent.dragOver(third, { dataTransfer })
     fireEvent.drop(third, { dataTransfer })
     expect(onMoveToPost).toHaveBeenCalledWith('att-1', 2)
+  })
+
+  it('moves a file to the next or previous post from the keyboard', async () => {
+    const onMoveToPost = vi.fn()
+    const { getByRole } = await mount(
+      BROKEN,
+      line([
+        post('One.', 'start'),
+        post('Two.', 'divider', {
+          thumbs: [
+            { id: 'att-1', src: 'https://cdn/a.png', alt: 'A cat', label: '' },
+          ],
+        }),
+        post('Three.', 'divider'),
+      ]),
+      { onMoveToPost },
+    )
+    const tile = getByRole('img', { name: 'A cat, on post 2' })
+    expect(tile.tabIndex).toBe(0)
+    fireEvent.keyDown(tile, { key: 'ArrowDown', altKey: true })
+    expect(onMoveToPost).toHaveBeenLastCalledWith('att-1', 2)
+    fireEvent.keyDown(tile, { key: 'ArrowUp', altKey: true })
+    expect(onMoveToPost).toHaveBeenLastCalledWith('att-1', 0)
+    // Without Alt the arrows are the page's, not a move.
+    fireEvent.keyDown(tile, { key: 'ArrowDown' })
+    expect(onMoveToPost).toHaveBeenCalledTimes(2)
   })
 
   it('draws a file with no picture as a tile that can still be dragged', async () => {
