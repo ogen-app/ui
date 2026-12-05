@@ -1339,6 +1339,25 @@
   border: 1px solid var(--border);
   border-radius: 2px;
 }
+/* A file with no picture to draw, such as a video whose poster never
+   rendered: a tile that names it, so it can still be dragged (CON-585). */
+.thread-thumb--file {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--tertiary-foreground);
+  background: var(--tertiary);
+}
+/* Moved to another post by dragging it there (CON-585). */
+.thread-thumb[draggable='true'] {
+  cursor: grab;
+}
 .thread-meta {
   display: flex;
   flex-wrap: wrap;

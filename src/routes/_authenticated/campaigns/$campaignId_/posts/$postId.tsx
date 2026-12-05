@@ -63,6 +63,7 @@ import {
   planThread,
   runtPositions,
   SEQUENCE_SLUG,
+  THREAD_BREAKS_RULE,
 } from '@/lib/threadSequence'
 import { getPostTypeLabel } from '@/lib/platformDictionary'
 import { canBeAutomatic, type UnfitReason } from '@/lib/postTypeAuto'
@@ -161,15 +162,6 @@ function PostPage() {
       campaignId={campaignId}
     />
   )
-}
-
-/**
- * The first few words of a post, for the media picker's menu. Long enough to
- * recognise the post by, short enough not to reflow the menu.
- */
-function excerpt(text: string): string {
-  const flat = text.replace(/\s+/g, ' ').trim()
-  return flat.length > 48 ? `${flat.slice(0, 47)}…` : flat
 }
 
 /**
@@ -376,13 +368,68 @@ function PostEditorSurface({
     })
   }, [media.auto, media.demotedType, changeDoc])
 
-  const scheduleResolved = useCallback(() => {
+  // The side column's tab, one choice for every post. Everything that used to
+  // open in the right rail is a tab here now, so the rail stays the
+  // assistant's and Ogen can help with any of it.
+  const tab = useSettingsStore((s) => s.postTab)
+  const setTab = useSettingsStore((s) => s.setPostTab)
+  // A blocked press goes where the fix is: the Overview, its publishing list
+  // flashing, for everything but the two the writing column holds — an
+  // over-long first comment and breaks in a post that is not a thread — which
+  // are read off the Checks tab.
+  const flashBlockers = useCallback(
+    (blockers: PostStatusBlocker[]) => {
+      if (blockers.some((b) => !READ_OFF_CHECKS.has(b.field))) {
+        setTab('overview')
+        setAttention(Date.now())
+      } else {
+        setTab('checks')
+      }
+    },
+    [setTab],
+  )
+
+  // A refusal the client did not see coming: the ready gate found breaks
+  // between posts in a single post (`thread_breaks_in_single_post`) where
+  // `hasThreadBreaks` found none — a body written elsewhere, or the two
+  // tests drifting apart. It lands where the client's own finding would: the
+  // Checks row with "Make it a thread", the Checks tab, and the catalogue's
+  // words rather than the server's English. The finding is about the body it
+  // refused on the platform it refused it for, so it holds only while both
+  // are unchanged — another platform may take no threads, and no rule.
+  const [refusedBreaks, setRefusedBreaks] = useState<{
+    content: string
+    platformId: string
+  } | null>(null)
+  const strayBreaks =
+    media.strayBreaks ||
+    (!isSequence &&
+      refusedBreaks?.content === doc.content &&
+      refusedBreaks.platformId === doc.platform_id)
+  const content = doc.content
+  const platformId = doc.platform_id
+  const landRefusal = useCallback(
+    (result: TransitionStatusResult): TransitionStatusResult => {
+      if (result.ok || !result.rules?.includes(THREAD_BREAKS_RULE)) {
+        return result
+      }
+      setRefusedBreaks({ content, platformId })
+      setTab('checks')
+      toast.error(t('posts.sequence.check.refused'), {
+        description: t('posts.sequence.check.strayBreaks'),
+      })
+      return { ...result, handled: true }
+    },
+    [content, platformId, setTab, t],
+  )
+
+  const scheduleResolved = useCallback(async () => {
     pinResolvedPostType()
-    return schedule()
-  }, [pinResolvedPostType, schedule])
+    return landRefusal(await schedule())
+  }, [pinResolvedPostType, schedule, landRefusal])
 
   const transitionResolved = useCallback(
-    (next: PostStatus, extra?: TransitionExtras) => {
+    async (next: PostStatus, extra?: TransitionExtras) => {
       // Every edge but the way back in, rather than a list of the ones that
       // commit the post: the server's rule is about the status the PUT carries,
       // not about how final it is, so MARK AS READY and the manual-publish
@@ -393,9 +440,9 @@ function PostEditorSurface({
       if (!canBeAutomatic(next)) {
         pinResolvedPostType()
       }
-      return transitionStatus(next, extra)
+      return landRefusal(await transitionStatus(next, extra))
     },
-    [pinResolvedPostType, transitionStatus],
+    [pinResolvedPostType, transitionStatus, landRefusal],
   )
 
   // Called once, here, and shared: the header button and the badge menu must
@@ -416,7 +463,7 @@ function PostEditorSurface({
       account,
       postType: media.postType,
       firstCommentBlocker,
-      threadBreaksBlocker: media.strayBreaks
+      threadBreaksBlocker: strayBreaks
         ? t('posts.sequence.check.strayBreaks')
         : undefined,
     },
@@ -438,27 +485,6 @@ function PostEditorSurface({
   // status actions wait for it too — scheduling a post the wrong way is not
   // something the user can see happening, let alone undo.
   const statusBusy = pending || cancelling || allowlistPending
-
-  // The side column's tab, one choice for every post. Everything that used to
-  // open in the right rail is a tab here now, so the rail stays the
-  // assistant's and Ogen can help with any of it.
-  const tab = useSettingsStore((s) => s.postTab)
-  const setTab = useSettingsStore((s) => s.setPostTab)
-  // A blocked press goes where the fix is: the Overview, its publishing list
-  // flashing, for everything but the two the writing column holds — an
-  // over-long first comment and breaks in a post that is not a thread — which
-  // are read off the Checks tab.
-  const flashBlockers = useCallback(
-    (blockers: PostStatusBlocker[]) => {
-      if (blockers.some((b) => !READ_OFF_CHECKS.has(b.field))) {
-        setTab('overview')
-        setAttention(Date.now())
-      } else {
-        setTab('checks')
-      }
-    },
-    [setTab],
-  )
 
   // Owned here rather than inside the Quality tab (CON-183): the Checks tab
   // shows the score and can start a run, and the Quality tab draws that same
@@ -718,35 +744,33 @@ function PostEditorSurface({
     }
   }, [freshSplit, plan, canPlace, assignSegment])
 
-  // What the media card's per-thumbnail picker offers. Excerpts rather than
-  // numbers alone: telling post 4 from post 5 by counting paragraphs back in
-  // the editor is not something to ask of anyone.
-  const threadTargets = useMemo(
-    () =>
-      isSequence
-        ? {
-            excerpts: plan.posts.map((p) => excerpt(p.text)),
-            indexFor: (id: string) =>
-              // Read off the plan rather than off `segment_index` directly, so
-              // the picker shows where the file *will* publish: an index left
-              // behind by a deleted paragraph is clamped onto the last post,
-              // and showing the stored number would name a message that is no
-              // longer there.
-              Math.max(
-                0,
-                plan.posts.findIndex((p) =>
-                  p.attachments.some((a) => a.id === id),
-                ),
-              ),
-            assign: (attachmentId: string, index: number) => {
-              // Moved by hand: this is its post now.
-              const home = homeOf(plan, index)
-              if (home) fileHomes.current.set(attachmentId, home)
-              media.assignSegment({ attachmentId, segmentIndex: index })
-            },
-          }
-        : undefined,
-    [isSequence, plan, media],
+  // A picture dragged from under one post onto another, in the editor's
+  // thread line (CON-585) — the one place a file is put on a post, now that
+  // the media card's per-tile picker is gone. Moved by hand, so this post is
+  // its home from now on. An automatic post becomes a thread first, saved
+  // before the move: the server takes a `segment_index` only on a post it
+  // holds as one, and placing a file on a post is something only a thread
+  // can mean (`useThreadDrop` reasons the same way for a dropped file).
+  const moveToPost = useCallback(
+    async (attachmentId: string, index: number) => {
+      if (locked) return
+      const on = plan.posts[index]
+      if (!on || on.attachments.some((a) => a.id === attachmentId)) return
+      const home = homeOf(plan, index)
+      if (doc.platform_post_type !== SEQUENCE_SLUG) {
+        changeDoc((d) => {
+          d.platform_post_type = SEQUENCE_SLUG
+        })
+      }
+      // Every move waits on the save, not only the one that pinned the type:
+      // a second move made while that save is on its way sees `thread` in the
+      // cache, and its write could reach the server first and be refused.
+      // `saveNow` waits on a save already in flight, and is quick with none.
+      if (!(await saveNow())) return
+      if (home) fileHomes.current.set(attachmentId, home)
+      assignSegment({ attachmentId, segmentIndex: index })
+    },
+    [locked, plan, doc.platform_post_type, changeDoc, saveNow, assignSegment],
   )
 
   // Appended here rather than inside `evaluatePost`, which is a pure module
@@ -830,7 +854,7 @@ function PostEditorSurface({
       // so first, with the one-step fix. Under Auto a broken body resolves to
       // a thread on its own, so this is a pinned single post — or a campaign
       // that offers no thread to resolve to.
-      if (!media.strayBreaks) return lengthFixed
+      if (!strayBreaks) return lengthFixed
       return [
         ...lengthFixed,
         {
@@ -1005,7 +1029,7 @@ function PostEditorSurface({
     autoChecks,
     plan,
     media.demotedType,
-    media.strayBreaks,
+    strayBreaks,
     media.retryPreview,
     makeThread,
     canSplit,
@@ -1125,7 +1149,10 @@ function PostEditorSurface({
             <div className="flex flex-col gap-3 px-3 pt-4 pb-40 lg:px-6">
               {/* Above everything the lock applies to. */}
               <div className="empty:hidden">
-                <PostLockNotice status={doc.status} />
+                <PostLockNotice
+                  status={doc.status}
+                  scheduledAt={doc.scheduled_at}
+                />
               </div>
               {/* Why a failed one failed. Never alongside the lock — a failed
                 post isn't locked. */}
@@ -1233,6 +1260,7 @@ function PostEditorSurface({
                     onDropRefused={() =>
                       toast.warning(t('posts.sequence.line.dropRefused'))
                     }
+                    onMoveToPost={moveToPost}
                     mediaAccept={acceptAttribute(media.attachPolicy)}
                   />
                 </div>
@@ -1252,7 +1280,7 @@ function PostEditorSurface({
                   describe={(attachmentId, altText) =>
                     media.describe({ attachmentId, altText })
                   }
-                  thread={threadTargets}
+                  thread={isSequence}
                 />
               </div>
               <div className="empty:hidden">

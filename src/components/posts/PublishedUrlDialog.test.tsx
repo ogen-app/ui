@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -112,5 +113,73 @@ describe('publishing without verification', () => {
     expect(
       screen.queryByRole('button', { name: /WITHOUT CHECKING/ }),
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('a refusal the page has already explained', () => {
+  /**
+   * The ready gate refused breaks in a single post (CON-585): the editor has
+   * said so and opened Checks, so the dialog gets out of the way rather than
+   * showing a second error over it.
+   */
+  const refused = () =>
+    vi.fn().mockResolvedValue({
+      ok: false,
+      error: 'post is not ready for publish',
+      rules: ['thread_breaks_in_single_post'],
+      handled: true,
+    })
+
+  it('closes without a second error', async () => {
+    const onClose = vi.fn()
+    await renderWithProviders(
+      <PublishedUrlDialog
+        post={makePost('scheduled_for_manual_publishing')}
+        isOpen
+        onClose={onClose}
+        verifyExternal={vi.fn()}
+        saveUnverified={refused()}
+      />,
+    )
+    const user = userEvent.setup()
+    await user.click(
+      screen.getByRole('button', { name: "I DON'T HAVE THE LINK" }),
+    )
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(
+      screen.queryByText('Unable to mark the post as published'),
+    ).not.toBeInTheDocument()
+  })
+
+  /** Nothing was saved, so the link typed before the refusal waits for the retry. */
+  it('keeps the typed link for the next time it opens', async () => {
+    const post = makePost('scheduled_for_manual_publishing')
+    const save = refused()
+    function Harness() {
+      const [open, setOpen] = useState(true)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Reopen
+          </button>
+          <PublishedUrlDialog
+            post={post}
+            isOpen={open}
+            onClose={() => setOpen(false)}
+            verifyExternal={vi.fn()}
+            saveUnverified={save}
+          />
+        </>
+      )
+    }
+    await renderWithProviders(<Harness />)
+    const user = userEvent.setup()
+    await user.type(screen.getByLabelText('Post link'), LINK)
+    await user.click(screen.getByRole('button', { name: /WITHOUT CHECKING/ }))
+    expect(save).toHaveBeenCalledWith(LINK)
+    expect(screen.queryByLabelText('Post link')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Reopen' }))
+    expect(screen.getByLabelText('Post link')).toHaveValue(LINK)
   })
 })

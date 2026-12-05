@@ -10,6 +10,7 @@ import {
   type CancelTarget,
 } from '@/services/api/posts'
 import { registerPendingSave } from '@/lib/pendingSaves'
+import { refusedRules } from '@/services/api/errors'
 import {
   cachedPostFromList,
   landSavedPost,
@@ -64,7 +65,18 @@ export type TransitionStatusResult =
   // `notice` is informational feedback about a successful action the user
   // should still be told about — e.g. the server routed a schedule request
   // somewhere other than where the button implied.
-  { ok: true; post: Post; notice?: string } | { ok: false; error: string }
+  | { ok: true; post: Post; notice?: string }
+  | {
+      ok: false
+      error: string
+      /**
+       * The publish-gate rules a 422 named (`platform_validation[].rule`), so
+       * the screen can put a refusal where its fix is rather than in a toast.
+       */
+      rules?: string[]
+      /** The caller has told the user already; no generic toast after it. */
+      handled?: boolean
+    }
 
 /**
  * Outcome of handing the server a manually-published post's URL. `not_found`
@@ -511,7 +523,7 @@ export function usePost(postId: string): UsePostResult {
         qc.invalidateQueries({ queryKey: postKey(postId) })
         const message =
           err instanceof Error ? err.message : 'Unable to update post'
-        return { ok: false, error: message }
+        return { ok: false, error: message, rules: refusedRules(err) }
       } finally {
         transitionRef.current = null
       }
@@ -568,7 +580,7 @@ export function usePost(postId: string): UsePostResult {
       qc.invalidateQueries({ queryKey: postKey(postId) })
       const message =
         err instanceof Error ? err.message : 'Unable to schedule post'
-      return { ok: false, error: message }
+      return { ok: false, error: message, rules: refusedRules(err) }
     }
   }, [postId, qc])
 

@@ -5,6 +5,7 @@ import {
   EntitlementError,
   apiErrorFrom,
   errorMessage,
+  refusedRules,
 } from './errors'
 import { apiVoid } from './http'
 import * as staleWorkspace from '@/lib/staleWorkspace'
@@ -220,5 +221,37 @@ describe('a workspace with no plan (CON-324)', () => {
     } finally {
       gated.mockRestore()
     }
+  })
+})
+
+describe('refusedRules', () => {
+  it('names the gate rules a 422 refused on, once each', async () => {
+    const error = await apiErrorFrom(
+      jsonResponse(422, {
+        error: 'post is not ready for publish',
+        platform_validation: {
+          x: [
+            { rule: 'thread_breaks_in_single_post', message: 'Breaks' },
+            { rule: 'max_content_chars', message: 'Too long' },
+          ],
+          threads: [{ rule: 'max_content_chars', message: 'Too long' }],
+        },
+      }),
+      'Unable to update post',
+    )
+    expect(refusedRules(error)).toEqual([
+      'thread_breaks_in_single_post',
+      'max_content_chars',
+    ])
+  })
+
+  it('finds none on any other error', async () => {
+    const error = await apiErrorFrom(
+      jsonResponse(409, { error: 'post is locked' }),
+      'Unable to update post',
+    )
+    expect(refusedRules(error)).toEqual([])
+    expect(refusedRules(new Error('offline'))).toEqual([])
+    expect(refusedRules(undefined)).toEqual([])
   })
 })

@@ -128,6 +128,12 @@ export function publishesAsChain(
 const FENCE = /^[ \t]*(`{3,}|~{3,})(.*)$/
 
 /**
+ * The ready gate's refusal of divider lines in a post that is not a thread
+ * (CON-553), as `platform_validation` names it.
+ */
+export const THREAD_BREAKS_RULE = 'thread_breaks_in_single_post'
+
+/**
  * Whether the body has a divider line in it, matching `platforms.
  * HasThreadBreaks` exactly — which is what decides that the server splits a
  * thread at the author's breaks, and what its ready gate refuses on a post
@@ -335,10 +341,11 @@ function unanswered<T>(
  * The whole chain: the server's messages, with this client's files placed on
  * them.
  *
- * The editor's note, the preview's cards, the pre-publish row and the media
- * picker all read this one result, so "how many posts is this, and which one is
- * the problem" has exactly one answer on the screen — and now the same one the
- * publish gate holds, since the messages and their verdicts both came from it.
+ * The editor's thread line, the summary beside the title, the preview's cards
+ * and the Checks row all read this one result, so "how many posts is this, and
+ * which one is the problem" has exactly one answer on the screen — and now the
+ * same one the publish gate holds, since the messages and their verdicts both
+ * came from it.
  */
 export function planThread<T extends PlannableAttachment>(
   input: PlanThreadInput<T>,

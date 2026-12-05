@@ -457,14 +457,6 @@ export const posts = {
     splitOverflow:
       'This is more than {{max}} posts. Shorten it, or publish it as more than one thread.',
 
-    /**
-     * The media card, when the post is a thread. The card's other copy is
-     * still legacy English (CON-174) — these are new, so they are here.
-     */
-    mediaPerPost: 'Every limit here is per post of the thread.',
-    mediaOn: 'Post {{position}}',
-    mediaOnLabel: 'This file rides post {{position}} — pick another',
-
     postCount_one: '{{count}} post',
     postCount_other: '{{count}} posts',
 
@@ -521,6 +513,8 @@ export const posts = {
        */
       strayBreaks: "This has breaks between posts but isn't a thread.",
       makeThread: 'Make it a thread',
+      /** The toast's title when the server, not this screen, found them. */
+      refused: 'Not ready to publish',
       /**
        * A thread that came to one post with a divider still in it — before
        * or after all the text. Neither a thread of one nor a single post
@@ -700,6 +694,8 @@ export const posts = {
    */
   locked: {
     scheduled: 'This post is scheduled. Unschedule it to make changes.',
+    /** A scheduled post's lock, with when it goes out (CON-585). */
+    scheduledAt: 'Scheduled for {{when}}. Unschedule to edit.',
     published:
       'This post is published — what is here is the record of what went out.',
   },

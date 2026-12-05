@@ -205,6 +205,7 @@ function reportActionResult(
   result: TransitionStatusResult,
 ) {
   if (!result.ok) {
+    if (result.handled) return
     toast.error('Something went wrong', { description: result.error })
     return
   }

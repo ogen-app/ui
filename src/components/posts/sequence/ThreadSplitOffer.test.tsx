@@ -75,6 +75,9 @@ describe('ThreadSplitOffer', () => {
         'This would be more than 25 posts, so only a rewrite will fit.',
       ),
     ).toBeTruthy()
+    // The rewrite is the way on, so it is the primary.
+    expect(split('Rewrite as a thread').className).toContain('bg-accent')
+    expect(split('Split into a thread').className).not.toContain('bg-accent')
   })
 
   it('holds both while the assistant is already rewriting', () => {

@@ -48,8 +48,11 @@ export type ThreadLinePost = {
   overBy: number
   /** "1 image", "1 video" — what it carries, worded. */
   media: string[]
-  /** The pictures under the post's text. */
-  thumbs: { src: string; alt: string }[]
+  /**
+   * The files under the post's text; `id` is the attachment's. One with no
+   * picture to draw (`src` null) is a tile carrying `label` instead.
+   */
+  thumbs: { id: string; src: string | null; alt: string; label: string }[]
 }
 
 /** Every word the thread line shows, written by the page that holds `t`. */
@@ -98,10 +101,21 @@ export const THREAD_DROP_EVENT = 'threadline:drop'
 export const THREAD_CURRENT_EVENT = 'threadline:current'
 /** Files dropped on a post the server has not counted yet: nowhere to go. */
 export const THREAD_DROP_REFUSED_EVENT = 'threadline:dropRefused'
+/** A post's picture dragged onto another post (`detail`: which, onto which). */
+export const THREAD_MOVE_EVENT = 'threadline:move'
+
+/**
+ * What a picture under a post carries while it is dragged: its attachment's
+ * id, under a type of its own, so no other drop — a file, the body's text —
+ * can be mistaken for it, and it cannot land in the body as an image.
+ */
+const THREAD_FILE_TYPE = 'application/x-ogen-thread-file'
 
 /** `index` is the post as drawn, counting posts the server has not seen yet. */
 export type ThreadActionDetail = { action: ThreadAction; index: number }
 export type ThreadDropDetail = { files: File[]; index: number }
+/** `index` is the server's post the picture was dropped on. */
+export type ThreadMoveDetail = { attachmentId: string; index: number }
 export type ThreadCurrentDetail = number | null
 
 type Doc = EditorState['doc']
@@ -352,6 +366,30 @@ export function postAt(starts: (number | null)[], at: number): number {
   return index
 }
 
+/**
+ * The server's post a drop landed on, or `null` for one it has not counted
+ * yet. Under a post's foot it is that post — the foot is drawn where the next
+ * one starts — and anywhere else it is the post holding the drop's position.
+ */
+function serverPostAt(
+  view: EditorView,
+  value: LineState,
+  event: DragEvent,
+): number | null {
+  const layout = layoutOf(view.state.doc, value.positions)
+  const foot =
+    event.target instanceof Element
+      ? event.target.closest<HTMLElement>('[data-thread-post]')
+      : null
+  const k = foot
+    ? Number(foot.dataset.threadPost)
+    : postAt(
+        layout.posts.map((p) => p.start),
+        view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? 0,
+      )
+  return layout.posts[k]?.server ?? null
+}
+
 /** Where a post ends: the next post's start in its segment, or its segment's end. */
 export function postEnd(layout: ThreadLayout, index: number): number {
   const post = layout.posts[index]
@@ -511,16 +549,39 @@ function footDOM(view: EditorView, d: Drawn, k: number) {
     .filter(Boolean)
     .join(' ')
   foot.contentEditable = 'false'
+  // Which post this foot is under, for a picture dropped on it: the foot sits
+  // where the next post starts, so the drop's position alone would name that
+  // one instead.
+  foot.dataset.threadPost = String(k)
 
   if (spec && spec.thumbs.length > 0) {
     const thumbs = document.createElement('div')
     thumbs.className = 'thread-thumbs'
     for (const t of spec.thumbs) {
-      const img = document.createElement('img')
-      img.src = t.src
-      img.alt = t.alt
-      img.className = 'thread-thumb'
-      thumbs.append(img)
+      let tile: HTMLElement
+      if (t.src) {
+        const img = document.createElement('img')
+        img.src = t.src
+        img.alt = t.alt
+        tile = img
+      } else {
+        tile = document.createElement('span')
+        tile.textContent = t.label
+      }
+      tile.className = t.src
+        ? 'thread-thumb'
+        : 'thread-thumb thread-thumb--file'
+      // A file is moved to another post by dragging it there (CON-585): the
+      // thread line is the one place a file is put on a post.
+      tile.draggable = !locked
+      if (!locked) {
+        tile.addEventListener('dragstart', (event) => {
+          if (!event.dataTransfer) return
+          event.dataTransfer.setData(THREAD_FILE_TYPE, t.id)
+          event.dataTransfer.effectAllowed = 'move'
+        })
+      }
+      thumbs.append(tile)
     }
     foot.append(thumbs)
   }
@@ -700,7 +761,7 @@ function decorate(doc: Doc, state: Omit<LineState, 'decorations'>) {
       }
     }
     // Under the post: its foot, then the way to the next one.
-    const footKey = `foot:${k}:${fingerprint}:${spec?.count}:${spec?.overBy}:${spec?.media.join()}:${spec?.thumbs.map((t) => t.src).join()}:${post.whole}:${post.first}:${next?.whole}:${layout.posts.length}:${post.empty}`
+    const footKey = `foot:${k}:${fingerprint}:${spec?.count}:${spec?.overBy}:${spec?.media.join()}:${spec?.thumbs.map((t) => `${t.id}=${t.src ?? t.label}`).join()}:${post.whole}:${post.first}:${next?.whole}:${layout.posts.length}:${post.empty}`
     if (next && next.segment === post.segment) {
       decorations.push(
         Decoration.widget(
@@ -805,14 +866,8 @@ export function threadLinePlugin() {
         const files = event.dataTransfer?.files
         if (!value || !drawn(value) || value.input?.locked) return false
         if (!files || files.length === 0) return false
-        const layout = layoutOf(view.state.doc, value.positions)
-        const at = view.posAtCoords({ left: event.clientX, top: event.clientY })
-        const k = postAt(
-          layout.posts.map((p) => p.start),
-          at?.pos ?? 0,
-        )
         event.preventDefault()
-        const server = layout.posts[k]?.server
+        const server = serverPostAt(view, value, event)
         // A post the server has not seen yet has no index to upload onto:
         // the page says so, rather than the files vanishing.
         if (server == null) {
@@ -828,9 +883,50 @@ export function threadLinePlugin() {
         return true
       },
     },
-    view() {
+    view(editorView) {
       let reported: number | null | undefined
+      // A picture dragged from under one post onto another. Listened for on
+      // the way down, ahead of ProseMirror: the feet stop every event inside
+      // them reaching it (`stopEvent`), and a drop it did see it would take
+      // for text.
+      const carrying = (event: DragEvent) => {
+        if (!event.dataTransfer?.types.includes(THREAD_FILE_TYPE)) return null
+        const value = threadLineKey.getState(editorView.state)
+        if (!value || !drawn(value) || value.input?.locked) return null
+        return value
+      }
+      const over = (event: DragEvent) => {
+        if (!carrying(event)) return
+        event.preventDefault()
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+      }
+      const drop = (event: DragEvent) => {
+        const value = carrying(event)
+        if (!value) return
+        event.preventDefault()
+        event.stopPropagation()
+        const attachmentId = event.dataTransfer?.getData(THREAD_FILE_TYPE)
+        if (!attachmentId) return
+        const server = serverPostAt(editorView, value, event)
+        if (server == null) {
+          editorView.dom.dispatchEvent(
+            new CustomEvent(THREAD_DROP_REFUSED_EVENT),
+          )
+          return
+        }
+        editorView.dom.dispatchEvent(
+          new CustomEvent<ThreadMoveDetail>(THREAD_MOVE_EVENT, {
+            detail: { attachmentId, index: server },
+          }),
+        )
+      }
+      editorView.dom.addEventListener('dragover', over, true)
+      editorView.dom.addEventListener('drop', drop, true)
       return {
+        destroy() {
+          editorView.dom.removeEventListener('dragover', over, true)
+          editorView.dom.removeEventListener('drop', drop, true)
+        },
         update(view: EditorView) {
           const value = threadLineKey.getState(view.state)
           let current: number | null = null

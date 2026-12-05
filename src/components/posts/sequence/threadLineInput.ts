@@ -2,7 +2,11 @@ import type { TFunction } from 'i18next'
 import { counted, formatNumber } from '@/lib/intl'
 import { seamNeedle, seamTail } from '@/lib/threadSeams'
 import type { ThreadPlan } from '@/lib/threadSequence'
-import { attachmentDisplayUrl, type PostAttachment } from '@/types/attachments'
+import {
+  attachmentDisplayUrl,
+  attachmentKind,
+  type PostAttachment,
+} from '@/types/attachments'
 import type {
   ThreadLineInput,
   ThreadLineWords,
@@ -111,9 +115,24 @@ export function threadLineInput(
             ? Math.max(0, post.count - limit)
             : 0,
         media,
-        thumbs: post.attachments.flatMap((a) => {
-          const src = attachmentDisplayUrl(a)
-          return src ? [{ src, alt: a.alt_text ?? '' }] : []
+        // Every file the post carries, including one with nothing to draw —
+        // a video whose poster never rendered — which gets a tile naming it:
+        // dragging is the only way to move a file to another post (CON-585),
+        // so a file left off the line could never be moved.
+        thumbs: post.attachments.map((a) => {
+          const src = attachmentDisplayUrl(a) ?? null
+          return {
+            id: a.id,
+            src,
+            alt: a.alt_text ?? '',
+            label: src
+              ? ''
+              : t(
+                  attachmentKind(a.mime_type) === 'video'
+                    ? 'posts.media.tile.video'
+                    : 'posts.media.tile.noPreview',
+                ),
+          }
         }),
       }
     }),

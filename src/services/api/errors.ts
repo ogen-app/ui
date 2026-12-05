@@ -228,6 +228,26 @@ function validationDetails(
 }
 
 /**
+ * The publish-gate rules a refusal named, deduplicated — `max_content_chars`,
+ * `thread_breaks_in_single_post` — read off the 422's `platform_validation`.
+ * Empty for any other error. The prose is for a toast; these are for a screen
+ * that can put the refusal where its fix is (CON-585).
+ */
+export function refusedRules(err: unknown): string[] {
+  if (!(err instanceof ApiError)) return []
+  const byPlatform = (err.body as ApiErrorBody | undefined)?.platform_validation
+  if (!byPlatform || typeof byPlatform !== 'object') return []
+  const rules = new Set<string>()
+  for (const errs of Object.values(byPlatform)) {
+    if (!Array.isArray(errs)) continue
+    for (const e of errs) {
+      if (typeof e?.rule === 'string' && e.rule) rules.add(e.rule)
+    }
+  }
+  return [...rules]
+}
+
+/**
  * The error body, or null when there wasn't one to read.
  *
  * A response body can only be consumed once, which is why this is separate from

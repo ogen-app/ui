@@ -9,7 +9,11 @@ import { counted, formatNumber } from '@/lib/intl'
 import { useCharLimit } from '@/hooks/useCharLimit'
 import { cn } from '@/lib/styles'
 import { charCount, markdownToSocialText } from '@/lib/socialText.ts'
-import type { ThreadPlan } from '@/lib/threadSequence'
+import {
+  hasThreadBreaks,
+  SEQUENCE_SLUG,
+  type ThreadPlan,
+} from '@/lib/threadSequence'
 import {
   attachmentDisplayUrl,
   attachmentKind,
@@ -340,7 +344,17 @@ export function PostPreviewPanel({
       )}
 
       {!platform ? (
-        <Note>{t('posts.preview.noPlatform')}</Note>
+        // A thread is split for a platform, so with none it says which two
+        // would split it — and so does an automatic post whose dividers will
+        // make it one. Any other post has nothing thread-shaped to wait for.
+        <Placeholder>
+          {t(
+            postType === SEQUENCE_SLUG ||
+              (!doc.platform_post_type && hasThreadBreaks(doc.content))
+              ? 'posts.sequence.splitNoPlatform'
+              : 'posts.preview.noPlatform',
+          )}
+        </Placeholder>
       ) : !Renderer ? (
         <Note>
           {t('posts.preview.noRenderer', { platform: platform.name })}
@@ -348,7 +362,11 @@ export function PostPreviewPanel({
       ) : (
         <>
           {isThread && sequence && sequence.state !== 'ready' ? (
-            <ThreadWaiting state={sequence.state} onRetry={onRetry} />
+            <ThreadWaiting
+              state={sequence.state}
+              expected={doc.thread_segments?.length ?? 0}
+              onRetry={onRetry}
+            />
           ) : isStory ? (
             <StoryPreview
               text={text}
@@ -439,6 +457,7 @@ export function PostPreviewPanel({
             story={isStory}
             thread={isThread}
             sequence={!!sequence}
+            drawn={!!previewSequence && previewSequence.length > 0}
             max={limit}
             accountConnected={author.connected}
           />
@@ -461,6 +480,7 @@ function Notes({
   markdown,
   text,
   sequence,
+  drawn,
   imageCount,
   videoCount,
   pdfCount,
@@ -480,6 +500,8 @@ function Notes({
   publishesTitle: boolean
   /** The post is a thread, and the editor handed over its plan. */
   sequence: boolean
+  /** The plan's posts are drawn above — not waiting, failed or empty. */
+  drawn: boolean
   markdown: string
   /** The flattened copy, as the network would receive it. */
   text: string
@@ -560,10 +582,11 @@ function Notes({
     notes.push(t('posts.preview.notes.formatting', { platform }))
   }
 
-  // A thread always arrives with its plan, so this says what the card above
-  // is. (The sentence for a thread drawn without one — "Ogen does not send the
-  // thread yet" — went with the flag that made it reachable, CON-556.)
-  if (thread && sequence) {
+  // Says what the card above is, so only once there is one: under the loading
+  // rows, a failure or an empty body there are no posts "below" (CON-585).
+  // (The sentence for a thread drawn without its plan — "Ogen does not send
+  // the thread yet" — went with the flag that made it reachable, CON-556.)
+  if (thread && drawn) {
     notes.push(t('posts.sequence.previewNote'))
   }
 
@@ -660,40 +683,59 @@ function Notes({
   )
 }
 
+/** Skeleton rows drawn while a thread's split is on its way. */
+const PENDING_ROWS = { fallback: 3, max: 8 }
+
 /**
  * A thread the preview has no split for yet, in place of the card (CON-556).
  *
- * Pending is skeleton rows — an avatar and two lines each, three of them,
- * since how many posts are coming is exactly what is not known yet — rather
- * than an empty card under "each post below". The other three states have no
- * card to draw at all, so each says why: the request failed (with a retry),
- * there is nothing written, or no platform to split it for.
+ * Pending is the sentence saying what is happening over skeleton rows — an
+ * avatar and two lines each, one per post the thread is expected to have —
+ * rather than an empty card under "each post below". The expected count is
+ * the split the server stored on the last save: pending only happens before
+ * the first answer (later edits keep the last one, marked stale), so the
+ * stored split is the only count there is. With none, three; never more than
+ * eight, which is already a long column of grey. The other three states have
+ * no card to draw at all, so each says why: the request failed (with a
+ * retry), there is nothing written, or no platform to split it for.
  */
 function ThreadWaiting({
   state,
+  expected,
   onRetry,
 }: {
   state: 'pending' | 'error' | 'empty' | 'noPlatform'
+  /** How many posts the post's stored split has; 0 for none. */
+  expected: number
   onRetry?: () => void
 }) {
   const { t } = useTranslation()
 
   if (state === 'pending') {
+    const rows = Math.min(
+      expected > 0 ? expected : PENDING_ROWS.fallback,
+      PENDING_ROWS.max,
+    )
     return (
-      <div
-        className="flex flex-col gap-4 rounded-sm border border-border bg-primary p-3"
-        aria-busy="true"
-        aria-label={t('posts.sequence.splitPending')}
-      >
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="flex gap-2">
-            <Skeleton className="size-9 shrink-0 rounded-full" />
-            <div className="flex flex-1 flex-col gap-2 pt-1">
-              <Skeleton className="h-3 w-full" />
-              <Skeleton className="h-3 w-2/3" />
+      <div className="flex flex-col gap-2" aria-busy="true">
+        <p className="text-sm text-secondary-foreground">
+          {t('posts.sequence.splitPending')}
+        </p>
+        <div
+          className="flex flex-col gap-4 rounded-sm border border-border bg-primary p-3"
+          data-testid="thread-pending-rows"
+          aria-hidden
+        >
+          {Array.from({ length: rows }, (_, i) => (
+            <div key={i} className="flex gap-2">
+              <Skeleton className="size-9 shrink-0 rounded-full" />
+              <div className="flex flex-1 flex-col gap-2 pt-1">
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-3 w-2/3" />
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     )
   }
@@ -710,18 +752,30 @@ function ThreadWaiting({
   }
 
   return (
-    <Note>
+    <Placeholder>
       {t(
         state === 'empty'
           ? 'posts.sequence.splitEmpty'
           : 'posts.sequence.splitNoPlatform',
       )}
-    </Note>
+    </Placeholder>
   )
 }
 
 function Note({ children }: { children: ReactNode }) {
   return <p className="text-sm text-tertiary-foreground">{children}</p>
+}
+
+/**
+ * Where the card goes once there is one to draw: its shape, dashed and on no
+ * surface — the look of a thing not there yet (CON-556's frame C).
+ */
+function Placeholder({ children }: { children: ReactNode }) {
+  return (
+    <p className="rounded-md border border-dashed border-border p-6 text-sm text-tertiary-foreground">
+      {children}
+    </p>
+  )
 }
 
 /** Formatting that will not survive publishing — worth saying so once. */

@@ -393,10 +393,6 @@ export const posts: UkrainianTranslation['posts'] = {
     splitOverflow:
       'Тут більше ніж {{max}} дописів. Скоротіть текст або опублікуйте його кількома тредами.',
 
-    mediaPerPost: 'Усі обмеження тут — на один допис треду.',
-    mediaOn: 'Допис {{position}}',
-    mediaOnLabel: 'Цей файл іде з дописом {{position}} — оберіть інший',
-
     postCount_one: '{{count}} допис',
     postCount_few: '{{count}} дописи',
     postCount_many: '{{count}} дописів',
@@ -436,6 +432,7 @@ export const posts: UkrainianTranslation['posts'] = {
         'Дописи {{positions}} дуже короткі — може, це випадкові розриви?',
       runts_other:
         'Дописи {{positions}} дуже короткі — може, це випадкові розриви?',
+      refused: 'Ще не готово до публікації',
       strayBreaks: 'Тут є розриви між дописами, але це не тред.',
       makeThread: 'Зробити тредом',
       singularBreaks:
@@ -574,6 +571,8 @@ export const posts: UkrainianTranslation['posts'] = {
 
   locked: {
     scheduled: 'Цей допис заплановано. Щоб внести зміни, скасуйте планування.',
+    scheduledAt:
+      'Заплановано на {{when}}. Щоб редагувати, скасуйте планування.',
     published:
       'Цей допис опубліковано — тут зберігається запис того, що вийшло.',
   },

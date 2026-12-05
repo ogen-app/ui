@@ -142,10 +142,6 @@ export const posts: Translation['posts'] = {
     splitOverflow:
       'Esto son más de {{max}} publicaciones. Acórtalo o publícalo como más de un hilo.',
 
-    mediaPerPost: 'Todos los límites de aquí son por publicación del hilo.',
-    mediaOn: 'Publicación {{position}}',
-    mediaOnLabel: 'Este archivo va en la publicación {{position}}: elige otra',
-
     postCount_one: '{{count}} publicación',
     postCount_other: '{{count}} publicaciones',
 
@@ -170,6 +166,7 @@ export const posts: Translation['posts'] = {
         'La publicación {{positions}} es muy corta: ¿es un salto involuntario?',
       runts_other:
         'Las publicaciones {{positions}} son muy cortas: ¿son saltos involuntarios?',
+      refused: 'Aún no se puede publicar',
       strayBreaks: 'Esto tiene cortes entre publicaciones, pero no es un hilo.',
       makeThread: 'Convertir en hilo',
       singularBreaks:
@@ -497,6 +494,8 @@ export const posts: Translation['posts'] = {
   locked: {
     scheduled:
       'Esta publicación está programada. Cancela la programación para modificarla.',
+    scheduledAt:
+      'Programada para {{when}}. Cancela la programación para editarla.',
     published:
       'Esta publicación ya salió — lo que ves es el registro de lo que se publicó.',
   },

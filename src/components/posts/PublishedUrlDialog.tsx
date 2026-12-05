@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -79,11 +79,17 @@ export function PublishedUrlDialog({
   const [verifying, setVerifying] = useState(false)
   const [skipping, setSkipping] = useState(false)
 
+  // What was typed when a refusal the page explained closed the dialog. The
+  // server saved none of it, and the link is the one thing here nobody asks
+  // for again — so the next opening, after the post is fixed, starts from it.
+  const kept = useRef<string | null>(null)
+
   // Reopening is a fresh attempt: a stale "we couldn't find that post" from
   // last time would read as a verdict on the URL not yet typed.
   useEffect(() => {
     if (!isOpen) return
-    setUrl('')
+    setUrl(kept.current ?? '')
+    kept.current = null
     setStage({ kind: 'input' })
     setVerifying(false)
     setSkipping(false)
@@ -131,6 +137,14 @@ export function PublishedUrlDialog({
     setSkipping(true)
     const result = await saveUnverified(typedUrl)
     setSkipping(false)
+    // The page has already said why, and opened the Checks tab where the fix
+    // is (`thread_breaks_in_single_post`); a second toast over a dialog left
+    // open would hide it.
+    if (!result.ok && result.handled) {
+      kept.current = url
+      onClose()
+      return
+    }
     if (result.ok) {
       toast.success(
         alreadyPublished
