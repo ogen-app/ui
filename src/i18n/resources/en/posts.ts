@@ -700,6 +700,8 @@ export const posts = {
    */
   locked: {
     scheduled: 'This post is scheduled. Unschedule it to make changes.',
+    /** A scheduled post's lock, with when it goes out (CON-585). */
+    scheduledAt: 'Scheduled for {{when}}. Unschedule to edit.',
     published:
       'This post is published — what is here is the record of what went out.',
   },
