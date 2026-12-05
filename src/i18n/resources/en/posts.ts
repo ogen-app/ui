@@ -521,6 +521,8 @@ export const posts = {
        */
       strayBreaks: "This has breaks between posts but isn't a thread.",
       makeThread: 'Make it a thread',
+      /** The toast's title when the server, not this screen, found them. */
+      refused: 'Not ready to publish',
       /**
        * A thread that came to one post with a divider still in it — before
        * or after all the text. Neither a thread of one nor a single post

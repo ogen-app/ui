@@ -170,6 +170,7 @@ export const posts: Translation['posts'] = {
         'La publicación {{positions}} es muy corta: ¿es un salto involuntario?',
       runts_other:
         'Las publicaciones {{positions}} son muy cortas: ¿son saltos involuntarios?',
+      refused: 'Aún no se puede publicar',
       strayBreaks: 'Esto tiene cortes entre publicaciones, pero no es un hilo.',
       makeThread: 'Convertir en hilo',
       singularBreaks:

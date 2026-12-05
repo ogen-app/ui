@@ -128,6 +128,12 @@ export function publishesAsChain(
 const FENCE = /^[ \t]*(`{3,}|~{3,})(.*)$/
 
 /**
+ * The ready gate's refusal of divider lines in a post that is not a thread
+ * (CON-553), as `platform_validation` names it.
+ */
+export const THREAD_BREAKS_RULE = 'thread_breaks_in_single_post'
+
+/**
  * Whether the body has a divider line in it, matching `platforms.
  * HasThreadBreaks` exactly — which is what decides that the server splits a
  * thread at the author's breaks, and what its ready gate refuses on a post
