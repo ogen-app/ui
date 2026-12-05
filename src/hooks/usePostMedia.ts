@@ -212,8 +212,8 @@ export function usePostMedia(post: Post) {
 
   // The chain — here rather than in the route because every input it takes is
   // already joined in this hook: the server's messages, the attachments and the
-  // platform's media caps. The route reads it for the note, the preview card
-  // and the checks bar. Nothing writes it back: `thread_segments` is derived
+  // platform's media caps. The route reads it for the editor's thread line,
+  // the summary beside the title, the preview's cards and the Checks row. Nothing writes it back: `thread_segments` is derived
   // server-side and ignored on a write.
   const plan = useMemo(
     () =>

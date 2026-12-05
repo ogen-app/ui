@@ -335,10 +335,11 @@ function unanswered<T>(
  * The whole chain: the server's messages, with this client's files placed on
  * them.
  *
- * The editor's note, the preview's cards, the pre-publish row and the media
- * picker all read this one result, so "how many posts is this, and which one is
- * the problem" has exactly one answer on the screen — and now the same one the
- * publish gate holds, since the messages and their verdicts both came from it.
+ * The editor's thread line, the summary beside the title, the preview's cards
+ * and the Checks row all read this one result, so "how many posts is this, and
+ * which one is the problem" has exactly one answer on the screen — and now the
+ * same one the publish gate holds, since the messages and their verdicts both
+ * came from it.
  */
 export function planThread<T extends PlannableAttachment>(
   input: PlanThreadInput<T>,
