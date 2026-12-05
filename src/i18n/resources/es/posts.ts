@@ -497,6 +497,8 @@ export const posts: Translation['posts'] = {
   locked: {
     scheduled:
       'Esta publicación está programada. Cancela la programación para modificarla.',
+    scheduledAt:
+      'Programada para {{when}}. Cancela la programación para editarla.',
     published:
       'Esta publicación ya salió — lo que ves es el registro de lo que se publicó.',
   },

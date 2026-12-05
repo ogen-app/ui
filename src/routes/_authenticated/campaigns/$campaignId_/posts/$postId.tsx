@@ -1125,7 +1125,10 @@ function PostEditorSurface({
             <div className="flex flex-col gap-3 px-3 pt-4 pb-40 lg:px-6">
               {/* Above everything the lock applies to. */}
               <div className="empty:hidden">
-                <PostLockNotice status={doc.status} />
+                <PostLockNotice
+                  status={doc.status}
+                  scheduledAt={doc.scheduled_at}
+                />
               </div>
               {/* Why a failed one failed. Never alongside the lock — a failed
                 post isn't locked. */}
