@@ -112,6 +112,11 @@ type PostContentEditorProps = {
    */
   telegram?: boolean
   /**
+   * The network shows the text plain (Pinterest, CON-591): no formatting
+   * toolbar, so nothing offers bold the pin would drop.
+   */
+  plain?: boolean
+  /**
    * Set to a function that hands over the text on screen now, past the
    * debounce — for a write that must not miss the last keystrokes (a live
    * edit's Update). It also reports that text through `onContentChange`.
@@ -138,6 +143,7 @@ export function PostContentEditor({
   onMoveToPost,
   mediaAccept = 'image/*,video/*',
   telegram = false,
+  plain = false,
   flushRef,
 }: PostContentEditorProps) {
   const frozen = readOnly || busy
@@ -353,7 +359,7 @@ export function PostContentEditor({
         // BlockNote's drag handle would, and its own controls add and move
         // posts.
         sideMenu={!thread}
-        formattingToolbar={!telegram}
+        formattingToolbar={!telegram && !plain}
         className={cn(thread && 'thread-editor')}
       >
         {telegram && <TelegramToolbar />}

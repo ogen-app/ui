@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BooksIcon } from '@phosphor-icons/react'
 import { isNotGrounded } from '@/lib/grounding'
@@ -31,6 +32,8 @@ type Props = Parameters<typeof PublishingSettings>[0] & {
   onOpenTab: (tab: PostTab) => void
   /** Sends the post assistant an instruction — Rewrite for Telegram. */
   onAskAssistant?: (instruction: string) => void
+  /** A pin's other pins of the same page, under Health (CON-591). */
+  pinsForLink?: ReactNode
 }
 
 /**
@@ -63,6 +66,7 @@ export function PostOverviewTab({
   notes,
   onOpenTab,
   onAskAssistant,
+  pinsForLink,
   ...publishing
 }: Props) {
   const { t } = useTranslation()
@@ -91,6 +95,12 @@ export function PostOverviewTab({
                 onOpen={() => onOpenTab('checks')}
               />
             </SettingList>
+          </SideSection>
+        )}
+
+        {pinsForLink && (
+          <SideSection title={t('pinterest.pins.title')}>
+            {pinsForLink}
           </SideSection>
         )}
 

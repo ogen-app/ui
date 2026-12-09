@@ -20,7 +20,38 @@ export type ZernioAccount = {
   isActive: boolean
   connectedAt: string
   lastSyncedAt: string
+  /** The account's own options (CON-590). Absent from an older API. */
+  settings?: ZernioAccountSettings
 }
+
+export type ZernioAccountSettings = {
+  /** UTM tags on the destination links this account sends. On by default. */
+  tagLinks: boolean
+}
+
+/**
+ * One board of a Pinterest account (CON-590): Ogen's copy, refreshed from
+ * Zernio when it is a quarter of an hour old. `isDefault` and `lastUsedAt` are
+ * Ogen's own — Zernio reports neither.
+ */
+export type PinterestBoard = {
+  id: string
+  name: string
+  description: string
+  /** `public`, `secret` or `protected`, lower-case. */
+  privacy: string
+  url: string
+  isDefault: boolean
+  lastUsedAt: string | null
+}
+
+export type PinterestBoards = {
+  accountId: string
+  defaultBoardId?: string
+  boards: PinterestBoard[]
+}
+
+export type BoardPrivacy = 'public' | 'secret'
 
 export type ZernioAccountsResponse = {
   accounts: ZernioAccount[]
@@ -42,7 +73,7 @@ export type ConnectLinkResponse = {
  * Optional on the wire — the backend stamps a default per platform but can't
  * always classify — so the badge is omitted rather than guessed.
  */
-export type ConnectTargetKind = 'organization' | 'page' | 'personal'
+export type ConnectTargetKind = 'organization' | 'page' | 'personal' | 'board'
 
 /**
  * One thing the authorized account could publish as: a Facebook Page, a
@@ -58,6 +89,9 @@ export type ConnectTarget = {
   kind?: ConnectTargetKind
   username?: string
   avatarUrl?: string
+  /** A Pinterest board's privacy (`public`, `secret`); boards only. */
+  privacy?: string
+  description?: string
 }
 
 /** The choice awaiting the user, keyed by an opaque single-use connection id. */
@@ -95,6 +129,13 @@ export type ZernioErrorCode =
   | 'telegram_code_expired'
   | 'invalid_chat'
   | 'connect_mode_unsupported'
+  // Pinterest's boards (CON-590): a name the account already has, a board
+  // that went from Pinterest, an account whose token Zernio can't use, and an
+  // account that isn't Pinterest's.
+  | 'board_name_taken'
+  | 'board_not_found'
+  | 'reconnect_required'
+  | 'not_pinterest'
   | 'unknown'
 
 export class ZernioError extends Error {

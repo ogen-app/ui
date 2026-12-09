@@ -70,6 +70,8 @@ import { errors } from './en/errors'
 import { onboarding } from './en/onboarding'
 import { tables } from './en/tables'
 import { telegram } from './en/telegram'
+import { pinterest } from './en/pinterest'
+import { postTo } from './en/postTo'
 
 export const en = {
   common,
@@ -111,6 +113,8 @@ export const en = {
   onboarding,
   tables,
   telegram,
+  pinterest,
+  postTo,
 }
 
 export type Translation = typeof en

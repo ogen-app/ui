@@ -50,6 +50,9 @@ const UNREPORTED: Record<string, readonly WireMeasure[]> = {
   linkedin: ['saves'],
   // Facebook reports all nine; listed for the reader who comes looking.
   facebook: [],
+  // Impressions, saves and clicks per pin (CON-590); outbound clicks only for
+  // the whole account, which the Analytics page shows on its own card.
+  pinterest: ['reach', 'likes', 'comments', 'shares', 'views'],
 }
 
 /** Whether this platform is believed to measure this at all. */

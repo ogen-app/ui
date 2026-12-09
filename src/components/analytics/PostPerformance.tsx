@@ -18,9 +18,12 @@ import {
   hourTicks,
   paceSentence,
   postSeries,
+  spanOf,
   startsAtZero,
 } from './postHistory'
 import { Basis, NotYet } from './shell'
+import { Chip } from '@/components/ui/chip'
+import { PINTEREST } from '@/lib/pinterest'
 import {
   readingShape,
   type Insight,
@@ -210,6 +213,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
  */
 export function PostWhatHappened({ view }: { view: PostPerformanceView }) {
   const { t } = useTranslation()
+  const pinterest =
+    usePlatformCatalog().resolve(view.post.platform)?.zernioId === PINTEREST
   const [picked, setPicked] = useState<MeasureId | null>(null)
   const [reading, setReading] = useState<PostSeriesReading>('total')
 
@@ -241,7 +246,18 @@ export function PostWhatHappened({ view }: { view: PostPerformanceView }) {
   // Falls back rather than resetting, as on the campaign: Reach when it was
   // reported, else whatever leads the row.
   const metric = tiles.find((m) => m.measure === picked) ?? tiles[0]
-  const lead = paceSentence(t, view.pace, view.maturity === 'counting')
+  // A pin is found for months, so while it is still earning the line says
+  // how long pins usually take rather than how this one compares so far.
+  const lead =
+    pinterest &&
+    view.maturity === 'counting' &&
+    view.pace?.typicalHalfLife &&
+    view.ageHours > 0
+      ? t('pinterest.analytics.pace', {
+          age: spanOf(t, view.ageHours),
+          typical: spanOf(t, view.pace.typicalHalfLife),
+        })
+      : paceSentence(t, view.pace, view.maturity === 'counting')
   const insights = [
     bandInsight(t, metric),
     percentileInsight(t, view),
@@ -288,6 +304,18 @@ export function PostWhatHappened({ view }: { view: PostPerformanceView }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {/* What a pin has no figure for, named rather than drawn as zero. */}
+      {pinterest && (
+        <p className="flex flex-wrap items-center gap-1.5 text-xs text-tertiary-foreground">
+          <span>{t('pinterest.analytics.notReported')}</span>
+          {(['reach', 'outboundClicks', 'comments', 'shares'] as const).map(
+            (m) => (
+              <Chip key={m}>{t(`pinterest.analytics.measures.${m}`)}</Chip>
+            ),
+          )}
+        </p>
       )}
 
       <Foot view={view} />

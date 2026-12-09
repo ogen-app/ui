@@ -53,6 +53,14 @@ export const strategySchema = z.object({
     z.object({
       id: z.string(),
       post_types: z.array(z.string()),
+      // Carried through untouched: the campaign's Pinterest defaults, edited
+      // on its settings page (CON-591).
+      options: z
+        .object({
+          default_boards: z.record(z.string(), z.string()).optional(),
+          default_link: z.string().optional(),
+        })
+        .optional(),
     }),
   ),
 })

@@ -15,6 +15,7 @@ import { cn } from '@/lib'
 import type { PlatformView } from '@/lib/platformDictionary'
 import { listPosts } from '@/services/api/posts'
 import { WORKSPACE_POSTS_KEY } from '@/lib/queryKeys'
+import { PINS_PER_DAY, PINTEREST } from '@/lib/pinterest'
 import { toast } from '@/stores/toastStore'
 import type { Post } from '@/types/posts'
 
@@ -147,7 +148,11 @@ export function AutoPublishControl({ view }: { view: PlatformView }) {
                 </p>
                 <p className="text-sm text-tertiary-foreground">
                   {allowed
-                    ? t('workspaceSettings.autoPublish.allowedBody')
+                    ? info.zernioId === PINTEREST
+                      ? t('pinterest.settings.autoPublish', {
+                          count: PINS_PER_DAY,
+                        })
+                      : t('workspaceSettings.autoPublish.allowedBody')
                     : t('workspaceSettings.autoPublish.blockedBody')}
                 </p>
               </div>

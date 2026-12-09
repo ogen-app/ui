@@ -17,6 +17,8 @@ import {
   type ConnectTarget,
 } from '@/types/integrations'
 import { cn } from '@/lib'
+import { isSecretBoard } from '@/lib/pinterest'
+import { BoardMark } from '@/components/pinterest/BoardPicker'
 import { connectErrorMessage } from './connectPlatform'
 
 /**
@@ -60,6 +62,11 @@ export function ConnectPicker({
 
   const platform = data ? getPlatformByZernioId(data.platform) : undefined
   const platformName = platform?.name ?? data?.platform ?? ''
+  // Pinterest's step is a board, not a page (CON-591): the board picked is
+  // where the account's pins go by default, so the screen says that.
+  const boards =
+    !!data?.options.length && data.options.every((o) => o.kind === 'board')
+  const boardOwner = data?.options.find((o) => o.username)?.username
 
   const submit = () => {
     if (!chosen || !data) return
@@ -79,7 +86,11 @@ export function ConnectPicker({
 
   return (
     <PickerFrame
-      title={t('workspaceSettings.connect.picker.title')}
+      title={
+        boards
+          ? t('pinterest.connect.title')
+          : t('workspaceSettings.connect.picker.title')
+      }
       back={back}
     >
       {isPending ? (
@@ -111,9 +122,15 @@ export function ConnectPicker({
         </Card>
       ) : (
         <Card
-          title={t('workspaceSettings.connect.picker.legend', {
-            platform: platformName,
-          })}
+          title={
+            boards
+              ? boardOwner
+                ? t('pinterest.connect.legend', { handle: boardOwner })
+                : t('pinterest.connect.legendNoHandle')
+              : t('workspaceSettings.connect.picker.legend', {
+                  platform: platformName,
+                })
+          }
         >
           <form
             className="flex flex-col gap-4"
@@ -123,9 +140,11 @@ export function ConnectPicker({
             }}
           >
             <p className="text-sm">
-              {t('workspaceSettings.connect.picker.body', {
-                platform: platformName,
-              })}
+              {boards
+                ? t('pinterest.connect.body')
+                : t('workspaceSettings.connect.picker.body', {
+                    platform: platformName,
+                  })}
             </p>
 
             <fieldset className="min-w-0" disabled={select.isPending}>
@@ -137,13 +156,21 @@ export function ConnectPicker({
               <ul className="flex flex-col gap-2">
                 {data.options.map((option) => (
                   <li key={option.id} className="min-w-0">
-                    <TargetRow
-                      target={option}
-                      platformName={platformName}
-                      platform={platform}
-                      selected={chosen === option.id}
-                      onSelect={() => setChosen(option.id)}
-                    />
+                    {option.kind === 'board' ? (
+                      <BoardTargetRow
+                        target={option}
+                        selected={chosen === option.id}
+                        onSelect={() => setChosen(option.id)}
+                      />
+                    ) : (
+                      <TargetRow
+                        target={option}
+                        platformName={platformName}
+                        platform={platform}
+                        selected={chosen === option.id}
+                        onSelect={() => setChosen(option.id)}
+                      />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -165,9 +192,11 @@ export function ConnectPicker({
                 disabled={!chosen || select.isPending}
                 loading={select.isPending}
               >
-                {t('workspaceSettings.connect.picker.submit', {
-                  platform: platformName,
-                })}
+                {boards
+                  ? t('pinterest.connect.submit')
+                  : t('workspaceSettings.connect.picker.submit', {
+                      platform: platformName,
+                    })}
               </Button>
               <Button size="sm" variant="outline" asChild>
                 <Link to={back}>
@@ -246,6 +275,61 @@ function TargetRow({
           </span>
         </div>
         <span className="sr-only">{platformName}</span>
+      </div>
+    </label>
+  )
+}
+
+/**
+ * One of the account's boards: its letter, its name, and who can see it —
+ * a secret board tagged, as Pinterest marks one. The radio is the row's own,
+ * as on `TargetRow`.
+ */
+function BoardTargetRow({
+  target,
+  selected,
+  onSelect,
+}: {
+  target: ConnectTarget
+  selected: boolean
+  onSelect: () => void
+}) {
+  const { t } = useTranslation()
+  const secret = isSecretBoard(target.privacy)
+  return (
+    <label className="block min-w-0 cursor-pointer">
+      <input
+        type="radio"
+        name="connect-target"
+        value={target.id}
+        checked={selected}
+        onChange={onSelect}
+        className="peer sr-only"
+      />
+      <div
+        className={cn(
+          'flex items-center gap-3 rounded-md border border-border bg-primary px-4 py-3 min-w-0',
+          'transition-colors hover:bg-secondary',
+          'peer-checked:border-accent peer-checked:bg-secondary',
+          'peer-focus-visible:outline-2 peer-focus-visible:outline-ring',
+        )}
+      >
+        <BoardMark name={target.name} className="size-8 text-sm" />
+        <div className="flex min-w-0 flex-col">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-sm font-medium">{target.name}</span>
+            {secret && (
+              <span className="shrink-0 rounded-sm bg-tertiary px-1.5 py-0.5 text-xs text-tertiary-foreground">
+                {t('pinterest.connect.secret')}
+              </span>
+            )}
+          </span>
+          <span className="truncate text-xs text-tertiary-foreground">
+            {secret
+              ? t('pinterest.connect.secretLine')
+              : target.description?.trim() || t('pinterest.connect.public')}
+          </span>
+        </div>
       </div>
     </label>
   )
@@ -355,6 +439,8 @@ function kindLabel(kind: ConnectTarget['kind'], t: TFunction): string | null {
       return t('workspaceSettings.connect.picker.kind.page')
     case 'personal':
       return t('workspaceSettings.connect.picker.kind.personal')
+    case 'board':
+      return null
     default:
       return null
   }

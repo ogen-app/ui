@@ -118,7 +118,7 @@ describe('the operator-controlled catalogue (CON-292)', () => {
   // Seeded disabled by the same migration, so each is a one-toggle launch
   // rather than a deploy. They reach no tenant until an operator says so —
   // the list endpoint filters on `enabled`, which is why nothing here has to.
-  it.each(['tiktok', 'pinterest', 'reddit'])(
+  it.each(['tiktok', 'reddit'])(
     'ships support for %s ahead of its switch',
     (slug) => {
       const info = getPlatformByZernioId(slug)
@@ -399,6 +399,26 @@ describe('the Telegram entry', () => {
       'text-post',
       'image-post',
       'album',
+      'video',
+    ])
+  })
+})
+
+// Pinterest went behind its own flag with CON-591, for Telegram's reason: a
+// pin needs its board, link and checks, which only the flag's screens draw.
+describe('the Pinterest entry', () => {
+  afterEach(() => clearFlagOverrides())
+
+  it('is unknown while the flag is off', () => {
+    setFlagOverride('pinterest', false)
+    expect(getPlatformByZernioId('pinterest')).toBeUndefined()
+  })
+
+  it('answers once the flag is on, with its two pins', () => {
+    setFlagOverride('pinterest', true)
+    const info = getPlatformByZernioId('pinterest')
+    expect(info?.postTypes.map((pt) => pt.slug)).toEqual([
+      'image-post',
       'video',
     ])
   })

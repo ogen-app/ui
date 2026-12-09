@@ -185,6 +185,12 @@ export function togglePostType(
  */
 export function deriveTargetPlatforms(
   targets: readonly CampaignAccountTarget[],
+  /**
+   * The campaign's entries as they are, whose per-platform `options` (a
+   * campaign's Pinterest boards and link, CON-590) this card knows nothing
+   * about and must not drop — the PUT restates `target_platforms` whole.
+   */
+  previous: readonly CampaignPlatform[] = [],
 ): CampaignPlatform[] {
   const byPlatform = new Map<string, string[]>()
   for (const t of targets) {
@@ -195,7 +201,10 @@ export function deriveTargetPlatforms(
     }
     for (const slug of t.post_types) if (!slugs.includes(slug)) slugs.push(slug)
   }
-  return [...byPlatform].map(([id, post_types]) => ({ id, post_types }))
+  return [...byPlatform].map(([id, post_types]) => {
+    const options = previous.find((tp) => tp.id === id)?.options
+    return options ? { id, post_types, options } : { id, post_types }
+  })
 }
 
 export type CampaignAccountRow = {

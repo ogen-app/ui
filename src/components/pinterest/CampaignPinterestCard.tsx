@@ -1,0 +1,213 @@
+import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { CaretDownIcon } from '@phosphor-icons/react'
+import { AccountAvatar } from '@/components/ui/account-avatar'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import { useFeatureFlag } from '@/config/featureFlags'
+import { useUpdateCampaign } from '@/hooks/useCampaigns'
+import { usePinterestBoards, useRefreshBoards } from '@/hooks/usePinterest'
+import { usePlatformViews } from '@/hooks/usePlatforms'
+import { campaignToPayload } from '@/lib/campaignPayload'
+import { connectedAccounts } from '@/lib/platformDictionary'
+import { linkProblem, PINTEREST } from '@/lib/pinterest'
+import { accountLabel } from '@/lib/publishingAccount'
+import type {
+  Campaign,
+  CampaignPlatform,
+  CampaignPlatformOptions,
+  PublisherAccount,
+} from '@/types/campaigns'
+import type { PlatformInfo } from '@/lib/platformDictionary'
+import { BoardMark, BoardPicker } from './BoardPicker'
+import { linkProblemText } from './pinRules'
+
+/**
+ * The campaign's Pinterest card (CON-591 board 5 C), on its settings: the
+ * board each account's pins from this campaign go to unless a pin picks one,
+ * and the link a pin made from a post without one is given. Both are stored
+ * in the campaign's Pinterest entry (`target_platforms[].options`), and each
+ * change is saved on its own — a pick, a link field left.
+ *
+ * Only on a campaign that takes Pinterest.
+ */
+export function CampaignPinterestCard({ campaign }: { campaign: Campaign }) {
+  const { t } = useTranslation()
+  const flag = useFeatureFlag('pinterest')
+  const view = usePlatformViews().find((v) => v.info.zernioId === PINTEREST)
+  const entry = view
+    ? campaign.target_platforms.find((tp) => tp.id === view.platform.id)
+    : undefined
+  const { mutate } = useUpdateCampaign({
+    errorTitle: t('pinterest.campaign.failed'),
+  })
+  const linkId = useId()
+  const [link, setLink] = useState(entry?.options?.default_link ?? '')
+  const problem = linkProblem(link)
+
+  if (!flag || !view || !entry) return null
+  const accounts = connectedAccounts(view)
+
+  const save = (options: CampaignPlatformOptions) => {
+    const next: CampaignPlatform[] = campaign.target_platforms.map((tp) =>
+      tp.id === entry.id ? { ...tp, options: cleanOptions(options) } : tp,
+    )
+    mutate({
+      id: campaign.id,
+      payload: campaignToPayload(campaign, { target_platforms: next }),
+    })
+  }
+  const options = entry.options ?? {}
+
+  return (
+    <Card title={t('pinterest.campaign.title')} capped>
+      <div className="flex flex-col gap-4 text-sm">
+        <p>{t('pinterest.campaign.body')}</p>
+        {accounts.length === 0 ? (
+          <p className="text-tertiary-foreground">
+            {t('pinterest.campaign.noAccounts')}
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border border-y border-border">
+            {accounts.map((a) => (
+              <AccountBoardRow
+                key={a.id}
+                account={a}
+                info={view.info}
+                boardId={options.default_boards?.[a.id] ?? null}
+                onPick={(boardId) =>
+                  save({
+                    ...options,
+                    default_boards: {
+                      ...options.default_boards,
+                      [a.id]: boardId ?? '',
+                    },
+                  })
+                }
+              />
+            ))}
+          </ul>
+        )}
+        <div className="flex flex-col gap-1">
+          <label htmlFor={linkId} className="font-medium">
+            {t('pinterest.campaign.link')}
+          </label>
+          <span className="text-tertiary-foreground">
+            {t('pinterest.campaign.linkBody')}
+          </span>
+          <Input
+            id={linkId}
+            type="url"
+            inputMode="url"
+            value={link}
+            placeholder={t('pinterest.campaign.linkPlaceholder')}
+            aria-invalid={!!problem}
+            onChange={(e) => setLink(e.target.value)}
+            onBlur={() => {
+              const next = link.trim()
+              if (problem || next === (options.default_link ?? '')) return
+              save({ ...options, default_link: next })
+            }}
+          />
+          {problem && (
+            <p className="text-xs text-warning-ink">
+              {linkProblemText(problem, t)}
+            </p>
+          )}
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+/** Drops the empty entries a cleared choice leaves, and the block once empty. */
+function cleanOptions(
+  options: CampaignPlatformOptions,
+): CampaignPlatformOptions | undefined {
+  const boards = Object.fromEntries(
+    Object.entries(options.default_boards ?? {}).filter(([, id]) => !!id),
+  )
+  const out: CampaignPlatformOptions = {}
+  if (Object.keys(boards).length > 0) out.default_boards = boards
+  if (options.default_link?.trim())
+    out.default_link = options.default_link.trim()
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+function AccountBoardRow({
+  account,
+  info,
+  boardId,
+  onPick,
+}: {
+  account: PublisherAccount
+  info: PlatformInfo
+  boardId: string | null
+  onPick: (boardId: string | null) => void
+}) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const boards = usePinterestBoards(account.id).data?.boards
+  const refresh = useRefreshBoards(account.id)
+  const chosen = boards?.find((b) => b.id === boardId)
+  const accountDefault = boards?.find((b) => b.isDefault)
+  const label = chosen
+    ? chosen.name
+    : accountDefault
+      ? t('pinterest.boards.useAccountDefault', { board: accountDefault.name })
+      : t('pinterest.boards.useAccountDefaultNone')
+  return (
+    <li className="flex items-center justify-between gap-3 py-3">
+      <span className="flex min-w-0 items-center gap-2.5">
+        <AccountAvatar
+          src={account.avatar_url}
+          name={accountLabel(account)}
+          platform={info}
+          size="sm"
+        />
+        <span className="truncate">
+          {account.username ? `@${account.username}` : accountLabel(account)}
+        </span>
+      </span>
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          if (next) refresh()
+          setOpen(next)
+        }}
+      >
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={t('pinterest.board.change')}
+          >
+            {chosen && <BoardMark name={chosen.name} />}
+            <span className="max-w-56 truncate">{label}</span>
+            <CaretDownIcon className="size-3 text-tertiary-foreground" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-auto p-0">
+          <BoardPicker
+            accountId={account.id}
+            handle={account.username || undefined}
+            selectedId={boardId}
+            defaultOption
+            offerMakeDefault={false}
+            onPick={(board) => {
+              setOpen(false)
+              onPick(board?.id ?? null)
+            }}
+          />
+        </PopoverContent>
+      </Popover>
+    </li>
+  )
+}

@@ -327,6 +327,9 @@ export type PostStatusBlocker = {
     | 'social_account_id'
     | 'first_comment'
     | 'content'
+    | 'title'
+    | 'cta_url'
+    | 'board'
   message: string
 }
 
@@ -370,6 +373,13 @@ export type TransitionContext = {
    * decides (`usePostMedia`'s `strayBreaks`) and words it.
    */
   threadBreaksBlocker?: string
+  /**
+   * The network's own refusals, already worded (CON-591): a pin's missing
+   * title or unusable link on every edge out of draft, and — `autoOnly` — its
+   * missing board on the auto-publish edge only, where the schedule gate asks
+   * for one. Never on the way out of a submitted post, like the two above.
+   */
+  platformBlockers?: (PostStatusBlocker & { autoOnly?: boolean })[]
 }
 
 // Mirrors the server's pre-transition rules. Returns blockers the UI
@@ -424,6 +434,11 @@ export function getTransitionBlockers(
         field: 'content',
         message: context.threadBreaksBlocker,
       })
+    }
+    if (!isSubmitted(post.status)) {
+      for (const { autoOnly, ...blocker } of context.platformBlockers ?? []) {
+        if (!autoOnly || next === 'scheduled') blockers.push(blocker)
+      }
     }
   }
   if (next === 'scheduled' || next === 'scheduled_for_manual_publishing') {

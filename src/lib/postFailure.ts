@@ -71,6 +71,20 @@ export function postFailureMessage(t: TFunction, reason: string): PostFailure {
     case 'integration_disabled':
     case 'no_profile':
       return only(t('posts.failure.notSetUp'))
+    // A pin's refusals, classified by the publish worker (CON-590). The
+    // editor says more, with the next step, in `PinOutcomeNotice`.
+    case 'link_unreachable':
+      return only(t('pinterest.outcome.linkUnreachable.title'))
+    case 'link_invalid':
+      return only(t('pinterest.outcome.linkInvalid.title'))
+    case 'board_missing':
+      return only(t('pinterest.outcome.boardMissing.title'))
+    case 'board_required':
+      return only(t('pinterest.outcome.boardRequired.title'))
+    case 'daily_limit':
+      return only(t('pinterest.outcome.dailyLimit.title'))
+    case 'duplicate_content':
+      return only(t('pinterest.outcome.duplicate.title'))
   }
   return saying(
     t('posts.failure.unknown'),

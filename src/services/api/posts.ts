@@ -1,5 +1,6 @@
 import type {
   Post,
+  PostAdvice,
   PostPayload,
   PostStatus,
   ThreadPreview,
@@ -194,6 +195,18 @@ export function listTelegramTopics(
     `/api/social-accounts/${encodeURIComponent(accountId)}/telegram-topics`,
     'Unable to load the topics',
   )
+}
+
+/**
+ * What is worth fixing on a pin that doesn't stop it going out (CON-590): an
+ * image that isn't 2:3, no alt text, no link, and other pins linking to the
+ * same page within two days. Every other network answers an empty list.
+ */
+export function getPostAdvice(id: string): Promise<PostAdvice[]> {
+  return apiJson<{ advice: PostAdvice[] | null }>(
+    `${BASE}/${id}/advice`,
+    'Unable to load the advice',
+  ).then((r) => r.advice ?? [])
 }
 
 export function createPost(payload: PostPayload): Promise<Post> {

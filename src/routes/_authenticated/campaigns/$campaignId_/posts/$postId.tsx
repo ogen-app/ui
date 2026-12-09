@@ -57,7 +57,7 @@ import type { PostTab } from '@/lib/postTabs'
 import { threadIdFor, useAssistantStore } from '@/stores/assistantStore'
 import { charCount } from '@/lib/socialText'
 import { firstCommentFit, hasFirstComment } from '@/lib/firstComment'
-import { formatNumber } from '@/lib/intl'
+import { formatDate, formatNumber } from '@/lib/intl'
 import {
   hasThreadBreaks,
   planThread,
@@ -120,6 +120,34 @@ import {
   publishedLength as measurePublished,
   TELEGRAM,
 } from '@/lib/telegramText'
+import { AltTextDialog } from '@/components/posts/AltTextControl'
+import { MAX_ALT_TEXT_CHARS } from '@/lib/altText'
+import { CropDialog } from '@/components/pinterest/CropDialog'
+import { DuplicateToPinterestDialog } from '@/components/pinterest/DuplicateToPinterestDialog'
+import { AiLabelCard, LinkCard } from '@/components/pinterest/PinEditor'
+import {
+  PinEditingNote,
+  PinOutcomeNotice,
+} from '@/components/pinterest/PinOutcomeNotice'
+import {
+  PIN_BLOCK,
+  pinChecks,
+  readKeptShapes,
+  writeKeptShapes,
+} from '@/components/pinterest/pinChecks'
+import { PinsForLink } from '@/components/pinterest/PinsForLink'
+import {
+  pinFailureCode,
+  spacedDate,
+  useLinkPins,
+} from '@/components/pinterest/pinRules'
+import {
+  useLinkPreview,
+  usePinterestBoards,
+  usePostAdvice,
+} from '@/hooks/usePinterest'
+import { PINTEREST, resolvePinBoard } from '@/lib/pinterest'
+import type { PostAttachmentWithValidation } from '@/types/attachments'
 
 export const Route = createFileRoute(
   '/_authenticated/campaigns/$campaignId_/posts/$postId',
@@ -243,6 +271,8 @@ const LOADING_THREAD = planThread({
 const READ_OFF_CHECKS = new Set<PostStatusBlocker['field']>([
   'first_comment',
   'content',
+  'title',
+  'cta_url',
 ])
 
 function PostEditorSurface({
@@ -291,7 +321,11 @@ function PostEditorSurface({
     useAutoPublishAllowlist()
   // The allowlist is kept by `zernio_id` (CON-292); the post holds a row sqid,
   // so the catalog translates before the two are compared.
-  const { row: platformRow, resolve: platformInfo } = usePlatformCatalog()
+  const {
+    row: platformRow,
+    resolve: platformInfo,
+    views: catalogViews,
+  } = usePlatformCatalog()
   const effectivePublishMethod = resolvePublishMethod(
     publishMethod,
     autoPublishAllowlist,
@@ -299,6 +333,9 @@ function PostEditorSurface({
   )
   // Telegram's chats, caption limit, live edit and delete (CON-592).
   const isTelegram = platformInfo(doc.platform_id)?.zernioId === TELEGRAM
+  // A pin's board, link, cover, label, checks and crop (CON-591).
+  const isPinterest = platformInfo(doc.platform_id)?.zernioId === PINTEREST
+  const textRules = platformRow(doc.platform_id)?.text_constraints
 
   // Attachments, the platform's post-type rules and the checks derived from
   // both. Called once here because the media card and the validations
@@ -321,6 +358,38 @@ function PostEditorSurface({
     doc.social_account_id,
     doc.social_account,
   )
+
+  // The pin's board as the server would pick it, its advice, and where its
+  // link really goes (CON-591).
+  const pinBoards = usePinterestBoards(
+    isPinterest ? account.account?.id : undefined,
+  )
+  const pinCampaign = useCampaign(campaignId).data
+  const pinBoard =
+    isPinterest && account.account
+      ? resolvePinBoard(
+          doc,
+          pinCampaign,
+          doc.platform_id,
+          account.account.id,
+          pinBoards.data?.boards,
+        )
+      : null
+  const advice = usePostAdvice(doc.id, doc.updated_at, isPinterest)
+  const linkPreview = useLinkPreview(isPinterest ? (doc.cta_url ?? '') : '')
+  const linkPins = useLinkPins(doc)
+  const spacedTo = isPinterest ? spacedDate(doc, linkPins) : null
+  const [boardPickerOpen, setBoardPickerOpen] = useState(false)
+  const [cropping, setCropping] = useState<PostAttachmentWithValidation | null>(
+    null,
+  )
+  const [describing, setDescribing] =
+    useState<PostAttachmentWithValidation | null>(null)
+  const [linkFocus, setLinkFocus] = useState(0)
+  const [keptShapes, setKeptShapes] = useState(() => readKeptShapes(doc.id))
+  const [pinDuplicate, setPinDuplicate] = useState<{
+    platformId: string
+  } | null>(null)
 
   // The first comment (CON-361), measured against the effective type's limit.
   // One answer read three times — by the card, the checks bar and the status
@@ -347,6 +416,86 @@ function PostEditorSurface({
             target: firstCommentTarget,
           })
         : undefined
+
+  // What a pin is held to (CON-591): the blocks the server refuses it on and
+  // the advice it gives, as Checks rows with their fixes.
+  const pinRows = useMemo<PostCheck[]>(() => {
+    if (!isPinterest) return []
+    return pinChecks(
+      {
+        post: doc,
+        constraints: textRules,
+        board: pinBoard,
+        boardPending: !!account.account && pinBoards.isPending,
+        autoPublish: effectivePublishMethod === 'auto',
+        handle: account.account?.username || undefined,
+        finalUrl: linkPreview.data?.final_url,
+        advice: advice.data ?? [],
+        attachments: media.attachments,
+        keptShape: keptShapes,
+        spacedTo,
+        locked,
+        actions: {
+          useLink: (url) =>
+            changeDoc((d) => {
+              d.cta_url = url
+            }),
+          pickBoard: () => {
+            setTab('overview')
+            setBoardPickerOpen(true)
+          },
+          crop: setCropping,
+          keepShape: (id) => {
+            const next = new Set(keptShapes)
+            next.add(id)
+            setKeptShapes(next)
+            writeKeptShapes(doc.id, next)
+          },
+          writeAltText: setDescribing,
+          addLink: () => setLinkFocus((n) => n + 1),
+          moveTo: (iso) =>
+            changeDoc((d) => {
+              d.scheduled_at = iso
+            }),
+        },
+      },
+      t,
+    )
+    // `setTab` is the store's own, stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    isPinterest,
+    doc,
+    textRules,
+    pinBoard,
+    account.account,
+    pinBoards.isPending,
+    effectivePublishMethod,
+    linkPreview.data?.final_url,
+    advice.data,
+    media.attachments,
+    keptShapes,
+    spacedTo,
+    locked,
+    changeDoc,
+    t,
+  ])
+  const pinBlockers = useMemo(
+    () =>
+      pinRows
+        .filter((c) => c.id.startsWith(PIN_BLOCK) && c.status === 'fail')
+        .map((c) => ({
+          field:
+            c.id === `${PIN_BLOCK}board`
+              ? ('board' as const)
+              : c.id === `${PIN_BLOCK}link`
+                ? ('cta_url' as const)
+                : ('title' as const),
+          message: c.detail ?? c.label,
+          autoOnly: c.id === `${PIN_BLOCK}board`,
+        })),
+    [pinRows],
+  )
 
   // Leaving `draft` is where an automatic post's format stops being derived and
   // becomes a fact about the record.
@@ -490,6 +639,7 @@ function PostEditorSurface({
       threadBreaksBlocker: strayBreaks
         ? t('posts.sequence.check.strayBreaks')
         : undefined,
+      platformBlockers: pinBlockers,
     },
   })
   // Null unless something really is going to publish the post — see
@@ -605,7 +755,13 @@ function PostEditorSurface({
                 : 'posts.duplicate.asIs',
               { platform },
             ),
-            run: () => runDuplicate(doc, target),
+            // A pin from another network says first what the copy changes
+            // and which account it goes out from (CON-591).
+            run:
+              platformInfo(target.platformId)?.zernioId === PINTEREST &&
+              target.platformId !== doc.platform_id
+                ? () => setPinDuplicate({ platformId: target.platformId })
+                : () => runDuplicate(doc, target),
           }
         }),
         ...chats.map((a) => ({
@@ -1248,7 +1404,7 @@ function PostEditorSurface({
 
   const allChecks = useMemo<PostCheck[]>(() => {
     if (!firstComment || firstComment.state === 'unknown')
-      return [...targetChecks, ...telegramChecks]
+      return [...targetChecks, ...telegramChecks, ...pinRows]
     const label = t('posts.firstComment.check.label')
     const row: PostCheck =
       firstComment.state === 'unsupported'
@@ -1275,8 +1431,15 @@ function PostEditorSurface({
               },
             ),
           }
-    return [...targetChecks, ...telegramChecks, row]
-  }, [targetChecks, telegramChecks, firstComment, firstCommentTarget, t])
+    return [...targetChecks, ...telegramChecks, row, ...pinRows]
+  }, [
+    targetChecks,
+    telegramChecks,
+    pinRows,
+    firstComment,
+    firstCommentTarget,
+    t,
+  ])
 
   const handleDownloadMarkdown = useCallback(
     () => downloadMarkdown(doc.title, doc.content, 'post'),
@@ -1361,10 +1524,41 @@ function PostEditorSurface({
                         : undefined
                     }
                   />
+                ) : isPinterest && pinFailureCode(doc) ? (
+                  <PinOutcomeNotice
+                    post={doc}
+                    handle={account.account?.username || undefined}
+                    boardName={pinBoard?.name || undefined}
+                    actions={{
+                      onEditLink: () => setLinkFocus((n) => n + 1),
+                      onRetry:
+                        buttons.length > 0
+                          ? () => {
+                              const retry = buttons[buttons.length - 1]
+                              if (retry.blockers.length > 0)
+                                flashBlockers(retry.blockers)
+                              else void retry.run()
+                            }
+                          : undefined,
+                      onPickBoard: () => {
+                        setTab('overview')
+                        setBoardPickerOpen(true)
+                      },
+                      onAnotherTime: () => {
+                        setTab('overview')
+                        setAttention(Date.now())
+                      },
+                      onRewriteTitle: () =>
+                        askAssistant(
+                          t('pinterest.outcome.rewriteTitleInstruction'),
+                        ),
+                    }}
+                  />
                 ) : (
                   <PostFailureNotice post={doc} />
                 )}
               </div>
+              {isPinterest && doc.status === 'published' && <PinEditingNote />}
               {liveEditing && (
                 <div className="flex flex-col gap-2">
                   <LiveEditNotice chat={chat} />
@@ -1443,6 +1637,11 @@ function PostEditorSurface({
                         {t('telegram.editor.titleHint')}
                       </p>
                     )}
+                    {isPinterest && (
+                      <p className="mt-1 text-xs text-tertiary-foreground">
+                        {t('pinterest.editor.titleHint')}
+                      </p>
+                    )}
                   </div>
                   {/* One editor for every post type, threads included: a thread
                     is the same Markdown body, numbered down a thread line in
@@ -1464,6 +1663,23 @@ function PostEditorSurface({
                       rewriting={assistantRunning}
                     />
                   )}
+                  {isPinterest && (
+                    <p className="mb-2 flex items-center justify-between gap-3 border-b border-border pb-2 text-xs text-tertiary-foreground">
+                      <span>{t('pinterest.editor.description')}</span>
+                      {media.maxContentChars ? (
+                        <span
+                          className={cn(
+                            'tabular-nums',
+                            media.publishedLength > media.maxContentChars &&
+                              'text-destructive',
+                          )}
+                        >
+                          {formatNumber(media.publishedLength)} /{' '}
+                          {formatNumber(media.maxContentChars)}
+                        </span>
+                      ) : null}
+                    </p>
+                  )}
                   <PostContentEditor
                     // Remounted on the way in and out of a live edit, so
                     // Cancel lands the document's own text back.
@@ -1475,6 +1691,7 @@ function PostEditorSurface({
                     readOnly={locked && !liveEditing}
                     flushRef={liveFlush}
                     telegram={isTelegram}
+                    plain={isPinterest}
                     // A split lands a new body; one typed meanwhile is lost.
                     // Frozen while a live edit is out, too: its success clears
                     // the draft, and anything typed meanwhile would go with it.
@@ -1518,6 +1735,18 @@ function PostEditorSurface({
                   )}
                 </div>
               </div>
+              {/* Where a pin sends people, on any network that takes the link
+                  in a field of its own (CON-591). */}
+              {isPinterest && textRules?.destination_link && (
+                <LinkCard
+                  doc={doc}
+                  changeDoc={changeDoc}
+                  account={account.account}
+                  campaignName={campaignName ?? ''}
+                  readOnly={locked}
+                  focusRequest={linkFocus}
+                />
+              )}
               {/* What publishes with the words: the files, then the comment. */}
               <div className="empty:hidden">
                 <PostMediaCard
@@ -1534,8 +1763,24 @@ function PostEditorSurface({
                     media.describe({ attachmentId, altText })
                   }
                   thread={isSequence}
+                  pinterest={
+                    isPinterest
+                      ? {
+                          changeDoc,
+                          onCrop: setCropping,
+                          onDescribe: setDescribing,
+                        }
+                      : undefined
+                  }
                 />
               </div>
+              {isPinterest && (
+                <AiLabelCard
+                  doc={doc}
+                  changeDoc={changeDoc}
+                  readOnly={locked}
+                />
+              )}
               <div className="empty:hidden">
                 <PostFirstCommentCard
                   post={doc}
@@ -1590,6 +1835,44 @@ function PostEditorSurface({
               notes={notes.notes}
               onOpenTab={setTab}
               onAskAssistant={askAssistant}
+              boardPickerOpen={boardPickerOpen}
+              onBoardPickerOpenChange={setBoardPickerOpen}
+              pinsForLink={
+                isPinterest && linkPins.length > 1 ? (
+                  <PinsForLink
+                    doc={doc}
+                    pins={linkPins}
+                    spacedTo={spacedTo}
+                    onAnother={
+                      duplicating
+                        ? undefined
+                        : () =>
+                            runDuplicate(doc, {
+                              platformId: doc.platform_id,
+                              postType:
+                                doc.platform_post_type || media.postType,
+                              splits: false,
+                              accountId: doc.social_account_id || undefined,
+                            })
+                    }
+                    onSpaceOut={(iso) => {
+                      changeDoc((d) => {
+                        d.scheduled_at = iso
+                      })
+                      toast.success(
+                        t('pinterest.pins.spaced', {
+                          title: doc.title || t('posts.editor.untitled'),
+                          date: formatDate(iso, {
+                            weekday: 'short',
+                            month: 'short',
+                            day: 'numeric',
+                          }),
+                        }),
+                      )
+                    }}
+                  />
+                ) : undefined
+              }
             />
           )}
           {tab === 'preview' && (
@@ -1610,6 +1893,11 @@ function PostEditorSurface({
               onRetry={media.retryPreview}
               currentPost={line ? currentPost : null}
               onSelectPost={line ? selectPost : undefined}
+              pinterest={
+                isPinterest
+                  ? { boardName: pinBoard?.name, link: doc.cta_url }
+                  : undefined
+              }
             />
           )}
           {tab === 'checks' && (
@@ -1697,6 +1985,53 @@ function PostEditorSurface({
         isOpen={deleteOpen}
         onClose={() => setDeleteOpen(false)}
       />
+      {cropping && (
+        <CropDialog
+          postId={doc.id}
+          attachment={cropping}
+          onClose={() => setCropping(null)}
+        />
+      )}
+      {describing && (
+        <AltTextDialog
+          attachment={describing}
+          limit={Math.min(
+            media.attachPolicy.altTextMax ?? MAX_ALT_TEXT_CHARS,
+            MAX_ALT_TEXT_CHARS,
+          )}
+          readOnly={locked}
+          onSave={(altText) =>
+            media.describe({ attachmentId: describing.id, altText })
+          }
+          onClose={() => setDescribing(null)}
+        />
+      )}
+      {pinDuplicate &&
+        (() => {
+          const pinView = catalogViews.find(
+            (v) => v.platform.id === pinDuplicate.platformId,
+          )
+          return pinView ? (
+            <DuplicateToPinterestDialog
+              source={doc}
+              sourcePlatform={platformInfo(doc.platform_id)?.name ?? ''}
+              attachments={media.attachments}
+              view={pinView}
+              campaign={pinCampaign}
+              running={duplicating}
+              onClose={() => setPinDuplicate(null)}
+              onRun={(accountId, postType) => {
+                setPinDuplicate(null)
+                runDuplicate(doc, {
+                  platformId: pinView.platform.id,
+                  postType,
+                  splits: false,
+                  accountId,
+                })
+              }}
+            />
+          ) : null
+        })()}
       {isTelegram && (
         <DeleteFromTelegramDialog
           open={unpublishOpen}

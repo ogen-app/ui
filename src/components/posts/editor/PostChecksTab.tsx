@@ -32,6 +32,8 @@ import type { PostStatus } from '@/types/posts'
 import { SmallHeading } from '@/components/page-primitives/SmallHeading'
 import { TextButton } from '@/components/ui/text-button'
 import { GradientMark } from '@/components/ui/gradient-button'
+import { Button } from '@/components/ui/button'
+import { PIN_ADVICE, PIN_BLOCK } from '@/components/pinterest/pinChecks'
 
 type Props = {
   checks: PostCheck[]
@@ -95,7 +97,15 @@ export function PostChecksTab({
 }: Props) {
   const { t } = useTranslation()
   const overall = worstStatus(checks)
-  const { heading, rows } = foldChecks(checks)
+  // A pin's own rows are two groups of their own (CON-591): what stops it
+  // being scheduled, then advice. Everything else is the platform's list.
+  const pinBlocks = checks.filter((c) => c.id.startsWith(PIN_BLOCK))
+  const pinAdvice = checks.filter((c) => c.id.startsWith(PIN_ADVICE))
+  const { heading, rows } = foldChecks(
+    checks.filter(
+      (c) => !c.id.startsWith(PIN_BLOCK) && !c.id.startsWith(PIN_ADVICE),
+    ),
+  )
   const showQuality = !qualityUnavailable
   const showChecks = status !== 'published'
   const canAssess = showQuality && !isSubmitted(status)
@@ -121,37 +131,33 @@ export function PostChecksTab({
                 </SmallHeading>
                 <ul className="flex flex-col gap-1.5">
                   {rows.map((check) => (
-                    <li key={check.id} className="flex items-start gap-2">
-                      <StatusIcon status={check.status} className="mt-0.5" />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="text-foreground">{check.label}</span>
-                        {check.detail && (
-                          <span
-                            className={cn(
-                              // Colour is reserved for the two statuses that
-                              // mean something needs doing, and it is the same
-                              // colour for both — matching `StatusIcon`. A
-                              // passing measurement is just information.
-                              check.status === 'fail' || check.status === 'warn'
-                                ? 'text-warning'
-                                : 'text-secondary-foreground',
-                            )}
-                          >
-                            {check.detail}
-                          </span>
-                        )}
-                        {check.action && (
-                          <TextButton
-                            className="self-start"
-                            onClick={check.action.run}
-                          >
-                            {check.action.label}
-                          </TextButton>
-                        )}
-                      </span>
-                    </li>
+                    <CheckRow key={check.id} check={check} />
                   ))}
                 </ul>
+                {pinBlocks.length > 0 && (
+                  <>
+                    <SmallHeading as="h3" className="pt-2">
+                      {t('pinterest.checks.blockHeading')}
+                    </SmallHeading>
+                    <ul className="flex flex-col gap-3">
+                      {pinBlocks.map((check) => (
+                        <PinCheckRow key={check.id} check={check} />
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {pinAdvice.length > 0 && (
+                  <>
+                    <SmallHeading as="h3" className="pt-2">
+                      {t('pinterest.checks.adviceHeading')}
+                    </SmallHeading>
+                    <ul className="flex flex-col gap-3">
+                      {pinAdvice.map((check) => (
+                        <PinCheckRow key={check.id} check={check} />
+                      ))}
+                    </ul>
+                  </>
+                )}
               </>
             )}
           </section>
@@ -195,6 +201,81 @@ export function PostChecksTab({
         )}
       </div>
     </div>
+  )
+}
+
+function CheckRow({ check }: { check: PostCheck }) {
+  return (
+    <li className="flex items-start gap-2">
+      <StatusIcon status={check.status} className="mt-0.5" />
+      <span className="flex min-w-0 flex-col">
+        <span className="text-foreground">{check.label}</span>
+        {check.detail && (
+          <span
+            className={cn(
+              // Colour is reserved for the two statuses that mean something
+              // needs doing, and it is the same colour for both — matching
+              // `StatusIcon`. A passing measurement is just information.
+              check.status === 'fail' || check.status === 'warn'
+                ? 'text-warning'
+                : 'text-secondary-foreground',
+            )}
+          >
+            {check.detail}
+          </span>
+        )}
+        {check.action && (
+          <TextButton className="self-start" onClick={check.action.run}>
+            {check.action.label}
+          </TextButton>
+        )}
+      </span>
+    </li>
+  )
+}
+
+/**
+ * A pin's check (board 4 A): the finding, what it means, and its fixes as
+ * buttons under it — the first filled, a second (Keep this shape) white.
+ */
+function PinCheckRow({ check }: { check: PostCheck }) {
+  return (
+    <li className="flex items-start gap-2">
+      <StatusIcon status={check.status} className="mt-0.5" />
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="text-foreground">{check.label}</span>
+        {check.detail && (
+          <span className="break-words text-secondary-foreground">
+            {check.detail}
+          </span>
+        )}
+        {(check.action || check.secondaryAction) && (
+          <span className="flex flex-wrap gap-2 pt-1">
+            {check.action && (
+              <Button
+                type="button"
+                size="sm"
+                variant={check.secondaryAction ? 'defaultInverted' : 'outline'}
+                onClick={check.action.run}
+                className="max-w-full"
+              >
+                <span className="truncate">{check.action.label}</span>
+              </Button>
+            )}
+            {check.secondaryAction && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={check.secondaryAction.run}
+              >
+                {check.secondaryAction.label}
+              </Button>
+            )}
+          </span>
+        )}
+      </span>
+    </li>
   )
 }
 

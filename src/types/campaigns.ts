@@ -4,6 +4,19 @@ import type { GoalCadence } from '@/lib/postGoal'
 export type CampaignPlatform = {
   id: string
   post_types: string[]
+  /**
+   * The campaign's defaults for its posts on this platform (CON-590) — today
+   * only Pinterest's. Restated whole by every campaign PUT, so whatever
+   * rebuilds `target_platforms` has to carry it over (`keepPlatformOptions`).
+   */
+  options?: CampaignPlatformOptions
+}
+
+export type CampaignPlatformOptions = {
+  /** Pinterest account id → the board a pin from it goes to by default. */
+  default_boards?: Record<string, string>
+  /** The link a copy for this platform gets when its source has none. */
+  default_link?: string
 }
 
 export type PublisherAccount = {
@@ -53,6 +66,16 @@ export type TextConstraints = {
   max_title_chars: number
   /** Per-post-type overrides of `max_content_chars`, keyed by slug. */
   per_post_type?: Record<string, number>
+  /**
+   * The network publishes the title (Pinterest, CON-590), so the publish gate
+   * refuses a post without one. Absent means false.
+   */
+  requires_title?: boolean
+  /**
+   * The network takes a destination link in its own field — `cta_url`, sent
+   * apart from the text and checked as https and not a short link.
+   */
+  destination_link?: boolean
 }
 
 /**

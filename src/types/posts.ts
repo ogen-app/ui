@@ -105,6 +105,25 @@ export type ThreadPreview = {
   errors: PlatformValidationError[]
 }
 
+/**
+ * Advice on a pin that never blocks it (`GET /api/posts/:id/advice`,
+ * CON-590). `code` decides the words; `message` is the server's English, kept
+ * for a code this build doesn't know yet.
+ */
+export type PostAdvice = {
+  code:
+    | 'image_not_2_3'
+    | 'alt_text_missing'
+    | 'link_missing'
+    | 'link_repeated'
+    | (string & {})
+  message: string
+  /** The attachment it is about, for the image advice. */
+  attachment_id?: string
+  /** How many other pins share the link, for `link_repeated`. */
+  count?: number
+}
+
 /** Whether generated work drew on the user's own material (CON-448). */
 export type GroundingMode = 'grounded' | 'exploratory'
 
@@ -124,6 +143,24 @@ export type PlatformOptions = {
   message_thread_id?: number
   /** Ogen's own name for the topic — Telegram can't list them. */
   message_thread_name?: string
+  /** A pin's own settings (CON-590); only on a Pinterest post. */
+  pinterest?: PinterestOptions
+}
+
+/**
+ * A pin's board, cover and AI label (CON-590). Every key is optional: no board
+ * is the campaign's default for the account, then the account's own.
+ */
+export type PinterestOptions = {
+  board_id?: string
+  /** Ogen's copy of the board's name, so a read can say it without a fetch. */
+  board_name?: string
+  /** Pinterest's "AI modified" label on the pin. */
+  is_ai_generated?: boolean
+  /** A Video Pin's cover: a frame, in milliseconds from the start… */
+  cover_key_frame_ms?: number
+  /** …or an image's address. */
+  cover_url?: string
 }
 
 export type Post = {
@@ -413,7 +450,8 @@ export type PostPayload = {
   content_format?: ContentFormatId | null
   /**
    * Presence-aware (CON-589): omitted keeps the stored switches, `null`
-   * clears them. Restated by the autosave, which is their only writer.
+   * clears them. Restated by the autosave, which is their only writer. A new
+   * account drops a pin's board on the server, a new platform all of them.
    */
   platform_options?: PlatformOptions | null
   /**
