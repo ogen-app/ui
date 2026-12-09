@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { PageHeader } from '@/components/page-primitives/PageHeader'
 import { GridCell, PageGrid } from '@/components/page-primitives/PageGrid'
 import { WorkspaceScopeBar } from '@/components/analytics/WorkspaceScopeBar'
@@ -101,18 +102,29 @@ export function AnalyticsDashboard({
     DEFAULT_LEARNINGS_METRIC,
   )
 
+  const { t } = useTranslation()
   const views = usePlatformViews()
   const platforms = views.map((view) => ({
     id: view.info.zernioId,
     label: view.info.name,
     accounts: connectedAccounts(view).length,
   }))
+  // A platform that shares no numbers with apps (Telegram) is in no figure
+  // here, so it is never counted and never a filter (CON-592).
+  const silent = new Set(
+    views
+      .filter((view) => view.platform.analytics_supported === false)
+      .map((view) => view.info.zernioId),
+  )
+  const silentConnected = platforms.some(
+    (p) => p.accounts > 0 && silent.has(p.id),
+  )
 
   // What is actually counted: only platforms the bar still draws a mark for.
   // One that lost its last account while chosen, or the only one left
   // connected, has no mark to switch it off with — and a filter nobody can see
   // must not be narrowing the numbers.
-  const connected = platforms.filter((p) => p.accounts > 0)
+  const connected = platforms.filter((p) => p.accounts > 0 && !silent.has(p.id))
   const counted =
     connected.length > 1 ? connected.filter((p) => selected.includes(p.id)) : []
   const slugs = counted.map((p) => p.id)
@@ -212,6 +224,11 @@ export function AnalyticsDashboard({
               {...overview}
               narrowedTo={namesOf(overview.platforms)}
             />
+            {silentConnected && (
+              <p className="mt-2 text-xs text-tertiary-foreground">
+                {t('telegram.analytics.totalsNote')}
+              </p>
+            )}
           </GridCell>
           <GridCell span="half">
             <PerformerSelection.Provider value={performerSelection}>

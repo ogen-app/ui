@@ -899,6 +899,9 @@ function PostEditorSurface({
   const [liveDraft, setLiveDraft] = useState<string | null>(null)
   const [liveError, setLiveError] = useState<string | null>(null)
   const liveEditing = liveDraft !== null
+  // Update reads the editor itself: its debounce would otherwise send the
+  // text from half a second ago.
+  const liveFlush = useRef<(() => string) | null>(null)
   const liveEdit = useLiveEdit()
   const unpublish = useUnpublishPost()
   const [unpublishOpen, setUnpublishOpen] = useState(false)
@@ -929,9 +932,10 @@ function PostEditorSurface({
           },
           onUpdate: () => {
             if (liveDraft === null) return
+            const content = liveFlush.current?.() ?? liveDraft
             setLiveError(null)
             liveEdit.mutate(
-              { id: doc.id, content: liveDraft },
+              { id: doc.id, content },
               {
                 onSuccess: () => {
                   setLiveDraft(null)
@@ -1341,7 +1345,11 @@ function PostEditorSurface({
                 {botLost && doc.status === 'failed' ? (
                   <TelegramFailureNotice
                     chat={chat}
-                    bot={`@${telegramInfo.data?.bot_username || 'LateScheduleBot'}`}
+                    bot={
+                      telegramInfo.data?.bot_username
+                        ? `@${telegramInfo.data.bot_username}`
+                        : t('telegram.preview.botName')
+                    }
                     onRetry={
                       buttons.length > 0
                         ? () => {
@@ -1465,9 +1473,14 @@ function PostEditorSurface({
                       liveEditing ? setLiveDraft : handleContentChange
                     }
                     readOnly={locked && !liveEditing}
+                    flushRef={liveFlush}
                     telegram={isTelegram}
                     // A split lands a new body; one typed meanwhile is lost.
-                    busy={assistantRunning || splitter.busy}
+                    // Frozen while a live edit is out, too: its success clears
+                    // the draft, and anything typed meanwhile would go with it.
+                    busy={
+                      assistantRunning || splitter.busy || liveEdit.isPending
+                    }
                     highlights={highlights.bodySpans}
                     chosenHighlight={highlights.chosen}
                     onChooseHighlight={pickHighlight}
@@ -1584,7 +1597,7 @@ function PostEditorSurface({
                uses — their presigned URLs expire, and one owner keeps one
                refresh timer. */
             <PostPreviewPanel
-              doc={doc}
+              doc={liveDraft === null ? doc : { ...doc, content: liveDraft }}
               postType={media.postType}
               attachments={media.attachments}
               sequence={

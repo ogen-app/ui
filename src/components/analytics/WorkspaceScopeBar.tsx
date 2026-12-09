@@ -4,6 +4,8 @@ import { cn } from '@/lib'
 import { Picker } from './ComparisonBar'
 import type { PlatformOption } from './types'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
+import { useSharesNoStats } from '@/hooks/useSharesNoStats'
+import { NoStatsMark } from './NoStatsMark'
 import { formatDate, formatList } from '@/lib/intl'
 import { useAnalyticsHighlightStore } from '@/stores/analyticsHighlightStore'
 import { ToggleTile, toggleTileVariants } from '@/components/ui/toggle-tile'
@@ -74,7 +76,12 @@ export function WorkspaceScopeBar({
   // touch: the rail says it changed the window, and this says where.
   const changed = useAnalyticsHighlightStore((s) => s.changed)
   const clearHighlight = useAnalyticsHighlightStore((s) => s.clear)
-  const connected = platforms.filter((p) => p.accounts > 0)
+  const silent = useSharesNoStats()
+  const connected = platforms.filter((p) => p.accounts > 0 && !silent(p.id))
+  // Connected but sharing no numbers (Telegram): shown, never pressable.
+  const silentConnected = platforms.filter(
+    (p) => p.accounts > 0 && silent(p.id),
+  )
 
   // Nothing to filter with one connected platform: every state of the control
   // shows the same numbers. Its mark still shows, as a mark rather than a
@@ -125,7 +132,7 @@ export function WorkspaceScopeBar({
             })
           : ''}
       </p>
-      {connected.length > 0 && (
+      {connected.length + silentConnected.length > 0 && (
         <div
           className={cn(
             'flex items-center gap-2 rounded-md transition-colors',
@@ -140,6 +147,9 @@ export function WorkspaceScopeBar({
               on={!narrowed || chosen.includes(option.id)}
               onSelect={filterable ? () => toggle(option.id) : undefined}
             />
+          ))}
+          {silentConnected.map((option) => (
+            <NoStatsMark key={option.id} platform={option} className="h-7" />
           ))}
 
           {/* The way back in one click, whatever was chosen. Switching marks off

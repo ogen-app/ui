@@ -17,6 +17,8 @@ export const telegram: Translation['telegram'] = {
       'Aparece como «Social Media Connector». Comprueba el nombre de usuario exacto: hay bots que copian el nombre.',
     rights:
       'En un canal, dale el permiso de publicar mensajes. En un grupo vale cualquier rol de administrador. Solo tiene los permisos que marques.',
+    botFailed: 'No hemos podido cargar el nombre del bot.',
+    retry: 'Reintentar',
     copyBot: 'Copiar',
     copyBotLabel: 'Copiar el nombre de usuario del bot',
     copied: 'Copiado',
@@ -56,6 +58,8 @@ export const telegram: Translation['telegram'] = {
       open: 'Abrir {{bot}}',
       waiting: 'Esperando a que el bot reciba el código…',
       left: 'Quedan {{time}}',
+      checkFailed: 'No se ha podido comprobar el código ahora: {{reason}}',
+      checkAgain: 'Comprobar de nuevo',
       expiredTitle: 'El código ha caducado',
       expiredBody:
         'Los códigos duran 15 minutos. Obtén uno nuevo y envíalo al bot de nuevo.',

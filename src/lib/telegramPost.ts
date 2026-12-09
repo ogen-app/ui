@@ -84,12 +84,20 @@ export function unpublishErrorMessage(err: unknown, t: TFunction): string {
   })
 }
 
-/** The selection as a spoiler, its edge spaces kept outside the bars. */
+/**
+ * The selection as a spoiler, its edge spaces kept outside the bars. Line by
+ * line: Telegram's formatting never spans a line break, so bars around a
+ * selection of two paragraphs would hide neither.
+ */
 export function wrapSpoiler(text: string): string {
-  const lead = /^\s*/.exec(text)?.[0] ?? ''
-  const trail = /\s*$/.exec(text)?.[0] ?? ''
-  const inner = text.slice(lead.length, text.length - trail.length)
-  return inner ? `${lead}||${inner}||${trail}` : text
+  return text.split('\n').map(wrapLine).join('\n')
+}
+
+function wrapLine(line: string): string {
+  const lead = /^\s*/.exec(line)?.[0] ?? ''
+  const trail = /\s*$/.exec(line)?.[0] ?? ''
+  const inner = line.slice(lead.length, line.length - trail.length)
+  return inner ? `${lead}||${inner}||${trail}` : line
 }
 
 /** Sets one of a post's platform options, or clears it with `undefined`. */

@@ -3,6 +3,10 @@ import { PLATFORMS_KEY } from '@/hooks/usePlatforms'
 import { ZERNIO_ACCOUNTS_KEY, ZERNIO_HEALTH_KEY } from '@/hooks/useZernio'
 import { useFeatureFlag } from '@/config/featureFlags'
 import { landSavedPost } from '@/lib/postCache'
+import { postKey } from '@/hooks/usePost'
+import type { Post } from '@/types/posts'
+import type { Platform } from '@/types/campaigns'
+import { ZernioError, type TelegramAccount } from '@/types/integrations'
 import {
   connectTelegramChat,
   getTelegramCodeState,
@@ -38,14 +42,42 @@ export function useTelegramConnectInfo(enabled: boolean) {
   })
 }
 
+/** How often, and how many times, the lists are asked again after a connect. */
+const LISTED_POLL_MS = 2_000
+const LISTED_POLLS = 8
+
 /**
  * A connect lands an account the sync mirrors a moment later, so every list
- * that shows accounts is asked again — the same three the OAuth landing does.
+ * that shows accounts is asked again — the same three the OAuth landing does —
+ * and asked again every couple of seconds until the platforms list carries
+ * the new chat, for about fifteen seconds at most. On the query client rather
+ * than the dialog, which closes on success: the asking outlives it.
  */
-function invalidateAccounts(qc: ReturnType<typeof useQueryClient>) {
-  void qc.invalidateQueries({ queryKey: PLATFORMS_KEY })
-  void qc.invalidateQueries({ queryKey: ZERNIO_ACCOUNTS_KEY })
-  void qc.invalidateQueries({ queryKey: ZERNIO_HEALTH_KEY })
+function refreshUntilListed(
+  qc: ReturnType<typeof useQueryClient>,
+  account: Pick<TelegramAccount, 'id'>,
+) {
+  let polls = 0
+  const ask = () => {
+    void qc.invalidateQueries({ queryKey: PLATFORMS_KEY })
+    void qc.invalidateQueries({ queryKey: ZERNIO_ACCOUNTS_KEY })
+    void qc.invalidateQueries({ queryKey: ZERNIO_HEALTH_KEY })
+  }
+  const listed = () =>
+    (qc.getQueryData<Platform[]>(PLATFORMS_KEY) ?? []).some((p) =>
+      p.publishers?.some((pub) =>
+        pub.accounts.some((a) => a.id === account.id),
+      ),
+    )
+  ask()
+  const timer = window.setInterval(() => {
+    polls += 1
+    if (listed() || polls > LISTED_POLLS) {
+      clearInterval(timer)
+      return
+    }
+    ask()
+  }, LISTED_POLL_MS)
 }
 
 /** Connects a public channel or group by its @username. */
@@ -55,7 +87,7 @@ export function useConnectTelegramChat() {
     // The dialog words every refusal next to the field it is about.
     meta: { errorToast: false },
     mutationFn: connectTelegramChat,
-    onSuccess: () => invalidateAccounts(qc),
+    onSuccess: (account) => refreshUntilListed(qc, account),
   })
 }
 
@@ -78,19 +110,27 @@ export function useTelegramCodeState(id: string | null) {
     queryKey: ['zernio', 'telegram', 'code', id] as const,
     queryFn: async () => {
       const state = await getTelegramCodeState(id as string)
-      if (state.status === 'connected') invalidateAccounts(qc)
+      if (state.status === 'connected' && state.account)
+        refreshUntilListed(qc, state.account)
       return state
     },
     enabled: !!id,
-    retry: false,
+    // A 503 or a dropped request is a missed check, not an answer: retried,
+    // and the poll carries on. Expiry (410) and a settled status end it.
+    retry: (count, err) => !codeExpired(err) && count < 2,
     refetchInterval: (query) =>
-      query.state.error || query.state.data?.status !== 'pending'
+      codeExpired(query.state.error) ||
+      (query.state.data && query.state.data.status !== 'pending')
         ? false
         : TELEGRAM_CODE_POLL_MS,
     // A tab in the background keeps polling: the user is in Telegram.
     refetchIntervalInBackground: true,
     gcTime: 0,
   })
+}
+
+function codeExpired(err: unknown): boolean {
+  return err instanceof ZernioError && err.code === 'telegram_code_expired'
 }
 
 /** Topics this workspace has posted to on a supergroup account. */
@@ -104,6 +144,15 @@ export function useTelegramTopics(accountId: string | undefined) {
   })
 }
 
+/**
+ * Lands a post the server changed in its chat: on the open editor's own read,
+ * which is what the page draws, and on the lists that show it.
+ */
+function landLivePost(qc: ReturnType<typeof useQueryClient>, post: Post) {
+  qc.setQueryData(postKey(post.id), post)
+  return landSavedPost(qc, post)
+}
+
 /** Edits the text of a published Telegram post in its chat. */
 export function useLiveEdit() {
   const qc = useQueryClient()
@@ -112,7 +161,7 @@ export function useLiveEdit() {
     meta: { errorToast: false },
     mutationFn: ({ id, content }: { id: string; content: string }) =>
       liveEditPost(id, content),
-    onSuccess: (post) => landSavedPost(qc, post),
+    onSuccess: (post) => landLivePost(qc, post),
   })
 }
 
@@ -122,6 +171,6 @@ export function useUnpublishPost() {
   return useMutation({
     meta: { errorToast: false },
     mutationFn: unpublishPost,
-    onSuccess: (post) => landSavedPost(qc, post),
+    onSuccess: (post) => landLivePost(qc, post),
   })
 }

@@ -321,12 +321,15 @@ export function publishedLength(
  */
 export function topicFromLink(link: string): number | null {
   const m =
-    /(?:^|\/\/|^www\.)t(?:elegram)?\.me\/(?:c\/\d+|[A-Za-z]\w{3,31})\/(\d+)\/\d+\/?(?:\?.*)?$/.exec(
+    /(?:^|\/\/|^www\.)t(?:elegram)?\.me\/(?:c\/\d+|[A-Za-z]\w{3,31})\/(?:(\d+)\/)?\d+\/?(\?.*)?$/.exec(
       link.trim(),
     )
   if (!m) return null
-  const topic = Number(m[1])
-  return Number.isSafeInteger(topic) && topic > 0 ? topic : null
+  // `/<topic>/<message>`, or the message alone with `?thread=<topic>` — the
+  // two forms Telegram's message links take.
+  const raw = m[1] ?? new URLSearchParams(m[2] ?? '').get('thread')
+  const topic = Number(raw)
+  return raw && Number.isSafeInteger(topic) && topic > 0 ? topic : null
 }
 
 /**

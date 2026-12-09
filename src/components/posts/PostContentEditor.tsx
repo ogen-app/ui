@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type MutableRefObject,
+} from 'react'
 import { useCreateBlockNote } from '@blocknote/react'
 import type { EditorState } from 'prosemirror-state'
 import { BlockNoteView } from '@blocknote/mantine'
@@ -105,6 +111,12 @@ type PostContentEditorProps = {
    * (CON-592).
    */
   telegram?: boolean
+  /**
+   * Set to a function that hands over the text on screen now, past the
+   * debounce — for a write that must not miss the last keystrokes (a live
+   * edit's Update). It also reports that text through `onContentChange`.
+   */
+  flushRef?: MutableRefObject<(() => string) | null>
 }
 
 const DEFAULT_CONTENT = [{ type: 'paragraph' as const }]
@@ -126,6 +138,7 @@ export function PostContentEditor({
   onMoveToPost,
   mediaAccept = 'image/*,video/*',
   telegram = false,
+  flushRef,
 }: PostContentEditorProps) {
   const frozen = readOnly || busy
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -308,6 +321,21 @@ export function PostContentEditor({
       if (timerRef.current) clearTimeout(timerRef.current)
     }
   }, [])
+
+  useEffect(() => {
+    if (!flushRef) return
+    flushRef.current = () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+      timerRef.current = null
+      const markdown = editor.blocksToMarkdownLossy()
+      appliedRef.current = markdown
+      onContentChange(markdown)
+      return markdown
+    }
+    return () => {
+      flushRef.current = null
+    }
+  }, [flushRef, editor, onContentChange])
 
   return (
     <div

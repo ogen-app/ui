@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { clearFlagOverrides, setFlagOverride } from '@/config/flagOverrides'
 import { markdownToSocialText } from './socialText'
 import {
   publishedLength,
@@ -94,11 +95,23 @@ describe('telegram length', () => {
     expect(publishedLength('- one', 'telegram')).toBe(5)
   })
 
-  it('drops spoiler bars everywhere else', () => {
-    expect(markdownToSocialText('Spoiler: ||Telegram is next||')).toBe(
-      'Spoiler: Telegram is next',
-    )
-    expect(markdownToSocialText('a || b')).toBe('a || b')
+  describe('spoiler bars everywhere else', () => {
+    afterEach(() => clearFlagOverrides())
+
+    it('drops them once Telegram is on', () => {
+      setFlagOverride('telegram', true)
+      expect(markdownToSocialText('Spoiler: ||Telegram is next||')).toBe(
+        'Spoiler: Telegram is next',
+      )
+      expect(markdownToSocialText('a || b')).toBe('a || b')
+    })
+
+    it('keeps them while the flag is off, as before', () => {
+      setFlagOverride('telegram', false)
+      expect(markdownToSocialText('Spoiler: ||Telegram is next||')).toBe(
+        'Spoiler: ||Telegram is next||',
+      )
+    })
   })
 })
 
@@ -107,6 +120,9 @@ describe('topicFromLink', () => {
     ['https://t.me/c/1987654321/31/1402', 31],
     ['t.me/c/1987654321/31/1402', 31],
     ['https://t.me/ogen_beta/12/88', 12],
+    ['https://t.me/ogen_beta/456?thread=78', 78],
+    ['https://t.me/c/1987654321/1402?thread=31', 31],
+    ['https://t.me/ogen_beta/456?single', null],
     ['https://t.me/c/1987654321/1402', null], // General: no topic part
     ['https://example.com/c/1/2/3', null],
     ['not a link', null],

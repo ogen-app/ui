@@ -22,6 +22,8 @@ export const telegram = {
       'Shows as “Social Media Connector”. Check the exact username: lookalike bots copy the name.',
     rights:
       'In a channel, give it the Post Messages right. In a group, any admin role works. It only gets the rights you tick.',
+    botFailed: 'We couldn’t load the bot’s name.',
+    retry: 'Retry',
     copyBot: 'Copy',
     copyBotLabel: 'Copy the bot’s username',
     copied: 'Copied',
@@ -60,6 +62,8 @@ export const telegram = {
       open: 'Open {{bot}}',
       waiting: 'Waiting for the bot to get the code…',
       left: '{{time}} left',
+      checkFailed: 'Couldn’t check the code just now: {{reason}}',
+      checkAgain: 'Check again',
       expiredTitle: 'The code expired',
       expiredBody:
         'Codes last 15 minutes. Get a new one and send it to the bot again.',

@@ -226,10 +226,12 @@ function LinkCard({ url }: { url: string }) {
 
 /** The first link the message carries, as Telegram would preview it. */
 function firstLink(markdown: string): string | null {
-  const m =
-    /\[[^\]]*\]\(((?:https?):\/\/[^)\s]+)/.exec(markdown) ??
-    /(https?:\/\/[^\s<>)]+)/.exec(markdown)
-  return m ? m[1] : null
+  // Whichever comes first in the text, a Markdown link or a bare address —
+  // a bare one inside a Markdown link's target is that link.
+  const marked = /\[[^\]]*\]\((https?:\/\/[^)\s]+)/.exec(markdown)
+  const bare = /(https?:\/\/[^\s<>)\]]+)/.exec(markdown)
+  if (!marked || !bare) return (marked ?? bare)?.[1] ?? null
+  return bare.index < marked.index ? bare[1] : marked[1]
 }
 
 /**
