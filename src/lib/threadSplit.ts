@@ -87,6 +87,11 @@ export type DuplicateTarget = {
   postType: '' | typeof SEQUENCE_SLUG
   /** The copy is split into a thread on the way, so the menu says so. */
   splits: boolean
+  /**
+   * The account the copy goes out through, when the target is another chat of
+   * the same Telegram workspace rather than another platform (CON-589).
+   */
+  accountId?: string
 }
 
 /**

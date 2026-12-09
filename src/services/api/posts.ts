@@ -137,6 +137,11 @@ export function clonePost(
   target: {
     target_platform_id?: string
     target_post_type?: string
+    /**
+     * The account the copy goes out through — another Telegram channel or
+     * group, say (CON-589). Omitted leaves the copy without one, as before.
+     */
+    target_social_account_id?: string
     title?: string | null
   },
 ): Promise<Post> {
@@ -144,6 +149,50 @@ export function clonePost(
     `${BASE}/${postId}/clone`,
     'Unable to duplicate the post',
     { method: 'POST', body: target },
+  )
+}
+
+/**
+ * Changes the text of a published Telegram post in its chat — the caption, on
+ * a media post — and keeps it as the post's text (CON-589). The server saves a
+ * version before and after, under the post's lock. Refusals carry a code:
+ * 422 `live_edit_unchanged` / `live_edit_empty` / `max_content_chars`, 409
+ * `post_not_live` / `post_changed`, 502 `live_edit_failed` with Telegram's
+ * reason.
+ */
+export function liveEditPost(id: string, content: string): Promise<Post> {
+  return apiJson<Post>(`${BASE}/${id}/live-edit`, 'Unable to edit the post', {
+    method: 'POST',
+    body: { content },
+  })
+}
+
+/**
+ * Deletes a published Telegram post from its chat — possible for 48 hours
+ * after it went out. The post stays `published`, with `unpublished_at` set.
+ * 409 `unpublish_window_passed` once the 48 hours are over.
+ */
+export function unpublishPost(id: string): Promise<Post> {
+  return apiJson<Post>(
+    `${BASE}/${id}/unpublish`,
+    'Unable to delete the post from Telegram',
+    { method: 'POST' },
+  )
+}
+
+/** A forum topic this workspace's posts on a Telegram account have used. */
+export type TelegramTopic = { id: number; name: string; last_used_at: string }
+
+/**
+ * The topics used before on a Telegram supergroup account, newest first.
+ * Telegram doesn't let apps list a group's topics, so this is Ogen's memory.
+ */
+export function listTelegramTopics(
+  accountId: string,
+): Promise<TelegramTopic[]> {
+  return apiJson<TelegramTopic[]>(
+    `/api/social-accounts/${encodeURIComponent(accountId)}/telegram-topics`,
+    'Unable to load the topics',
   )
 }
 
@@ -503,5 +552,10 @@ export function postToPayload(post: Post): PostPayload {
     first_comment: post.first_comment,
     first_comment_delay_minutes: post.first_comment_delay_minutes,
     content_format: post.content_format,
+    // Omitted when the read carried no key (an API older than CON-589), so a
+    // save can never clear switches it did not know about.
+    ...(post.platform_options !== undefined && {
+      platform_options: post.platform_options,
+    }),
   }
 }

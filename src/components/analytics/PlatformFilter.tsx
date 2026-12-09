@@ -55,7 +55,14 @@ export function PlatformFilter({
   className?: string
 }) {
   const { t } = useTranslation()
-  const connected = platforms.filter((p) => p.accounts > 0)
+  const { row } = usePlatformCatalog()
+  // A platform that shares no numbers with apps (Telegram, CON-592) is in no
+  // figure here, so it is no filter either: its tile says so instead.
+  const silent = (id: string) => row(id)?.analytics_supported === false
+  const connected = platforms.filter((p) => p.accounts > 0 && !silent(p.id))
+  const silentConnected = platforms.filter(
+    (p) => p.accounts > 0 && silent(p.id),
+  )
 
   // Nothing to filter. One connected platform means every possible state of
   // this control shows the same numbers or none at all, and a control that can
@@ -87,6 +94,7 @@ export function PlatformFilter({
               platform={platform}
               on={selected.includes(platform.id)}
               onToggle={() => toggle(platform.id)}
+              noStats={silent(platform.id)}
             />
           ))}
 
@@ -128,6 +136,11 @@ export function PlatformFilter({
           }}
         />
       </div>
+      {silentConnected.length > 0 && (
+        <p className="w-full text-xs text-tertiary-foreground">
+          {t('telegram.analytics.totalsNote')}
+        </p>
+      )}
     </section>
   )
 }
@@ -136,10 +149,13 @@ function PlatformMark({
   platform,
   on,
   onToggle,
+  noStats = false,
 }: {
   platform: PlatformOption
   on: boolean
   onToggle: () => void
+  /** The platform shares no numbers: a captioned tile, not a switch. */
+  noStats?: boolean
 }) {
   const { t } = useTranslation()
   const info = usePlatformCatalog().resolve(platform.id)
@@ -162,6 +178,24 @@ function PlatformMark({
   ) : (
     <span className="text-xs font-medium">{platform.label.slice(0, 2)}</span>
   )
+
+  if (connected && noStats) {
+    const title = t('telegram.analytics.filterNoStatsTitle', {
+      platform: platform.label,
+    })
+    return (
+      <span
+        title={title}
+        className="flex h-10 items-center gap-1.5 rounded-md border border-dashed border-quinary px-2 text-tertiary-foreground"
+      >
+        <span aria-hidden className="flex opacity-60">
+          {mark}
+        </span>
+        <span className="text-xs">{t('telegram.analytics.filterNoStats')}</span>
+        <span className="sr-only">{title}</span>
+      </span>
+    )
+  }
 
   // A platform with nothing connected can't be counted, so it isn't a filter —
   // it's an empty seat. Rendering it as a switch that does nothing when pressed

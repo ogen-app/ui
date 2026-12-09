@@ -13,7 +13,23 @@ export type PublisherAccount = {
   avatar_url: string
   is_active: boolean
   connected_at: string
+  /**
+   * A Telegram account's chat (CON-589): `channel`, `group` or `supergroup`.
+   * Absent for every other network, and briefly for a Telegram chat whose
+   * connect the sync has not mirrored yet.
+   */
+  chat_type?: TelegramChatType
+  /**
+   * Why posts through the account fail — today only
+   * `telegram_bot_not_admin`, set by the last failed publish and cleared by the
+   * next one that goes out or by connecting the chat again. Absent while
+   * publishing works.
+   */
+  publish_issue?: string
 }
+
+/** The Telegram chat an account posts to, as Zernio reports it. */
+export type TelegramChatType = 'channel' | 'group' | 'supergroup'
 
 export type PlatformPublisher = {
   id: string
@@ -94,6 +110,19 @@ export type Platform = {
   enabled: boolean
   /** Whether an account can be connected for it. */
   connect_supported: boolean
+  /**
+   * How an account is connected (CON-589): `oauth` is Zernio's sign-in
+   * redirect, `telegram_bot` is Zernio's bot made an admin of a chat. Absent
+   * from an API that predates the column, which means `oauth`.
+   */
+  connect_mode?: 'oauth' | 'telegram_bot'
+  /**
+   * `false` for a network that shares no post or follower numbers (Telegram);
+   * the app then shows that instead of empty figures. Absent means `true`.
+   */
+  analytics_supported?: boolean
+  /** A published post's text can still be changed from Ogen (Telegram). */
+  live_edit_supported?: boolean
   post_types: Record<string, string>
   /**
    * The subset of `post_types` Zernio can actually publish — the operator's

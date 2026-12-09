@@ -1,5 +1,7 @@
 import { Link01Icon } from '@hugeicons/core-free-icons'
 import { useTranslation } from 'react-i18next'
+import { ArrowSquareOutIcon } from '@phosphor-icons/react'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import type { PostPerformanceResult } from '@/hooks/usePostPerformance'
 import { PostAnalyticsSurface } from './PostPerformance'
@@ -30,12 +32,42 @@ import { PostAnalyticsSurface } from './PostPerformance'
 export function PostPerformanceSection({
   result,
   onAddPostLink,
+  noStats,
 }: {
   result: PostPerformanceResult
   /** Opens the dialog that links a manually-published post. */
   onAddPostLink: () => void
+  /**
+   * The platform shares no post numbers with apps (`analytics_supported`
+   * false — Telegram, CON-592): a published post says so, and where to see
+   * them, rather than drawing tiles of zeros nobody measured.
+   */
+  noStats?: { openUrl?: string }
 }) {
   const { t } = useTranslation()
+
+  if (noStats && result.state !== 'unpublished' && result.state !== 'loading') {
+    return (
+      <Card title={t('posts.performance.title')}>
+        <div className="flex flex-col gap-2 text-sm">
+          <p className="font-medium">{t('telegram.analytics.noStats')}</p>
+          <p className="text-secondary-foreground">
+            {t('telegram.analytics.noStatsBody')}
+          </p>
+          {noStats.openUrl && (
+            <div>
+              <Button asChild variant="outline" size="sm">
+                <a href={noStats.openUrl} target="_blank" rel="noreferrer">
+                  <ArrowSquareOutIcon />
+                  <span>{t('telegram.analytics.open')}</span>
+                </a>
+              </Button>
+            </div>
+          )}
+        </div>
+      </Card>
+    )
+  }
 
   switch (result.state) {
     // Nothing has gone out, so there is nothing to be silent *about*.

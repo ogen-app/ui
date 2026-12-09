@@ -49,6 +49,7 @@ import {
   LinkedinLogoIcon,
   PinterestLogoIcon,
   RedditLogoIcon,
+  TelegramLogoIcon,
   ThreadsLogoIcon,
   TiktokLogoIcon,
   XLogoIcon,
@@ -94,6 +95,13 @@ export type PlatformInfo = {
   // wherever it appears across the app.
   color: string
   postTypes: PlatformPostType[]
+  /**
+   * A network this build has written but not released. While the flag is off
+   * `getPlatformByZernioId` doesn't know it, so `buildPlatformViews` drops its
+   * row exactly as it drops one this build never heard of — no tile, no
+   * picker, no preview.
+   */
+  flag?: FeatureFlag
 }
 
 export const PLATFORMS: PlatformInfo[] = [
@@ -228,6 +236,24 @@ export const PLATFORMS: PlatformInfo[] = [
       { slug: 'video', label: 'Video' },
     ],
   },
+  // Seeded disabled by CON-589 and behind its own flag here: the whole entry,
+  // not a post type, because nothing about Telegram is half-shipped one type
+  // at a time — the connect, the preview and the switches come together.
+  // `album` is Telegram's own slug: photos and videos mixed in one message,
+  // which `carousel` (images only) can't hold.
+  {
+    zernioId: 'telegram',
+    name: 'Telegram',
+    icon: TelegramLogoIcon,
+    color: '#229ED9',
+    flag: 'telegram',
+    postTypes: [
+      { slug: 'text-post', label: 'Text post' },
+      { slug: 'image-post', label: 'Photo' },
+      { slug: 'album', label: 'Album' },
+      { slug: 'video', label: 'Video' },
+    ],
+  },
 ]
 
 const BY_ZERNIO_ID: Map<string, PlatformInfo> = new Map(
@@ -245,7 +271,8 @@ const BY_ZERNIO_ID: Map<string, PlatformInfo> = new Map(
 export function getPlatformByZernioId(
   zernioId: string,
 ): PlatformInfo | undefined {
-  return BY_ZERNIO_ID.get(zernioId)
+  const info = BY_ZERNIO_ID.get(zernioId)
+  return info && (!info.flag || isFeatureEnabled(info.flag)) ? info : undefined
 }
 
 /**

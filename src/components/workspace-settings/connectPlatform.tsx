@@ -10,6 +10,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useCreateConnectLink } from '@/hooks/useZernio'
 import { ZernioError } from '@/types/integrations'
 import type { PlatformView } from '@/lib/platformDictionary'
+import { TelegramConnectDialog } from './TelegramConnectDialog'
 
 /**
  * The OAuth hand-off, owned in one place because two sections start it: the
@@ -29,16 +30,27 @@ import type { PlatformView } from '@/lib/platformDictionary'
  * The mutation is fired from the click handler rather than an effect: effects
  * double-invoke under StrictMode and orphan an in-flight useMutation on the
  * simulated unmount, hanging it at isPending forever.
+ *
+ * A platform whose row says `telegram_bot` has no sign-in to hand off to
+ * (CON-592): it opens the Telegram dialog instead, and stays on the page.
+ * `fix` is the Fix on a chat whose bot has lost its admin rights: a public
+ * chat's `@handle` goes in the username field, `null` (a private chat) opens
+ * on the code path.
  */
 export function useConnectPlatform(): {
-  start: (view: PlatformView) => void
+  start: (view: PlatformView, fix?: string | null) => void
   /** Render this somewhere in the section that calls `start`. */
   modal: ReactNode
 } {
   const [connecting, setConnecting] = useState<PlatformView | null>(null)
+  const [telegram, setTelegram] = useState<{ chat: string | null } | null>(null)
   const connectLink = useCreateConnectLink()
 
-  const start = (view: PlatformView) => {
+  const start = (view: PlatformView, fix?: string | null) => {
+    if (view.platform.connect_mode === 'telegram_bot') {
+      setTelegram({ chat: fix === undefined ? '' : fix })
+      return
+    }
     connectLink.reset()
     connectLink.mutate(view.info.zernioId, {
       // `assign`, not `replace`: the settings page stays in history, so a user
@@ -59,6 +71,15 @@ export function useConnectPlatform(): {
         setConnecting(null)
         connectLink.reset()
       }}
+    />
+  ) : telegram ? (
+    <TelegramConnectDialog
+      // Keyed by the chat so a Fix on another chat starts the dialog afresh.
+      key={telegram.chat ?? 'private'}
+      open
+      initialChat={telegram.chat ?? ''}
+      initialMode={telegram.chat === null ? 'private' : 'public'}
+      onClose={() => setTelegram(null)}
     />
   ) : null
 

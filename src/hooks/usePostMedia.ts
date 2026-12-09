@@ -22,7 +22,7 @@ import {
 } from '@/lib/threadSequence'
 import { splitOffer } from '@/lib/threadSplit'
 import { isSubmitted } from '@/lib/postStatusMachine'
-import { charCount, markdownToSocialText } from '@/lib/socialText'
+import { publishedLength as measurePublished } from '@/lib/telegramText'
 import { useThreadPreview } from '@/hooks/useThreadPreview'
 import type { Post } from '@/types/posts'
 import { awaiting } from '@/lib/fetched'
@@ -178,9 +178,11 @@ export function usePostMedia(post: Post) {
   // because the offer is the one other reader of the split — the count it
   // promises is the server's, from the same endpoint the thread reads.
   const threadAvailable = !!rules?.some((r) => publishesAsChain(r.rule))
+  // Telegram counts what subscribers see once it has parsed the HTML; every
+  // other network the flattened copy (`lib/telegramText`).
   const publishedLength = useMemo(
-    () => charCount(markdownToSocialText(post.content ?? '')),
-    [post.content],
+    () => measurePublished(post.content ?? '', info?.zernioId),
+    [post.content, info?.zernioId],
   )
   const splittable =
     splitOffer({

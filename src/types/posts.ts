@@ -108,6 +108,24 @@ export type ThreadPreview = {
 /** Whether generated work drew on the user's own material (CON-448). */
 export type GroundingMode = 'grounded' | 'exploratory'
 
+/**
+ * A post's network switches (CON-589) — Telegram's, the only network that has
+ * any today. Every key is optional: an absent one is the network's default,
+ * and `link_preview` absent means on.
+ */
+export type PlatformOptions = {
+  /** Sends the post without a sound. */
+  disable_notification?: boolean
+  /** A card for the first link; absent is on. */
+  link_preview?: boolean
+  /** Subscribers can't forward or save the post. */
+  protect_content?: boolean
+  /** A supergroup's forum topic; absent is General. */
+  message_thread_id?: number
+  /** Ogen's own name for the topic — Telegram can't list them. */
+  message_thread_name?: string
+}
+
 export type Post = {
   id: string
   campaign_id: string
@@ -222,6 +240,28 @@ export type Post = {
    */
   first_comment: string
   first_comment_delay_minutes: FirstCommentDelay
+  /**
+   * The network switches (CON-589), or `null` when the post sets none.
+   * Optional because an API older than the column sends no key; restated by
+   * the autosave like `first_comment`, and inside CON-251's lock.
+   */
+  platform_options?: PlatformOptions | null
+  /**
+   * When the live post was deleted from its Telegram chat from Ogen. The post
+   * stays `published` — that is history — and this says it is gone.
+   */
+  unpublished_at?: string
+  /**
+   * The last moment a published Telegram post can still be deleted from its
+   * chat (a bot may delete its messages for 48 hours). Absent once it can't.
+   */
+  unpublish_until?: string
+  /**
+   * What is worth knowing before a Telegram post goes out but doesn't stop it
+   * — `telegram_bot_sender`, `telegram_formatting_downgraded`. Server-worded
+   * keys, read on a single post's read.
+   */
+  publish_notes?: string[]
   /**
    * The comment's outcome, written by the publish workers and never by this
    * client. The other three are **omitted** when empty rather than sent as
@@ -371,6 +411,11 @@ export type PostPayload = {
    * not a change.
    */
   content_format?: ContentFormatId | null
+  /**
+   * Presence-aware (CON-589): omitted keeps the stored switches, `null`
+   * clears them. Restated by the autosave, which is their only writer.
+   */
+  platform_options?: PlatformOptions | null
   /**
    * Presence-aware (CON-496): omitted keeps it, `null` clears it. Sent only
    * by a duplicate, which keeps the original's series as the server's clone

@@ -116,6 +116,9 @@ function inlineToText(input: string): string {
   s = s.replace(/(?<![*\w])\*(?!\s)([^*]+?)(?<!\s)\*(?!\*)/g, '$1') // italic *
   s = s.replace(/(?<![_\w])_(?!\s)([^_]+?)(?<!\s)_(?!\w)/g, '$1') // italic _
   s = s.replace(/~~(.+?)~~/g, '$1') // strikethrough
+  // Telegram's spoiler (CON-589). Everywhere else the bars go and the words
+  // stay; non-space on both inner ends, so `a || b` is left alone.
+  s = s.replace(/\|\|([^|\s](?:[^|]*[^|\s])?)\|\|/g, '$1')
 
   return s.replace(MASKED, (_m, code: string) =>
     String.fromCharCode(Number(code)),

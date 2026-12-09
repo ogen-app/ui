@@ -13,6 +13,7 @@ import type { PublishingAccountResolution } from '@/lib/publishingAccount'
 import { charCount, markdownToSocialText } from '@/lib/socialText'
 import { altTextState, describableImages } from '@/lib/altText'
 import { formatNumber } from '@/lib/intl'
+import { publishedLength } from '@/lib/telegramText'
 
 /**
  * `fail` blocks publishing (the server would reject it), `warn` is
@@ -218,7 +219,8 @@ export function evaluatePost(input: EvaluateInput): PostCheck[] {
   // isn't. Each post's length is the gate's verdict, read off the preview, and
   // the thread's own row reports it (`planThread`, CON-284).
   if (!sequence) {
-    const length = charCount(published)
+    // The platform's own measure: Telegram's is the text it shows.
+    const length = publishedLength(post.content ?? '', platform?.zernioId)
     if (maxContentChars === undefined) {
       checks.push({
         id: 'char-limit',

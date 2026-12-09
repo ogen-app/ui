@@ -110,4 +110,19 @@ export type PreviewProps = {
    * the network shows under it to open the rest (CON-557's P2).
    */
   feed?: { replies: number } | null
+  /**
+   * The body as the author wrote it — for a network that keeps formatting
+   * (Telegram) rather than receiving `text`'s flattened copy.
+   */
+  markdown?: string
+  /** A Telegram post's chat and switches (CON-592). */
+  telegram?: TelegramPreviewContext
+}
+
+export type TelegramPreviewContext = {
+  chatType?: 'channel' | 'group' | 'supergroup'
+  silent: boolean
+  linkPreview: boolean
+  /** The forum topic of a supergroup post; absent for General. */
+  topic?: { id: number; name: string }
 }
