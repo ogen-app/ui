@@ -22,6 +22,17 @@ import { cn } from '@/lib'
 import type { Post } from '@/types/posts'
 import { AccountSlot } from '../quickBar/AccountSlot'
 import { PlatformPicker, PostTypePicker } from '../quickBar/ChannelPickers'
+import { PostToSelector, type PostToChoice } from '../quickBar/PostToSelector'
+import { PinBoardRow } from '@/components/pinterest/PinBoardRow'
+import { PinterestWriting } from '@/components/pinterest/PinEditor'
+import { usePinterestBoards } from '@/hooks/usePinterest'
+import {
+  PINTEREST,
+  resolvePinBoard,
+  setPinBoard,
+  setPinOption,
+} from '@/lib/pinterest'
+import { useConnectPlatform } from '@/components/workspace-settings/connectPlatform'
 import { PublishMethodPicker } from '../quickBar/PublishMethodPicker'
 import { SchedulingDetails } from '../quickBar/SchedulingLine'
 import { Mark, SettingList, SettingRow as Row } from '../quickBar/parts'
@@ -62,6 +73,9 @@ type Props = {
    * opening the menu.
    */
   resolvedPostType?: string
+  /** A pin's board picker, opened from outside (a gone-board notice). */
+  boardPickerOpen?: boolean
+  onBoardPickerOpenChange?: (open: boolean) => void
 }
 
 const NO_PHASE = '__none__'
@@ -95,6 +109,8 @@ export function PublishingSettings({
   onPublishMethodChange,
   onAddPostLink,
   resolvedPostType,
+  boardPickerOpen,
+  onBoardPickerOpenChange,
 }: Props) {
   const { t } = useTranslation()
   const catalog = usePlatformCatalog()
@@ -120,6 +136,9 @@ export function PublishingSettings({
   const autoOffered = canBeAutomatic(doc.status)
   const telegram = platform?.zernioId === TELEGRAM
   const [addingChat, setAddingChat] = useState(false)
+  const postToOn = useFeatureFlag('post-to')
+  const pinterest = platform?.zernioId === PINTEREST
+  const { start: startConnect, modal: connectModal } = useConnectPlatform()
 
   // platform id → post-type slugs enabled on this campaign.
   const campaignPostTypes = useMemo(
@@ -168,45 +187,87 @@ export function PublishingSettings({
     doc.social_account,
   )
 
+  // The pin's board, for the selector's trigger: the post's, the campaign's
+  // or the account's, as the Board row resolves it.
+  const pinBoards = usePinterestBoards(
+    pinterest ? account.account?.id : undefined,
+  )
+  const pinBoard = pinterest
+    ? resolvePinBoard(
+        doc,
+        campaign,
+        doc.platform_id,
+        account.account?.id,
+        pinBoards.data?.boards,
+      )
+    : null
+
+  // Another account of the same network: a forum topic is a place in one
+  // chat and a board a place on one Pinterest account, so neither survives.
+  // The server drops both on the same change.
+  const leaveAccount = (d: Post) => {
+    clearTopic(d)
+    if (d.platform_options?.pinterest) {
+      setPinOption(d, 'board_id', undefined)
+      setPinOption(d, 'board_name', undefined)
+    }
+  }
+
   const selectAccount = (accountId: string) => {
     if (accountId === doc.social_account_id) return
     changeDoc((d) => {
       d.social_account_id = accountId
-      // A forum topic is a place in one chat; in another it names nothing.
-      clearTopic(d)
+      leaveAccount(d)
     })
+  }
+
+  // Moves the post to another platform, by today's rules for its post type.
+  const movePlatform = (d: Post, platformId: string) => {
+    d.platform_id = platformId
+    // The account belongs to the platform it was picked under, so it
+    // never survives the move — keeping it would send the server an
+    // `account_platform_mismatch` on the next schedule.
+    d.social_account_id = ''
+    // So do the platform's own options: another platform refuses them.
+    if (d.platform_options) d.platform_options = {}
+    if (!platformId) {
+      // A post type without a platform is meaningless.
+      d.platform_post_type = ''
+      return
+    }
+    // An automatic post carries no slug and wants none: picking one here
+    // would answer a question the author deliberately left open, and the
+    // resolver re-answers it against the new platform's rules anyway.
+    if (isAutoPostType(d.platform_post_type)) return
+    // Keep the post type when the new platform supports the same slug,
+    // otherwise prefer the campaign's first enabled type for it. Both
+    // sides read the selectable list, so switching platforms can never
+    // land the post on a video type the picker would not have offered.
+    const next = catalog.resolve(platformId)
+    const types = releasedPostTypes(next)
+    if (next && !types.some((t) => t.slug === d.platform_post_type)) {
+      const camp = campaignPostTypes.get(platformId)
+      const preferred = types.find((t) => camp?.has(t.slug)) ?? types[0]
+      d.platform_post_type = preferred?.slug ?? ''
+    }
   }
 
   const selectPlatform = (platformId: string) => {
     if (platformId === doc.platform_id) return
+    changeDoc((d) => movePlatform(d, platformId))
+  }
+
+  // The "Post to" pick: platform, account and board in one change, so one
+  // save carries all three.
+  const selectPostTo = ({ platformId, accountId, board }: PostToChoice) => {
+    const samePlace =
+      platformId === doc.platform_id && accountId === doc.social_account_id
+    if (samePlace && !board) return
     changeDoc((d) => {
-      d.platform_id = platformId
-      // The account belongs to the platform it was picked under, so it
-      // never survives the move — keeping it would send the server an
-      // `account_platform_mismatch` on the next schedule.
-      d.social_account_id = ''
-      // So do the platform's own options: another platform refuses them.
-      if (d.platform_options) d.platform_options = {}
-      if (!platformId) {
-        // A post type without a platform is meaningless.
-        d.platform_post_type = ''
-        return
-      }
-      // An automatic post carries no slug and wants none: picking one here
-      // would answer a question the author deliberately left open, and the
-      // resolver re-answers it against the new platform's rules anyway.
-      if (isAutoPostType(d.platform_post_type)) return
-      // Keep the post type when the new platform supports the same slug,
-      // otherwise prefer the campaign's first enabled type for it. Both
-      // sides read the selectable list, so switching platforms can never
-      // land the post on a video type the picker would not have offered.
-      const next = catalog.resolve(platformId)
-      const types = releasedPostTypes(next)
-      if (next && !types.some((t) => t.slug === d.platform_post_type)) {
-        const camp = campaignPostTypes.get(platformId)
-        const preferred = types.find((t) => camp?.has(t.slug)) ?? types[0]
-        d.platform_post_type = preferred?.slug ?? ''
-      }
+      if (platformId !== d.platform_id) movePlatform(d, platformId)
+      else if (accountId !== d.social_account_id) leaveAccount(d)
+      d.social_account_id = accountId
+      if (board) setPinBoard(d, board)
     })
   }
 
@@ -235,15 +296,35 @@ export function PublishingSettings({
         flashing && 'animate-attention',
       )}
     >
-      <Row label={t('posts.editor.settings.platform')}>
-        <PlatformPicker
-          platform={platform}
-          platforms={campaignPlatforms}
-          disabled={campaignPending}
-          readOnly={locked}
-          onSelect={selectPlatform}
-        />
-      </Row>
+      {postToOn ? (
+        <Row label={t('postTo.label')}>
+          <PostToSelector
+            platforms={campaignPlatforms}
+            platformView={views.find((v) => v.platform.id === doc.platform_id)}
+            account={account}
+            boardName={
+              pinBoard && !pinBoard.missing ? pinBoard.name : undefined
+            }
+            boardId={pinBoard?.id}
+            disabled={campaignPending}
+            readOnly={locked}
+            onSelect={selectPostTo}
+            onDeselect={() => selectPlatform('')}
+            onConnect={(view) => startConnect(view)}
+          />
+          {connectModal}
+        </Row>
+      ) : (
+        <Row label={t('posts.editor.settings.platform')}>
+          <PlatformPicker
+            platform={platform}
+            platforms={campaignPlatforms}
+            disabled={campaignPending}
+            readOnly={locked}
+            onSelect={selectPlatform}
+          />
+        </Row>
+      )}
       {/* Post types and accounts are a property of the platform, so there
               is nothing to choose from until one is picked — the rows are
               left out rather than shown empty under its warning. */}
@@ -264,26 +345,50 @@ export function PublishingSettings({
               onSelect={selectPostType}
             />
           </Row>
-          <Row
-            label={t('posts.editor.settings.account')}
-            note={
-              telegram &&
-              account.account &&
-              isGroupChat(account.account.chat_type) ? (
-                <GroupSenderNote chat={chatName(account.account)} />
-              ) : undefined
-            }
-          >
-            <AccountSlot
-              account={account}
-              platformName={platform.name}
-              editable={canEditPublishingAccount(doc.status)}
-              onSelect={selectAccount}
-              telegram={
-                telegram ? { onAddChat: () => setAddingChat(true) } : undefined
+          {postToOn ? (
+            telegram &&
+            account.account &&
+            isGroupChat(account.account.chat_type) && (
+              <Row label="">
+                <span className="text-xs text-tertiary-foreground">
+                  <GroupSenderNote chat={chatName(account.account)} />
+                </span>
+              </Row>
+            )
+          ) : (
+            <Row
+              label={t('posts.editor.settings.account')}
+              note={
+                telegram &&
+                account.account &&
+                isGroupChat(account.account.chat_type) ? (
+                  <GroupSenderNote chat={chatName(account.account)} />
+                ) : undefined
               }
+            >
+              <AccountSlot
+                account={account}
+                platformName={platform.name}
+                editable={canEditPublishingAccount(doc.status)}
+                onSelect={selectAccount}
+                telegram={
+                  telegram
+                    ? { onAddChat: () => setAddingChat(true) }
+                    : undefined
+                }
+              />
+            </Row>
+          )}
+          {pinterest && (
+            <PinBoardRow
+              doc={doc}
+              account={account.account}
+              changeDoc={changeDoc}
+              readOnly={locked}
+              open={boardPickerOpen}
+              onOpenChange={onBoardPickerOpenChange}
             />
-          </Row>
+          )}
           {telegram && account.account?.chat_type === 'supergroup' && (
             <TopicRow
               doc={doc}
@@ -367,6 +472,7 @@ export function WritingSettings({
   const { t } = useTranslation()
   const catalog = usePlatformCatalog()
   const telegram = catalog.resolve(doc.platform_id)?.zernioId === TELEGRAM
+  const pinterest = catalog.resolve(doc.platform_id)?.zernioId === PINTEREST
   const formatsEnabled = useFeatureFlag('content-formats')
   const campaign = useCampaign(doc.campaign_id).data
   const locked = isSubmitted(doc.status)
@@ -384,6 +490,12 @@ export function WritingSettings({
     <>
       {telegram && (
         <TelegramWriting
+          onRewrite={onRewrite}
+          disabled={isSubmitted(doc.status)}
+        />
+      )}
+      {pinterest && (
+        <PinterestWriting
           onRewrite={onRewrite}
           disabled={isSubmitted(doc.status)}
         />

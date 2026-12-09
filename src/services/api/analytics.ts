@@ -13,6 +13,7 @@ import type {
   LearningsSection,
   PerformerSort,
   PerformersBoard,
+  PinterestAccountInsights,
 } from '@/types/analytics'
 
 const BASE = '/api/analytics'
@@ -142,6 +143,26 @@ export function hasHistory<T>(section: LearningsSection<T>): section is T {
 export type OverviewQuery = AnalyticsWindowQuery &
   AnalyticsPlatformQuery &
   AnalyticsCampaignQuery
+
+/**
+ * One Pinterest account's totals for `[from, to]` (CON-590): a live read of
+ * Zernio, cached by the server. Pinterest keeps 89 days, so an older `from` is
+ * moved up. `available: false` with `addon_required` when the workspace has no
+ * Analytics add-on — a state, not a failure.
+ */
+export async function fetchPinterestInsights(query: {
+  accountId: string
+  from?: string
+  to?: string
+}): Promise<InsightEnvelope<PinterestAccountInsights>> {
+  const params = new URLSearchParams({ account_id: query.accountId })
+  if (query.from) params.set('from', query.from)
+  if (query.to) params.set('to', query.to)
+  return apiJson<InsightEnvelope<PinterestAccountInsights>>(
+    `${BASE}/pinterest/account-insights?${params.toString()}`,
+    'Unable to fetch the Pinterest numbers',
+  )
+}
 
 export async function fetchAnalyticsOverview(
   query: OverviewQuery = {},

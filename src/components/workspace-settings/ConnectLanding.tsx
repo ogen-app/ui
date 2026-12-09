@@ -9,6 +9,8 @@ import { PLATFORMS_KEY } from '@/hooks/usePlatforms'
 import { ZERNIO_ACCOUNTS_KEY } from '@/hooks/useZernio'
 import { getPlatformByZernioId } from '@/lib/platformDictionary'
 import { toast } from '@/stores/toastStore'
+import { PINTEREST } from '@/lib/pinterest'
+import { takeConnectPlatform } from '@/lib/connectReturn'
 
 /**
  * Where a connect comes back to (CON-217).
@@ -40,6 +42,8 @@ export function ConnectLanding({
   // Held in state, not read from the URL: the parameters are stripped the
   // moment they are consumed, and the message has to outlive them.
   const [errorCode, setErrorCode] = useState<string | null>(null)
+  // The network the connect was for, when this tab started it.
+  const [errorPlatform, setErrorPlatform] = useState<string | null>(null)
   const [settling, setSettling] = useState(false)
   const consumed = useRef(false)
 
@@ -48,7 +52,11 @@ export function ConnectLanding({
     if (!connected && !connectError) return
     consumed.current = true
 
-    if (connectError) setErrorCode(connectError)
+    const platform = takeConnectPlatform()
+    if (connectError) {
+      setErrorCode(connectError)
+      setErrorPlatform(platform)
+    }
     if (connected) {
       const platform = getPlatformByZernioId(connected)?.name ?? connected
       toast.success(t('workspaceSettings.connect.success', { platform }))
@@ -76,13 +84,21 @@ export function ConnectLanding({
     return () => clearInterval(timer)
   }, [settling, qc])
 
-  if (errorCode) return <ConnectErrorNotice code={errorCode} />
+  if (errorCode)
+    return <ConnectErrorNotice code={errorCode} platform={errorPlatform} />
   if (settling) return <ConnectSettlingNotice />
   return null
 }
 
 /** Why the connect didn't finish. Split out so it can be rendered from a fixture. */
-export function ConnectErrorNotice({ code }: { code: string }) {
+export function ConnectErrorNotice({
+  code,
+  platform,
+}: {
+  code: string
+  /** The network the connect was for, when known. */
+  platform?: string | null
+}) {
   const { t } = useTranslation()
   return (
     <div
@@ -95,7 +111,13 @@ export function ConnectErrorNotice({ code }: { code: string }) {
         className="size-5 shrink-0 text-destructive"
         weight="fill"
       />
-      <p>{connectErrorCopy(code, t)}</p>
+      <p>
+        {/* Pinterest refuses a personal account the same way it refuses a
+            permission, and the fix is a business account. */}
+        {code === 'permission' && platform === PINTEREST
+          ? t('pinterest.connect.personalAccount')
+          : connectErrorCopy(code, t)}
+      </p>
     </div>
   )
 }

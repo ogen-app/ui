@@ -58,6 +58,34 @@ export type InsightEnvelope<T> = {
   data: T | null
 }
 
+/**
+ * A Pinterest account's own numbers (CON-590) — Zernio's answer, passed
+ * through: a total per metric over the range, and the metrics it couldn't
+ * serve named rather than sent as zero. Needs Zernio's Analytics add-on; the
+ * envelope says `addon_required` without it.
+ */
+export type PinterestAccountInsights = {
+  accountId: string
+  dateRange: { since: string; until: string }
+  metrics: Partial<
+    Record<
+      PinterestInsightMetric,
+      { total: number; values?: { date: string; value: number }[] }
+    >
+  >
+  unavailableMetrics?: string[]
+}
+
+export type PinterestInsightMetric =
+  | 'impressions'
+  | 'engagements'
+  | 'saves'
+  | 'pin_clicks'
+  | 'outbound_clicks'
+  | 'follower_count'
+  | 'followers_gained'
+  | 'followers_lost'
+
 /* -------------------------------------------------- one post's own numbers -- */
 
 /**

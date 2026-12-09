@@ -283,6 +283,24 @@ export function reorderAttachment(
   )
 }
 
+/**
+ * Crops an image to a 2:3 rectangle in its own pixels (CON-590) and returns
+ * the attachment that replaces it: same place, segment and alt text, a new
+ * id. 422 `bad_rect` for a rectangle that isn't 2:3 or leaves the image, 409
+ * once the post is submitted.
+ */
+export function cropAttachment(
+  postId: string,
+  attachmentId: string,
+  rect: { x: number; y: number; width: number; height: number },
+): Promise<PostAttachmentWithValidation> {
+  return apiJson<PostAttachmentWithValidation>(
+    `${base(postId)}/${attachmentId}/crop`,
+    'Unable to crop the image',
+    { method: 'POST', body: rect },
+  )
+}
+
 export function deleteAttachment(
   postId: string,
   attachmentId: string,

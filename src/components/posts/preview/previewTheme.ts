@@ -89,6 +89,16 @@ export const YOUTUBE = {
   brand: '#ff0000',
 } as const
 
+// Pinterest's pin: its red Save, the grey a picture sits on before it loads,
+// and the white chips laid over the image.
+export const PINTEREST = {
+  text: '#111111',
+  muted: '#767676',
+  brand: '#e60023',
+  chip: '#efefef',
+  placeholder: '#e9e9e9',
+} as const
+
 // Telegram's chat: the bubble on its wallpaper green-grey, the bot's own
 // purple name colour in groups.
 export const TELEGRAM = {

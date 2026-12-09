@@ -1,12 +1,16 @@
 import {
   ZernioError,
   type ConnectLinkResponse,
+  type BoardPrivacy,
   type ConnectReturn,
   type PendingConnection,
+  type PinterestBoard,
+  type PinterestBoards,
   type TelegramAccount,
   type TelegramCode,
   type TelegramCodeState,
   type TelegramConnectInfo,
+  type ZernioAccountSettings,
   type ZernioAccountsResponse,
   type ZernioErrorCode,
   type ZernioHealth,
@@ -196,6 +200,81 @@ export async function getTelegramCodeState(
   return (await res.json()) as TelegramCodeState
 }
 
+/**
+ * A Pinterest account's boards (CON-590), most recently used first. Ogen's
+ * copy, refreshed from Zernio when it is a quarter of an hour old — or now,
+ * with `refresh`. 409 `reconnect_required` when Zernio can't use the token.
+ */
+export async function listPinterestBoards(
+  accountId: string,
+  refresh = false,
+): Promise<PinterestBoards> {
+  const res = await scopedFetch(
+    `${BASE}/accounts/${encodeURIComponent(accountId)}/boards${refresh ? '?refresh=true' : ''}`,
+  )
+  if (!res.ok) {
+    throw await zernioError(res, 'Unable to load the boards')
+  }
+  return (await res.json()) as PinterestBoards
+}
+
+/** Makes a board on the account. 409 `board_name_taken` for a name it has. */
+export async function createPinterestBoard(
+  accountId: string,
+  board: { name: string; description?: string; privacy: BoardPrivacy },
+): Promise<PinterestBoard> {
+  const res = await scopedFetch(
+    `${BASE}/accounts/${encodeURIComponent(accountId)}/boards`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(board),
+    },
+  )
+  if (!res.ok) {
+    throw await zernioError(res, 'Unable to create the board')
+  }
+  return (await res.json()) as PinterestBoard
+}
+
+/** Makes a board the one the account's pins go to when none is named. */
+export async function setDefaultPinterestBoard(
+  accountId: string,
+  boardId: string,
+): Promise<PinterestBoard> {
+  const res = await scopedFetch(
+    `${BASE}/accounts/${encodeURIComponent(accountId)}/boards/default`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ boardId }),
+    },
+  )
+  if (!res.ok) {
+    throw await zernioError(res, 'Unable to set the default board')
+  }
+  return (await res.json()) as PinterestBoard
+}
+
+/** Writes an account's own options; a field left out keeps its value. */
+export async function updateZernioAccountSettings(
+  accountId: string,
+  settings: Partial<ZernioAccountSettings>,
+): Promise<ZernioAccountSettings> {
+  const res = await scopedFetch(
+    `${BASE}/accounts/${encodeURIComponent(accountId)}/settings`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(settings),
+    },
+  )
+  if (!res.ok) {
+    throw await zernioError(res, 'Unable to save the account settings')
+  }
+  return (await res.json()) as ZernioAccountSettings
+}
+
 export async function triggerZernioSync(): Promise<void> {
   const res = await scopedFetch(`${BASE}/sync`, { method: 'POST' })
   if (!res.ok && res.status !== 202) {
@@ -216,6 +295,10 @@ const KNOWN_CODES: ReadonlySet<ZernioErrorCode> = new Set<ZernioErrorCode>([
   'telegram_code_expired',
   'invalid_chat',
   'connect_mode_unsupported',
+  'board_name_taken',
+  'board_not_found',
+  'reconnect_required',
+  'not_pinterest',
 ])
 
 /**

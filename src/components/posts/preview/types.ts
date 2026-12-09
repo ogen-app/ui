@@ -117,6 +117,13 @@ export type PreviewProps = {
   markdown?: string
   /** A Telegram post's chat and switches (CON-592). */
   telegram?: TelegramPreviewContext
+  /** A pin's board and destination link (CON-591). */
+  pinterest?: PinterestPreviewContext
+}
+
+export type PinterestPreviewContext = {
+  boardName?: string
+  link?: string
 }
 
 export type TelegramPreviewContext = {

@@ -21,6 +21,7 @@ import { campaignToPayload } from '@/lib/campaignPayload'
 import { PageColumns } from '@/components/page-primitives/PageColumns'
 import { CampaignDangerZone } from './CampaignDangerZone'
 import { WorkspaceSettingsDoor } from './WorkspaceSettingsDoor'
+import { CampaignPinterestCard } from '@/components/pinterest/CampaignPinterestCard'
 import type { Campaign } from '@/types/campaigns'
 
 /**
@@ -123,6 +124,10 @@ export function CampaignSettingsForm({ campaign }: Props) {
               />
             </div>
           </Card>
+
+          {/* The campaign's defaults for its pins (CON-591): saved on their
+              own, not by the header's Save. */}
+          <CampaignPinterestCard campaign={campaign} />
 
           <CampaignDangerZone campaign={campaign} />
         </PageColumns>

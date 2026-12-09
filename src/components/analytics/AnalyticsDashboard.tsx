@@ -20,6 +20,7 @@ import { DEFAULT_PERFORMER_BASIS } from '@/lib/analyticsPerformersView'
 import { DEFAULT_LEARNINGS_METRIC } from '@/lib/analyticsLearningsView'
 import { usePlatformViews } from '@/hooks/usePlatforms.ts'
 import { connectedAccounts } from '@/lib/platformDictionary.ts'
+import { PinterestAccountCards } from '@/components/pinterest/PinterestAccountCards'
 import type { LearningsMetric, PerformerSort } from '@/types/analytics'
 import { useAssistantPage } from '@/hooks/useAssistantContext'
 import { searchPlatforms, type AnalyticsSearch } from '@/lib/analyticsSearch'
@@ -249,6 +250,8 @@ export function AnalyticsDashboard({
               campaignNarrowed={Boolean(campaignId)}
             />
           </GridCell>
+          {/* An account's own Pinterest numbers, with the add-on (CON-591). */}
+          <PinterestAccountCards range={overview.range} />
         </PageGrid>
       </div>
     </div>

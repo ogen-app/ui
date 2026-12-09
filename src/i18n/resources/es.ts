@@ -52,6 +52,8 @@ import { errors } from './es/errors'
 import { onboarding } from './es/onboarding'
 import { tables } from './es/tables'
 import { telegram } from './es/telegram'
+import { pinterest } from './es/pinterest'
+import { postTo } from './es/postTo'
 
 export const es: Translation = {
   common,
@@ -93,4 +95,6 @@ export const es: Translation = {
   onboarding,
   tables,
   telegram,
+  pinterest,
+  postTo,
 }

@@ -218,6 +218,9 @@ export const PLATFORMS: PlatformInfo[] = [
     name: 'Pinterest',
     icon: PinterestLogoIcon,
     color: '#E60023',
+    // Behind its own flag since CON-591: a pin needs its board, link and
+    // checks, which this build only draws with the flag on.
+    flag: 'pinterest',
     postTypes: [
       { slug: 'image-post', label: 'Image Pin' },
       { slug: 'video', label: 'Video Pin' },

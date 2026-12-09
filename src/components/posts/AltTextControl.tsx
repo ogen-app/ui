@@ -73,7 +73,8 @@ export function AltTextControl({ attachment, limit, frozen, onSave }: Props) {
   )
 }
 
-function AltTextDialog({
+/** The description itself, in a dialog — also opened from a pin's Checks row. */
+export function AltTextDialog({
   attachment,
   limit,
   readOnly,

@@ -104,7 +104,7 @@ export function useCampaignAccounts(
     void putSetting(next.key, JSON.stringify(next.value)).catch(() => {
       toast.error("Couldn't save the campaign's accounts")
     })
-    commit.current(deriveTargetPlatforms(next.value))
+    commit.current(deriveTargetPlatforms(next.value, seed.current))
   }, [])
 
   // Leaving the page mid-debounce must not lose the change.

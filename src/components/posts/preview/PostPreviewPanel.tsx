@@ -29,6 +29,8 @@ import { ThreadsPreview } from './ThreadsPreview.tsx'
 import { TwitterPreview } from './TwitterPreview.tsx'
 import { YouTubePreview } from './YouTubePreview.tsx'
 import { TelegramPreview } from './TelegramPreview.tsx'
+import { PinterestPreview } from './PinterestPreview.tsx'
+import { PINTEREST } from '@/lib/pinterest'
 import { publishedLength, TELEGRAM } from '@/lib/telegramText'
 import {
   STORY_NETWORKS,
@@ -54,6 +56,7 @@ const RENDERERS: Record<string, (props: PreviewProps) => JSX.Element> = {
   threads: ThreadsPreview,
   youtube: YouTubePreview,
   telegram: TelegramPreview,
+  pinterest: PinterestPreview,
 }
 
 /**
@@ -131,7 +134,10 @@ export function PostPreviewPanel({
   currentPost = null,
   onSelectPost,
   onClose,
+  pinterest,
 }: {
+  /** A pin's board and link, resolved by the editor (CON-591). */
+  pinterest?: { boardName?: string; link?: string }
   doc: Post
   /**
    * The format to preview as, when it is not the one on the record. An
@@ -451,6 +457,7 @@ export function PostPreviewPanel({
                   charLimit={limit}
                   markdown={doc.content}
                   telegram={telegram}
+                  pinterest={pinterest}
                   sequence={previewSequence}
                   current={currentPost}
                   onSelectPost={onSelectPost}
@@ -612,6 +619,7 @@ function Notes({
   const telegram = zernioId === TELEGRAM
   if (telegram && group) notes.push(t('telegram.preview.noteSender'))
   if (telegram) notes.push(t('telegram.preview.noteViews'))
+  if (zernioId === PINTEREST) notes.push(t('pinterest.preview.noteTitle'))
 
   // Pointless next to "none of the caption publishes" — and untrue on
   // Telegram, which keeps the formatting.

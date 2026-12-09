@@ -35,6 +35,8 @@ export type PostCheck = {
    * row is built.
    */
   action?: { label: string; run: () => void }
+  /** A second way out beside `action` — "Keep this shape" beside "Crop". */
+  secondaryAction?: { label: string; run: () => void }
 }
 
 /**

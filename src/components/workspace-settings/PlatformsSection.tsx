@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { Fragment, memo, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import {
@@ -35,6 +35,8 @@ import { SettingsRow } from './SettingsRow'
 import { ChatTypePill } from '@/components/telegram/chat'
 import { chatSubline } from '@/lib/telegramPost'
 import { chatHandle } from '@/lib/telegramText'
+import { PinterestAccountSettings } from '@/components/pinterest/PinterestAccountSettings'
+import { PINTEREST } from '@/lib/pinterest'
 
 /**
  * Platform Settings — one row per platform the workspace has actually
@@ -239,16 +241,25 @@ function ConnectedAccounts({
   focusedAccountId?: string
   onReconnect: (chat?: string | null) => void
 }) {
+  // A Pinterest account carries its default board and link tagging under it
+  // (CON-591) — one account's settings, not the platform's.
+  const pinterest = view.info.zernioId === PINTEREST
   return (
     <ul className="flex flex-col gap-3 min-w-0">
       {accounts.map((a) => (
-        <AccountRow
-          key={a.id}
-          view={view}
-          account={a}
-          focused={a.id === focusedAccountId}
-          onReconnect={onReconnect}
-        />
+        <Fragment key={a.id}>
+          <AccountRow
+            view={view}
+            account={a}
+            focused={a.id === focusedAccountId}
+            onReconnect={onReconnect}
+          />
+          {pinterest && a.is_active && (
+            <li className="min-w-0 border-b border-border pb-4">
+              <PinterestAccountSettings account={a} />
+            </li>
+          )}
+        </Fragment>
       ))}
     </ul>
   )

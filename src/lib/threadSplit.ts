@@ -83,8 +83,12 @@ export function refusedThreadCap(error: unknown): number | null {
 /** One platform a post can be duplicated onto, and how. */
 export type DuplicateTarget = {
   platformId: string
-  /** What to ask the clone for: `thread`, or `''` to let the server choose. */
-  postType: '' | typeof SEQUENCE_SLUG
+  /**
+   * What to ask the clone for: `thread`, another of the target's slugs (a
+   * pin's `video` or `image-post`, CON-591), or `''` to let the server
+   * choose.
+   */
+  postType: string
   /** The copy is split into a thread on the way, so the menu says so. */
   splits: boolean
   /**

@@ -45,6 +45,7 @@ import { AddFromAssetsModal } from './AddFromAssetsModal.tsx'
 import { AltTextControl } from './AltTextControl.tsx'
 import { uploadToPost } from './uploadToPost.ts'
 import type { Post } from '@/types/posts.ts'
+import { CoverStrip, PinImageDetails } from '@/components/pinterest/PinEditor'
 
 /**
  * A tile that adds a file: the shape of the tile it makes, dashed and on no
@@ -72,6 +73,15 @@ type Props = {
    * moved there by dragging it (CON-584/585) — never here.
    */
   thread?: boolean
+  /**
+   * A pin's picture (CON-591): its shape beside it with Crop and Replace, or
+   * a Video Pin's cover frames. Set only on a Pinterest post.
+   */
+  pinterest?: {
+    changeDoc: (fn: (p: Post) => void) => void
+    onCrop: (attachment: PostAttachmentWithValidation) => void
+    onDescribe: (attachment: PostAttachmentWithValidation) => void
+  }
 }
 
 /**
@@ -96,6 +106,7 @@ export function PostMediaCard({
   reorder,
   describe,
   thread,
+  pinterest,
 }: Props) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -104,6 +115,8 @@ export function PostMediaCard({
   const [overIndex, setOverIndex] = useState<number | null>(null)
   const [revealed, setRevealed] = useState(false)
   const [choosingAssets, setChoosingAssets] = useState(false)
+  // The file a pin's Replace swaps out once the new one is picked.
+  const [replacing, setReplacing] = useState<string | null>(null)
   const storage = useUpgradeGate('media_storage_bytes')
 
   // Attachments freeze once a copy of the post exists outside Ogen, so the
@@ -240,45 +253,75 @@ export function PostMediaCard({
         )}
       >
         {attachments.map((att, index) => (
-          <div key={att.id} className="flex flex-col gap-1">
-            <MediaTile
-              attachment={att}
-              index={index}
-              total={attachments.length}
-              frozen={frozen}
-              dropTarget={
-                overIndex === index && dragIndex !== null && dragIndex !== index
-              }
-              onDragStart={() => setDragIndex(index)}
-              onDragEnter={() => dragIndex !== null && setOverIndex(index)}
-              onDragEnd={() => {
-                setDragIndex(null)
-                setOverIndex(null)
-              }}
-              onDrop={() => {
-                if (dragIndex !== null) moveTo(dragIndex, index)
-                setDragIndex(null)
-                setOverIndex(null)
-              }}
-              onMove={(to) => moveTo(index, to)}
-              onRemove={async () => {
-                // The toast is the mutation's `errorTitle`; this only stops the
-                // rejection escaping as an unhandled promise.
-                await remove(att.id).catch(() => {})
-              }}
-            />
-            {/* Images only, and not on a platform that publishes none: a field
+          <div
+            key={att.id}
+            className={cn(
+              'flex gap-1',
+              pinterest ? 'w-full flex-col gap-4 sm:flex-row' : 'flex-col',
+            )}
+          >
+            <div className="flex flex-col gap-1">
+              <MediaTile
+                attachment={att}
+                index={index}
+                total={attachments.length}
+                frozen={frozen}
+                dropTarget={
+                  overIndex === index &&
+                  dragIndex !== null &&
+                  dragIndex !== index
+                }
+                onDragStart={() => setDragIndex(index)}
+                onDragEnter={() => dragIndex !== null && setOverIndex(index)}
+                onDragEnd={() => {
+                  setDragIndex(null)
+                  setOverIndex(null)
+                }}
+                onDrop={() => {
+                  if (dragIndex !== null) moveTo(dragIndex, index)
+                  setDragIndex(null)
+                  setOverIndex(null)
+                }}
+                onMove={(to) => moveTo(index, to)}
+                onRemove={async () => {
+                  // The toast is the mutation's `errorTitle`; this only stops the
+                  // rejection escaping as an unhandled promise.
+                  await remove(att.id).catch(() => {})
+                }}
+              />
+              {/* Images only, and not on a platform that publishes none: a field
                 whose text goes nowhere would let the author think they had
                 done the accessible thing. */}
-            {attachmentKind(att.mime_type) === 'image' &&
-              policy.altTextMax !== 0 && (
-                <AltTextControl
+              {attachmentKind(att.mime_type) === 'image' &&
+                policy.altTextMax !== 0 && (
+                  <AltTextControl
+                    attachment={att}
+                    limit={policy.altTextMax}
+                    frozen={frozen}
+                    onSave={(altText) => describe(att.id, altText)}
+                  />
+                )}
+            </div>
+            {pinterest &&
+              (attachmentKind(att.mime_type) === 'video' ? (
+                <CoverStrip
                   attachment={att}
-                  limit={policy.altTextMax}
+                  doc={post}
+                  changeDoc={pinterest.changeDoc}
                   frozen={frozen}
-                  onSave={(altText) => describe(att.id, altText)}
                 />
-              )}
+              ) : attachmentKind(att.mime_type) === 'image' ? (
+                <PinImageDetails
+                  attachment={att}
+                  frozen={frozen}
+                  onCrop={() => pinterest.onCrop(att)}
+                  onDescribe={() => pinterest.onDescribe(att)}
+                  onReplace={() => {
+                    setReplacing(att.id)
+                    inputRef.current?.click()
+                  }}
+                />
+              ) : null)}
           </div>
         ))}
 
@@ -377,8 +420,24 @@ export function PostMediaCard({
         hidden
         onChange={(e) => {
           const files = Array.from(e.target.files ?? [])
-          if (files.length) void handleFiles(files)
           e.target.value = ''
+          const swapOut = replacing
+          setReplacing(null)
+          if (files.length && swapOut) {
+            // The old file goes once the new one is chosen, so its place is
+            // free for it; a picker closed without a file changes nothing.
+            void remove(swapOut)
+              .then(() =>
+                uploadToPost(t, files.slice(0, 1), {
+                  policy,
+                  room: 1,
+                  upload,
+                }),
+              )
+              .catch(() => {})
+            return
+          }
+          if (files.length) void handleFiles(files)
         }}
       />
 

@@ -11,6 +11,7 @@ import { useCreateConnectLink } from '@/hooks/useZernio'
 import { ZernioError } from '@/types/integrations'
 import type { PlatformView } from '@/lib/platformDictionary'
 import { TelegramConnectDialog } from './TelegramConnectDialog'
+import { rememberConnectPlatform } from '@/lib/connectReturn'
 
 /**
  * The OAuth hand-off, owned in one place because two sections start it: the
@@ -56,7 +57,10 @@ export function useConnectPlatform(): {
       // `assign`, not `replace`: the settings page stays in history, so a user
       // who thinks better of it on the platform's consent screen can press
       // Back and be where they started.
-      onSuccess: (r) => window.location.assign(r.connectUrl),
+      onSuccess: (r) => {
+        rememberConnectPlatform(view.info.zernioId)
+        window.location.assign(r.connectUrl)
+      },
     })
     setConnecting(view)
   }
