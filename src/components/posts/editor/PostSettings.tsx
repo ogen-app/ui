@@ -20,8 +20,7 @@ import {
 } from '@/lib/postStatusMachine'
 import { cn } from '@/lib'
 import type { Post } from '@/types/posts'
-import { AccountSlot } from '../quickBar/AccountSlot'
-import { PlatformPicker, PostTypePicker } from '../quickBar/ChannelPickers'
+import { PostTypePicker } from '../quickBar/ChannelPickers'
 import { PostToSelector, type PostToChoice } from '../quickBar/PostToSelector'
 import { PinBoardRow } from '@/components/pinterest/PinBoardRow'
 import { PinterestWriting } from '@/components/pinterest/PinEditor'
@@ -136,7 +135,6 @@ export function PublishingSettings({
   const autoOffered = canBeAutomatic(doc.status)
   const telegram = platform?.zernioId === TELEGRAM
   const [addingChat, setAddingChat] = useState(false)
-  const postToOn = useFeatureFlag('post-to')
   const pinterest = platform?.zernioId === PINTEREST
   const { start: startConnect, modal: connectModal } = useConnectPlatform()
 
@@ -211,14 +209,6 @@ export function PublishingSettings({
       setPinOption(d, 'board_id', undefined)
       setPinOption(d, 'board_name', undefined)
     }
-  }
-
-  const selectAccount = (accountId: string) => {
-    if (accountId === doc.social_account_id) return
-    changeDoc((d) => {
-      d.social_account_id = accountId
-      leaveAccount(d)
-    })
   }
 
   // Moves the post to another platform, by today's rules for its post type.
@@ -296,35 +286,35 @@ export function PublishingSettings({
         flashing && 'animate-attention',
       )}
     >
-      {postToOn ? (
-        <Row label={t('postTo.label')}>
-          <PostToSelector
-            platforms={campaignPlatforms}
-            platformView={views.find((v) => v.platform.id === doc.platform_id)}
-            account={account}
-            boardName={
-              pinBoard && !pinBoard.missing ? pinBoard.name : undefined
-            }
-            boardId={pinBoard?.id}
-            disabled={campaignPending}
-            readOnly={locked}
-            onSelect={selectPostTo}
-            onDeselect={() => selectPlatform('')}
-            onConnect={(view) => startConnect(view)}
-          />
-          {connectModal}
-        </Row>
-      ) : (
-        <Row label={t('posts.editor.settings.platform')}>
-          <PlatformPicker
-            platform={platform}
-            platforms={campaignPlatforms}
-            disabled={campaignPending}
-            readOnly={locked}
-            onSelect={selectPlatform}
-          />
-        </Row>
-      )}
+      <Row
+        label={t('postTo.label')}
+        note={
+          telegram &&
+          account.account &&
+          isGroupChat(account.account.chat_type) ? (
+            <GroupSenderNote chat={chatName(account.account)} />
+          ) : undefined
+        }
+      >
+        <PostToSelector
+          platforms={campaignPlatforms}
+          platformView={views.find((v) => v.platform.id === doc.platform_id)}
+          account={account}
+          boardName={pinBoard && !pinBoard.missing ? pinBoard.name : undefined}
+          boardId={pinBoard?.id}
+          disabled={campaignPending}
+          readOnly={!canEditPublishingAccount(doc.status)}
+          onSelect={selectPostTo}
+          onDeselect={() => selectPlatform('')}
+          onConnect={(view) => startConnect(view)}
+          onAddTelegramChat={() => setAddingChat(true)}
+        />
+        {connectModal}
+        <TelegramConnectDialog
+          open={addingChat}
+          onClose={() => setAddingChat(false)}
+        />
+      </Row>
       {/* Post types and accounts are a property of the platform, so there
               is nothing to choose from until one is picked — the rows are
               left out rather than shown empty under its warning. */}
@@ -345,40 +335,6 @@ export function PublishingSettings({
               onSelect={selectPostType}
             />
           </Row>
-          {postToOn ? (
-            telegram &&
-            account.account &&
-            isGroupChat(account.account.chat_type) && (
-              <Row label="">
-                <span className="text-xs text-tertiary-foreground">
-                  <GroupSenderNote chat={chatName(account.account)} />
-                </span>
-              </Row>
-            )
-          ) : (
-            <Row
-              label={t('posts.editor.settings.account')}
-              note={
-                telegram &&
-                account.account &&
-                isGroupChat(account.account.chat_type) ? (
-                  <GroupSenderNote chat={chatName(account.account)} />
-                ) : undefined
-              }
-            >
-              <AccountSlot
-                account={account}
-                platformName={platform.name}
-                editable={canEditPublishingAccount(doc.status)}
-                onSelect={selectAccount}
-                telegram={
-                  telegram
-                    ? { onAddChat: () => setAddingChat(true) }
-                    : undefined
-                }
-              />
-            </Row>
-          )}
           {pinterest && (
             <PinBoardRow
               doc={doc}
@@ -395,12 +351,6 @@ export function PublishingSettings({
               account={account.account}
               changeDoc={changeDoc}
               readOnly={locked}
-            />
-          )}
-          {telegram && (
-            <TelegramConnectDialog
-              open={addingChat}
-              onClose={() => setAddingChat(false)}
             />
           )}
         </>

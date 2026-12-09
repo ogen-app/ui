@@ -245,9 +245,7 @@ function PinCheckRow({ check }: { check: PostCheck }) {
       <span className="flex min-w-0 flex-col gap-1">
         <span className="text-foreground">{check.label}</span>
         {check.detail && (
-          <span className="break-words text-secondary-foreground">
-            {check.detail}
-          </span>
+          <span className="break-words text-foreground">{check.detail}</span>
         )}
         {(check.action || check.secondaryAction) && (
           <span className="flex flex-wrap gap-2 pt-1">

@@ -124,6 +124,8 @@ export type PreviewProps = {
 export type PinterestPreviewContext = {
   boardName?: string
   link?: string
+  /** A Video Pin's chosen cover: the video and the moment in it. */
+  coverFrame?: { src: string; ms: number }
 }
 
 export type TelegramPreviewContext = {

@@ -24,6 +24,7 @@ export const pinterest = {
     defaultBoardBody:
       'Pins from this account go here unless the post picks another board.',
     defaultBoardNone: 'Pick a board',
+    saveFailed: 'Unable to save the account settings',
     tagLinks: 'Tag pin links',
     tagLinksBody: 'Adds <code/> to destination links.',
     noBoards: 'No boards on this account yet',
@@ -49,6 +50,7 @@ export const pinterest = {
     accountDefault: 'Account default',
     accountDefaultUsed: 'Account default · used {{when}}',
     used: 'Used {{when}}',
+    defaultFailed: 'Unable to set the default board',
     create: 'Create a board',
     makeDefault: 'Make {{board}} this account’s default',
     madeDefault: '{{board}} is now the default for @{{handle}}',
@@ -182,8 +184,8 @@ export const pinterest = {
       linkTitle: 'No link',
       link: 'People can save this pin but can’t visit your site.',
       addLink: 'Add a link',
-      repeatedTitle_one: 'Same link as {{count}} other pin',
-      repeatedTitle_other: 'Same link as {{count}} other pins',
+      repeatedTitle_one: 'Same link as {{formatted}} other pin',
+      repeatedTitle_other: 'Same link as {{formatted}} other pins',
       repeated:
         'Pinterest can hide repeated pins of one link. Space them at least two days apart.',
       spaceOut: 'Move to {{date}}',
@@ -218,7 +220,7 @@ export const pinterest = {
     another: 'Make another pin',
     spaceOut: 'Space them out',
     spaced: 'Moved {{title}} to {{date}}',
-    noBoard: 'Account default',
+    noBoard: 'Default board',
     noDate: 'No date yet',
   },
   duplicate: {

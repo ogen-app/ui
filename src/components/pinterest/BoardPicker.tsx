@@ -158,7 +158,7 @@ export function BoardPicker({
         role="listbox"
         aria-label={t('pinterest.board.label')}
         onKeyDown={onListKey}
-        className="flex max-h-80 flex-col overflow-y-auto p-1"
+        className="flex max-h-[min(26rem,50vh)] flex-col overflow-y-auto p-1"
       >
         {boards.isPending ? (
           <p className="flex items-center gap-2 px-2 py-3 text-tertiary-foreground">

@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 import type { PostCheck } from '@/lib/postValidation'
 import { isShortLink, linkProblem, type ResolvedBoard } from '@/lib/pinterest'
 import { charCount } from '@/lib/socialText'
-import { formatDate, formatNumber } from '@/lib/intl'
+import { counted, formatDate, formatNumber } from '@/lib/intl'
 import type { PostAttachmentWithValidation } from '@/types/attachments'
 import type { TextConstraints } from '@/types/campaigns'
 import type { Post, PostAdvice } from '@/types/posts'
@@ -36,6 +36,8 @@ export type PinCheckActions = {
   addLink: () => void
   /** Moves the pin to `iso`, the spacing suggestion. */
   moveTo: (iso: string) => void
+  /** Asks for the account's boards again after a failed load. */
+  retryBoards?: () => void
 }
 
 export type PinCheckInput = {
@@ -45,6 +47,8 @@ export type PinCheckInput = {
   board: ResolvedBoard | null
   /** The account's board list is loading. */
   boardPending: boolean
+  /** The account's board list failed to load, so the board is unverified. */
+  boardFailed?: boolean
   /** The pin goes out by itself, which is when the server needs a board. */
   autoPublish: boolean
   handle?: string
@@ -60,11 +64,11 @@ export type PinCheckInput = {
   actions: PinCheckActions
 }
 
-export function pinChecks(input: PinCheckInput, t: TFunction): PostCheck[] {
-  return [...blocks(input, t), ...adviceRows(input, t)]
+export function pinChecks(t: TFunction, input: PinCheckInput): PostCheck[] {
+  return [...blocks(t, input), ...adviceRows(t, input)]
 }
 
-function blocks(input: PinCheckInput, t: TFunction): PostCheck[] {
+function blocks(t: TFunction, input: PinCheckInput): PostCheck[] {
   const { post, constraints, board, actions, locked } = input
   const rows: PostCheck[] = []
 
@@ -99,7 +103,17 @@ function blocks(input: PinCheckInput, t: TFunction): PostCheck[] {
   // No board row until an account is known: which board is a question about
   // the account, and the account's own row is asking it.
   if (input.autoPublish && board) {
-    if (input.boardPending) {
+    if (input.boardFailed) {
+      rows.push({
+        id: `${PIN_BLOCK}board-unknown`,
+        label: t('pinterest.checks.board'),
+        status: 'warn',
+        detail: t('pinterest.boards.failed'),
+        action: actions.retryBoards
+          ? { label: t('pinterest.boards.retry'), run: actions.retryBoards }
+          : undefined,
+      })
+    } else if (input.boardPending) {
       rows.push({
         id: `${PIN_BLOCK}board`,
         label: t('pinterest.checks.board'),
@@ -174,7 +188,7 @@ function blocks(input: PinCheckInput, t: TFunction): PostCheck[] {
   return rows
 }
 
-function adviceRows(input: PinCheckInput, t: TFunction): PostCheck[] {
+function adviceRows(t: TFunction, input: PinCheckInput): PostCheck[] {
   const { advice, attachments, actions, locked } = input
   const rows: PostCheck[] = []
   const byId = new Map(attachments.map((a) => [a.id, a]))
@@ -245,9 +259,10 @@ function adviceRows(input: PinCheckInput, t: TFunction): PostCheck[] {
         const spacedTo = input.spacedTo
         rows.push({
           id: `${PIN_ADVICE}repeated`,
-          label: t('pinterest.checks.advice.repeatedTitle', {
-            count: a.count ?? 1,
-          }),
+          label: t(
+            'pinterest.checks.advice.repeatedTitle',
+            counted(a.count ?? 1),
+          ),
           status: 'warn',
           detail: t('pinterest.checks.advice.repeated'),
           action:

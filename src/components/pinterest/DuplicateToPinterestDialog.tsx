@@ -226,6 +226,7 @@ export function DuplicateToPinterestDialog({
           </Button>
           <Button
             type="button"
+            variant="defaultInverted"
             disabled={!accountId || running}
             loading={running}
             onClick={() => onRun(accountId, postType)}

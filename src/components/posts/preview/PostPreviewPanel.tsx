@@ -34,6 +34,7 @@ import { PINTEREST } from '@/lib/pinterest'
 import { publishedLength, TELEGRAM } from '@/lib/telegramText'
 import {
   STORY_NETWORKS,
+  type PinterestPreviewContext,
   type PreviewMediaItem,
   type PreviewProps,
   type StoryNetwork,
@@ -137,7 +138,7 @@ export function PostPreviewPanel({
   pinterest,
 }: {
   /** A pin's board and link, resolved by the editor (CON-591). */
-  pinterest?: { boardName?: string; link?: string }
+  pinterest?: PinterestPreviewContext
   doc: Post
   /**
    * The format to preview as, when it is not the one on the record. An

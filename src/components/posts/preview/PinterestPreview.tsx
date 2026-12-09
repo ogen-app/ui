@@ -49,7 +49,7 @@ export function PinterestPreview({
               className="relative overflow-hidden"
               style={{ borderRadius: 16, background: C.placeholder }}
             >
-              <PinImage item={lead} />
+              <PinImage item={lead} cover={pinterest?.coverFrame} />
               <span
                 className="absolute top-2 right-2 rounded-full px-3 py-2 font-semibold text-white"
                 style={{ background: C.brand, fontSize: 14 }}
@@ -104,7 +104,7 @@ export function PinterestPreview({
         <PreviewSurface style={{ borderRadius: 24 }}>
           <div className="grid grid-cols-2">
             <div style={{ background: C.placeholder }}>
-              <PinImage item={lead} />
+              <PinImage item={lead} cover={pinterest?.coverFrame} />
             </div>
             <div className="flex min-w-0 flex-col gap-2 p-4">
               <div className="flex items-center justify-between gap-2">
@@ -174,8 +174,33 @@ export function PinterestPreview({
 }
 
 /** The pin's picture at its own shape, or the empty space it would fill. */
-function PinImage({ item }: { item: PreviewMediaItem | undefined }) {
+function PinImage({
+  item,
+  cover,
+}: {
+  item: PreviewMediaItem | undefined
+  /** A Video Pin's chosen frame, drawn from the video in place of its poster. */
+  cover?: { src: string; ms: number }
+}) {
   const { t } = useTranslation()
+  if (item?.kind === 'video' && cover) {
+    return (
+      <video
+        src={`${cover.src}#t=${(cover.ms / 1000).toFixed(1)}`}
+        preload="metadata"
+        muted
+        playsInline
+        aria-hidden
+        className="block w-full object-cover"
+        style={{
+          aspectRatio:
+            item.width > 0 && item.height > 0
+              ? item.width / item.height
+              : 2 / 3,
+        }}
+      />
+    )
+  }
   if (!item) {
     return (
       <div

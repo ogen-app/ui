@@ -18,6 +18,7 @@ export const pinterest: UkrainianTranslation['pinterest'] = {
     defaultBoardBody:
       'Піни цього акаунта потрапляють сюди, якщо допис не вибере іншу дошку.',
     defaultBoardNone: 'Виберіть дошку',
+    saveFailed: 'Не вдалося зберегти налаштування акаунта',
     tagLinks: 'Позначати посилання пінів',
     tagLinksBody: 'Додає <code/> до посилань призначення.',
     noBoards: 'У цього акаунта ще немає дошок',
@@ -43,6 +44,7 @@ export const pinterest: UkrainianTranslation['pinterest'] = {
     accountDefault: 'Основна для акаунта',
     accountDefaultUsed: 'Основна для акаунта · використана {{when}}',
     used: 'Використана {{when}}',
+    defaultFailed: 'Не вдалося зробити дошку основною',
     create: 'Створити дошку',
     makeDefault: 'Зробити {{board}} основною для цього акаунта',
     madeDefault: '{{board}} тепер основна для @{{handle}}',
@@ -179,10 +181,11 @@ export const pinterest: UkrainianTranslation['pinterest'] = {
       linkTitle: 'Немає посилання',
       link: 'Люди можуть зберегти пін, але не перейдуть на ваш сайт.',
       addLink: 'Додати посилання',
-      repeatedTitle_one: 'Те саме посилання, що й в {{count}} іншому піні',
-      repeatedTitle_few: 'Те саме посилання, що й у {{count}} інших пінах',
-      repeatedTitle_many: 'Те саме посилання, що й у {{count}} інших пінах',
-      repeatedTitle_other: 'Те саме посилання, що й у {{count}} інших пінах',
+      repeatedTitle_one: 'Те саме посилання, що й в {{formatted}} іншому піні',
+      repeatedTitle_few: 'Те саме посилання, що й у {{formatted}} інших пінах',
+      repeatedTitle_many: 'Те саме посилання, що й у {{formatted}} інших пінах',
+      repeatedTitle_other:
+        'Те саме посилання, що й у {{formatted}} інших пінах',
       repeated:
         'Pinterest може приховувати повторні піни одного посилання. Розносьте їх щонайменше на два дні.',
       spaceOut: 'Перенести на {{date}}',
@@ -217,7 +220,7 @@ export const pinterest: UkrainianTranslation['pinterest'] = {
     another: 'Зробити ще один пін',
     spaceOut: 'Рознести',
     spaced: '{{title}} перенесено на {{date}}',
-    noBoard: 'Основна для акаунта',
+    noBoard: 'Основна дошка',
     noDate: 'Ще без дати',
   },
   duplicate: {

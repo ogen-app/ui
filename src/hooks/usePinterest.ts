@@ -1,11 +1,11 @@
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { useFeatureFlag } from '@/config/featureFlags'
 import { ZERNIO_ACCOUNTS_KEY, useZernioAccounts } from '@/hooks/useZernio'
 import { invalidatePostLists } from '@/lib/postCache'
 import { postAttachmentsKey } from '@/lib/queryKeys'
@@ -31,9 +31,7 @@ import type {
 /**
  * Pinterest's own calls (CON-591, API in CON-590): an account's boards and its
  * settings, a pin's advice and its crop, a link's preview and the account's
- * numbers. Everything here sits behind the `pinterest` flag, which also keeps
- * the dictionary entry — and so every screen that would call these — out of
- * the app while it is off.
+ * numbers.
  */
 
 /** How long a board list is good for: the server refreshes at the same age. */
@@ -44,11 +42,10 @@ export const pinterestBoardsKey = (accountId: string) =>
 
 /** An account's boards, held for a quarter of an hour. */
 export function usePinterestBoards(accountId: string | undefined) {
-  const flag = useFeatureFlag('pinterest')
   return useQuery({
     queryKey: pinterestBoardsKey(accountId ?? ''),
     queryFn: () => listPinterestBoards(accountId as string),
-    enabled: flag && !!accountId,
+    enabled: !!accountId,
     staleTime: BOARDS_STALE_MS,
     retry: false,
   })
@@ -112,8 +109,9 @@ export function useCreateBoard(accountId: string) {
 /** Makes a board the account's default. */
 export function useSetDefaultBoard(accountId: string) {
   const qc = useQueryClient()
+  const { t } = useTranslation()
   return useMutation({
-    meta: { errorTitle: 'Unable to set the default board' },
+    meta: { errorTitle: t('pinterest.boards.defaultFailed') },
     mutationFn: (boardId: string) =>
       setDefaultPinterestBoard(accountId, boardId),
     onSuccess: (board) => landBoard(qc, accountId, board),
@@ -135,8 +133,9 @@ export function useAccountSettings(
 /** Writes an account's settings, drawing the change before the server answers. */
 export function useUpdateAccountSettings(accountId: string) {
   const qc = useQueryClient()
+  const { t } = useTranslation()
   return useMutation({
-    meta: { errorTitle: 'Unable to save the account settings' },
+    meta: { errorTitle: t('pinterest.settings.saveFailed') },
     mutationFn: (settings: Partial<ZernioAccountSettings>) =>
       updateZernioAccountSettings(accountId, settings),
     onMutate: async (settings) => {
@@ -169,19 +168,24 @@ export function useUpdateAccountSettings(accountId: string) {
 }
 
 /**
- * A pin's advice, asked again after every save — `updatedAt` is in the key —
+ * A pin's advice, asked again after every save and every attachment change —
  * keeping the last answer on screen while the next one comes.
  */
 export function usePostAdvice(
   postId: string,
   updatedAt: string,
   enabled: boolean,
+  /**
+   * What the advice reads off the attachments — their ids, sizes and alt
+   * text — so a crop or a description written asks again: neither touches
+   * the post's own `updated_at`.
+   */
+  attachmentsKey = '',
 ) {
-  const flag = useFeatureFlag('pinterest')
   return useQuery({
-    queryKey: ['post', postId, 'advice', updatedAt] as const,
+    queryKey: ['post', postId, 'advice', updatedAt, attachmentsKey] as const,
     queryFn: () => getPostAdvice(postId),
-    enabled: flag && enabled,
+    enabled,
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   })
@@ -233,11 +237,10 @@ export function usePinterestInsights(
   accountId: string,
   range: { from?: string; to?: string },
 ) {
-  const flag = useFeatureFlag('pinterest')
   return useQuery({
     queryKey: ['analytics', 'pinterest', accountId, range.from, range.to],
     queryFn: () => fetchPinterestInsights({ accountId, ...range }),
-    enabled: flag && !!accountId,
+    enabled: !!accountId,
     staleTime: 10 * 60_000,
   })
 }

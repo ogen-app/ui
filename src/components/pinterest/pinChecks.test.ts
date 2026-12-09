@@ -67,7 +67,7 @@ const byId = (rows: ReturnType<typeof pinChecks>, id: string) =>
 
 describe('pinChecks', () => {
   it('blocks a pin without a title', () => {
-    const rows = pinChecks(input({ post: post({ title: ' ' }) }), t)
+    const rows = pinChecks(t, input({ post: post({ title: ' ' }) }))
     expect(byId(rows, `${PIN_BLOCK}title`)?.status).toBe('fail')
   })
 
@@ -76,7 +76,7 @@ describe('pinChecks', () => {
       post: post({ cta_url: 'https://bit.ly/x' }),
       finalUrl: 'https://ogen.app/recipes/lemon',
     })
-    const row = byId(pinChecks(i, t), `${PIN_BLOCK}link`)
+    const row = byId(pinChecks(t, i), `${PIN_BLOCK}link`)
     expect(row?.status).toBe('fail')
     row?.action?.run()
     expect(i.actions.useLink).toHaveBeenCalledWith(
@@ -94,17 +94,17 @@ describe('pinChecks', () => {
       accountDefault: null,
     }
     expect(
-      byId(pinChecks(input({ board: none }), t), `${PIN_BLOCK}board`)?.status,
+      byId(pinChecks(t, input({ board: none })), `${PIN_BLOCK}board`)?.status,
     ).toBe('fail')
     expect(
       byId(
-        pinChecks(input({ board: none, autoPublish: false }), t),
+        pinChecks(t, input({ board: none, autoPublish: false })),
         `${PIN_BLOCK}board`,
       ),
     ).toBeUndefined()
     // No account yet: the account's own row is the question.
     expect(
-      byId(pinChecks(input({ board: null }), t), `${PIN_BLOCK}board`),
+      byId(pinChecks(t, input({ board: null })), `${PIN_BLOCK}board`),
     ).toBeUndefined()
   })
 
@@ -123,7 +123,7 @@ describe('pinChecks', () => {
       ],
       spacedTo: '2026-12-12T19:30:00.000Z',
     })
-    const rows = pinChecks(i, t)
+    const rows = pinChecks(t, i)
     const shape = byId(rows, `${PIN_ADVICE}shape-a1`)
     expect(shape?.status).toBe('warn')
     shape?.action?.run()
@@ -134,17 +134,17 @@ describe('pinChecks', () => {
     expect(i.actions.moveTo).toHaveBeenCalledWith('2026-12-12T19:30:00.000Z')
     expect(rows.some((r) => r.label === 'Said by the server')).toBe(true)
 
-    const kept = pinChecks({ ...i, keptShape: new Set(['a1']) }, t)
+    const kept = pinChecks(t, { ...i, keptShape: new Set(['a1']) })
     expect(byId(kept, `${PIN_ADVICE}shape-a1`)).toBeUndefined()
   })
 
   it('offers no fix on a locked pin', () => {
     const rows = pinChecks(
+      t,
       input({
         locked: true,
         advice: [{ code: 'link_missing', message: '' }],
       }),
-      t,
     )
     expect(byId(rows, `${PIN_ADVICE}link`)?.action).toBeUndefined()
   })
@@ -162,8 +162,14 @@ describe('spacedDate', () => {
       post({ id: 'a', scheduled_at: at(base + day) }),
       post({ id: 'b', published_at: at(base + 2.5 * day) }),
     ]
-    // Clear of a at +3 days, then of b at +4.5.
-    expect(spacedDate(doc, pins)).toBe(at(base + 4.5 * day))
+    // Whole days, so it keeps its 19:30: clear of a at +3, of b at +5.
+    expect(spacedDate(doc, pins)).toBe(at(base + 5 * day))
+  })
+
+  it('leaves an undated pin alone when tomorrow is already clear', () => {
+    const doc = post({ id: 'me' })
+    const old = post({ id: 'a', published_at: at(base - 30 * day) })
+    expect(spacedDate(doc, [doc, old], base)).toBeNull()
   })
 
   it('says nothing when the pin is already clear, or out', () => {

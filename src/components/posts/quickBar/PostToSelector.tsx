@@ -8,6 +8,7 @@ import {
   CheckIcon,
   CircleDashedIcon,
   MagnifyingGlassIcon,
+  PlusIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react'
 import { AccountAvatar } from '@/components/ui/account-avatar'
@@ -19,11 +20,12 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { BoardPicker } from '@/components/pinterest/BoardPicker'
-import { useFeatureFlag } from '@/config/featureFlags'
 import { BOARDS_STALE_MS, pinterestBoardsKey } from '@/hooks/usePinterest'
 import type { PublishingAccount } from '@/hooks/usePublishingAccount'
 import { connectedAccounts, type PlatformView } from '@/lib/platformDictionary'
 import { PINTEREST } from '@/lib/pinterest'
+import { chatSubline } from '@/lib/telegramPost'
+import { TELEGRAM } from '@/lib/telegramText'
 import { accountLabel } from '@/lib/publishingAccount'
 import { cn } from '@/lib'
 import { listPinterestBoards } from '@/services/api/zernio'
@@ -44,7 +46,7 @@ export type PostToChoice = {
  * Where the post goes, as one choice (CON-591 board 3 B): the network, the
  * account on it and — on Pinterest — the board, picked from one menu and
  * written in one save. Replaces the Overview's Platform and Account rows for
- * every network behind the `post-to` flag.
+ * every network.
  *
  * The menu is grouped by network in the catalog's order, each group the
  * campaign's connected accounts; networks the campaign takes with nothing
@@ -67,6 +69,7 @@ export function PostToSelector({
   onSelect,
   onDeselect,
   onConnect,
+  onAddTelegramChat,
 }: {
   /** The networks the campaign takes, as the platform picker had them. */
   platforms: PlatformView[]
@@ -82,6 +85,8 @@ export function PostToSelector({
   onSelect: (choice: PostToChoice) => void
   onDeselect: () => void
   onConnect: (view: PlatformView) => void
+  /** Opens Telegram's connect for another chat, from its group's foot. */
+  onAddTelegramChat?: () => void
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -234,6 +239,14 @@ export function PostToSelector({
               setOpen(false)
               onDeselect()
             }}
+            onAddTelegramChat={
+              onAddTelegramChat
+                ? () => {
+                    setOpen(false)
+                    onAddTelegramChat()
+                  }
+                : undefined
+            }
           />
         )}
       </PopoverContent>
@@ -263,6 +276,7 @@ function PostToMenu({
   onBoards,
   onConnect,
   onDeselect,
+  onAddTelegramChat,
 }: {
   platforms: PlatformView[]
   selectedPlatformId?: string
@@ -272,9 +286,9 @@ function PostToMenu({
   onBoards: (view: PlatformView, account: PublisherAccount) => void
   onConnect: (view: PlatformView) => void
   onDeselect: () => void
+  onAddTelegramChat?: () => void
 }) {
   const { t } = useTranslation()
-  const pinterestOn = useFeatureFlag('pinterest')
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -284,12 +298,10 @@ function PostToMenu({
   // name. Read through the same cache the picker fills, at its stale time.
   const pinAccounts = useMemo(
     () =>
-      pinterestOn
-        ? platforms
-            .filter((v) => v.info.zernioId === PINTEREST)
-            .flatMap((v) => connectedAccounts(v))
-        : [],
-    [platforms, pinterestOn],
+      platforms
+        .filter((v) => v.info.zernioId === PINTEREST)
+        .flatMap((v) => connectedAccounts(v)),
+    [platforms],
   )
   const boardLists = useQueries({
     queries: pinAccounts.map((a) => ({
@@ -444,7 +456,7 @@ function PostToMenu({
                     row.account.id === selectedAccountId
                   }
                   boards={
-                    pinterestOn && row.view.info.zernioId === PINTEREST
+                    row.view.info.zernioId === PINTEREST
                       ? boardsByAccount.get(row.account.id)
                       : undefined
                   }
@@ -456,7 +468,6 @@ function PostToMenu({
                     })
                   }
                   onBoards={
-                    pinterestOn &&
                     row.view.info.zernioId === PINTEREST &&
                     !row.board &&
                     !row.off &&
@@ -466,6 +477,18 @@ function PostToMenu({
                   }
                 />
               ) : null,
+            )}
+            {/* A Telegram workspace connects chats one at a time, so the
+                next one is added where the chats are chosen. */}
+            {view.info.zernioId === TELEGRAM && onAddTelegramChat && !q && (
+              <button
+                type="button"
+                onClick={onAddTelegramChat}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-button px-2 py-1.5 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <PlusIcon className="size-4 text-tertiary-foreground" />
+                <span>{t('telegram.selector.add')}</span>
+              </button>
             )}
           </div>
         ))}
@@ -560,6 +583,9 @@ function AccountOption({
 }) {
   const { t } = useTranslation()
   const { account: a, view, board, reconnect, off } = row
+  // A Telegram chat whose bot lost its admin rights still takes posts once
+  // the bot is back, so it stays pickable, marked.
+  const botLost = view.info.zernioId === TELEGRAM && !!a.publish_issue
   // Nothing new goes to an account that needs reconnecting, but the one the
   // post already names is left where it is.
   const unavailable = off || (reconnect && !selected)
@@ -567,19 +593,23 @@ function AccountOption({
   const handle = a.username ? `@${a.username}` : ''
   const sub = off
     ? t('postTo.menu.off', { platform: view.info.name })
-    : reconnect
-      ? t('postTo.menu.reconnect', { handle: handle || view.info.name })
-      : board
-        ? t('postTo.menu.withBoard', {
-            handle: handle || view.info.name,
-            board: board.name,
-          })
-        : defaultBoard
-          ? t('postTo.menu.withBoard', {
-              handle: handle || view.info.name,
-              board: defaultBoard.name,
-            })
-          : handle
+    : botLost
+      ? t('telegram.selector.botLostRow')
+      : view.info.zernioId === TELEGRAM
+        ? chatSubline(a, t)
+        : reconnect
+          ? t('postTo.menu.reconnect', { handle: handle || view.info.name })
+          : board
+            ? t('postTo.menu.withBoard', {
+                handle: handle || view.info.name,
+                board: board.name,
+              })
+            : defaultBoard
+              ? t('postTo.menu.withBoard', {
+                  handle: handle || view.info.name,
+                  board: defaultBoard.name,
+                })
+              : handle
   return (
     <div className="flex items-center">
       <button
@@ -621,14 +651,16 @@ function AccountOption({
             <span
               className={cn(
                 'truncate text-xs',
-                reconnect ? 'text-warning-ink' : 'text-tertiary-foreground',
+                reconnect || botLost
+                  ? 'text-warning-ink'
+                  : 'text-tertiary-foreground',
               )}
             >
               {sub}
             </span>
           )}
         </span>
-        {reconnect && (
+        {(reconnect || botLost) && (
           <WarningCircleIcon
             weight="fill"
             className="size-4 shrink-0 text-warning"

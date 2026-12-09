@@ -251,7 +251,9 @@ export function AnalyticsDashboard({
             />
           </GridCell>
           {/* An account's own Pinterest numbers, with the add-on (CON-591). */}
-          <PinterestAccountCards range={overview.range} />
+          {/* The period asked for when the address names one, else the one
+              the overview resolved — never the server's own default. */}
+          <PinterestAccountCards range={range ?? overview.range} />
         </PageGrid>
       </div>
     </div>

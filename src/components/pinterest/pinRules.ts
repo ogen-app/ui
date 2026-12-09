@@ -12,7 +12,7 @@ import type { Post } from '@/types/posts'
  */
 
 /** The link problem, in the words under the field. */
-export function linkProblemText(problem: LinkProblem, t: TFunction): string {
+export function linkProblemText(t: TFunction, problem: LinkProblem): string {
   switch (problem) {
     case 'invalid_link':
       return t('pinterest.link.invalid')
@@ -46,7 +46,8 @@ export function pinFailureCode(
 }
 
 /** How far apart two pins of one page should go — the advice's own window. */
-export const PIN_SPACING_MS = 2 * 24 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+export const PIN_SPACING_MS = 2 * DAY_MS
 
 /** When a pin goes, or went, out. */
 function pinTime(
@@ -63,11 +64,13 @@ function pinTime(
  * read from the workspace's post list: same platform, same link once both are
  * normalised (`normalizeLink`, as the server compares them).
  */
-export function useLinkPins(doc: Post): Post[] {
-  const { data } = useWorkspacePosts()
+export function useLinkPins(doc: Post, enabled: boolean): Post[] {
   const link = (doc.cta_url ?? '').trim()
+  // Asked only for a pin with a link: the list is every post in the
+  // workspace, refreshed on a timer, and no other post has a use for it.
+  const { data } = useWorkspacePosts(undefined, enabled && !!link)
   return useMemo(() => {
-    if (!link) return []
+    if (!enabled || !link) return []
     const key = normalizeLink(link)
     const others = (data ?? []).filter(
       (p) =>
@@ -79,7 +82,7 @@ export function useLinkPins(doc: Post): Post[] {
     return [doc, ...others].sort(
       (a, b) => (pinTime(a) ?? Infinity) - (pinTime(b) ?? Infinity),
     )
-  }, [data, doc, link])
+  }, [data, doc, link, enabled])
 }
 
 /**
@@ -100,13 +103,14 @@ export function spacedDate(
     .filter((ms): ms is number => ms !== null)
     .sort((a, b) => a - b)
   if (others.length === 0) return null
-  const own = pinTime(doc)
-  let at = own ?? now + 24 * 60 * 60 * 1000
+  const start = pinTime(doc) ?? now + DAY_MS
+  let at = start
   for (let i = 0; i <= others.length; i++) {
     const clash = others.find((ms) => Math.abs(ms - at) < PIN_SPACING_MS)
     if (clash === undefined) break
-    at = clash + PIN_SPACING_MS
+    // Whole days past the clash, so the pin keeps its own time of day.
+    at += Math.ceil((clash + PIN_SPACING_MS - at) / DAY_MS) * DAY_MS
   }
-  if (own !== null && at === own) return null
+  if (at === start) return null
   return new Date(at).toISOString()
 }

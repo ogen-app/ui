@@ -18,6 +18,7 @@ export const pinterest: Translation['pinterest'] = {
     defaultBoardBody:
       'Los pines de esta cuenta van aquí salvo que la publicación elija otro tablero.',
     defaultBoardNone: 'Elige un tablero',
+    saveFailed: 'No se han podido guardar los ajustes de la cuenta',
     tagLinks: 'Etiquetar los enlaces de los pines',
     tagLinksBody: 'Añade <code/> a los enlaces de destino.',
     noBoards: 'Esta cuenta aún no tiene tableros',
@@ -43,6 +44,7 @@ export const pinterest: Translation['pinterest'] = {
     accountDefault: 'Predeterminado de la cuenta',
     accountDefaultUsed: 'Predeterminado de la cuenta · usado {{when}}',
     used: 'Usado {{when}}',
+    defaultFailed: 'No se ha podido fijar el tablero predeterminado',
     create: 'Crear un tablero',
     makeDefault: 'Hacer de {{board}} el predeterminado de esta cuenta',
     madeDefault: '{{board}} es ahora el predeterminado de @{{handle}}',
@@ -185,8 +187,8 @@ export const pinterest: Translation['pinterest'] = {
       linkTitle: 'Sin enlace',
       link: 'La gente puede guardar este pin, pero no visitar tu sitio.',
       addLink: 'Añadir un enlace',
-      repeatedTitle_one: 'Mismo enlace que {{count}} pin más',
-      repeatedTitle_other: 'Mismo enlace que {{count}} pines más',
+      repeatedTitle_one: 'Mismo enlace que {{formatted}} pin más',
+      repeatedTitle_other: 'Mismo enlace que {{formatted}} pines más',
       repeated:
         'Pinterest puede ocultar pines repetidos de un mismo enlace. Sepáralos al menos dos días.',
       spaceOut: 'Mover al {{date}}',
@@ -221,7 +223,7 @@ export const pinterest: Translation['pinterest'] = {
     another: 'Crear otro pin',
     spaceOut: 'Separarlos',
     spaced: '{{title}} movido al {{date}}',
-    noBoard: 'Predeterminado de la cuenta',
+    noBoard: 'Tablero predeterminado',
     noDate: 'Aún sin fecha',
   },
   duplicate: {
