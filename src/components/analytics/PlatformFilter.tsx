@@ -4,6 +4,8 @@ import { cn } from '@/lib'
 import { Picker } from './ComparisonBar'
 import type { Period, PlatformOption } from './types'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
+import { useSharesNoStats } from '@/hooks/useSharesNoStats'
+import { NoStatsMark } from './NoStatsMark'
 import { ToggleTile } from '@/components/ui/toggle-tile'
 
 /**
@@ -55,10 +57,9 @@ export function PlatformFilter({
   className?: string
 }) {
   const { t } = useTranslation()
-  const { row } = usePlatformCatalog()
   // A platform that shares no numbers with apps (Telegram, CON-592) is in no
   // figure here, so it is no filter either: its tile says so instead.
-  const silent = (id: string) => row(id)?.analytics_supported === false
+  const silent = useSharesNoStats()
   const connected = platforms.filter((p) => p.accounts > 0 && !silent(p.id))
   const silentConnected = platforms.filter(
     (p) => p.accounts > 0 && silent(p.id),
@@ -180,21 +181,7 @@ function PlatformMark({
   )
 
   if (connected && noStats) {
-    const title = t('telegram.analytics.filterNoStatsTitle', {
-      platform: platform.label,
-    })
-    return (
-      <span
-        title={title}
-        className="flex h-10 items-center gap-1.5 rounded-md border border-dashed border-quinary px-2 text-tertiary-foreground"
-      >
-        <span aria-hidden className="flex opacity-60">
-          {mark}
-        </span>
-        <span className="text-xs">{t('telegram.analytics.filterNoStats')}</span>
-        <span className="sr-only">{title}</span>
-      </span>
-    )
+    return <NoStatsMark platform={platform} className="h-10 [&_svg]:size-6" />
   }
 
   // A platform with nothing connected can't be counted, so it isn't a filter —

@@ -32,7 +32,7 @@
  * They stay in the picker and pin the post when chosen, which is what choosing
  * one has always meant.
  */
-import { charCount, markdownToSocialText } from '@/lib/socialText'
+import { publishedLength } from '@/lib/telegramText'
 import {
   hasThreadBreaks,
   publishesAsChain,
@@ -81,6 +81,11 @@ export function canBeAutomatic(status: PostStatus): boolean {
  * walk: attach a picture and `text-post` stops fitting, so the next rung takes
  * it.
  *
+ * `album` follows `carousel`: both are several files in one post, and only one
+ * of them is ever offered on a network (Telegram's takes photos and videos
+ * together, 2–10 of them, so a lone file still lands on `image-post` or
+ * `video`).
+ *
  * `video` precedes `reel` and `short` because it is the plain reading of "there
  * is a video on this post"; a platform offering only the short form (Instagram
  * Reels, YouTube Shorts) reaches it because the rung above was never a
@@ -96,6 +101,7 @@ const LADDER: readonly string[] = [
   'text-post',
   'image-post',
   'carousel',
+  'album',
   'video',
   'reel',
   'short',
@@ -104,7 +110,10 @@ const LADDER: readonly string[] = [
 
 /** What a post *is*, reduced to the four things a rule can be tested against. */
 export type PostShape = {
-  /** Code points of the flattened body — the unit the platforms count in. */
+  /**
+   * The body's published length, as the platform counts it: the flattened
+   * copy's code points, or on Telegram the text it shows (`publishedLength`).
+   */
   chars: number
   /** The distinct attachment kinds present. */
   kinds: AttachmentKind[]
@@ -115,18 +124,20 @@ export type PostShape = {
 /**
  * Reads the shape off the post.
  *
- * Measured on the flattened text like every other length in the app: the
- * Markdown syntax characters are not part of what a platform receives, so
- * counting them would escalate a post that is nowhere near the ceiling.
+ * Measured as every other length in the app is: the Markdown syntax characters
+ * are not part of what a platform receives, so counting them would escalate a
+ * post that is nowhere near the ceiling. `zernioId` picks the platform's own
+ * measure, so Auto and the Length check agree about the same body.
  */
 export function postShape(
   content: string,
   attachments: Pick<PostAttachment, 'mime_type'>[],
+  zernioId?: string,
 ): PostShape {
   const kinds = new Set<AttachmentKind>()
   for (const a of attachments) kinds.add(attachmentKind(a.mime_type))
   return {
-    chars: charCount(markdownToSocialText(content ?? '')),
+    chars: publishedLength(content ?? '', zernioId),
     kinds: [...kinds],
     count: attachments.length,
   }
@@ -176,6 +187,8 @@ export type ResolveAutoInput = {
   candidates: string[]
   /** The platform's own rules; `undefined` while the query is in flight. */
   rules: PostTypeRuleView[] | undefined
+  /** The platform's wire slug, for its own length measure (`postShape`). */
+  zernioId?: string
   /**
    * Bars the chain rung, so the walk answers with the ordinary format this
    * post already is. Set by `demotedFrom` and by nothing else.
@@ -292,10 +305,11 @@ export function autoRungs(
  * and the platform rather than on how a campaign happens to list its types.
  */
 export function resolveAutoPostType(input: ResolveAutoInput): AutoResolution {
-  const { content, attachments, candidates, rules, excludeChain } = input
+  const { content, attachments, candidates, rules, excludeChain, zernioId } =
+    input
   if (!rules) return { state: 'pending' }
 
-  const shape = postShape(content, attachments)
+  const shape = postShape(content, attachments, zernioId)
   const rungs = autoRungs(candidates, rules, { excludeChain })
 
   if (rungs.length === 0) {

@@ -71,6 +71,7 @@ export function usePostMedia(post: Post) {
       attachments: media.attachments,
       candidates: candidates.map((pt) => pt.slug),
       rules,
+      zernioId,
     })
   }, [
     post.platform_post_type,
@@ -78,6 +79,7 @@ export function usePostMedia(post: Post) {
     media.attachments,
     candidates,
     rules,
+    zernioId,
   ])
 
   const postType = effectivePostType(post.platform_post_type, auto)

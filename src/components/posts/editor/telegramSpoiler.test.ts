@@ -45,4 +45,7 @@ describe('wrapSpoiler', () => {
   it('leaves blank text as it is', () => {
     expect(wrapSpoiler('  ')).toBe('  ')
   })
+  it('wraps each line of a selection on its own', () => {
+    expect(wrapSpoiler('first\n\nsecond ')).toBe('||first||\n\n||second|| ')
+  })
 })

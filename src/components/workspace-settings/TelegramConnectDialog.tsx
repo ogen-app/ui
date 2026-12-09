@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ModalContainer } from '@/components/ui/modal'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import {
   useConnectTelegramChat,
@@ -24,9 +25,6 @@ import { EntitlementError } from '@/services/api/errors'
 import { toast } from '@/stores/toastStore'
 import { ZernioError, type TelegramAccount } from '@/types/integrations'
 import { connectErrorMessage } from './connectPlatform'
-
-/** Zernio's bot, until the server has said which one it is. */
-const FALLBACK_BOT = 'LateScheduleBot'
 
 /**
  * Connecting a Telegram channel or group (CON-592). Telegram has no sign-in:
@@ -58,7 +56,9 @@ export function TelegramConnectDialog({
 }) {
   const { t } = useTranslation()
   const info = useTelegramConnectInfo(open)
-  const bot = `@${info.data?.bot_username || FALLBACK_BOT}`
+  // Only ever the server's: a guessed name would send people to make some
+  // other account an admin of their chat.
+  const bot = info.data?.bot_username ? `@${info.data.bot_username}` : null
   const [mode, setMode] = useState(initialMode)
   const [chat, setChat] = useState(initialChat)
   const [codeId, setCodeId] = useState<string | null>(null)
@@ -102,7 +102,8 @@ export function TelegramConnectDialog({
       {codeId ? (
         <CodeStep
           id={codeId}
-          bot={bot}
+          // The code names its own bot; the lookup is the fallback.
+          bot={start.data?.bot_username ? `@${start.data.bot_username}` : bot}
           code={start.data?.code ?? ''}
           onConnected={connected}
           onBack={() => setCodeId(null)}
@@ -118,20 +119,39 @@ export function TelegramConnectDialog({
             {t('telegram.connect.intro')}
           </p>
           <Step n={1} title={t('telegram.connect.step1')}>
-            <BotChip bot={bot} />
-            <p className="text-sm">{t('telegram.connect.rights')}</p>
-            <div>
-              <Button asChild variant="outline" size="sm">
-                <a
-                  href={`https://t.me/${bot.slice(1)}`}
-                  target="_blank"
-                  rel="noreferrer"
+            {bot ? (
+              <BotChip bot={bot} />
+            ) : info.isError ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <ErrorLine>{t('telegram.connect.botFailed')}</ErrorLine>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void info.refetch()}
                 >
-                  <ArrowSquareOutIcon />
-                  <span>{t('telegram.connect.openTelegram')}</span>
-                </a>
-              </Button>
-            </div>
+                  <ArrowsClockwiseIcon />
+                  <span>{t('telegram.connect.retry')}</span>
+                </Button>
+              </div>
+            ) : (
+              <Skeleton className="h-16 w-full" />
+            )}
+            <p className="text-sm">{t('telegram.connect.rights')}</p>
+            {bot && (
+              <div>
+                <Button asChild variant="outline" size="sm">
+                  <a
+                    href={`https://t.me/${bot.slice(1)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <ArrowSquareOutIcon />
+                    <span>{t('telegram.connect.openTelegram')}</span>
+                  </a>
+                </Button>
+              </div>
+            )}
           </Step>
           <Step n={2} title={t('telegram.connect.step2')}>
             <div role="radiogroup" className="flex flex-col gap-2">
@@ -150,7 +170,7 @@ export function TelegramConnectDialog({
                     }}
                     onSubmit={submit}
                     error={direct.error}
-                    bot={bot}
+                    bot={bot ?? ''}
                   />
                 )}
               </Choice>
@@ -417,7 +437,7 @@ function CodeStep({
   onClose,
 }: {
   id: string
-  bot: string
+  bot: string | null
   code: string
   onConnected: (account: TelegramAccount) => void
   onBack: () => void
@@ -491,22 +511,28 @@ function CodeStep({
           <CopyButton text={code} label={t('telegram.connect.code.copy')} />
         </div>
         <ol className="list-decimal pl-5 text-sm">
-          <li>{t('telegram.connect.code.howOpen', { bot })}</li>
+          <li>
+            {t('telegram.connect.code.howOpen', {
+              bot: bot ?? t('telegram.preview.botName'),
+            })}
+          </li>
           <li>{t('telegram.connect.code.howForward')}</li>
           <li>{t('telegram.connect.code.howSend')}</li>
         </ol>
-        <div>
-          <Button asChild variant="defaultInverted" size="sm">
-            <a
-              href={`https://t.me/${bot.slice(1)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <TelegramLogoIcon weight="fill" />
-              <span>{t('telegram.connect.code.open', { bot })}</span>
-            </a>
-          </Button>
-        </div>
+        {bot && (
+          <div>
+            <Button asChild variant="defaultInverted" size="sm">
+              <a
+                href={`https://t.me/${bot.slice(1)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <TelegramLogoIcon weight="fill" />
+                <span>{t('telegram.connect.code.open', { bot })}</span>
+              </a>
+            </Button>
+          </div>
+        )}
       </Step>
       <div className="flex items-center gap-3 text-sm" role="status">
         <Spinner tone="onSurface" className="w-5" />
@@ -517,8 +543,26 @@ function CodeStep({
           </span>
         )}
       </div>
+      {/* Polling keeps going through a failed check (the hook retries), so
+          this is a note with a way to ask now, not the end of the wait. */}
       {state.error && !expired && (
-        <ErrorLine>{connectErrorMessage(state.error, t)}</ErrorLine>
+        <div className="flex flex-wrap items-center gap-3">
+          <ErrorLine>
+            {t('telegram.connect.code.checkFailed', {
+              reason: connectErrorMessage(state.error, t),
+            })}
+          </ErrorLine>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            loading={state.isFetching}
+            onClick={() => void state.refetch()}
+          >
+            <ArrowsClockwiseIcon />
+            <span>{t('telegram.connect.code.checkAgain')}</span>
+          </Button>
+        </div>
       )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onBack}>

@@ -51,7 +51,7 @@ export function PostPerformanceSection({
       <Card title={t('posts.performance.title')}>
         <div className="flex flex-col gap-2 text-sm">
           <p className="font-medium">{t('telegram.analytics.noStats')}</p>
-          <p className="text-secondary-foreground">
+          <p className="text-foreground">
             {t('telegram.analytics.noStatsBody')}
           </p>
           {noStats.openUrl && (

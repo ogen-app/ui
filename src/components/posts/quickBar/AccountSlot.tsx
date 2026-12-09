@@ -99,8 +99,13 @@ export function AccountSlot({
   }
 
   // Settled: nothing left to decide, or the post has moved past the point
-  // where the account can still change.
-  if (!editable || (account.accounts.length < 2 && !account.mismatched)) {
+  // where the account can still change. Not on an editable Telegram post with
+  // a chat: its menu is also where the next chat is added.
+  const menuForAdding = !!telegram && account.accounts.length > 0
+  if (
+    !editable ||
+    (account.accounts.length < 2 && !account.mismatched && !menuForAdding)
+  ) {
     // A post scheduled before a second account was connected never recorded
     // which one the worker picked. Saying so beats naming the wrong one.
     if (!account.name) {

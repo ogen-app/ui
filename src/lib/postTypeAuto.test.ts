@@ -426,3 +426,87 @@ describe('canBeAutomatic', () => {
     ).toEqual(['scheduled', 'scheduled_for_manual_publishing'])
   })
 })
+
+/** Telegram, roughly as CON-589 seeds it: one photo, an album of 2–10, a video. */
+const TELEGRAM_RULES: PostTypeRuleView[] = [
+  view('text-post', rule({ max_attachments: 0, max_content_chars: 4096 })),
+  view(
+    'image-post',
+    rule({
+      allowed_kinds: ['image'],
+      min_attachments: 1,
+      max_attachments: 1,
+      max_content_chars: 1024,
+    }),
+  ),
+  view(
+    'album',
+    rule({
+      allowed_kinds: ['image', 'video'],
+      min_attachments: 2,
+      max_attachments: 10,
+      max_content_chars: 1024,
+    }),
+  ),
+  view(
+    'video',
+    rule({
+      allowed_kinds: ['video'],
+      min_attachments: 1,
+      max_attachments: 1,
+      max_content_chars: 1024,
+    }),
+  ),
+]
+
+function onTelegram(
+  content: string,
+  attachments: { mime_type: string }[] = [],
+  candidates = ['text-post', 'image-post', 'album', 'video'],
+): AutoResolution {
+  return resolveAutoPostType({
+    content,
+    attachments,
+    candidates,
+    rules: TELEGRAM_RULES,
+    zernioId: 'telegram',
+  })
+}
+
+describe('on Telegram', () => {
+  it('makes several files an album', () => {
+    expect(onTelegram('Photos', files('image/png', 'image/jpeg'))).toEqual({
+      state: 'resolved',
+      slug: 'album',
+    })
+    expect(onTelegram('Mixed', files('image/png', 'video/mp4'))).toEqual({
+      state: 'resolved',
+      slug: 'album',
+    })
+  })
+
+  it('keeps a lone photo or video on its own type', () => {
+    expect(onTelegram('One', files('image/png'))).toEqual({
+      state: 'resolved',
+      slug: 'image-post',
+    })
+    expect(onTelegram('One', files('video/mp4'))).toEqual({
+      state: 'resolved',
+      slug: 'video',
+    })
+  })
+
+  it('resolves a campaign that offers only the album', () => {
+    expect(
+      onTelegram('Photos', files('image/png', 'image/png'), ['album']),
+    ).toEqual({ state: 'resolved', slug: 'album' })
+  })
+
+  it('counts the text Telegram shows, not a link’s address', () => {
+    // 4,090 characters, a space and a one-character link: Telegram shows
+    // 4,092, where the flattened copy would count the address too.
+    const body = `${'a'.repeat(4090)} [x](https://example.com/a/long/path)`
+    expect(postShape(body, [], 'telegram').chars).toBe(4092)
+    expect(onTelegram(body)).toEqual({ state: 'resolved', slug: 'text-post' })
+  })
+})
