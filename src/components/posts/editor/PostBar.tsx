@@ -13,7 +13,9 @@ import {
   CopyIcon,
   DotsThreeVerticalIcon,
   DownloadSimpleIcon,
+  ArrowSquareOutIcon,
   PaperPlaneTiltIcon,
+  PencilSimpleIcon,
   TrashIcon,
   WarningCircleIcon,
   XCircleIcon,
@@ -43,6 +45,31 @@ import type { PostStatusBlocker } from '@/lib/postStatusMachine'
 import { formatNumber } from '@/lib/intl'
 import { cn } from '@/lib'
 import type { PostStatus } from '@/types/posts'
+import { DeletedFromTelegramTag } from '@/components/telegram/PostTelegram'
+import { untilLabel } from '@/lib/telegramPost'
+
+/**
+ * What a published Telegram post can still do in its chat (CON-592): edit
+ * its text, open it, delete it within 48 hours — and, while an edit is open,
+ * the bar's own Cancel and Update in place of every other move.
+ */
+export type TelegramBarActions = {
+  /** Set when the platform takes live edits and the post is still there. */
+  onEdit?: () => void
+  /** The post in its chat, when the publish recorded one. */
+  openUrl?: string
+  /** Opens the delete confirmation; absent once the post is deleted. */
+  onDelete?: () => void
+  /** The last moment the delete is still possible; absent after it. */
+  deleteUntil?: string
+  /** Deleted from its chat — the tag, and no more live actions. */
+  deleted: boolean
+  /** A live edit is open. */
+  editing: boolean
+  onCancelEdit: () => void
+  onUpdate: () => void
+  updating: boolean
+}
 
 type Props = {
   campaignId: string
@@ -76,6 +103,8 @@ type Props = {
   onBlocked: (blockers: PostStatusBlocker[]) => void
   onDownloadMarkdown: () => void
   onDeletePost: () => void
+  /** A published Telegram post's live actions; absent everywhere else. */
+  telegram?: TelegramBarActions
 }
 
 /**
@@ -107,6 +136,7 @@ export function PostBar({
   onBlocked,
   onDownloadMarkdown,
   onDeletePost,
+  telegram,
 }: Props) {
   const { t } = useTranslation()
   // Primary last — `usePostStatusActions` orders `buttons` so the most
@@ -128,66 +158,160 @@ export function PostBar({
       </div>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        {publishStatus && (
-          <span className="hidden text-sm text-secondary-foreground xl:inline">
-            <PostPublishStatus text={publishStatus.full} />
-          </span>
-        )}
-        <PostStatusBadge
-          status={status}
-          className="text-sm text-primary-foreground"
-        />
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              size="smIcon"
-              className="size-8 border-border"
-              aria-label={t('posts.editor.more')}
-            >
-              <DotsThreeVerticalIcon weight="bold" className="size-5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {others.map((action) => (
-              <DropdownMenuItem
-                key={action.next}
-                disabled={pending}
-                variant={
-                  action.intent === 'destructive' ? 'destructive' : undefined
-                }
-                onSelect={() => runOrReport(action, onBlocked)}
-              >
-                {iconFor(action)}
-                <span>{action.menuLabel}</span>
-              </DropdownMenuItem>
-            ))}
-            {others.length > 0 && <DropdownMenuSeparator />}
-            <DropdownMenuItem onSelect={onDownloadMarkdown}>
-              <DownloadSimpleIcon />
-              <span>{t('posts.editor.downloadMarkdown')}</span>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={onDeletePost}>
-              <TrashIcon />
-              <span>{t('posts.editor.delete')}</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        {primary ? (
-          <PrimaryAction
-            action={primary}
-            blocker={blocker}
-            pending={pending}
-            onBlocked={onBlocked}
-          />
+        {telegram?.editing ? (
+          <TelegramEditing telegram={telegram} />
         ) : (
-          duplicate && <DuplicateMenu duplicate={duplicate} />
+          <>
+            {telegram?.deleted && <DeletedFromTelegramTag />}
+            {publishStatus && (
+              <span className="hidden text-sm text-secondary-foreground xl:inline">
+                <PostPublishStatus text={publishStatus.full} />
+              </span>
+            )}
+            <PostStatusBadge
+              status={status}
+              className="text-sm text-primary-foreground"
+            />
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="smIcon"
+                  className="size-8 border-border"
+                  aria-label={t('posts.editor.more')}
+                >
+                  <DotsThreeVerticalIcon weight="bold" className="size-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {telegram && !telegram.deleted && (
+                  <TelegramItems telegram={telegram} />
+                )}
+                {others.map((action) => (
+                  <DropdownMenuItem
+                    key={action.next}
+                    disabled={pending}
+                    variant={
+                      action.intent === 'destructive'
+                        ? 'destructive'
+                        : undefined
+                    }
+                    onSelect={() => runOrReport(action, onBlocked)}
+                  >
+                    {iconFor(action)}
+                    <span>{action.menuLabel}</span>
+                  </DropdownMenuItem>
+                ))}
+                {others.length > 0 && <DropdownMenuSeparator />}
+                <DropdownMenuItem onSelect={onDownloadMarkdown}>
+                  <DownloadSimpleIcon />
+                  <span>{t('posts.editor.downloadMarkdown')}</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={onDeletePost}>
+                  <TrashIcon />
+                  <span>{t('posts.editor.delete')}</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {primary ? (
+              <PrimaryAction
+                action={primary}
+                blocker={blocker}
+                pending={pending}
+                onBlocked={onBlocked}
+              />
+            ) : (
+              duplicate && <DuplicateMenu duplicate={duplicate} />
+            )}
+          </>
         )}
       </div>
     </div>
+  )
+}
+
+/** The live items at the head of the ⋮ menu. */
+function TelegramItems({ telegram }: { telegram: TelegramBarActions }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      {telegram.onEdit && (
+        <DropdownMenuItem onSelect={telegram.onEdit}>
+          <PencilSimpleIcon />
+          <span className="flex flex-col">
+            <span>{t('telegram.live.edit')}</span>
+            <span className="text-xs text-tertiary-foreground">
+              {t('telegram.live.editSub')}
+            </span>
+          </span>
+        </DropdownMenuItem>
+      )}
+      {telegram.openUrl && (
+        <DropdownMenuItem asChild>
+          <a href={telegram.openUrl} target="_blank" rel="noreferrer">
+            <ArrowSquareOutIcon />
+            <span>{t('telegram.live.open')}</span>
+          </a>
+        </DropdownMenuItem>
+      )}
+      {telegram.onDelete && (
+        <DropdownMenuItem
+          variant="destructive"
+          disabled={!telegram.deleteUntil}
+          onSelect={telegram.onDelete}
+        >
+          <TrashIcon />
+          <span className="flex flex-col">
+            <span>{t('telegram.live.delete')}</span>
+            <span className="text-xs text-tertiary-foreground">
+              {telegram.deleteUntil
+                ? t('telegram.live.deleteSub', {
+                    time: untilLabel(telegram.deleteUntil),
+                  })
+                : t('telegram.live.deleteLate')}
+            </span>
+          </span>
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuSeparator />
+    </>
+  )
+}
+
+/** The bar while a live edit is open: the badge, Cancel, Update. */
+function TelegramEditing({ telegram }: { telegram: TelegramBarActions }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-accent/10 px-2.5 text-xs font-medium text-foreground">
+        <PencilSimpleIcon className="size-3.5" aria-hidden />
+        {t('telegram.live.badge')}
+      </span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-8"
+        disabled={telegram.updating}
+        onClick={telegram.onCancelEdit}
+      >
+        {t('telegram.live.cancel')}
+      </Button>
+      <Button
+        type="button"
+        variant="defaultInverted"
+        size="sm"
+        className="h-8"
+        loading={telegram.updating}
+        onClick={telegram.onUpdate}
+      >
+        <PaperPlaneTiltIcon />
+        <span>{t('telegram.live.update')}</span>
+      </Button>
+    </>
   )
 }
 

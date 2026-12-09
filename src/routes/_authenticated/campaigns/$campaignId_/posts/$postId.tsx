@@ -98,6 +98,28 @@ import {
 import type { CancelTarget } from '@/services/api/posts'
 import type { PostNote } from '@/services/api/postNotes'
 import type { Post, PostStatus } from '@/types/posts'
+import {
+  DeleteFromTelegramDialog,
+  LiveEditNotice,
+  TelegramCounter,
+  TelegramFailureNotice,
+} from '@/components/telegram/PostTelegram'
+import {
+  chatName,
+  liveEditErrorMessage,
+  unpublishErrorMessage,
+} from '@/lib/telegramPost'
+import type { TelegramBarActions } from '@/components/posts/editor/PostBar'
+import {
+  useLiveEdit,
+  useTelegramConnectInfo,
+  useUnpublishPost,
+} from '@/hooks/useTelegram'
+import {
+  isGroupChat,
+  publishedLength as measurePublished,
+  TELEGRAM,
+} from '@/lib/telegramText'
 
 export const Route = createFileRoute(
   '/_authenticated/campaigns/$campaignId_/posts/$postId',
@@ -275,6 +297,8 @@ function PostEditorSurface({
     autoPublishAllowlist,
     platformRow(doc.platform_id)?.zernio_id,
   )
+  // Telegram's chats, caption limit, live edit and delete (CON-592).
+  const isTelegram = platformInfo(doc.platform_id)?.zernioId === TELEGRAM
 
   // Attachments, the platform's post-type rules and the checks derived from
   // both. Called once here because the media card and the validations
@@ -563,21 +587,43 @@ function PostEditorSurface({
       singleLimit: (id) =>
         contentLimitFor(platformRow(id)?.text_constraints, ''),
     })
+    // Another chat of the same Telegram workspace is a target of its own: the
+    // copy keeps the platform and goes out through that account.
+    const chats = isTelegram
+      ? account.accounts.filter((a) => a.id !== doc.social_account_id)
+      : []
     return {
       running: duplicating,
-      targets: targets.map((target) => {
-        const platform = platformInfo(target.platformId)?.name ?? ''
-        return {
-          key: target.platformId,
-          label: t(
-            target.splits ? 'posts.duplicate.asThread' : 'posts.duplicate.asIs',
-            { platform },
-          ),
-          run: () => runDuplicate(doc, target),
-        }
-      }),
+      targets: [
+        ...targets.map((target) => {
+          const platform = platformInfo(target.platformId)?.name ?? ''
+          return {
+            key: target.platformId,
+            label: t(
+              target.splits
+                ? 'posts.duplicate.asThread'
+                : 'posts.duplicate.asIs',
+              { platform },
+            ),
+            run: () => runDuplicate(doc, target),
+          }
+        }),
+        ...chats.map((a) => ({
+          key: `chat-${a.id}`,
+          label: t('telegram.duplicateChat', { chat: chatName(a) }),
+          run: () =>
+            runDuplicate(doc, {
+              platformId: doc.platform_id,
+              postType: '',
+              splits: false,
+              accountId: a.id,
+            }),
+        })),
+      ],
     }
   }, [
+    isTelegram,
+    account.accounts,
     doc,
     campaignTargets,
     media.publishedLength,
@@ -837,6 +883,89 @@ function PostEditorSurface({
     openRightPanel('assistant')
     void send(threadId, t('posts.splitThread.instruction'))
   }, [openRightPanel, send, threadId, t])
+  // Any other instruction for the post's assistant — Shorten to fit, Rewrite
+  // for Telegram.
+  const askAssistant = useCallback(
+    (instruction: string) => {
+      openRightPanel('assistant')
+      void send(threadId, instruction)
+    },
+    [openRightPanel, send, threadId],
+  )
+
+  // A published Telegram post's text edited in its chat: a draft of its own,
+  // never the document — the document only changes once Telegram has taken
+  // the edit, and Cancel leaves it exactly as it was.
+  const [liveDraft, setLiveDraft] = useState<string | null>(null)
+  const [liveError, setLiveError] = useState<string | null>(null)
+  const liveEditing = liveDraft !== null
+  const liveEdit = useLiveEdit()
+  const unpublish = useUnpublishPost()
+  const [unpublishOpen, setUnpublishOpen] = useState(false)
+  const chat = account.account ? chatName(account.account) : ''
+  const botLost = isTelegram && !!account.account?.publish_issue
+  const telegramInfo = useTelegramConnectInfo(
+    botLost && doc.status === 'failed',
+  )
+  const telegramBar: TelegramBarActions | undefined =
+    isTelegram && doc.status === 'published'
+      ? {
+          onEdit:
+            platformRow(doc.platform_id)?.live_edit_supported &&
+            !doc.unpublished_at
+              ? () => {
+                  setLiveError(null)
+                  setLiveDraft(doc.content ?? '')
+                }
+              : undefined,
+          openUrl: doc.published_url || undefined,
+          onDelete: () => setUnpublishOpen(true),
+          deleteUntil: doc.unpublish_until,
+          deleted: !!doc.unpublished_at,
+          editing: liveEditing,
+          onCancelEdit: () => {
+            setLiveDraft(null)
+            setLiveError(null)
+          },
+          onUpdate: () => {
+            if (liveDraft === null) return
+            setLiveError(null)
+            liveEdit.mutate(
+              { id: doc.id, content: liveDraft },
+              {
+                onSuccess: () => {
+                  setLiveDraft(null)
+                  toast.success(t('telegram.live.updated'))
+                },
+                onError: (err) => setLiveError(liveEditErrorMessage(err, t)),
+              },
+            )
+          },
+          updating: liveEdit.isPending,
+        }
+      : undefined
+  const confirmUnpublish = () =>
+    unpublish.mutate(doc.id, {
+      onSuccess: () => {
+        setUnpublishOpen(false)
+        toast.success(t('telegram.live.deleted'))
+      },
+      onError: (err) => {
+        setUnpublishOpen(false)
+        toast.error(unpublishErrorMessage(err, t))
+      },
+    })
+  // "Post the photos without text": one press, one undo.
+  const dropText = () => {
+    const before = doc.content ?? ''
+    handleContentChange('')
+    toast.info(t('telegram.editor.textDropped'), {
+      action: {
+        label: t('telegram.editor.undo'),
+        onClick: () => handleContentChange(before),
+      },
+    })
+  }
 
   const checks = useMemo<PostCheck[]>(() => {
     if (!isSequence) {
@@ -1066,8 +1195,56 @@ function PostEditorSurface({
     [checks, outside, t],
   )
 
+  // What Telegram adds to the checks: a chat the bot can no longer post to
+  // blocks, and two things worth knowing don't — the bot as a group's sender,
+  // and Markdown Telegram has no form for. The server says both on its read
+  // (`publish_notes`); the body in the editor says them before the next save.
+  const telegramChecks = useMemo<PostCheck[]>(() => {
+    if (!isTelegram) return []
+    const rows: PostCheck[] = []
+    if (account.account?.publish_issue && doc.status !== 'published') {
+      rows.push({
+        id: 'telegram-unreachable',
+        label: t('telegram.checks.unreachable'),
+        status: 'fail',
+        detail: t('telegram.checks.unreachableBody', { chat }),
+      })
+    }
+    const notes = new Set(doc.publish_notes ?? [])
+    if (isGroupChat(account.account?.chat_type))
+      notes.add('telegram_bot_sender')
+    if (/^\s{0,3}(?:#{1,6}\s|[-*+]\s|\d+[.)]\s)/m.test(doc.content ?? ''))
+      notes.add('telegram_formatting_downgraded')
+    if (notes.has('telegram_bot_sender')) {
+      rows.push({
+        id: 'telegram-bot-sender',
+        label: t('telegram.checks.botSender'),
+        status: 'warn',
+        detail: t('telegram.checks.botSenderBody', { chat }),
+      })
+    }
+    if (notes.has('telegram_formatting_downgraded')) {
+      rows.push({
+        id: 'telegram-formatting',
+        label: t('telegram.checks.downgraded'),
+        status: 'warn',
+        detail: t('telegram.checks.downgradedBody'),
+      })
+    }
+    return rows
+  }, [
+    isTelegram,
+    account.account,
+    chat,
+    doc.status,
+    doc.publish_notes,
+    doc.content,
+    t,
+  ])
+
   const allChecks = useMemo<PostCheck[]>(() => {
-    if (!firstComment || firstComment.state === 'unknown') return targetChecks
+    if (!firstComment || firstComment.state === 'unknown')
+      return [...targetChecks, ...telegramChecks]
     const label = t('posts.firstComment.check.label')
     const row: PostCheck =
       firstComment.state === 'unsupported'
@@ -1094,8 +1271,8 @@ function PostEditorSurface({
               },
             ),
           }
-    return [...targetChecks, row]
-  }, [targetChecks, firstComment, firstCommentTarget, t])
+    return [...targetChecks, ...telegramChecks, row]
+  }, [targetChecks, telegramChecks, firstComment, firstCommentTarget, t])
 
   const handleDownloadMarkdown = useCallback(
     () => downloadMarkdown(doc.title, doc.content, 'post'),
@@ -1143,6 +1320,7 @@ function PostEditorSurface({
             onBlocked={flashBlockers}
             onDownloadMarkdown={handleDownloadMarkdown}
             onDeletePost={() => setDeleteOpen(true)}
+            telegram={telegramBar}
           />
           <ScrollArea
             className="min-h-0 flex-1"
@@ -1160,8 +1338,35 @@ function PostEditorSurface({
               {/* Why a failed one failed. Never alongside the lock — a failed
                 post isn't locked. */}
               <div className="empty:hidden">
-                <PostFailureNotice post={doc} />
+                {botLost && doc.status === 'failed' ? (
+                  <TelegramFailureNotice
+                    chat={chat}
+                    bot={`@${telegramInfo.data?.bot_username || 'LateScheduleBot'}`}
+                    onRetry={
+                      buttons.length > 0
+                        ? () => {
+                            const retry = buttons[buttons.length - 1]
+                            if (retry.blockers.length > 0)
+                              flashBlockers(retry.blockers)
+                            else void retry.run()
+                          }
+                        : undefined
+                    }
+                  />
+                ) : (
+                  <PostFailureNotice post={doc} />
+                )}
               </div>
+              {liveEditing && (
+                <div className="flex flex-col gap-2">
+                  <LiveEditNotice chat={chat} />
+                  {liveError && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {liveError}
+                    </p>
+                  )}
+                </div>
+              )}
               {/* The writing surface: no header — the title is the post's own —
                   but the cards' border and padding, so its edges line up
                   with the Media and First comment cards under it. */}
@@ -1225,6 +1430,11 @@ function PostEditorSurface({
                       title={titleDraft}
                       limit={media.maxTitleChars}
                     />
+                    {isTelegram && (
+                      <p className="mt-1 text-xs text-tertiary-foreground">
+                        {t('telegram.editor.titleHint')}
+                      </p>
+                    )}
                   </div>
                   {/* One editor for every post type, threads included: a thread
                     is the same Markdown body, numbered down a thread line in
@@ -1247,9 +1457,15 @@ function PostEditorSurface({
                     />
                   )}
                   <PostContentEditor
-                    content={doc.content}
-                    onContentChange={handleContentChange}
-                    readOnly={locked}
+                    // Remounted on the way in and out of a live edit, so
+                    // Cancel lands the document's own text back.
+                    key={liveEditing ? 'live' : 'doc'}
+                    content={liveDraft ?? doc.content}
+                    onContentChange={
+                      liveEditing ? setLiveDraft : handleContentChange
+                    }
+                    readOnly={locked && !liveEditing}
+                    telegram={isTelegram}
                     // A split lands a new body; one typed meanwhile is lost.
                     busy={assistantRunning || splitter.busy}
                     highlights={highlights.bodySpans}
@@ -1266,6 +1482,27 @@ function PostEditorSurface({
                     onMoveToPost={moveToPost}
                     mediaAccept={acceptAttribute(media.attachPolicy)}
                   />
+                  {isTelegram && !isSequence && (
+                    <TelegramCounter
+                      length={
+                        liveEditing
+                          ? measurePublished(liveDraft ?? '', TELEGRAM)
+                          : media.publishedLength
+                      }
+                      limit={media.maxContentChars}
+                      caption={media.attachments.length > 0}
+                      readOnly={locked}
+                      shortening={assistantRunning}
+                      onShorten={(limit) =>
+                        askAssistant(
+                          t('telegram.editor.shortenInstruction', {
+                            limit: formatNumber(limit),
+                          }),
+                        )
+                      }
+                      onDropText={dropText}
+                    />
+                  )}
                 </div>
               </div>
               {/* What publishes with the words: the files, then the comment. */}
@@ -1309,6 +1546,11 @@ function PostEditorSurface({
                 <PostPerformanceSection
                   result={performance}
                   onAddPostLink={() => setPublishedUrlOpen(true)}
+                  noStats={
+                    platformRow(doc.platform_id)?.analytics_supported === false
+                      ? { openUrl: doc.published_url || undefined }
+                      : undefined
+                  }
                 />
               </div>
             </div>
@@ -1334,6 +1576,7 @@ function PostEditorSurface({
               onAssess={runAssessment}
               notes={notes.notes}
               onOpenTab={setTab}
+              onAskAssistant={askAssistant}
             />
           )}
           {tab === 'preview' && (
@@ -1441,6 +1684,16 @@ function PostEditorSurface({
         isOpen={deleteOpen}
         onClose={() => setDeleteOpen(false)}
       />
+      {isTelegram && (
+        <DeleteFromTelegramDialog
+          open={unpublishOpen}
+          chat={chat}
+          until={doc.unpublish_until}
+          pending={unpublish.isPending}
+          onClose={() => setUnpublishOpen(false)}
+          onConfirm={confirmUnpublish}
+        />
+      )}
       <PublishedUrlDialog
         post={doc}
         isOpen={publishedUrlOpen}

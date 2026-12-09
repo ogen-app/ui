@@ -144,6 +144,17 @@ const PLATFORM_MEDIA: Record<string, PlatformMediaConstraints> = {
       maxPerPost: 1,
     },
   },
+  // Telegram — photos up to 10 MB (Zernio compresses larger ones), and up to
+  // 10 files in one album, photos and videos mixed (CON-589). GIF goes as an
+  // image, not an animation.
+  telegram: {
+    image: {
+      maxFileSizeBytes: 10 * MB,
+      allowedMimes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+      animatedGifSupported: false,
+      maxPerPost: 10,
+    },
+  },
   // Reddit — a gallery takes 2–20 images; a single image post is the same
   // upload with one.
   reddit: {

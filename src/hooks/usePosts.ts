@@ -279,6 +279,7 @@ export function useDuplicatePost(campaignId: string) {
       return clonePost(post.id, {
         target_platform_id: target.platformId,
         target_post_type: target.postType,
+        ...(target.accountId && { target_social_account_id: target.accountId }),
         title: !sameNetwork
           ? null
           : source

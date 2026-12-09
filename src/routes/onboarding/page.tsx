@@ -67,6 +67,7 @@ import {
   useDistillReview,
 } from '@/stores/brandDistillStore'
 import { toast } from '@/stores/toastStore'
+import { TelegramConnectDialog } from '@/components/workspace-settings/TelegramConnectDialog'
 import type {
   DistillCoverage,
   DistillRead,
@@ -936,6 +937,7 @@ function Accounts({
   const { t } = useTranslation()
   const views = usePlatformViews()
   const link = useCreateConnectLink('onboarding')
+  const [telegram, setTelegram] = useState(false)
 
   // Back from Zernio. The account is listed a few seconds after the redirect,
   // once the sync has run, so ask again until it is — or give up quietly.
@@ -961,7 +963,14 @@ function Accounts({
   }, [connectError, onClearReturn, t])
 
   const connect = (platform: string) => {
-    const info = views.find((v) => v.info.zernioId === platform)?.info
+    const view = views.find((v) => v.info.zernioId === platform)
+    const info = view?.info
+    // No sign-in to leave for: Telegram connects in a dialog on this page,
+    // and the chat is listed once the refresh after it has run.
+    if (view?.platform.connect_mode === 'telegram_bot') {
+      setTelegram(true)
+      return
+    }
     link.mutate(platform, {
       // The whole window goes, and Zernio brings it back here — to the
       // picker under Settings first when the login covers several targets.
@@ -981,21 +990,28 @@ function Accounts({
   }
 
   return (
-    <AccountsStep
-      name={name}
-      role={role}
-      platforms={views.map((v) => v.info)}
-      connected={connected}
-      connecting={
-        link.isPending || link.isSuccess
-          ? link.variables
-          : waiting
-            ? justConnected
-            : null
-      }
-      onConnect={connect}
-      onBack={onBack}
-      onFinish={onFinish}
-    />
+    <>
+      <TelegramConnectDialog
+        open={telegram}
+        onClose={() => setTelegram(false)}
+        onConnected={() => void onRefresh()}
+      />
+      <AccountsStep
+        name={name}
+        role={role}
+        platforms={views.map((v) => v.info)}
+        connected={connected}
+        connecting={
+          link.isPending || link.isSuccess
+            ? link.variables
+            : waiting
+              ? justConnected
+              : null
+        }
+        onConnect={connect}
+        onBack={onBack}
+        onFinish={onFinish}
+      />
+    </>
   )
 }

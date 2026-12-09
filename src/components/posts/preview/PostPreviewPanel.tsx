@@ -28,6 +28,8 @@ import { StoryPreview } from './StoryPreview.tsx'
 import { ThreadsPreview } from './ThreadsPreview.tsx'
 import { TwitterPreview } from './TwitterPreview.tsx'
 import { YouTubePreview } from './YouTubePreview.tsx'
+import { TelegramPreview } from './TelegramPreview.tsx'
+import { publishedLength, TELEGRAM } from '@/lib/telegramText'
 import {
   STORY_NETWORKS,
   type PreviewMediaItem,
@@ -51,6 +53,7 @@ const RENDERERS: Record<string, (props: PreviewProps) => JSX.Element> = {
   twitter: TwitterPreview,
   threads: ThreadsPreview,
   youtube: YouTubePreview,
+  telegram: TelegramPreview,
 }
 
 /**
@@ -225,6 +228,25 @@ export function PostPreviewPanel({
   }
 
   const Renderer = platform ? RENDERERS[platform.zernioId] : undefined
+  const isTelegram = platform?.zernioId === TELEGRAM
+  const options = doc.platform_options
+  const telegram = isTelegram
+    ? {
+        chatType: author.account?.chat_type,
+        silent: options?.disable_notification ?? false,
+        linkPreview: options?.link_preview ?? true,
+        topic: options?.message_thread_id
+          ? {
+              id: options.message_thread_id,
+              name:
+                options.message_thread_name ||
+                t('telegram.selector.topicName', {
+                  id: options.message_thread_id,
+                }),
+            }
+          : undefined,
+      }
+    : undefined
   // The same server-resolved ceiling the Validations panel measures against,
   // so the two never disagree about whether the copy fits (CON-91). It
   // replaced a hard-coded per-network max that lived beside the folds.
@@ -427,6 +449,8 @@ export function PostPreviewPanel({
                   timeLabel={timeLabel}
                   postType={postType}
                   charLimit={limit}
+                  markdown={doc.content}
+                  telegram={telegram}
                   sequence={previewSequence}
                   current={currentPost}
                   onSelectPost={onSelectPost}
@@ -460,6 +484,11 @@ export function PostPreviewPanel({
             drawn={!!previewSequence && previewSequence.length > 0}
             max={limit}
             accountConnected={author.connected}
+            zernioId={platform.zernioId}
+            group={
+              telegram?.chatType === 'group' ||
+              telegram?.chatType === 'supergroup'
+            }
           />
         </>
       )}
@@ -493,6 +522,8 @@ function Notes({
   thread,
   max,
   accountConnected,
+  zernioId,
+  group = false,
 }: {
   platformName: string
   title: string
@@ -528,6 +559,10 @@ function Notes({
   /** The platform's ceiling; `null` while unresolved or where there is none. */
   max: number | null
   accountConnected: boolean
+  /** The network, for the lines only one of them needs. */
+  zernioId?: string
+  /** A Telegram group, where the bot is the sender. */
+  group?: boolean
 }) {
   const { t } = useTranslation()
   const notes: ReactNode[] = []
@@ -574,8 +609,13 @@ function Notes({
     notes.push(t('posts.preview.notes.noTitle', { platform }))
   }
 
-  // Pointless next to "none of the caption publishes".
-  if (!story && looksLikeMarkdown(markdown)) {
+  const telegram = zernioId === TELEGRAM
+  if (telegram && group) notes.push(t('telegram.preview.noteSender'))
+  if (telegram) notes.push(t('telegram.preview.noteViews'))
+
+  // Pointless next to "none of the caption publishes" — and untrue on
+  // Telegram, which keeps the formatting.
+  if (!story && !telegram && looksLikeMarkdown(markdown)) {
     // The editor stores Markdown and the API flattens it on the way to the
     // network, so the card above is the published text rather than the source.
     // Worth saying once: the user typed bold and it is not going to be bold.
@@ -656,7 +696,11 @@ function Notes({
   // whole text against it is wrong in both directions — it fires on threads
   // that are fine, and stays silent about which post is actually too long.
   // Each post's own verdict is drawn under it on the card instead.
-  if (!thread && max !== null && charCount(text) > max) {
+  if (
+    !thread &&
+    max !== null &&
+    (telegram ? publishedLength(markdown, zernioId) : charCount(text)) > max
+  ) {
     notes.push(
       <span className="text-destructive">
         {t('posts.preview.notes.overLimit', {

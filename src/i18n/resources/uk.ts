@@ -51,6 +51,7 @@ import { announcements } from './uk/announcements'
 import { errors } from './uk/errors'
 import { onboarding } from './uk/onboarding'
 import { tables } from './uk/tables'
+import { telegram } from './uk/telegram'
 
 export const uk: UkrainianTranslation = {
   common,
@@ -91,6 +92,7 @@ export const uk: UkrainianTranslation = {
   errors,
   onboarding,
   tables,
+  telegram,
 }
 
 export type UkrainianTranslation = WithPluralForms<Translation, 'few' | 'many'>

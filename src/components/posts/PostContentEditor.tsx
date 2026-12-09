@@ -40,6 +40,7 @@ import {
   type ThreadMoveDetail,
 } from './editor/threadLinePlugin.ts'
 import { runThreadAction } from './editor/threadEdits.ts'
+import { TelegramToolbar } from './editor/TelegramToolbar.tsx'
 
 // Image block is intentionally disabled here — posts are per-platform and
 // the image affordance will be re-enabled conditionally per post type.
@@ -99,6 +100,11 @@ type PostContentEditorProps = {
   onMoveToPost?: (attachmentId: string, index: number) => void
   /** What the file picker behind a post's "Add media" accepts. */
   mediaAccept?: string
+  /**
+   * A Telegram post: the toolbar offers what Telegram shows, and a spoiler
+   * (CON-592).
+   */
+  telegram?: boolean
 }
 
 const DEFAULT_CONTENT = [{ type: 'paragraph' as const }]
@@ -119,6 +125,7 @@ export function PostContentEditor({
   onDropRefused,
   onMoveToPost,
   mediaAccept = 'image/*,video/*',
+  telegram = false,
 }: PostContentEditorProps) {
   const frozen = readOnly || busy
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -318,8 +325,11 @@ export function PostContentEditor({
         // BlockNote's drag handle would, and its own controls add and move
         // posts.
         sideMenu={!thread}
+        formattingToolbar={!telegram}
         className={cn(thread && 'thread-editor')}
-      />
+      >
+        {telegram && <TelegramToolbar />}
+      </BlockNoteView>
       {thread && (
         <input
           ref={fileRef}

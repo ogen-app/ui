@@ -3,6 +3,10 @@ import {
   type ConnectLinkResponse,
   type ConnectReturn,
   type PendingConnection,
+  type TelegramAccount,
+  type TelegramCode,
+  type TelegramCodeState,
+  type TelegramConnectInfo,
   type ZernioAccountsResponse,
   type ZernioErrorCode,
   type ZernioHealth,
@@ -127,6 +131,71 @@ export async function disconnectZernioAccount(
   }
 }
 
+/**
+ * The bot a workspace makes an admin of its Telegram channel or group
+ * (CON-589), without the @ — the server's, never hard-coded here.
+ */
+export async function getTelegramConnectInfo(): Promise<TelegramConnectInfo> {
+  const res = await scopedFetch(`${BASE}/connect/telegram`)
+  if (!res.ok) {
+    throw await zernioError(res, 'Unable to load the Telegram connect details')
+  }
+  return (await res.json()) as TelegramConnectInfo
+}
+
+/**
+ * Connects a chat the bot is already an admin of, by `@username`, `username`,
+ * `t.me/username` or a numeric id. 422 `telegram_bot_not_admin` when the bot
+ * can't reach it; 402 when the plan's account cap is spent.
+ */
+export async function connectTelegramChat(
+  chat: string,
+): Promise<TelegramAccount> {
+  const res = await scopedFetch(`${BASE}/connect/telegram`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat }),
+  })
+  if (res.status === 402) {
+    throw await apiErrorFrom(res, 'Unable to connect the chat')
+  }
+  if (!res.ok) {
+    throw await zernioError(res, 'Unable to connect the chat')
+  }
+  return ((await res.json()) as { account: TelegramAccount }).account
+}
+
+/** Mints a one-time code the user sends to the bot from Telegram. */
+export async function startTelegramCode(): Promise<TelegramCode> {
+  const res = await scopedFetch(`${BASE}/connect/telegram/code`, {
+    method: 'POST',
+  })
+  if (res.status === 402) {
+    throw await apiErrorFrom(res, 'Unable to start the Telegram connect')
+  }
+  if (!res.ok) {
+    throw await zernioError(res, 'Unable to start the Telegram connect')
+  }
+  return (await res.json()) as TelegramCode
+}
+
+/**
+ * Whether the bot has had the code yet. The server asks Zernio at most every
+ * three seconds whatever the polling rate. 410 `telegram_code_expired` once
+ * the code's 15 minutes are up.
+ */
+export async function getTelegramCodeState(
+  id: string,
+): Promise<TelegramCodeState> {
+  const res = await scopedFetch(
+    `${BASE}/connect/telegram/code/${encodeURIComponent(id)}`,
+  )
+  if (!res.ok) {
+    throw await zernioError(res, 'Unable to check the Telegram code')
+  }
+  return (await res.json()) as TelegramCodeState
+}
+
 export async function triggerZernioSync(): Promise<void> {
   const res = await scopedFetch(`${BASE}/sync`, { method: 'POST' })
   if (!res.ok && res.status !== 202) {
@@ -143,6 +212,10 @@ const KNOWN_CODES: ReadonlySet<ZernioErrorCode> = new Set<ZernioErrorCode>([
   'account_has_scheduled_posts',
   'connection_not_found',
   'invalid_target',
+  'telegram_bot_not_admin',
+  'telegram_code_expired',
+  'invalid_chat',
+  'connect_mode_unsupported',
 ])
 
 /**

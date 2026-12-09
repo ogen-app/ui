@@ -1,3 +1,5 @@
+import type { TelegramChatType } from './campaigns'
+
 export type ZernioState = 'disabled' | 'degraded' | 'ok'
 
 export type ZernioHealth = {
@@ -85,6 +87,14 @@ export type ZernioErrorCode =
   // the user all four mean the same thing: start the connect again.
   | 'connection_not_found'
   | 'invalid_target'
+  // Telegram's connect (CON-589): the bot can't reach the chat (not an admin
+  // yet, or no such chat), a one-time code nobody used in 15 minutes, a chat
+  // name that is neither a public username nor an id, and a platform asked
+  // for a sign-in link that connects through the bot instead.
+  | 'telegram_bot_not_admin'
+  | 'telegram_code_expired'
+  | 'invalid_chat'
+  | 'connect_mode_unsupported'
   | 'unknown'
 
 export class ZernioError extends Error {
@@ -152,4 +162,29 @@ export type PluginConnection = {
   created_at: string
   /** Null until the plugin first calls the API with its token. */
   last_used_at: string | null
+}
+
+/** The Telegram bot a chat makes an admin (CON-589). */
+export type TelegramConnectInfo = { bot_username: string }
+
+/** A chat Telegram's connect added. */
+export type TelegramAccount = {
+  id: string
+  username: string
+  display_name: string
+  chat_type: TelegramChatType
+}
+
+/** A one-time code for a private chat's connect. */
+export type TelegramCode = {
+  id: string
+  code: string
+  bot_username: string
+  expires_at: string
+}
+
+export type TelegramCodeState = {
+  status: 'pending' | 'connected' | 'expired'
+  expires_at: string
+  account?: TelegramAccount
 }

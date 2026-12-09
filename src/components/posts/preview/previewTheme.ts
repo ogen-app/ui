@@ -88,3 +88,16 @@ export const YOUTUBE = {
   subscribe: '#0f0f0f',
   brand: '#ff0000',
 } as const
+
+// Telegram's chat: the bubble on its wallpaper green-grey, the bot's own
+// purple name colour in groups.
+export const TELEGRAM = {
+  text: '#000000',
+  muted: '#8a9aa9',
+  link: '#2481cc',
+  chat: '#e7ebf0',
+  bubble: '#ffffff',
+  border: '#dfe1e5',
+  brand: '#229ed9',
+  bot: '#8e6fd8',
+} as const

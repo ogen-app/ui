@@ -1,7 +1,12 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { ArrowsClockwiseIcon, PlugsIcon } from '@phosphor-icons/react'
+import {
+  ArrowsClockwiseIcon,
+  PlugsIcon,
+  PlusIcon,
+  WrenchIcon,
+} from '@phosphor-icons/react'
 import type { PublisherAccount } from '@/types/campaigns'
 import { AccountAvatar } from '@/components/ui/account-avatar'
 import { SmallHeading } from '@/components/page-primitives/SmallHeading'
@@ -27,6 +32,9 @@ import { useConnectPlatform } from './connectPlatform'
 import { focusedAccount } from '@/lib/platformFocus'
 import { DisconnectAccountDialog } from './DisconnectAccountDialog'
 import { SettingsRow } from './SettingsRow'
+import { ChatTypePill } from '@/components/telegram/chat'
+import { chatSubline } from '@/lib/telegramPost'
+import { chatHandle } from '@/lib/telegramText'
 
 /**
  * Platform Settings — one row per platform the workspace has actually
@@ -67,7 +75,11 @@ function PlatformsSectionComponent({
               focusedAccountId={
                 focused?.view === v ? focused.accountId : undefined
               }
-              onReconnect={() => start(v)}
+              // Only a Telegram Fix names a chat; every other reconnect is
+              // the platform's own sign-in.
+              onReconnect={(chat) =>
+                chat === undefined ? start(v) : start(v, chat)
+              }
             />
           ))}
         </ul>
@@ -117,11 +129,13 @@ function PlatformRow({
 }: {
   view: PlatformView
   focusedAccountId?: string
-  onReconnect: () => void
+  /** `chat`: a Telegram Fix — the chat's @handle, or `null` when private. */
+  onReconnect: (chat?: string | null) => void
 }) {
   const { t } = useTranslation()
   const accounts = connectedAccounts(view)
   const notice = platformNotice(view, t)
+  const telegram = view.platform.connect_mode === 'telegram_bot'
 
   return (
     <SettingsRow description={notice ? <p>{notice}</p> : undefined}>
@@ -132,6 +146,22 @@ function PlatformRow({
           focusedAccountId={focusedAccountId}
           onReconnect={onReconnect}
         />
+      )}
+      {/* A Telegram workspace connects chats one at a time, and the Connect
+          grid no longer shows a platform that has one — so the next chat is
+          added here. */}
+      {telegram && (
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onReconnect()}
+          >
+            <PlusIcon />
+            <span>{t('telegram.settings.addChat')}</span>
+          </Button>
+        </div>
       )}
       <AutoPublishControl view={view} />
       <PostTypeChips view={view} />
@@ -207,7 +237,7 @@ function ConnectedAccounts({
   view: PlatformView
   accounts: PublisherAccount[]
   focusedAccountId?: string
-  onReconnect: () => void
+  onReconnect: (chat?: string | null) => void
 }) {
   return (
     <ul className="flex flex-col gap-3 min-w-0">
@@ -256,23 +286,31 @@ function AccountRow({
    * the flow on its own, because it leaves the app.
    */
   focused?: boolean
-  onReconnect: () => void
+  onReconnect: (chat?: string | null) => void
 }) {
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
+  // A Telegram chat has no sign-in: it is broken when the bot has lost its
+  // admin rights, which Fix mends in a dialog on this page — so it neither
+  // leaves the app nor asks first.
+  const telegram = view.platform.connect_mode === 'telegram_bot'
+  const botLost = telegram && !!account.publish_issue
+  const broken = !account.is_active || botLost
+  const asks = broken && !telegram
   // Arriving at a broken account asks once; CANCEL leaves the row singled
   // out with its button focused, as before the dialog existed. Opened when
   // the row becomes focused — during render, so there is no effect to run.
-  const [asking, setAsking] = useState(focused && !account.is_active)
+  const [asking, setAsking] = useState(focused && asks)
   const [wasFocused, setWasFocused] = useState(focused)
   if (focused !== wasFocused) {
     setWasFocused(focused)
     // Opens for a broken account the address names, and closes when the
     // address moves on, so an old dialog never outlives its account.
-    setAsking(focused && !account.is_active)
+    setAsking(focused && asks)
   }
   const name = account.display_name || account.username
-  const broken = !account.is_active
+  const reconnect = () =>
+    onReconnect(telegram ? chatHandle(account.username) : undefined)
   const rowRef = useRef<HTMLLIElement>(null)
   const reconnectRef = useRef<HTMLButtonElement>(null)
 
@@ -308,17 +346,22 @@ function AccountRow({
       <div className="flex flex-col items-start min-w-0 flex-1">
         {/* The row's headline now that the platform heading is gone — it
             carries the weight that heading used to. */}
-        <p className="w-full text-base font-medium truncate text-left">
-          {name}
-        </p>
+        <div className="flex w-full min-w-0 items-center gap-2">
+          <p className="min-w-0 text-base font-medium truncate text-left">
+            {name}
+          </p>
+          {telegram && <ChatTypePill chatType={account.chat_type} />}
+        </div>
         <p className="w-full text-xs text-tertiary-foreground truncate text-left">
-          @{account.username}
+          {telegram ? chatSubline(account, t) : `@${account.username}`}
         </p>
       </div>
 
       {broken && (
         <span className="shrink-0 text-xs text-warning-ink">
-          {t('workspaceSettings.platforms.needsReconnect')}
+          {botLost
+            ? t('telegram.settings.botLost')
+            : t('workspaceSettings.platforms.needsReconnect')}
         </span>
       )}
       {broken ? (
@@ -328,10 +371,14 @@ function AccountRow({
           variant="outline"
           size="sm"
           className="shrink-0"
-          onClick={onReconnect}
+          onClick={reconnect}
         >
-          <ArrowsClockwiseIcon />
-          <span>{t('workspaceSettings.platforms.reconnect')}</span>
+          {telegram ? <WrenchIcon /> : <ArrowsClockwiseIcon />}
+          <span>
+            {telegram
+              ? t('telegram.settings.fix')
+              : t('workspaceSettings.platforms.reconnect')}
+          </span>
         </Button>
       ) : (
         <StatusBadge
@@ -383,7 +430,7 @@ function AccountRow({
               type="button"
               onClick={() => {
                 setAsking(false)
-                onReconnect()
+                reconnect()
               }}
             >
               {t('workspaceSettings.platforms.reconnectDialog.continue', {

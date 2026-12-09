@@ -8,7 +8,13 @@ import type { PostEvaluation } from '@/types/quality'
 import { SideSection } from '@/components/page-primitives/SideColumn'
 import { SettingList, SettingRow, SummaryLine } from '../quickBar/parts'
 import { PostChecksSummary, PostQualitySummary } from './PostChecksTab'
-import { PublishingSettings, WritingSettings } from './PostSettings'
+import {
+  PublishingSettings,
+  TelegramSection,
+  WritingSettings,
+} from './PostSettings'
+import { usePlatformCatalog } from '@/hooks/usePlatforms'
+import { TELEGRAM } from '@/lib/telegramText'
 
 /** How many notes the Overview quotes before pointing at the Notes tab. */
 const NOTES_SHOWN = 2
@@ -23,6 +29,8 @@ type Props = Parameters<typeof PublishingSettings>[0] & {
   notes: PostNote[]
   /** Opens one of the other tabs — every section here is a way into one. */
   onOpenTab: (tab: PostTab) => void
+  /** Sends the post assistant an instruction — Rewrite for Telegram. */
+  onAskAssistant?: (instruction: string) => void
 }
 
 /**
@@ -54,10 +62,13 @@ export function PostOverviewTab({
   onAssess,
   notes,
   onOpenTab,
+  onAskAssistant,
   ...publishing
 }: Props) {
   const { t } = useTranslation()
   const { doc, changeDoc } = publishing
+  const telegram =
+    usePlatformCatalog().resolve(doc.platform_id)?.zernioId === TELEGRAM
 
   return (
     <div className="flex h-full flex-col overflow-y-auto">
@@ -65,6 +76,12 @@ export function PostOverviewTab({
         <SideSection title={t('posts.editor.overview.publishing')} first>
           <PublishingSettings {...publishing} />
         </SideSection>
+
+        {telegram && (
+          <SideSection title={t('telegram.options.heading')}>
+            <TelegramSection doc={doc} changeDoc={changeDoc} />
+          </SideSection>
+        )}
 
         {doc.status !== 'published' && (
           <SideSection title={t('posts.editor.overview.health')}>
@@ -121,7 +138,11 @@ export function PostOverviewTab({
         </SideSection>
 
         <SideSection title={t('posts.editor.overview.writing')}>
-          <WritingSettings doc={doc} changeDoc={changeDoc} />
+          <WritingSettings
+            doc={doc}
+            changeDoc={changeDoc}
+            onRewrite={onAskAssistant}
+          />
         </SideSection>
       </div>
     </div>

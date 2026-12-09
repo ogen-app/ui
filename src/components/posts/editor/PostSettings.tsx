@@ -26,6 +26,16 @@ import { PublishMethodPicker } from '../quickBar/PublishMethodPicker'
 import { SchedulingDetails } from '../quickBar/SchedulingLine'
 import { Mark, SettingList, SettingRow as Row } from '../quickBar/parts'
 import { awaiting } from '@/lib/fetched'
+import { isGroupChat, TELEGRAM } from '@/lib/telegramText'
+import { TelegramConnectDialog } from '@/components/workspace-settings/TelegramConnectDialog'
+import { chatName } from '@/lib/telegramPost'
+import { clearTopic } from '@/lib/telegramPost'
+import {
+  GroupSenderNote,
+  TelegramOptions,
+  TelegramWriting,
+  TopicRow,
+} from './TelegramSettings'
 
 type Props = {
   doc: Post
@@ -108,6 +118,8 @@ export function PublishingSettings({
   // has left `draft` cannot be talked back into Auto: the save that followed
   // could only ever be refused.
   const autoOffered = canBeAutomatic(doc.status)
+  const telegram = platform?.zernioId === TELEGRAM
+  const [addingChat, setAddingChat] = useState(false)
 
   // platform id → post-type slugs enabled on this campaign.
   const campaignPostTypes = useMemo(
@@ -160,6 +172,8 @@ export function PublishingSettings({
     if (accountId === doc.social_account_id) return
     changeDoc((d) => {
       d.social_account_id = accountId
+      // A forum topic is a place in one chat; in another it names nothing.
+      clearTopic(d)
     })
   }
 
@@ -171,6 +185,8 @@ export function PublishingSettings({
       // never survives the move — keeping it would send the server an
       // `account_platform_mismatch` on the next schedule.
       d.social_account_id = ''
+      // So do the platform's own options: another platform refuses them.
+      if (d.platform_options) d.platform_options = {}
       if (!platformId) {
         // A post type without a platform is meaningless.
         d.platform_post_type = ''
@@ -248,14 +264,40 @@ export function PublishingSettings({
               onSelect={selectPostType}
             />
           </Row>
-          <Row label={t('posts.editor.settings.account')}>
+          <Row
+            label={t('posts.editor.settings.account')}
+            note={
+              telegram &&
+              account.account &&
+              isGroupChat(account.account.chat_type) ? (
+                <GroupSenderNote chat={chatName(account.account)} />
+              ) : undefined
+            }
+          >
             <AccountSlot
               account={account}
               platformName={platform.name}
               editable={canEditPublishingAccount(doc.status)}
               onSelect={selectAccount}
+              telegram={
+                telegram ? { onAddChat: () => setAddingChat(true) } : undefined
+              }
             />
           </Row>
+          {telegram && account.account?.chat_type === 'supergroup' && (
+            <TopicRow
+              doc={doc}
+              account={account.account}
+              changeDoc={changeDoc}
+              readOnly={locked}
+            />
+          )}
+          {telegram && (
+            <TelegramConnectDialog
+              open={addingChat}
+              onClose={() => setAddingChat(false)}
+            />
+          )}
         </>
       )}
       <Row label={t('posts.editor.settings.date')}>
@@ -288,6 +330,26 @@ export function PublishingSettings({
 }
 
 /**
+ * The Overview's Telegram section, after Publishing: the three switches that
+ * shape how the message arrives. Only on a Telegram post.
+ */
+export function TelegramSection({
+  doc,
+  changeDoc,
+}: {
+  doc: Post
+  changeDoc: (fn: (p: Post) => void) => void
+}) {
+  return (
+    <TelegramOptions
+      doc={doc}
+      changeDoc={changeDoc}
+      readOnly={isSubmitted(doc.status)}
+    />
+  )
+}
+
+/**
  * The inputs to writing the post that are not about publishing it: the
  * campaign phase, the voice and audience, the format. The foot of the
  * Overview tab — set once, if at all.
@@ -295,11 +357,16 @@ export function PublishingSettings({
 export function WritingSettings({
   doc,
   changeDoc,
+  onRewrite,
 }: {
   doc: Post
   changeDoc: (fn: (p: Post) => void) => void
+  /** Asks the post assistant to rewrite the post by this instruction. */
+  onRewrite?: (instruction: string) => void
 }) {
   const { t } = useTranslation()
+  const catalog = usePlatformCatalog()
+  const telegram = catalog.resolve(doc.platform_id)?.zernioId === TELEGRAM
   const formatsEnabled = useFeatureFlag('content-formats')
   const campaign = useCampaign(doc.campaign_id).data
   const locked = isSubmitted(doc.status)
@@ -314,26 +381,36 @@ export function WritingSettings({
     })
 
   return (
-    <SettingList>
-      {phases.length > 0 && (
-        <Row label={t('posts.editor.settings.phase')}>
-          <Mark>
-            <FlagIcon />
-          </Mark>
-          <TextSelect
-            variant="inline"
-            size="sm"
-            value={doc.campaign_type_phase_id ?? NO_PHASE}
-            onValueChange={selectPhase}
-            elements={phaseOptions}
-            disabled={locked}
-            ariaLabel={t('posts.editor.settings.phase')}
-          />
-        </Row>
+    <>
+      {telegram && (
+        <TelegramWriting
+          onRewrite={onRewrite}
+          disabled={isSubmitted(doc.status)}
+        />
       )}
-      <PostBrandSection post={doc} />
-      {formatsEnabled && <PostFormatSection post={doc} changeDoc={changeDoc} />}
-    </SettingList>
+      <SettingList>
+        {phases.length > 0 && (
+          <Row label={t('posts.editor.settings.phase')}>
+            <Mark>
+              <FlagIcon />
+            </Mark>
+            <TextSelect
+              variant="inline"
+              size="sm"
+              value={doc.campaign_type_phase_id ?? NO_PHASE}
+              onValueChange={selectPhase}
+              elements={phaseOptions}
+              disabled={locked}
+              ariaLabel={t('posts.editor.settings.phase')}
+            />
+          </Row>
+        )}
+        <PostBrandSection post={doc} />
+        {formatsEnabled && (
+          <PostFormatSection post={doc} changeDoc={changeDoc} />
+        )}
+      </SettingList>
+    </>
   )
 }
 
