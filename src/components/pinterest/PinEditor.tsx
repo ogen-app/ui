@@ -105,7 +105,7 @@ export function LinkCard({
   }
 
   const status = !checked ? null : problem ? (
-    <StatusLine tone="warn">{linkProblemText(problem, t)}</StatusLine>
+    <StatusLine tone="warn">{linkProblemText(t, problem)}</StatusLine>
   ) : preview.isFetching && !preview.data ? (
     <StatusLine tone="pending">{t('pinterest.link.checking')}</StatusLine>
   ) : preview.data && !reachable ? (
@@ -378,13 +378,12 @@ export function CoverStrip({
     changeDoc((d) => setPinOption(d, 'cover_key_frame_ms', ms))
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <SettingList>
-        <Row label={t('pinterest.media.cover')}>
-          <span className="text-xs text-tertiary-foreground">
-            {t('pinterest.media.coverHint')}
-          </span>
-        </Row>
-      </SettingList>
+      <div className="flex flex-col gap-0.5">
+        <p className="text-sm font-medium">{t('pinterest.media.cover')}</p>
+        <p className="text-xs text-tertiary-foreground">
+          {t('pinterest.media.coverHint')}
+        </p>
+      </div>
       <div
         role="radiogroup"
         aria-label={t('pinterest.media.cover')}
@@ -477,9 +476,7 @@ export function PinterestWriting({
   return (
     <SettingList>
       <Row label={t('pinterest.editor.writingLabel')}>
-        <span className="text-secondary-foreground">
-          {t('pinterest.editor.writing')}
-        </span>
+        <span className="text-foreground">{t('pinterest.editor.writing')}</span>
       </Row>
       {onRewrite && (
         <Row label="">

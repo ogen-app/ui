@@ -1,8 +1,4 @@
-import {
-  CaretDownIcon,
-  CircleDashedIcon,
-  SquaresFourIcon,
-} from '@phosphor-icons/react'
+import { CaretDownIcon, SquaresFourIcon } from '@phosphor-icons/react'
 import { useTranslation } from 'react-i18next'
 import {
   DropdownMenu,
@@ -10,120 +6,10 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
-import type {
-  PlatformInfo,
-  PlatformPostType,
-  PlatformView,
-} from '@/lib/platformDictionary'
+import type { PlatformInfo, PlatformPostType } from '@/lib/platformDictionary'
 import { getPostTypeLabel } from '@/lib/platformDictionary'
 import { cn } from '@/lib'
 import { InfoRow, Mark, Marked, QuickBarTrigger, WarningHint } from './parts'
-
-/**
- * Where this post goes, and as what.
- *
- * The two pickers sit in one file because they are one decision taken in two
- * steps: a post type is a property of a platform, so the second only exists
- * once the first is answered, and both are offered from the same narrowed
- * list — what the *campaign* enables, not what the platform can do. Neither
- * decides what it offers; the bar passes the lists in, having read the
- * campaign and the connected publishers once for both.
- *
- * Both take `readOnly` for a submitted post (CON-251), and both answer it by
- * rendering **plain text rather than a disabled trigger** — the same shape
- * `AccountSlot` has always used for the same situation. A greyed-out dropdown
- * with a caret still on it reads as a control that is broken; the channel a
- * published post went out on is not a control at all, it is a fact.
- */
-export function PlatformPicker({
-  platform,
-  platforms,
-  disabled,
-  readOnly,
-  onSelect,
-}: {
-  /** The one currently on the post, or undefined while none is chosen. */
-  platform: PlatformInfo | undefined
-  /**
-   * What this campaign allows — already filtered by the caller.
-   *
-   * Views rather than bare dictionary entries, because what this picker *writes*
-   * is `post.platform_id`, and since CON-292 only the server's row carries that
-   * sqid. The view holds both halves: the row to store, the info to draw.
-   */
-  platforms: PlatformView[]
-  disabled?: boolean
-  /** The post is submitted: show what it went out as, offer nothing. */
-  readOnly?: boolean
-  onSelect: (platformId: string) => void
-}) {
-  const { t } = useTranslation()
-
-  if (readOnly) {
-    return platform ? (
-      <Marked
-        mark={<platform.icon size={16} weight="fill" color={platform.color} />}
-      >
-        {platform.name}
-      </Marked>
-    ) : (
-      // No warning glyph: on a locked post there is nothing to fix, so the
-      // absence is reported the way the calendar card reports it.
-      <Marked mark={<CircleDashedIcon />} className="text-tertiary-foreground">
-        {t('posts.noPlatform')}
-      </Marked>
-    )
-  }
-
-  return (
-    <DropdownMenu>
-      <QuickBarTrigger
-        label={t('posts.editor.settings.platformChange')}
-        disabled={disabled}
-      >
-        {platform ? (
-          <>
-            <Mark>
-              <platform.icon size={16} weight="fill" color={platform.color} />
-            </Mark>
-            <span>{platform.name}</span>
-          </>
-        ) : (
-          <>
-            <WarningHint text={t('posts.editor.settings.platformPickHint')} />
-            <span>{t('posts.editor.settings.platformPick')}</span>
-          </>
-        )}
-        <CaretDownIcon className="size-3 text-tertiary-foreground" />
-      </QuickBarTrigger>
-      <DropdownMenuContent align="start">
-        {platforms.map(({ platform: row, info }) => (
-          <DropdownMenuItem key={row.id} onSelect={() => onSelect(row.id)}>
-            <info.icon size={16} weight="fill" color={info.color} />
-            <span
-              className={cn(
-                info.zernioId === platform?.zernioId && 'font-medium',
-              )}
-            >
-              {info.name}
-            </span>
-          </DropdownMenuItem>
-        ))}
-        {platforms.length === 0 && (
-          <InfoRow>{t('posts.editor.settings.platformNone')}</InfoRow>
-        )}
-        {platform && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => onSelect('')}>
-              <span>{t('posts.editor.settings.platformDeselect')}</span>
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
 
 /**
  * What the trigger says while the post is deciding for itself.
@@ -155,6 +41,16 @@ function AutoLabel({
   )
 }
 
+/**
+ * What this post goes out as, once "Post to" (`PostToSelector`) has said
+ * where. Offered from what the *campaign* enables, not what the platform can
+ * do; the bar passes the list in.
+ *
+ * It takes `readOnly` for a submitted post (CON-251) and answers it with
+ * **plain text rather than a disabled trigger**: a greyed-out dropdown with a
+ * caret still on it reads as a control that is broken, and the type a
+ * published post went out as is a fact, not a control.
+ */
 export function PostTypePicker({
   platform,
   selected,

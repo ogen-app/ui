@@ -46,8 +46,9 @@ export async function uploadToPost(
     })
   }
   if (within.length === 0) return
-  const { errors } = await upload(within)
-  for (const error of errors) {
+  const result = await upload(within)
+  for (const error of result.errors) {
     toast.error(t('uploads.failed'), { description: error })
   }
+  return result
 }

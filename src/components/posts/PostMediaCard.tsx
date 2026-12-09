@@ -424,15 +424,17 @@ export function PostMediaCard({
           const swapOut = replacing
           setReplacing(null)
           if (files.length && swapOut) {
-            // The old file goes once the new one is chosen, so its place is
-            // free for it; a picker closed without a file changes nothing.
-            void remove(swapOut)
-              .then(() =>
-                uploadToPost(t, files.slice(0, 1), {
-                  policy,
-                  room: 1,
-                  upload,
-                }),
+            // The new file goes up first, through the same checks as any
+            // other, and the old one is removed only once it has landed — a
+            // refused or failed upload leaves the pin's picture, and its alt
+            // text, as they were.
+            void uploadToPost(t, files.slice(0, 1), {
+              policy,
+              room: 1,
+              upload,
+            })
+              .then((result) =>
+                result && result.uploaded > 0 ? remove(swapOut) : undefined,
               )
               .catch(() => {})
             return

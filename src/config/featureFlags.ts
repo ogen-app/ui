@@ -237,41 +237,6 @@ const FEATURE_FLAGS = {
    * ways), a forum topic, a live edit and a delete on dev before switching on.
    */
   telegram: false,
-
-  /**
-   * Pinterest as a network (CON-591, API in CON-590): the board step of the
-   * connect, each account's default board and link tagging, the board on a
-   * pin and its picker, the Link card, the cover and AI label, the pin checks
-   * and advice, the 2:3 crop, the preview, the campaign's boards and link, and
-   * the account numbers on Analytics.
-   *
-   * **Waiting on:** ogen#368–#370 (board endpoints, `settings.tagLinks`,
-   * `platform_options.pinterest`, the `requires_title` / `destination_link`
-   * text constraints, `/advice`, the crop endpoint, campaign
-   * `target_platforms[].options`, `/analytics/pinterest/account-insights`)
-   * reaching `main`, and an operator enabling the Pinterest row in Harbor. Off,
-   * the dictionary has no Pinterest entry, so `buildPlatformViews` drops the
-   * row and every screen behaves as before. Built against those PRs' code, not
-   * a running server: re-test a connect with several boards, a board created
-   * from the picker, a crop and a scheduled pin on dev before switching on.
-   * Also waiting on the API for `board_status` on reads (the gone-board state
-   * is worked out here from the board list until then) and for Ogen-made
-   * images to default the AI label.
-   */
-  pinterest: false,
-
-  /**
-   * One "Post to" selector for every network (CON-591 board 3 B): a single
-   * trigger and menu, grouped by network, choosing the platform, the account
-   * and — on Pinterest — the board in one save. Replaces the Overview's
-   * Platform and Account rows; off, those two rows are as they were.
-   *
-   * Needs nothing new from the API for the networks it already had. Off until
-   * it has been used on dev against real accounts — a post moved between
-   * networks, a pick on a platform with several accounts, a reconnect row —
-   * since it replaces the rows every post is placed with.
-   */
-  'post-to': false,
 } as const satisfies Record<string, boolean>
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS

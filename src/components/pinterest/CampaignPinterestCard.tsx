@@ -1,6 +1,8 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { CaretDownIcon } from '@phosphor-icons/react'
+import { CaretDownIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { cn } from '@/lib'
 import { AccountAvatar } from '@/components/ui/account-avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -10,8 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { useFeatureFlag } from '@/config/featureFlags'
-import { useUpdateCampaign } from '@/hooks/useCampaigns'
+import { campaignKey, useUpdateCampaign } from '@/hooks/useCampaigns'
 import { usePinterestBoards, useRefreshBoards } from '@/hooks/usePinterest'
 import { usePlatformViews } from '@/hooks/usePlatforms'
 import { campaignToPayload } from '@/lib/campaignPayload'
@@ -20,7 +21,6 @@ import { linkProblem, PINTEREST } from '@/lib/pinterest'
 import { accountLabel } from '@/lib/publishingAccount'
 import type {
   Campaign,
-  CampaignPlatform,
   CampaignPlatformOptions,
   PublisherAccount,
 } from '@/types/campaigns'
@@ -39,31 +39,70 @@ import { linkProblemText } from './pinRules'
  */
 export function CampaignPinterestCard({ campaign }: { campaign: Campaign }) {
   const { t } = useTranslation()
-  const flag = useFeatureFlag('pinterest')
   const view = usePlatformViews().find((v) => v.info.zernioId === PINTEREST)
   const entry = view
     ? campaign.target_platforms.find((tp) => tp.id === view.platform.id)
     : undefined
-  const { mutate } = useUpdateCampaign({
+  const qc = useQueryClient()
+  const { mutateAsync } = useUpdateCampaign({
     errorTitle: t('pinterest.campaign.failed'),
   })
   const linkId = useId()
-  const [link, setLink] = useState(entry?.options?.default_link ?? '')
+  const storedLink = entry?.options?.default_link ?? ''
+  const [link, setLink] = useState(storedLink)
+  // The stored link arrives after the first render (the platform list loads
+  // first), or changes from elsewhere: an untouched field follows it, and
+  // one the user is editing keeps their text.
+  const [seen, setSeen] = useState(storedLink)
+  if (storedLink !== seen) {
+    setSeen(storedLink)
+    if (link === seen) setLink(storedLink)
+  }
   const problem = linkProblem(link)
 
-  if (!flag || !view || !entry) return null
-  const accounts = connectedAccounts(view)
+  // The options as this card last asked for them, ahead of the refetch, and
+  // the saves in the order they were made. Each save is built when its turn
+  // comes, from the newest campaign the cache holds with these options laid
+  // on it, so a board picked while the link was saving can't send the old
+  // link back — and the last answer is the last choice.
+  const [pendingOptions, setPendingOptions] =
+    useState<CampaignPlatformOptions | null>(null)
+  const pending = useRef<CampaignPlatformOptions | null>(null)
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
 
-  const save = (options: CampaignPlatformOptions) => {
-    const next: CampaignPlatform[] = campaign.target_platforms.map((tp) =>
-      tp.id === entry.id ? { ...tp, options: cleanOptions(options) } : tp,
-    )
-    mutate({
-      id: campaign.id,
-      payload: campaignToPayload(campaign, { target_platforms: next }),
-    })
+  if (!view || !entry) return null
+  const accounts = connectedAccounts(view)
+  const options = pendingOptions ?? entry.options ?? {}
+
+  const save = (next: CampaignPlatformOptions) => {
+    pending.current = next
+    setPendingOptions(next)
+    const platformId = entry.id
+    queue.current = queue.current
+      .catch(() => {})
+      .then(() => {
+        const latest =
+          qc.getQueryData<Campaign>(campaignKey(campaign.id)) ?? campaign
+        const wanted = pending.current ?? next
+        return mutateAsync({
+          id: campaign.id,
+          payload: campaignToPayload(latest, {
+            target_platforms: latest.target_platforms.map((tp) =>
+              tp.id === platformId
+                ? { ...tp, options: cleanOptions(wanted) }
+                : tp,
+            ),
+          }),
+        })
+      })
+      // Settled either way — refused, the card goes back to what the server
+      // holds — unless a newer choice is already on its way.
+      .finally(() => {
+        if (pending.current !== next) return
+        pending.current = null
+        setPendingOptions(null)
+      })
   }
-  const options = entry.options ?? {}
 
   return (
     <Card title={t('pinterest.campaign.title')} capped>
@@ -117,7 +156,7 @@ export function CampaignPinterestCard({ campaign }: { campaign: Campaign }) {
           />
           {problem && (
             <p className="text-xs text-warning-ink">
-              {linkProblemText(problem, t)}
+              {linkProblemText(t, problem)}
             </p>
           )}
         </div>
@@ -157,11 +196,16 @@ function AccountBoardRow({
   const refresh = useRefreshBoards(account.id)
   const chosen = boards?.find((b) => b.id === boardId)
   const accountDefault = boards?.find((b) => b.isDefault)
+  const gone = !!boardId && !!boards && !chosen
   const label = chosen
     ? chosen.name
-    : accountDefault
-      ? t('pinterest.boards.useAccountDefault', { board: accountDefault.name })
-      : t('pinterest.boards.useAccountDefaultNone')
+    : gone
+      ? t('pinterest.board.goneUnnamed')
+      : accountDefault
+        ? t('pinterest.boards.useAccountDefault', {
+            board: accountDefault.name,
+          })
+        : t('pinterest.boards.useAccountDefaultNone')
   return (
     <li className="flex items-center justify-between gap-3 py-3">
       <span className="flex min-w-0 items-center gap-2.5">
@@ -190,7 +234,18 @@ function AccountBoardRow({
             aria-label={t('pinterest.board.change')}
           >
             {chosen && <BoardMark name={chosen.name} />}
-            <span className="max-w-56 truncate">{label}</span>
+            {gone && (
+              <WarningCircleIcon
+                weight="fill"
+                className="size-4 shrink-0 text-warning"
+                aria-hidden
+              />
+            )}
+            <span
+              className={cn('max-w-56 truncate', gone && 'text-warning-ink')}
+            >
+              {label}
+            </span>
             <CaretDownIcon className="size-3 text-tertiary-foreground" />
           </Button>
         </PopoverTrigger>
@@ -198,7 +253,7 @@ function AccountBoardRow({
           <BoardPicker
             accountId={account.id}
             handle={account.username || undefined}
-            selectedId={boardId}
+            selectedId={gone ? '' : boardId}
             defaultOption
             offerMakeDefault={false}
             onPick={(board) => {

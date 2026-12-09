@@ -131,7 +131,7 @@ export function CropDialog({
             style={{ width: STAGE, height: STAGE, maxWidth: '100%' }}
           >
             <div
-              className="relative select-none"
+              className="relative overflow-hidden select-none"
               style={{ width: dw, height: dh }}
               onPointerMove={move}
               onPointerUp={end}
@@ -196,7 +196,7 @@ export function CropDialog({
                       width: srcW * thumbScale,
                       height: srcH * thumbScale,
                       transform: `translate(${-rect.x * thumbScale}px, ${-rect.y * thumbScale}px)`,
-                      backgroundImage: `url(${url})`,
+                      backgroundImage: `url("${url}")`,
                       backgroundSize: '100% 100%',
                     }}
                   />
@@ -229,6 +229,7 @@ export function CropDialog({
           </Button>
           <Button
             type="button"
+            variant="defaultInverted"
             onClick={submit}
             disabled={crop.isPending || srcW <= 0 || srcH <= 0}
             loading={crop.isPending}

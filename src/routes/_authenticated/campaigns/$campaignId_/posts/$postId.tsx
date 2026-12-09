@@ -375,9 +375,16 @@ function PostEditorSurface({
           pinBoards.data?.boards,
         )
       : null
-  const advice = usePostAdvice(doc.id, doc.updated_at, isPinterest)
+  const advice = usePostAdvice(
+    doc.id,
+    doc.updated_at,
+    isPinterest,
+    media.attachments
+      .map((a) => `${a.id}:${a.width}x${a.height}:${a.alt_text.trim() ? 1 : 0}`)
+      .join(','),
+  )
   const linkPreview = useLinkPreview(isPinterest ? (doc.cta_url ?? '') : '')
-  const linkPins = useLinkPins(doc)
+  const linkPins = useLinkPins(doc, isPinterest)
   const spacedTo = isPinterest ? spacedDate(doc, linkPins) : null
   const [boardPickerOpen, setBoardPickerOpen] = useState(false)
   const [cropping, setCropping] = useState<PostAttachmentWithValidation | null>(
@@ -386,6 +393,7 @@ function PostEditorSurface({
   const [describing, setDescribing] =
     useState<PostAttachmentWithValidation | null>(null)
   const [linkFocus, setLinkFocus] = useState(0)
+  const [preparingCopy, setPreparingCopy] = useState(false)
   const [keptShapes, setKeptShapes] = useState(() => readKeptShapes(doc.id))
   const [pinDuplicate, setPinDuplicate] = useState<{
     platformId: string
@@ -421,46 +429,45 @@ function PostEditorSurface({
   // the advice it gives, as Checks rows with their fixes.
   const pinRows = useMemo<PostCheck[]>(() => {
     if (!isPinterest) return []
-    return pinChecks(
-      {
-        post: doc,
-        constraints: textRules,
-        board: pinBoard,
-        boardPending: !!account.account && pinBoards.isPending,
-        autoPublish: effectivePublishMethod === 'auto',
-        handle: account.account?.username || undefined,
-        finalUrl: linkPreview.data?.final_url,
-        advice: advice.data ?? [],
-        attachments: media.attachments,
-        keptShape: keptShapes,
-        spacedTo,
-        locked,
-        actions: {
-          useLink: (url) =>
-            changeDoc((d) => {
-              d.cta_url = url
-            }),
-          pickBoard: () => {
-            setTab('overview')
-            setBoardPickerOpen(true)
-          },
-          crop: setCropping,
-          keepShape: (id) => {
-            const next = new Set(keptShapes)
-            next.add(id)
-            setKeptShapes(next)
-            writeKeptShapes(doc.id, next)
-          },
-          writeAltText: setDescribing,
-          addLink: () => setLinkFocus((n) => n + 1),
-          moveTo: (iso) =>
-            changeDoc((d) => {
-              d.scheduled_at = iso
-            }),
+    return pinChecks(t, {
+      post: doc,
+      constraints: textRules,
+      board: pinBoard,
+      boardPending: !!account.account && pinBoards.isPending,
+      boardFailed: !!account.account && pinBoards.isError,
+      autoPublish: effectivePublishMethod === 'auto',
+      handle: account.account?.username || undefined,
+      finalUrl: linkPreview.data?.final_url,
+      advice: advice.data ?? [],
+      attachments: media.attachments,
+      keptShape: keptShapes,
+      spacedTo,
+      locked,
+      actions: {
+        useLink: (url) =>
+          changeDoc((d) => {
+            d.cta_url = url
+          }),
+        pickBoard: () => {
+          setTab('overview')
+          setBoardPickerOpen(true)
         },
+        crop: setCropping,
+        keepShape: (id) => {
+          const next = new Set(keptShapes)
+          next.add(id)
+          setKeptShapes(next)
+          writeKeptShapes(doc.id, next)
+        },
+        writeAltText: setDescribing,
+        addLink: () => setLinkFocus((n) => n + 1),
+        moveTo: (iso) =>
+          changeDoc((d) => {
+            d.scheduled_at = iso
+          }),
+        retryBoards: () => void pinBoards.refetch(),
       },
-      t,
-    )
+    })
     // `setTab` is the store's own, stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -470,6 +477,8 @@ function PostEditorSurface({
     pinBoard,
     account.account,
     pinBoards.isPending,
+    pinBoards.isError,
+    pinBoards.refetch,
     effectivePublishMethod,
     linkPreview.data?.final_url,
     advice.data,
@@ -1844,9 +1853,15 @@ function PostEditorSurface({
                     pins={linkPins}
                     spacedTo={spacedTo}
                     onAnother={
-                      duplicating
+                      duplicating || preparingCopy
                         ? undefined
-                        : () =>
+                        : async () => {
+                            // The copy is made from the stored post, so the
+                            // words typed a moment ago are saved first.
+                            setPreparingCopy(true)
+                            const saved = await saveNow()
+                            setPreparingCopy(false)
+                            if (!saved) return
                             runDuplicate(doc, {
                               platformId: doc.platform_id,
                               postType:
@@ -1854,6 +1869,7 @@ function PostEditorSurface({
                               splits: false,
                               accountId: doc.social_account_id || undefined,
                             })
+                          }
                     }
                     onSpaceOut={(iso) => {
                       changeDoc((d) => {
@@ -1895,7 +1911,11 @@ function PostEditorSurface({
               onSelectPost={line ? selectPost : undefined}
               pinterest={
                 isPinterest
-                  ? { boardName: pinBoard?.name, link: doc.cta_url }
+                  ? {
+                      boardName: pinBoard?.name,
+                      link: doc.cta_url,
+                      coverFrame: coverFrameOf(doc, media.attachments),
+                    }
                   : undefined
               }
             />
@@ -2070,6 +2090,18 @@ function PostEditorSurface({
       />
     </PageContainer>
   )
+}
+
+/** A Video Pin's chosen cover frame, for the preview to draw. */
+function coverFrameOf(
+  doc: Post,
+  attachments: PostAttachmentWithValidation[],
+): { src: string; ms: number } | undefined {
+  const ms = doc.platform_options?.pinterest?.cover_key_frame_ms
+  const video = attachments.find((a) => a.mime_type.startsWith('video/'))
+  return ms !== undefined && video?.presigned_url
+    ? { src: video.presigned_url, ms }
+    : undefined
 }
 
 /**

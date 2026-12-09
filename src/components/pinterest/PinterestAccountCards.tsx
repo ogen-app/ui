@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { GridCell } from '@/components/page-primitives/PageGrid'
-import { useFeatureFlag } from '@/config/featureFlags'
 import { usePinterestInsights } from '@/hooks/usePinterest'
 import { usePlatformViews } from '@/hooks/usePlatforms'
 import { formatDateRange, formatNumber } from '@/lib/intl'
@@ -24,12 +23,14 @@ import type { PublisherAccount } from '@/types/campaigns'
 export function PinterestAccountCards({
   range,
 }: {
-  /** The period the page's overview answered for, once it has. */
-  range?: AnalyticsWindow
+  /**
+   * The period to count: the page's own dates, or the window its overview
+   * resolved. The cards wait while there is neither.
+   */
+  range?: Pick<AnalyticsWindow, 'from' | 'to'>
 }) {
-  const flag = useFeatureFlag('pinterest')
   const view = usePlatformViews().find((v) => v.info.zernioId === PINTEREST)
-  if (!flag || !view) return null
+  if (!view || !range) return null
   const accounts = connectedAccounts(view).filter((a) => a.is_active)
   if (accounts.length === 0) return null
   return (
@@ -46,12 +47,12 @@ function AccountCard({
   range,
 }: {
   account: PublisherAccount
-  range?: AnalyticsWindow
+  range: Pick<AnalyticsWindow, 'from' | 'to'>
 }) {
   const { t } = useTranslation()
   const insights = usePinterestInsights(account.id, {
-    from: range?.from,
-    to: range?.to,
+    from: range.from,
+    to: range.to,
   })
   const envelope = insights.data
   // No add-on, no profile: nothing to show, and nothing to say on this page.
@@ -68,7 +69,9 @@ function AccountCard({
       : ''
   const gained = total('followers_gained')
   const lost = total('followers_lost')
-  const net = gained !== undefined ? gained - (lost ?? 0) : undefined
+  // Only with both halves: a gain with no loss reported isn't the net.
+  const net =
+    gained !== undefined && lost !== undefined ? gained - lost : undefined
 
   return (
     <GridCell span="half">

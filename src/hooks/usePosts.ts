@@ -139,9 +139,12 @@ export function useCampaignPosts(
 export function useWorkspacePosts(
   /** The posts filter's query (`lib/postFilter`); none asks for every post. */
   params: Record<string, string> = NO_PARAMS,
+  /** False holds the request — a reader that only sometimes needs the list. */
+  enabled = true,
 ) {
   const filtered = Object.keys(params).length > 0
   const query = useQuery({
+    enabled,
     queryKey: filtered
       ? filteredWorkspacePostsKey(params)
       : WORKSPACE_POSTS_KEY,
