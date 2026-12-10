@@ -500,6 +500,7 @@ export function ContentList({
         campaignId={campaignId}
         uploads={uploads}
         selectedIds={ticked}
+        onClearSelection={clearSelection}
         selecting={selecting}
         onToggleRow={toggleRow}
         onToggleBand={toggleBand}

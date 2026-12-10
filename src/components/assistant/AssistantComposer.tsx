@@ -156,7 +156,7 @@ export function AssistantComposer({
       >
         <Textarea
           ref={inputRef}
-          // Where `o` puts the cursor (CON-394, `useAppShortcuts`).
+          // Where `o` puts the cursor (CON-394, `useShortcuts`).
           data-assistant-composer
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

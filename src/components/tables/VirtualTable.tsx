@@ -41,6 +41,8 @@ import { useTranslation } from 'react-i18next'
 import { formatNumber } from '@/lib/intl'
 import { FooterCell } from '@/components/tables/TableCells.tsx'
 import { TableEmptyState } from './TableEmptyState'
+import { LIST_ROW, useListKeys } from '@/hooks/useListKeys'
+import { INSET_CURSOR } from '@/components/page-primitives/listCards'
 
 /**
  * What the table can do: sort, and nothing else. v9 registers features one by
@@ -89,6 +91,7 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
   onEndReached,
   rowClassName,
   groupOf,
+  listKeys,
 }: VirtualTableProps<TData>) {
   const { t, i18n } = useTranslation()
   // Controlled when the caller passes `sorting`, otherwise the table owns it.
@@ -114,6 +117,13 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
   const viewportRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLDivElement>(null)
   const footerRef = useRef<HTMLDivElement>(null)
+  // The rows on screen are the rows the keys move through; scrolling the
+  // cursor into view renders the next ones. The pinned header is one row.
+  useListKeys(viewportRef, {
+    ...listKeys,
+    pinned: estimatedRowHeight,
+    enabled: !!listKeys,
+  })
 
   // Measure container width for responsive column sizing
   const containerWidth = useContainerWidth(viewportRef)
@@ -670,8 +680,10 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
                       measureRows ? rowVirtualizer.measureElement : undefined
                     }
                     data-index={virtualRow.index}
+                    {...(listKeys && LIST_ROW)}
                     className={cn(
                       'group flex absolute top-0 left-0 bg-table-row hover:bg-table-row-hover',
+                      listKeys && INSET_CURSOR,
                       measureRows
                         ? 'contain-[layout_style_paint]'
                         : 'contain-strict',

@@ -20,6 +20,7 @@ import type {
 import { AddDetail, ClausePanel, ClauseWords } from './FilterParts'
 import { TextButton } from '@/components/ui/text-button'
 import { Button } from '@/components/ui/button'
+import { useShortcutHandlers } from '@/hooks/useShortcuts'
 
 type Opened<Field> = { field: Field; negated: boolean }
 
@@ -83,27 +84,14 @@ export function FilterPills<F, Field extends string>({
     if (adding) requestAnimationFrame(() => addRef.current?.focus())
   }, [adding])
 
-  // `/` starts a detail from anywhere on the page, unless something else is
-  // being typed into.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey)
-        return
-      const el = document.activeElement as HTMLElement | null
-      if (
-        el?.tagName === 'INPUT' ||
-        el?.tagName === 'TEXTAREA' ||
-        el?.tagName === 'SELECT' ||
-        el?.isContentEditable
-      )
-        return
-      event.preventDefault()
+  // `/` starts a detail from anywhere on the page (`lib/shortcuts`), unless
+  // something else is being typed into.
+  useShortcutHandlers('screen', {
+    'filter.add': () => {
       setOpened(null)
       onAddingChange(true)
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onAddingChange])
+    },
+  })
 
   // A press outside the open panel closes it; a press on a pill or on Add is
   // that control's own click.

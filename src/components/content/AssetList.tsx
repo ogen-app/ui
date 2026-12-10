@@ -28,6 +28,7 @@ import { cn } from '@/lib'
 import type { AssetGrouping } from '@/lib/assetFilter'
 import { formatNumber } from '@/lib/intl'
 import { uploadErrorMessage } from '@/lib/uploadError'
+import { useListKeys } from '@/hooks/useListKeys'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useUploadStore, type UploadItem } from '@/stores/uploadStore'
 import type { AssetGroupCount, AssetListItem } from '@/types/assetList'
@@ -53,6 +54,8 @@ type Props = {
   onToggleRow: (id: string, shift: boolean) => void
   /** A group head's box: its loaded cards' ids. */
   onToggleBand: (ids: string[]) => void
+  /** Esc's first job while something is ticked (the list keys). */
+  onClearSelection?: () => void
   /**
    * When the server answered, as epoch ms: every date on screen is said
    * against that one clock — "added 2 minutes ago" as of the read — so the
@@ -104,6 +107,7 @@ export function AssetList({
   selecting,
   onToggleRow,
   onToggleBand,
+  onClearSelection,
   asOf,
   onEndReached,
   loadingMore,
@@ -117,6 +121,11 @@ export function AssetList({
   const listRef = useRef<HTMLUListElement>(null)
   const footRef = useRef<HTMLDivElement>(null)
   const now = useMemo(() => new Date(asOf), [asOf])
+  // j / k, x, Enter and Esc over the cards (CON-582).
+  useListKeys(listRef, {
+    selected: selecting ? 1 : 0,
+    onClear: onClearSelection,
+  })
   const counts = useMemo(
     () => new Map(groups.map((g) => [g.key, g.count])),
     [groups],

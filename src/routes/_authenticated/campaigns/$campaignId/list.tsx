@@ -297,6 +297,7 @@ function CampaignListView() {
               selectedIds={selectedIds}
               onToggleRow={toggleRow}
               onToggleAll={toggleAll}
+              onClearSelection={clearSelection}
               sorting={sorting}
               onSortingChange={setSorting}
               grouping={grouping}

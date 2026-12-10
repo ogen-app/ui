@@ -19,6 +19,7 @@ import { cn } from '@/lib'
 import { ProfileIdentitySection } from '@/components/profile/ProfileIdentitySection'
 import { EmailPreferencesSection } from '@/components/profile/EmailPreferencesSection'
 import { LeaveWorkspaceDialog } from '@/components/profile/LeaveWorkspaceDialog'
+import { KeyboardSection } from '@/components/profile/KeyboardSection'
 import { SignInMethodsSection } from '@/components/profile/SignInMethodsSection'
 import { useAuthStore } from '@/stores/authStore'
 import { useFeatureFlag } from '@/config/featureFlags'
@@ -86,6 +87,7 @@ function ProfilePage() {
             >
               <ProfileIdentitySection user={user} />
               <LanguageSection />
+              <KeyboardSection />
               <SignInMethodsSection />
               {emailPreferencesEnabled && (
                 <EmailPreferencesSection userId={user.id} />

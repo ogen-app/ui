@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useHotkeys } from '@/hooks/useHotkeys'
+import { useShortcutHandlers } from '@/hooks/useShortcuts'
 import { useCampaignPosts } from '@/hooks/usePosts'
 import { postNeighbours, type PostNeighbours } from '@/lib/postOrder'
 import type { Post } from '@/types/posts'
@@ -28,7 +28,7 @@ export function usePostNeighbours(
  * would take one keypress from the last post of a campaign to the first, with
  * nothing on screen having suggested that was about to happen.
  *
- * The editor is mostly text fields, and `lib/hotkeys` keeps out of all of
+ * The editor is mostly text fields, and `shouldFire` keeps out of all of
  * them — inside the title, the body or the settings form, the arrows still
  * move the caret.
  */
@@ -45,8 +45,8 @@ export function usePostArrowNavigation(
       params: { campaignId, postId: post.id },
     })
 
-  useHotkeys({
-    ArrowLeft: previous ? () => go(previous) : undefined,
-    ArrowRight: next ? () => go(next) : undefined,
+  useShortcutHandlers('screen', {
+    'step.previous': previous ? () => void go(previous) : undefined,
+    'step.next': next ? () => void go(next) : undefined,
   })
 }

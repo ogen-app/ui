@@ -19,6 +19,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { LIST_OPEN } from '@/hooks/useListKeys'
 import { cn } from '@/lib'
 import { formatRelative } from '@/lib/intl'
 import {
@@ -85,6 +86,8 @@ function FactsTableComponent({
     ticked: ReadonlySet<string>
     toggle: (id: string) => void
     toggleAll: () => void
+    /** Esc's first job while something is ticked (the list keys). */
+    clear?: () => void
   }
   /** `YYYY-MM-DD`, passed in so every row ages against one clock. */
   today: string
@@ -167,6 +170,8 @@ function FactsTableComponent({
         minSize: 190,
         cell: (_value, row) => (
           <button
+            // What Enter opens from the row (the list keys).
+            {...LIST_OPEN}
             type="button"
             onClick={() => onEdit(row.id)}
             className={cn(CELL, 'w-full text-left')}
@@ -345,6 +350,13 @@ function FactsTableComponent({
     [showSubject, ticking],
   )
 
+  const tickedCount = selection?.ticked.size ?? 0
+  const clearTicks = selection?.clear
+  const listKeys = useMemo(
+    () => ({ selected: tickedCount, onClear: clearTicks }),
+    [tickedCount, clearTicks],
+  )
+
   // No box of its own: the ledger is the page now, so it takes the height the
   // page has left over — the arrangement the posts and documents tables are in,
   // and the caller owns the grid cell that bounds it.
@@ -361,6 +373,7 @@ function FactsTableComponent({
       className={className}
       onEmptyStateAction={onEmptyStateAction}
       rowClassName={rowClassName}
+      listKeys={listKeys}
     />
   )
 }

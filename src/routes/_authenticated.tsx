@@ -6,7 +6,7 @@ import { UploadTracker } from '@/components/uploads/UploadTracker'
 import { RightSidebar } from '@/components/layout/RightSidebar'
 import { TopBar } from '@/components/layout/TopBar'
 import { ShortcutsSheet } from '@/components/layout/ShortcutsSheet'
-import { useAppShortcuts } from '@/hooks/useAppShortcuts'
+import { useShortcuts } from '@/hooks/useShortcuts'
 import { useBillingGateWatch } from '@/hooks/useBillingGateWatch'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useEventStream } from '@/hooks/useEventStream'
@@ -35,8 +35,9 @@ function AuthenticatedLayout() {
   // connections rather than one because they answer different questions: this
   // one replays what was missed, and the bus above deliberately cannot.
   useNotificationStream()
-  // The app's keys (CON-394): `[`, `]`, `o`, `?` and `g` then a letter.
-  useAppShortcuts()
+  // The one keyboard listener (CON-394, CON-582): the app's keys, and every
+  // screen's, list's and dialog's through `useShortcutHandlers`.
+  useShortcuts()
   // A billing gate that closes while the tab is open — a tester's comp ended
   // by an operator (CON-402) — redirects on the stream's refetch, not on the
   // next click.

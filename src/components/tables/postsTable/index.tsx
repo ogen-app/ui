@@ -13,6 +13,7 @@ import type { Post } from '@/types/posts'
 import { DELETABLE_STATUSES } from '@/types/posts'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { LIST_OPEN } from '@/hooks/useListKeys'
 import { formatTitle } from '@/lib'
 import { formatDate as formatLocaleDate } from '@/lib/intl'
 import { postStatusLabel } from '@/lib/postStatusLabel'
@@ -57,6 +58,8 @@ type PostsTableProps = {
   onToggleRow?: (id: string) => void
   /** Ticks every row, or clears them all when none are missing. */
   onToggleAll?: () => void
+  /** Esc's first job while something is ticked (the list keys). */
+  onClearSelection?: () => void
   /**
    * The order to render in, and where a header click reports to. Supplied
    * together by a caller that persists the choice (`usePostsTableSort`);
@@ -170,6 +173,7 @@ function PostsTableComponent({
   selectAllLabel,
   onToggleRow,
   onToggleAll,
+  onClearSelection,
   sorting,
   onSortingChange,
   grouping = 'none',
@@ -245,6 +249,8 @@ function PostsTableComponent({
           const displayTitle = formatTitle(row.title)
           return (
             <Link
+              // What Enter opens from the row (the list keys).
+              {...LIST_OPEN}
               to="/campaigns/$campaignId/posts/$postId"
               params={{ campaignId: row.campaign_id, postId: row.id }}
               className="block h-[34px] border-b-2 border-background px-3 leading-8 hover:underline"
@@ -471,6 +477,12 @@ function PostsTableComponent({
     [selectable, formats, campaignId, withSeries],
   )
 
+  const ticked = selectedIds?.size ?? 0
+  const listKeys = useMemo(
+    () => ({ selected: ticked, onClear: onClearSelection }),
+    [ticked, onClearSelection],
+  )
+
   return (
     <VirtualTable
       data={data}
@@ -488,6 +500,7 @@ function PostsTableComponent({
       onEmptyStateAction={onEmptyStateAction}
       loading={loading}
       groupOf={groupOf}
+      listKeys={listKeys}
     />
   )
 }

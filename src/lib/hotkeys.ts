@@ -1,72 +1,99 @@
 /**
- * The rules every keyboard shortcut in the app shares: which keys may be
- * bound, and when a keypress belongs to the app rather than to whatever the
+ * The one rule every keyboard shortcut in the app shares (CON-582): which key
+ * a keypress is, and when it belongs to the app rather than to whatever the
  * user is already doing.
  *
  * The hard part of a global shortcut is not the binding, it is knowing when to
  * stay out of the way. A key listener on `window` hears every keystroke in the
  * app, including the ones aimed at a textarea, a menu or a dialog — and a
  * shortcut that fires while someone is typing is worse than no shortcut at
- * all. All of that judgement lives here, in one function, so a new binding
- * inherits it instead of re-deriving it.
+ * all. All of that judgement lives here, in `shouldFire`, so a new binding
+ * inherits it instead of re-deriving it. Which keys exist is `lib/shortcuts`.
  */
+
+/** One way to press a shortcut: the key, and whether Shift is part of it. */
+export type Combo = { key: string; shift?: boolean }
 
 /**
- * Every key the app binds, written as `KeyboardEvent.key`.
- *
- * A closed union rather than a free string. A shortcut is a claim on a key
- * across the whole app, and the thing that goes wrong is two screens claiming
- * the same one for different jobs without either author knowing. This list is
- * where that becomes visible: adding a binding means adding it here first.
+ * What a shortcut allows beyond its bare key. Read per binding, because the
+ * exceptions are about particular keys on particular layouts, never about
+ * shortcuts in general.
  */
-export type Hotkey =
-  // A screen's own: the post editor's previous and next.
-  | 'ArrowLeft'
-  | 'ArrowRight'
-  // The app's (CON-394, `hooks/useAppShortcuts`): the left menu, the right
-  // panel, the assistant, the cheat sheet, and "g then a letter".
-  | '['
-  | ']'
-  | 'o'
-  | '?'
-  | 'g'
-  // The filter's "+ Add" — bound by `FilterPills` itself,
-  // listed here so nothing else claims it.
-  | '/'
-
-/** The second key of "g then a letter" (CON-394): where it goes. */
-export type GoKey = 'i' | 'a' | 'c' | 'n' | 's' | 't' | 'p' | 'r'
-
-/**
- * What a screen binds. An **absent or undefined** handler is not the same as a
- * no-op one: the key stays unclaimed and keeps its native behaviour, which is
- * how a screen says "there is nothing in that direction" without swallowing
- * the keypress.
- */
-export type HotkeyBindings = Partial<Record<Hotkey, (() => void) | undefined>>
+export type KeyRule = {
+  /**
+   * Alt, or AltGr (which Windows reports as Ctrl + Alt), may be held. German,
+   * Nordic and Swiss layouts type `[`, `]` and `?` with it, so the key the
+   * layout produced is what counts, whatever made it.
+   */
+  altGr?: boolean
+  /**
+   * Shift may or may not be held. `?` is Shift + `/` on most layouts and `/`
+   * is Shift + 7 on German ones: Shift is how they arrive, not a second key.
+   */
+  shiftFree?: boolean
+  /**
+   * A held key repeats it. Only moving through a list does: every other
+   * binding moves to a different document, which at the OS repeat rate is
+   * thirty navigations a second.
+   */
+  repeat?: boolean
+  /**
+   * The binding belongs to an open dialog, so being inside one is its place
+   * rather than a reason to stay quiet. Typing still is.
+   */
+  dialog?: boolean
+}
 
 /**
- * Somewhere the keypress is already spoken for.
+ * The key a keypress means, as `lib/shortcuts` writes keys: `KeyboardEvent.key`
+ * with letters in lower case (Shift is read separately, from the event).
  *
- * Matched with `closest`, so being *inside* one counts — a button inside a
- * dialog is the dialog's, not the page's. The roles are the ones that trap
- * focus or steer with the arrow keys themselves (Radix dialogs, menus,
- * comboboxes, tab strips): their keyboard handling is the reason they work,
- * and a page shortcut firing behind an open modal would act on a screen the
- * user can't even see.
- *
- * Both the attribute and the role are listed for text entry, because a rich
- * editor is neither a `<textarea>` nor reliably one of the two: the post body
- * is a ProseMirror `div` that happens to carry both, and something else may
- * carry only one.
+ * On a non-Latin layout — Ukrainian, Russian, Greek — the key is the layout's
+ * own letter (`п` for the `g` key), and none of the app's letters would ever
+ * arrive. A character outside ASCII falls back to the key's position
+ * (`event.code`), which is where a Latin layout has the letter. A Latin layout
+ * keeps its own letters, so AZERTY's `a` is still `a`.
  */
-const ALREADY_SPOKEN_FOR = [
-  'input',
+export function keyOf(event: KeyboardEvent): string {
+  const key = event.key
+  if (key.length !== 1) return key
+  if (key.charCodeAt(0) > 127) {
+    const code = event.code ?? ''
+    if (/^Key[A-Z]$/.test(code)) return code.slice(3).toLowerCase()
+    if (code === 'BracketLeft') return '['
+    if (code === 'BracketRight') return ']'
+    if (code === 'Slash') return event.shiftKey ? '?' : '/'
+  }
+  return key.toLowerCase()
+}
+
+/**
+ * Elements whose keys are text: whatever is pressed in them is being typed.
+ *
+ * Both the attribute and the role are listed, because a rich editor is neither
+ * a `<textarea>` nor reliably one of the two: the post body is a ProseMirror
+ * `div` that happens to carry both, and something else may carry only one.
+ * An `<input>` that takes no text — a box, a radio, a button — is not one, so a
+ * list's keys keep working after its checkbox was clicked.
+ */
+const TYPING = [
+  'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset])',
   'textarea',
   'select',
   '[contenteditable=""]',
   '[contenteditable="true"]',
   '[role="textbox"]',
+].join(',')
+
+/**
+ * Somewhere the keypress is already spoken for, beyond typing.
+ *
+ * The roles are the ones that trap focus or steer with the arrow keys
+ * themselves (Radix dialogs, menus, comboboxes, tab strips): their keyboard
+ * handling is the reason they work, and a page shortcut firing behind an open
+ * modal would act on a screen the user can't even see.
+ */
+const OWNERS = [
   '[role="dialog"]',
   '[role="alertdialog"]',
   '[role="menu"]',
@@ -76,58 +103,50 @@ const ALREADY_SPOKEN_FOR = [
   '[role="grid"]',
 ].join(',')
 
-/** Whether the keypress landed somewhere that owns it already. */
-export function isTargetBusy(target: EventTarget | null): boolean {
+/** Whether the keypress landed where text is being typed. */
+export function isTyping(target: EventTarget | null): boolean {
   // Not an element — `window`, `document`, or a detached target. Nothing to
   // ask, so nothing owns it.
   if (!(target instanceof Element)) return false
-  return target.closest(ALREADY_SPOKEN_FOR) !== null
-}
-
-/** Whether this keypress must be left alone, whatever is bound to it. */
-export function shouldIgnoreHotkey(event: KeyboardEvent): boolean {
-  // Someone nearer the target has handled it. Their claim is the specific
-  // one, so it wins.
-  if (event.defaultPrevented) return true
-  // Held down. Every binding the app has moves you to a different document —
-  // a discrete step, not something to scrub through at the OS repeat rate,
-  // which on a held arrow key is thirty navigations a second.
-  if (event.repeat) return true
-  // Mid-IME-composition arrows move the candidate selection. The target check
-  // below covers this in practice (composition happens in editable elements),
-  // but the event says so directly, and the direct answer is the reliable one.
-  if (event.isComposing) return true
-  // A shortcut is the unmodified key. Modifiers belong to the browser and the
-  // OS — Cmd+← is Back on a Mac, and stealing it would be a plain bug.
-  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
-    return true
-  }
-  return isTargetBusy(event.target)
+  return target.closest(TYPING) !== null
 }
 
 /**
- * Whether an app-wide shortcut (CON-394) must leave this keypress alone.
- *
- * The rule above, with the modifiers read per key rather than all refused:
- *
- * - **⌘ / Meta never.** Those are the browser's and the OS's.
- * - **`[` and `]` on every layout.** German, Nordic and Swiss keyboards type
- *   them with Alt or AltGr — and AltGr on Windows reports Ctrl+Alt — so the
- *   key the layout produced (`event.key`) is what counts, whatever made it.
- *   A lone Ctrl is still somebody else's.
- * - **`?` is Shift+/** on most layouts, so Shift is how it arrives; AltGr is
- *   allowed for the layouts that put it there.
- * - **Every other key unmodified.** A shifted letter is a different key
- *   (`O`, not `o`) and is not ours.
+ * Whether the keypress landed somewhere that owns it already. Matched with
+ * `closest`, so being *inside* one counts — a button inside a dialog is the
+ * dialog's, not the page's.
  */
-export function shouldIgnoreAppShortcut(event: KeyboardEvent): boolean {
-  if (event.defaultPrevented || event.repeat || event.isComposing) return true
-  if (event.metaKey) return true
-  const key = event.key
-  if (key === '[' || key === ']' || key === '?') {
-    if (event.ctrlKey && !event.altKey) return true
-  } else if (event.ctrlKey || event.altKey || event.shiftKey) {
-    return true
-  }
-  return isTargetBusy(event.target)
+export function isTargetBusy(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false
+  return isTyping(target) || target.closest(OWNERS) !== null
+}
+
+/**
+ * Whether a keypress fires a binding pressed as `combo`, whose rule is `rule`.
+ * The key itself is matched by the caller (`keyOf`); this is everything else.
+ *
+ * - Someone nearer the target has handled it (`defaultPrevented`): their claim
+ *   is the specific one, so it wins.
+ * - Mid-IME-composition keys move the candidate selection.
+ * - **⌘ / Meta never**, and **Ctrl alone never**: those are the browser's, the
+ *   OS's and the editor's (⌘B is bold). Ogen binds no ⌘ or Ctrl shortcut.
+ * - Alt only where the rule allows AltGr; Shift exactly as the combo says,
+ *   unless the rule makes it free.
+ * - `singleKeys` off (the Profile's switch, WCAG 2.1.4) silences every binding
+ *   that is one printable key; arrows, Enter, Esc, Home and End stay.
+ */
+export function shouldFire(
+  event: KeyboardEvent,
+  combo: Combo,
+  rule: KeyRule = {},
+  singleKeys = true,
+): boolean {
+  if (event.defaultPrevented || event.isComposing) return false
+  if (event.repeat && !rule.repeat) return false
+  if (event.metaKey) return false
+  if (event.ctrlKey && !(event.altKey && rule.altGr)) return false
+  if (event.altKey && !rule.altGr) return false
+  if (!rule.shiftFree && event.shiftKey !== !!combo.shift) return false
+  if (!singleKeys && combo.key.length === 1) return false
+  return rule.dialog ? !isTyping(event.target) : !isTargetBusy(event.target)
 }

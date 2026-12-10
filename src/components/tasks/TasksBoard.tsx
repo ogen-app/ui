@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PlusCircleIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react'
 import { PageContainer } from '@/components/page-primitives/PageContainer'
@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/page-primitives/PageHeader'
 import { PageLoader } from '@/components/page-primitives/PageLoader'
 import { PageError } from '@/components/page-primitives/PageError'
 import { PageGridEmptyState } from '@/components/page-primitives/PageGridEmptyState'
+import { CARD_CURSOR } from '@/components/page-primitives/listCards'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -23,6 +24,7 @@ import {
   useTaskWriter,
 } from '@/hooks/useTasks'
 import { useTaskDescription } from '@/hooks/useTaskDescription'
+import { LIST_OPEN, LIST_ROW, useListKeys } from '@/hooks/useListKeys'
 import { useDateTimeLabel } from '@/hooks/useActivityLabels'
 import { useCampaigns } from '@/hooks/useCampaigns'
 import { useWorkspaceMembers } from '@/hooks/useWorkspaces'
@@ -76,6 +78,9 @@ export function TasksBoard() {
   // destinations, so only ever one of them is mounted. See
   // `useTaskReconciliation`.
   useTaskReconciliation()
+  // j / k and Enter over the rows (CON-582). No `x`: a task's box finishes it.
+  const listRef = useRef<HTMLDivElement>(null)
+  useListKeys(listRef, { selectable: false })
 
   const open = openTasks(tasks)
   // Everything closed since midnight, newest first — `sortTasks` has already
@@ -139,7 +144,10 @@ export function TasksBoard() {
         ) : (
           // Tighter than the feed's stack of days: these are rows of one line,
           // and the feed's gap between them would read as one card each.
-          <div className="flex flex-col gap-2 px-3 lg:px-6 pt-4 pb-10">
+          <div
+            ref={listRef}
+            className="flex flex-col gap-2 px-3 lg:px-6 pt-4 pb-10"
+          >
             {visible.map((task) => (
               <TaskRow
                 key={task.id}
@@ -216,7 +224,13 @@ function TaskRow({
     .join(' · ')
 
   return (
-    <article className="w-full max-w-content rounded-md bg-primary px-4 py-3 min-w-0">
+    <article
+      {...LIST_ROW}
+      className={cn(
+        CARD_CURSOR,
+        'w-full max-w-content rounded-md bg-primary px-4 py-3 min-w-0',
+      )}
+    >
       <div className="flex items-center gap-3 min-w-0">
         {/* The app's checkbox, not one drawn here: finishing a task is the same
             gesture as every other tick in the product. The slot is a fixed 16px
@@ -239,6 +253,7 @@ function TaskRow({
             The title takes the width it needs and the description fills what is
             left, so a long title is never cut to make room for a preview. */}
         <button
+          {...LIST_OPEN}
           type="button"
           onClick={onToggle}
           aria-expanded={expanded}

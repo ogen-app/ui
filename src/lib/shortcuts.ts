@@ -1,50 +1,405 @@
 import type { LinkProps } from '@tanstack/react-router'
-import type { GoKey } from './hotkeys'
+import type { PlaceId } from './campaignScope'
+import type { Combo, KeyRule } from './hotkeys'
 
 /**
- * "g then a letter" (CON-394): where each letter goes, on a workspace page
- * and inside a campaign.
+ * Every keyboard shortcut in the app, declared once (CON-582).
  *
- * Inside a campaign Ideas, Assets, Strategy, Analytics and Settings go to the
- * campaign's own sections — the same letters, one level in, as the rail's two
- * levels answer to each other; Strategy for all campaigns is the Foundation.
- * Campaigns is the workspace's at both levels. Posts and Calendar exist only
- * in a campaign, and go nowhere outside one.
+ * The one listener (`hooks/useShortcuts`) matches keypresses against this
+ * table, the cheat sheet (`ShortcutsSheet`) is drawn from it, and the tests
+ * check it: a key no screen claims twice, a label in every language, a place
+ * for every `g` letter. A screen, a list or a dialog says what a shortcut
+ * *does* with `useShortcutHandlers`; what the shortcut *is* lives only here.
+ *
+ * The rules the table keeps (`docs/conventions/navigation-and-layout.md`):
+ * plain keys are Ogen's and ⌘ / Ctrl + a letter is the editor's and the
+ * browser's; ← → step between periods or posts while ↑ ↓ and j k move within a
+ * list; one key means one thing, narrowed by where you are.
  */
+
+/**
+ * Who a shortcut belongs to, which is also who wins when two claim a key: an
+ * open dialog over a list, a list over its screen, a screen over the app.
+ */
+export type ShortcutScope = 'dialog' | 'list' | 'screen' | 'app'
+
+/** Where the cheat sheet lists a shortcut, in the sheet's order. */
+export const SHORTCUT_GROUPS = [
+  'go',
+  'lists',
+  'panels',
+  'step',
+  'filter',
+] as const
+export type ShortcutGroup = (typeof SHORTCUT_GROUPS)[number]
+
 type Place = { to: LinkProps['to']; params?: Record<string, string> }
 
-const WORKSPACE: Partial<Record<GoKey, Place>> = {
-  i: { to: '/ideas' },
-  a: { to: '/assets' },
-  c: { to: '/campaigns' },
-  n: { to: '/analytics' },
-  t: { to: '/foundation' },
-  s: { to: '/workspace-settings' },
+type GoName =
+  | 'inbox'
+  | 'overview'
+  | 'strategy'
+  | 'ideas'
+  | 'assets'
+  | 'posts'
+  | 'calendar'
+  | 'analytics'
+  | 'activity'
+  | 'workspaceSettings'
+  | 'settings'
+  | 'campaigns'
+
+/** The catalogue key of a shortcut's label, under `shortcuts.`. */
+export type ShortcutLabel =
+  | `go.${GoName}`
+  | `action.${
+      | 'toggleMenu'
+      | 'toggleRight'
+      | 'openAssistant'
+      | 'openSheet'
+      | 'step'
+      | 'filterDetail'
+      | 'next'
+      | 'previous'
+      | 'toggle'
+      | 'range'
+      | 'extend'
+      | 'open'
+      | 'clear'
+      | 'ends'}`
+
+export type Shortcut = KeyRule & {
+  id: string
+  /** Each way to press it; the sheet shows them side by side. */
+  keys: Combo[]
+  scope: ShortcutScope
+  group: ShortcutGroup
+  label: ShortcutLabel
+  /** Not a row in the sheet — `g` itself, the sheet's own `?`, a second key. */
+  hidden?: boolean
 }
 
-const CAMPAIGN: Partial<Record<GoKey, LinkProps['to']>> = {
-  i: '/campaigns/$campaignId/ideas',
-  a: '/campaigns/$campaignId/assets',
-  n: '/campaigns/$campaignId/analytics',
-  s: '/campaigns/$campaignId/settings',
-  t: '/campaigns/$campaignId/strategy',
-  p: '/campaigns/$campaignId/list',
-  // The bare calendar redirects to wherever this campaign's calendar was
-  // last left — the date and the granularity.
-  r: '/campaigns/$campaignId/calendar',
+/**
+ * "g then a letter": the letter, and where it goes at each level. Inside a
+ * campaign each place narrows to the campaign's own — the menu's campaign
+ * filter again — except Campaigns, which is the workspace's at both levels.
+ */
+export type GoShortcut = Shortcut & {
+  group: 'go'
+  /** The place at workspace level, for its glyph (`placeGlyph`). */
+  place: PlaceId | 'campaigns'
+  workspace: Place
+  campaign:
+    | {
+        to: LinkProps['to']
+        place: PlaceId
+        label: ShortcutLabel
+        /** The row says "this campaign's" — the same place, narrowed. */
+        narrowed: boolean
+      }
+    | 'workspace'
 }
 
-export function isGoKey(key: string): key is GoKey {
-  return 'iacnstpr'.includes(key) && key.length === 1
+const go = (
+  key: string,
+  name: GoName,
+  place: GoShortcut['place'],
+  workspace: Place,
+  campaign: GoShortcut['campaign'],
+): GoShortcut => ({
+  id: `go.${name}`,
+  keys: [{ key }],
+  scope: 'app',
+  group: 'go',
+  label: `go.${name}`,
+  place,
+  workspace,
+  campaign,
+})
+
+const narrowed = (
+  to: LinkProps['to'],
+  place: PlaceId,
+  label: ShortcutLabel,
+) => ({ to, place, label, narrowed: true })
+
+/** The `g` letters, in the menu's order. */
+export const GO_SHORTCUTS: readonly GoShortcut[] = [
+  go(
+    'h',
+    'inbox',
+    'inbox',
+    { to: '/tasks' },
+    {
+      to: '/campaigns/$campaignId/overview',
+      place: 'overview',
+      label: 'go.overview',
+      narrowed: false,
+    },
+  ),
+  go(
+    't',
+    'strategy',
+    'strategy',
+    { to: '/foundation' },
+    narrowed('/campaigns/$campaignId/strategy', 'strategy', 'go.strategy'),
+  ),
+  go(
+    'i',
+    'ideas',
+    'ideas',
+    { to: '/ideas' },
+    narrowed('/campaigns/$campaignId/ideas', 'ideas', 'go.ideas'),
+  ),
+  go(
+    'a',
+    'assets',
+    'assets',
+    { to: '/assets' },
+    narrowed('/campaigns/$campaignId/assets', 'assets', 'go.assets'),
+  ),
+  go(
+    'p',
+    'posts',
+    'posts',
+    { to: '/posts' },
+    narrowed('/campaigns/$campaignId/list', 'posts', 'go.posts'),
+  ),
+  // The bare calendars redirect to wherever each was last left — the date
+  // and the granularity.
+  go(
+    'r',
+    'calendar',
+    'calendar',
+    { to: '/calendar' },
+    narrowed('/campaigns/$campaignId/calendar', 'calendar', 'go.calendar'),
+  ),
+  go(
+    'n',
+    'analytics',
+    'analytics',
+    { to: '/analytics' },
+    narrowed('/campaigns/$campaignId/analytics', 'analytics', 'go.analytics'),
+  ),
+  go(
+    'y',
+    'activity',
+    'activity',
+    { to: '/activity' },
+    narrowed('/campaigns/$campaignId/activity', 'activity', 'go.activity'),
+  ),
+  go(
+    's',
+    'workspaceSettings',
+    'settings',
+    { to: '/workspace-settings' },
+    narrowed('/campaigns/$campaignId/settings', 'settings', 'go.settings'),
+  ),
+  go('c', 'campaigns', 'campaigns', { to: '/campaigns' }, 'workspace'),
+]
+
+/** The `[ ] ?` rule: typed with AltGr on some layouts, `?` with Shift. */
+const LAYOUT_KEY = { altGr: true, shiftFree: true } satisfies KeyRule
+
+export const SHORTCUTS: readonly Shortcut[] = [
+  // "g then a letter" starts here; the letters are `GO_SHORTCUTS`.
+  {
+    id: 'go.start',
+    keys: [{ key: 'g' }],
+    scope: 'app',
+    group: 'go',
+    label: 'go.inbox',
+    hidden: true,
+  },
+  ...GO_SHORTCUTS,
+
+  {
+    id: 'list.next',
+    keys: [{ key: 'j' }, { key: 'ArrowDown' }],
+    scope: 'list',
+    group: 'lists',
+    label: 'action.next',
+    repeat: true,
+  },
+  {
+    id: 'list.previous',
+    keys: [{ key: 'k' }, { key: 'ArrowUp' }],
+    scope: 'list',
+    group: 'lists',
+    label: 'action.previous',
+    repeat: true,
+  },
+  {
+    id: 'list.toggle',
+    keys: [{ key: 'x' }],
+    scope: 'list',
+    group: 'lists',
+    label: 'action.toggle',
+  },
+  {
+    id: 'list.range',
+    keys: [{ key: 'x', shift: true }],
+    scope: 'list',
+    group: 'lists',
+    label: 'action.range',
+  },
+  {
+    id: 'list.extendNext',
+    keys: [
+      { key: 'j', shift: true },
+      { key: 'ArrowDown', shift: true },
+    ],
+    scope: 'list',
+    group: 'lists',
+    label: 'action.extend',
+    repeat: true,
+  },
+  {
+    id: 'list.extendPrevious',
+    keys: [
+      { key: 'k', shift: true },
+      { key: 'ArrowUp', shift: true },
+    ],
+    scope: 'list',
+    group: 'lists',
+    label: 'action.extend',
+    repeat: true,
+    hidden: true,
+  },
+  {
+    id: 'list.open',
+    keys: [{ key: 'Enter' }],
+    scope: 'list',
+    group: 'lists',
+    label: 'action.open',
+  },
+  {
+    id: 'list.clear',
+    keys: [{ key: 'Escape' }],
+    scope: 'list',
+    group: 'lists',
+    label: 'action.clear',
+  },
+  {
+    id: 'list.first',
+    keys: [{ key: 'Home' }],
+    scope: 'list',
+    group: 'lists',
+    label: 'action.ends',
+  },
+  {
+    id: 'list.last',
+    keys: [{ key: 'End' }],
+    scope: 'list',
+    group: 'lists',
+    label: 'action.ends',
+    hidden: true,
+  },
+
+  {
+    id: 'panel.menu',
+    keys: [{ key: '[' }],
+    scope: 'app',
+    group: 'panels',
+    label: 'action.toggleMenu',
+    ...LAYOUT_KEY,
+  },
+  {
+    id: 'panel.right',
+    keys: [{ key: ']' }],
+    scope: 'app',
+    group: 'panels',
+    label: 'action.toggleRight',
+    ...LAYOUT_KEY,
+  },
+  {
+    id: 'panel.assistant',
+    keys: [{ key: 'o' }],
+    scope: 'app',
+    group: 'panels',
+    label: 'action.openAssistant',
+  },
+  {
+    id: 'panel.sheet',
+    keys: [{ key: '?' }],
+    scope: 'app',
+    group: 'panels',
+    label: 'action.openSheet',
+    ...LAYOUT_KEY,
+  },
+  // `?` again closes the sheet — its own, as an open dialog.
+  {
+    id: 'sheet.close',
+    keys: [{ key: '?' }],
+    scope: 'dialog',
+    group: 'panels',
+    label: 'action.openSheet',
+    ...LAYOUT_KEY,
+    dialog: true,
+    hidden: true,
+  },
+
+  // A screen's own: the calendars' previous and next period, the post
+  // screen's previous and next post.
+  {
+    id: 'step.previous',
+    keys: [{ key: 'ArrowLeft' }],
+    scope: 'screen',
+    group: 'step',
+    label: 'action.step',
+  },
+  {
+    id: 'step.next',
+    keys: [{ key: 'ArrowRight' }],
+    scope: 'screen',
+    group: 'step',
+    label: 'action.step',
+    hidden: true,
+  },
+
+  // The filter's "+ Add", on Ideas, Assets and the posts lists. `/` is
+  // Shift + 7 on German layouts.
+  {
+    id: 'filter.add',
+    keys: [{ key: '/' }],
+    scope: 'screen',
+    group: 'filter',
+    label: 'action.filterDetail',
+    shiftFree: true,
+  },
+]
+
+export type ShortcutId = string
+
+const BY_ID = new Map(SHORTCUTS.map((s) => [s.id, s]))
+
+/** The table's entry for an id. */
+export function shortcut(id: ShortcutId): Shortcut | undefined {
+  return BY_ID.get(id)
+}
+
+/**
+ * The keys a sheet row shows for a shortcut: its own, then those of the hidden
+ * entries that share its label (`→` beside `←`, End beside Home).
+ */
+export function rowKeys(entry: Shortcut): Combo[] {
+  const partners = SHORTCUTS.filter(
+    (s) =>
+      s.hidden &&
+      s.label === entry.label &&
+      s.group === entry.group &&
+      s.scope === entry.scope,
+  )
+  return [entry, ...partners].flatMap((s) => s.keys)
 }
 
 /** Where `g` then `key` goes, or null where it goes nowhere. */
 export function goTarget(key: string, campaignId: string | null): Place | null {
-  if (!isGoKey(key)) return null
-  const inCampaign = campaignId ? CAMPAIGN[key] : undefined
-  if (campaignId && inCampaign)
-    return { to: inCampaign, params: { campaignId } }
-  return WORKSPACE[key] ?? null
+  const entry = GO_SHORTCUTS.find((s) => s.keys[0].key === key)
+  if (!entry) return null
+  if (campaignId && entry.campaign !== 'workspace')
+    return { to: entry.campaign.to, params: { campaignId } }
+  return entry.workspace
 }
 
 /**

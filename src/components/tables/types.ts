@@ -97,6 +97,12 @@ export type VirtualTableProps<TData extends Record<string, unknown>> = {
    * and a head folds its group. Omitted, the rows are one run.
    */
   groupOf?: (row: TData) => TableGroup
+  /**
+   * The list keys over the rows (CON-582, `useListKeys`): `j` / `k` move, `x`
+   * ticks the row's box, Enter opens its `LIST_OPEN` link, Esc clears the
+   * selection. Omitted, the rows take no keys.
+   */
+  listKeys?: { selected?: number; onClear?: () => void }
 }
 
 /** A row's group, as a table's group head names it. */

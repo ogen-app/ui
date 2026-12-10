@@ -25,6 +25,7 @@ import { KIND_ICON } from '@/components/content/AssetKindMark'
 import { KIND_TONE } from '@/components/content/kindTone'
 import { SourceChip } from '@/components/content/asset-page/SourceChip'
 import { useCampaigns } from '@/hooks/useCampaigns'
+import { LIST_ROW } from '@/hooks/useListKeys'
 import { useDateTimeLabel } from '@/hooks/useActivityLabels'
 import { cn } from '@/lib'
 import { identityAbbr, identityColorVar } from '@/lib/identity'
@@ -44,6 +45,7 @@ import type { IdeaEdit } from '@/services/api/ideas'
 import type { AssetListKind } from '@/types/assetList'
 import {
   CARD,
+  CARD_CURSOR,
   CARD_GRID,
   CARD_GRID_BARE,
   CARD_GRID_WIDE,
@@ -156,6 +158,8 @@ export function IdeaRow({
 
   return (
     <li
+      // A row the list keys move through (CON-582).
+      {...LIST_ROW}
       // What a link to this idea scrolls to (`?idea=`, CON-481).
       data-idea-id={idea.id}
       data-open={expanded || undefined}
@@ -166,6 +170,7 @@ export function IdeaRow({
         selection ? CARD_GRID : CARD_GRID_BARE,
         showCampaign && CARD_GRID_WIDE,
         'group cursor-pointer py-4',
+        CARD_CURSOR,
         selected ? CARD_SELECTED : CARD,
         expanded && !selected && 'bg-secondary',
       )}

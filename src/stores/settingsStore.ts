@@ -105,6 +105,15 @@ export type LocalSettings = {
    * device, shared by the bank and every campaign's page, never in the URL.
    */
   assetSort: AssetSort | null
+
+  /**
+   * Whether the one-key shortcuts — `g` and its letters, `[ ] ? / o`, a list's
+   * `j k x` — answer (CON-582). On by default; the Profile's switch turns them
+   * off for anyone whose speech input or screen reader types letters as
+   * commands (WCAG 2.1.4). Arrows, Enter, Esc, Home and End stay. Per device,
+   * like the rest of this store.
+   */
+  singleKeyShortcuts: boolean
 }
 
 /**
@@ -146,6 +155,8 @@ type SettingsState = LocalSettings & {
 
   setAssetSort: (sort: AssetSort) => void
 
+  setSingleKeyShortcuts: (on: boolean) => void
+
   /**
    * Record that the user is looking at this campaign's posts, arranged this
    * way. Called by the views themselves, on every anchor change — the fold is
@@ -176,6 +187,7 @@ const DEFAULT_SETTINGS: LocalSettings = {
   collapsedAssetBands: [],
   assetGrouping: DEFAULT_GROUP,
   assetSort: null,
+  singleKeyShortcuts: true,
 }
 
 /** The panel the right rail is showing, or `null` when it is closed. */
@@ -306,6 +318,8 @@ export const useSettingsStore = create<SettingsState>()(
 
         setAssetSort: (sort) => set({ assetSort: sort }),
 
+        setSingleKeyShortcuts: (on) => set({ singleKeyShortcuts: on }),
+
         rememberPostsPlace: (campaignId, visit) => {
           set((state) => {
             const prev = state.postsPlace[campaignId]
@@ -341,6 +355,7 @@ export const useSettingsStore = create<SettingsState>()(
           collapsedAssetBands: state.collapsedAssetBands,
           assetGrouping: state.assetGrouping,
           assetSort: state.assetSort,
+          singleKeyShortcuts: state.singleKeyShortcuts,
         }),
         // Rehydration is the one place a stored value — a remembered calendar
         // anchor, an option this build no longer has — arrives from outside
@@ -379,6 +394,7 @@ export const useSettingsStore = create<SettingsState>()(
             // A sort no longer offered (most undecided first) goes back to
             // the default.
             assetSort: isSort(saved.assetSort) ? saved.assetSort : null,
+            singleKeyShortcuts: saved.singleKeyShortcuts !== false,
           }
         },
       },
