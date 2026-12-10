@@ -205,6 +205,7 @@ Loaded automatically in `src/components/smartFilter`, `src/components/content`, 
 - The Ideas list is the server's answer to the URL too.
 - The posts lists read one filter, a campaign's and the workspace's; the calendars carry only its search.
 - The Ideas and Assets lists are cards on `listCards`' rules: tabs in the page header, and one pinned line for the filter, the arrangement and the selection.
+- A list moves with `j` / `k` and ticks with `x`, through `useListKeys`.
 
 ### Posts — [`docs/conventions/posts.md`](./docs/conventions/posts.md)
 

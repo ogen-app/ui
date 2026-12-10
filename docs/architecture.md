@@ -34,7 +34,7 @@ src/
     tables/        VirtualTable engine + postsTable / docsTable + column-width solver.
     forms/         Feature forms (campaign, post, auth) — see Forms.
     assistant/ campaigns/ posts/ content/ brand/ uploads/ workspace-settings/ profile/ settings/
-  hooks/           TanStack Query hooks + UI hooks (useOverlay, useHotkeys).
+  hooks/           TanStack Query hooks + UI hooks (useOverlay, useShortcuts, useListKeys).
   services/api/    The API client: base + http helpers + one module per resource.
   stores/          Zustand stores (assistant, auth, eventStream, settings, toast, upload).
   lib/             Framework-free domain logic (post status machine, platforms, asset rules).
