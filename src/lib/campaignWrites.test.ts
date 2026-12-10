@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import { campaignKey } from '@/hooks/useCampaigns'
 import type { Campaign } from '@/types/campaigns'
-import { queueCampaignWrite } from './campaignWrites'
+import { setActiveWorkspaceId } from './activeWorkspace'
+import { queueCampaignWrite, WorkspaceChangedError } from './campaignWrites'
 
 const base = { id: 'c1', name: 'Spring', tag_ids: [] } as unknown as Campaign
 
@@ -32,6 +33,35 @@ describe('queueCampaignWrite', () => {
       name: 'Renamed',
       tag_ids: ['t1'],
     })
+  })
+
+  it('drops a write whose turn comes after a workspace switch', async () => {
+    const qc = new QueryClient()
+    setActiveWorkspaceId('w1')
+    let release!: () => void
+    const gate = new Promise<void>((r) => (release = r))
+    let started!: () => void
+    const inFlight = new Promise<void>((r) => (started = r))
+    const first = queueCampaignWrite(qc, base, async (latest) => {
+      started()
+      await gate
+      return latest
+    })
+    let sent = false
+    const second = queueCampaignWrite(qc, base, async (latest) => {
+      sent = true
+      return latest
+    })
+    // Switched while the first write is on its way.
+    await inFlight
+    setActiveWorkspaceId('w2')
+    release()
+    await first
+    await expect(second).rejects.toBeInstanceOf(WorkspaceChangedError)
+    expect(sent).toBe(false)
+    // The first answer belongs to w1 and stays out of w2's cache.
+    expect(qc.getQueryData(campaignKey('c1'))).toBeUndefined()
+    setActiveWorkspaceId(null)
   })
 
   it('carries on after a refused write', async () => {

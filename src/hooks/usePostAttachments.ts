@@ -21,6 +21,7 @@ import { invalidateEntitlements } from '@/hooks/useEntitlements'
 import { invalidatePostLists } from '@/lib/postCache'
 import { PRESIGN_REFRESH_MS } from '@/lib/presignedUrls'
 import { localWriteKey, postAttachmentsKey } from '@/lib/queryKeys'
+import { refreshPostAdvice } from '@/lib/postAdvice'
 
 /**
  * What an upload run produced. `ids` are the attachments the server created,
@@ -398,8 +399,7 @@ export function usePostAttachments(postId: string) {
     },
     // Advice is read off the server's attachments, so it is asked again once
     // the description is stored — the optimistic row alone can race it.
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ['post', postId, 'advice'] }),
+    onSuccess: () => refreshPostAdvice(qc, postId),
     onSettled: invalidateAfterLastWrite,
   })
 

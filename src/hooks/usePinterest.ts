@@ -10,6 +10,7 @@ import { ZERNIO_ACCOUNTS_KEY, useZernioAccounts } from '@/hooks/useZernio'
 import { invalidatePostLists } from '@/lib/postCache'
 import { postAttachmentsKey } from '@/lib/queryKeys'
 import { linkProblem } from '@/lib/pinterest'
+import { postAdviceKey, refreshPostAdvice } from '@/lib/postAdvice'
 import { cropAttachment } from '@/services/api/attachments'
 import { fetchPinterestInsights } from '@/services/api/analytics'
 import { getLinkPreview } from '@/services/api/linkPreview'
@@ -183,7 +184,7 @@ export function usePostAdvice(
   attachmentsKey = '',
 ) {
   return useQuery({
-    queryKey: ['post', postId, 'advice', updatedAt, attachmentsKey] as const,
+    queryKey: [...postAdviceKey(postId), updatedAt, attachmentsKey] as const,
     queryFn: () => getPostAdvice(postId),
     enabled,
     placeholderData: keepPreviousData,
@@ -208,7 +209,7 @@ export function useCropAttachment(postId: string) {
     }) => cropAttachment(postId, attachmentId, rect),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: postAttachmentsKey(postId) })
-      void qc.invalidateQueries({ queryKey: ['post', postId, 'advice'] })
+      void refreshPostAdvice(qc, postId)
       invalidatePostLists(qc)
     },
   })
