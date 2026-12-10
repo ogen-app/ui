@@ -54,19 +54,28 @@ export function postSeries(
     const bucketed = bucketSeries(points, interval)
     return mode === 'cumulative' ? runningTotal(bucketed) : bucketed
   }
-  const raw = (id: MeasureId) => {
+  // Two points is the floor, and it is asked of the **raw** hours rather than
+  // of the buckets: a four-hour-old post summed into days is one column, which
+  // is a fine thing to draw and emphatically not "no history recorded".
+  const hourly = (id: MeasureId) => {
     const found = view.series.find((s) => s.measure === id)
-    // Two points is the floor, and it is asked of the **raw** hours rather than
-    // of the buckets: a four-hour-old post summed into days is one column, which
-    // is a fine thing to draw and emphatically not "no history recorded".
-    return found && found.points.length > 1 ? shape(found.points) : null
+    return found && found.points.length > 1 ? found.points : null
   }
 
-  if (measure !== 'engagement_rate') return raw(measure)
+  if (measure !== 'engagement_rate') {
+    const points = hourly(measure)
+    return points ? shape(points) : null
+  }
 
-  const interactions = raw('interactions')
-  const reach = raw('reach')
-  if (!interactions || !reach) return null
+  const flows = [hourly('interactions'), hourly('reach')]
+  if (!flows[0] || !flows[1]) return null
+  // Each flow's hours end at its own last change, and the division pairs them
+  // hour by hour — so the shorter one is carried on, with nothing arriving, to
+  // where the other ends. Otherwise the last point divides all of the
+  // interactions by the reach of some hours earlier, and the chart ends on a
+  // rate the tile above it never had (CON-595).
+  const end = Math.max(...flows.map((f) => f![f!.length - 1].hour))
+  const [interactions, reach] = flows.map((f) => shape(carriedTo(f!, end)))
   const rate = ratioSeries(
     interactions,
     reach,
@@ -83,6 +92,19 @@ export function postSeries(
     return first < 0 ? null : rate.slice(first)
   }
   return rate
+}
+
+/** Hourly arrivals, carried on with empty hours to `end`. */
+function carriedTo(points: PostSeriesPoint[], end: number): PostSeriesPoint[] {
+  const last = points[points.length - 1]
+  const from = Date.parse(last.at)
+  return points.concat(
+    Array.from({ length: end - last.hour }, (_, i) => ({
+      at: new Date(from + (i + 1) * 3_600_000).toISOString(),
+      hour: last.hour + i + 1,
+      value: 0,
+    })),
+  )
 }
 
 /** Whether a measure's running line starts from nothing at publication. */

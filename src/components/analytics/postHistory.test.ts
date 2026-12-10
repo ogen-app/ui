@@ -251,6 +251,21 @@ describe('postSeries', () => {
     ).toEqual([0.04, 0.025])
   })
 
+  it('ends the running rate on the totals, when one flow stopped earlier', () => {
+    // Interactions stopped changing at hour 3 and reach kept growing. Paired
+    // by index, the last point was 5 ÷ 200 at hour 3 held to now; it has to be
+    // all of the interactions over all of the reach, as the tile divides them.
+    const uneven = {
+      series: [
+        { measure: 'reach', points: hours([0, 100, 100, 100, 200]) },
+        { measure: 'interactions', points: hours([0, 4, 1]) },
+      ],
+    } as unknown as PostPerformanceView
+    const rate = postSeries(uneven, 'engagement_rate', 'total') ?? []
+
+    expect(rate[rate.length - 1]).toMatchObject({ hour: 5, value: 5 / 500 })
+  })
+
   it('is no history under two raw readings', () => {
     const thin = {
       series: [{ measure: 'saves', points: hours([3]) }],
