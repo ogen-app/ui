@@ -7,6 +7,7 @@ import {
 } from '@/lib/platformDictionary'
 import { makePlatform } from '@/lib/platformFixtures'
 import { flushPendingSave } from '@/lib/pendingSaves'
+import { useAssistantStore } from '@/stores/assistantStore'
 import type { Campaign } from '@/types/campaigns'
 import { CampaignSettingsForm } from './CampaignSettingsForm'
 
@@ -16,11 +17,15 @@ import { CampaignSettingsForm } from './CampaignSettingsForm'
  * whole-campaign writer racing the first.
  */
 
-const update = vi.fn((_: unknown) => Promise.resolve({}))
+// The server answers with the campaign as saved.
+const saved = ({ payload }: { payload: Partial<Campaign> }) =>
+  Promise.resolve({ ...campaign, ...payload } as Campaign)
+const update = vi.fn(saved)
 let registered: { dirty: boolean; save: () => Promise<unknown> } | null = null
 
 vi.mock('@/hooks/useCampaigns', () => ({
   useUpdateCampaign: () => ({ mutateAsync: update }),
+  campaignKey: (id: string) => ['campaigns', id],
 }))
 vi.mock('@/components/settings/settingsSave', () => ({
   useRegisterSettingsSave: (
@@ -95,9 +100,23 @@ function linkField() {
 }
 
 beforeEach(() => {
-  update.mockClear()
+  update.mockReset()
+  update.mockImplementation(saved)
   registered = null
+  useAssistantStore.setState({ threads: {} } as never)
 })
+
+/** A save the server holds until `land` is called. */
+function holdNextSave() {
+  let land!: () => void
+  update.mockImplementationOnce(
+    (args) =>
+      new Promise<Campaign>((resolve) => {
+        land = () => void saved(args).then(resolve)
+      }),
+  )
+  return () => land()
+}
 
 describe('CampaignSettingsForm', () => {
   it('saves the Pinterest card with the record, in one write', async () => {
@@ -178,10 +197,7 @@ describe('CampaignSettingsForm', () => {
   })
 
   it('makes an assistant turn wait for a save already on its way, without sending another', async () => {
-    let land!: () => void
-    update.mockImplementationOnce(
-      () => new Promise((resolve) => (land = () => resolve({}))),
-    )
+    const land = holdNextSave()
     render(
       <QueryWrapper>
         <CampaignSettingsForm campaign={campaign} />
@@ -191,10 +207,9 @@ describe('CampaignSettingsForm', () => {
       target: { value: 'https://ogen.app/spring' },
     })
     const saving = registered!.save()
-    // What the assistant store does before a turn on this campaign.
     let flushed = false
     const flush = flushPendingSave('c1').then(() => (flushed = true))
-    await Promise.resolve()
+    await act(async () => {})
     expect(flushed).toBe(false)
     await act(async () => {
       land()
@@ -203,6 +218,95 @@ describe('CampaignSettingsForm', () => {
     })
     expect(flushed).toBe(true)
     expect(update).toHaveBeenCalledTimes(1)
+  })
+
+  it('runs a Save pressed during a flush after it, and the flush waits for both', async () => {
+    const landFirst = holdNextSave()
+    render(
+      <QueryWrapper>
+        <CampaignSettingsForm campaign={campaign} />
+      </QueryWrapper>,
+    )
+    fireEvent.change(linkField(), {
+      target: { value: 'https://ogen.app/spring' },
+    })
+    // The assistant's flush starts the save of the unsaved link…
+    let flushed = false
+    const flush = flushPendingSave('c1').then(() => (flushed = true))
+    await act(async () => {})
+    expect(update).toHaveBeenCalledTimes(1)
+
+    // …and while it is on its way the user picks a new link and presses Save.
+    fireEvent.change(linkField(), {
+      target: { value: 'https://ogen.app/summer' },
+    })
+    const landSecond = holdNextSave()
+    const second = registered!.save()
+    await act(async () => {})
+    // One PUT at a time: the second waits for the first.
+    expect(update).toHaveBeenCalledTimes(1)
+
+    await act(async () => landFirst())
+    await act(async () => {})
+    expect(update).toHaveBeenCalledTimes(2)
+    // Still waiting: the flush covers the save that started during it.
+    expect(flushed).toBe(false)
+
+    await act(async () => {
+      landSecond()
+      await second
+      await flush
+    })
+    expect(flushed).toBe(true)
+    // The second is built on the first's answer, with the newer link.
+    const { payload } = update.mock.calls[1][0] as { payload: Campaign }
+    expect(payload.target_platforms[0].options?.default_link).toBe(
+      'https://ogen.app/summer',
+    )
+  })
+
+  it('keeps an edit typed while a save is on its way as unsaved, and sends it next', async () => {
+    const land = holdNextSave()
+    render(
+      <QueryWrapper>
+        <CampaignSettingsForm campaign={campaign} />
+      </QueryWrapper>,
+    )
+    const name = screen.getByPlaceholderText('e.g. Spring product launch')
+    fireEvent.change(name, { target: { value: 'Summer recipes' } })
+    const first = registered!.save()
+    await act(async () => {})
+    fireEvent.change(name, { target: { value: 'Autumn recipes' } })
+    await act(async () => {
+      land()
+      await first
+    })
+    expect((name as HTMLInputElement).value).toBe('Autumn recipes')
+    expect(registered?.dirty).toBe(true)
+    await act(() => registered!.save())
+    expect(update).toHaveBeenCalledTimes(2)
+    const { payload } = update.mock.calls[1][0] as { payload: Campaign }
+    expect(payload.name).toBe('Autumn recipes')
+  })
+
+  it('keeps the Save away while an assistant turn on the campaign runs', async () => {
+    render(
+      <QueryWrapper>
+        <CampaignSettingsForm campaign={campaign} />
+      </QueryWrapper>,
+    )
+    fireEvent.change(linkField(), {
+      target: { value: 'https://ogen.app/spring' },
+    })
+    expect(registered?.dirty).toBe(true)
+    act(() =>
+      useAssistantStore.setState({
+        threads: { 'campaign:c1': { status: 'running' } },
+      } as never),
+    )
+    expect(registered?.dirty).toBe(false)
+    await act(() => registered!.save())
+    expect(update).not.toHaveBeenCalled()
   })
 
   it('refuses a link the server would, before anything is sent', async () => {
