@@ -1,5 +1,3 @@
-import { isFeatureEnabled } from '@/config/featureFlags'
-
 /**
  * Turning the editor's Markdown into the plain text a social platform will
  * actually show.
@@ -119,10 +117,8 @@ function inlineToText(input: string): string {
   s = s.replace(/(?<![_\w])_(?!\s)([^_]+?)(?<!\s)_(?!\w)/g, '$1') // italic _
   s = s.replace(/~~(.+?)~~/g, '$1') // strikethrough
   // Telegram's spoiler (CON-589). Everywhere else the bars go and the words
-  // stay; non-space on both inner ends, so `a || b` is left alone. Behind the
-  // flag, like the rest of Telegram: off, the text reads as it always did.
-  if (isFeatureEnabled('telegram'))
-    s = s.replace(/\|\|([^|\s](?:[^|]*[^|\s])?)\|\|/g, '$1')
+  // stay; non-space on both inner ends, so `a || b` is left alone.
+  s = s.replace(/\|\|([^|\s](?:[^|]*[^|\s])?)\|\|/g, '$1')
 
   return s.replace(MASKED, (_m, code: string) =>
     String.fromCharCode(Number(code)),

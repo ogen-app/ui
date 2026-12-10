@@ -220,23 +220,6 @@ const FEATURE_FLAGS = {
    * series' own `content_format` (CON-330) and analytics grouped by format.
    */
   'content-formats': false,
-
-  /**
-   * Telegram channels and groups as a network (CON-592, API in CON-589): the
-   * dictionary entry, the bot connect dialog, the chat-type rows and topics,
-   * the Telegram switches, its preview, live edit and delete, and the
-   * no-numbers analytics.
-   *
-   * **Waiting on:** ogen#367 (connect endpoints, `platform_options`, live edit
-   * and unpublish, `chat_type` / `publish_issue`, the `connect_mode` /
-   * `analytics_supported` / `live_edit_supported` columns) reaching `main`, and
-   * an operator enabling the Telegram row in Harbor (CON-593). Off, the
-   * dictionary has no Telegram entry, so `buildPlatformViews` drops the row
-   * and every screen behaves as before. Built against the contract in
-   * CON-589's PR description, not a running server: re-test the connect (both
-   * ways), a forum topic, a live edit and a delete on dev before switching on.
-   */
-  telegram: false,
 } as const satisfies Record<string, boolean>
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS

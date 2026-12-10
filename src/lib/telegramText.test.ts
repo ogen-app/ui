@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { clearFlagOverrides, setFlagOverride } from '@/config/flagOverrides'
+import { describe, expect, it } from 'vitest'
 import { markdownToSocialText } from './socialText'
 import {
   publishedLength,
@@ -95,23 +94,11 @@ describe('telegram length', () => {
     expect(publishedLength('- one', 'telegram')).toBe(5)
   })
 
-  describe('spoiler bars everywhere else', () => {
-    afterEach(() => clearFlagOverrides())
-
-    it('drops them once Telegram is on', () => {
-      setFlagOverride('telegram', true)
-      expect(markdownToSocialText('Spoiler: ||Telegram is next||')).toBe(
-        'Spoiler: Telegram is next',
-      )
-      expect(markdownToSocialText('a || b')).toBe('a || b')
-    })
-
-    it('keeps them while the flag is off, as before', () => {
-      setFlagOverride('telegram', false)
-      expect(markdownToSocialText('Spoiler: ||Telegram is next||')).toBe(
-        'Spoiler: ||Telegram is next||',
-      )
-    })
+  it('drops spoiler bars everywhere else', () => {
+    expect(markdownToSocialText('Spoiler: ||Telegram is next||')).toBe(
+      'Spoiler: Telegram is next',
+    )
+    expect(markdownToSocialText('a || b')).toBe('a || b')
   })
 })
 

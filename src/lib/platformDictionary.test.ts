@@ -380,19 +380,8 @@ describe('operator post types (CON-311)', () => {
   })
 })
 
-// Telegram is written but held behind its own flag until the API ships
-// (CON-592): the whole entry, not a post type, so while the flag is off no
-// screen can learn the platform exists — even when the server lists it.
 describe('the Telegram entry', () => {
-  afterEach(() => clearFlagOverrides())
-
-  it('is unknown while the flag is off', () => {
-    setFlagOverride('telegram', false)
-    expect(getPlatformByZernioId('telegram')).toBeUndefined()
-  })
-
-  it('answers once the flag is on', () => {
-    setFlagOverride('telegram', true)
+  it('is in the dictionary, with its own post types', () => {
     const info = getPlatformByZernioId('telegram')
     expect(info?.name).toBe('Telegram')
     expect(info?.postTypes.map((pt) => pt.slug)).toEqual([

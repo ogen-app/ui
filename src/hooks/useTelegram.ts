@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PLATFORMS_KEY } from '@/hooks/usePlatforms'
 import { ZERNIO_ACCOUNTS_KEY, ZERNIO_HEALTH_KEY } from '@/hooks/useZernio'
-import { useFeatureFlag } from '@/config/featureFlags'
 import { landSavedPost } from '@/lib/postCache'
 import { postKey } from '@/hooks/usePost'
 import type { Post } from '@/types/posts'
@@ -21,9 +20,7 @@ import {
 
 /**
  * Telegram's own calls (CON-589): its connect, which is no sign-in, and what a
- * published Telegram post can still do. Everything here sits behind the
- * `telegram` flag, which is also what keeps the dictionary entry — and so
- * every screen that would call these — out of the app while it is off.
+ * published Telegram post can still do.
  */
 
 const TELEGRAM_INFO_KEY = ['zernio', 'telegram', 'info'] as const
@@ -33,11 +30,10 @@ export const TELEGRAM_CODE_POLL_MS = 3_000
 
 /** The bot a chat makes an admin. Asked once, when the dialog opens. */
 export function useTelegramConnectInfo(enabled: boolean) {
-  const flag = useFeatureFlag('telegram')
   return useQuery({
     queryKey: TELEGRAM_INFO_KEY,
     queryFn: getTelegramConnectInfo,
-    enabled: flag && enabled,
+    enabled,
     staleTime: Infinity,
   })
 }
@@ -135,11 +131,10 @@ function codeExpired(err: unknown): boolean {
 
 /** Topics this workspace has posted to on a supergroup account. */
 export function useTelegramTopics(accountId: string | undefined) {
-  const flag = useFeatureFlag('telegram')
   return useQuery({
     queryKey: ['telegram', 'topics', accountId] as const,
     queryFn: () => listTelegramTopics(accountId as string),
-    enabled: flag && !!accountId,
+    enabled: !!accountId,
     staleTime: 60_000,
   })
 }
