@@ -15,6 +15,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
+import { TextButton } from '@/components/ui/text-button'
 import { useTelegramTopics } from '@/hooks/useTelegram'
 import { cn } from '@/lib'
 import { setOption } from '@/lib/telegramPost'
@@ -113,6 +114,20 @@ export function TopicRow({
               sub={t('telegram.selector.generalSub')}
               onPick={() => pick(null)}
             />
+            {/* A failed lookup says so, apart from a chat with no recent
+                topics: General and a pasted link still work either way. */}
+            {topics.isError && (
+              <p className="flex items-center gap-2 px-2 pt-2 pb-1 text-xs text-destructive">
+                {t('telegram.selector.topicsFailed')}
+                <TextButton
+                  className="text-xs"
+                  disabled={topics.isFetching}
+                  onClick={() => void topics.refetch()}
+                >
+                  {t('telegram.selector.topicsRetry')}
+                </TextButton>
+              </p>
+            )}
             {(topics.data ?? []).length > 0 && (
               <p className="px-2 pt-2 pb-1 text-xs text-tertiary-foreground">
                 {t('telegram.selector.recent', { chat })}

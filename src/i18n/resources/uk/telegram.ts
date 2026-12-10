@@ -85,6 +85,8 @@ export const telegram: UkrainianTranslation['telegram'] = {
     general: 'Загальна',
     generalSub: 'Тема за замовчуванням',
     recent: 'Останні теми в {{chat}}',
+    topicsFailed: 'Не вдалося завантажити останні теми.',
+    topicsRetry: 'Спробувати ще раз',
     topicSub: 'Тема {{id}}',
     topicName: 'Тема {{id}}',
     pasteLabel: 'Інша тема: вставте посилання на будь-яке повідомлення в ній',

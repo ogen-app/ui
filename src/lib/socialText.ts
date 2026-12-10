@@ -110,7 +110,15 @@ function inlineToText(input: string): string {
   )
   s = s.replace(/<((?:https?|mailto):[^>]+)>/g, '$1') // autolink
 
-  s = s.replace(/`([^`]+)`/g, '$1') // inline code
+  // Inline code: the backticks go and what is between them stays exactly as
+  // typed — masked like an escape, so no rule below (emphasis, a spoiler's
+  // bars) reads `a||b||c` or `**x**` inside it as Markdown.
+  s = s.replace(/`([^`]+)`/g, (_m, code: string) =>
+    code.replace(
+      /[!-/:-@[-`{-~]/g,
+      (ch) => `${MASK}${ch.charCodeAt(0)}${MASK}`,
+    ),
+  )
   s = s.replace(/(\*\*\*|___)(.+?)\1/g, '$2') // bold italic
   s = s.replace(/(\*\*|__)(.+?)\1/g, '$2') // bold
   s = s.replace(/(?<![*\w])\*(?!\s)([^*]+?)(?<!\s)\*(?!\*)/g, '$1') // italic *
