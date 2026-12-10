@@ -111,6 +111,39 @@ export function formatMeasure(
 }
 
 /**
+ * A value-axis label, as precise as the axis's step needs and no more.
+ *
+ * The tile's one decimal of a percent is right for a figure and wrong for a
+ * scale: a rate of 0.04% steps by 0.02%, and three gridlines all reading
+ * "0.0%" are no scale at all. So the decimals come from the step — 1% steps
+ * read "1%", 0.75% steps "0.75%". A count's steps are whole by construction
+ * (`axisTicks`), so it reads as the tile does.
+ */
+export function formatAxisValue(
+  t: TFunction,
+  measure: MeasureId,
+  value: number,
+  step: number,
+): string {
+  if (MEASURES[measure].format !== 'percent') return formatCount(t, value)
+  const percent = step * 100
+  // The fewest decimals that write the step exactly, at most four.
+  let digits = 0
+  while (
+    digits < 4 &&
+    Math.abs(Math.round(percent * 10 ** digits) - percent * 10 ** digits) > 1e-6
+  ) {
+    digits++
+  }
+  return t('analytics.units.percent', {
+    value: formatNumber(value * 100, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }),
+  })
+}
+
+/**
  * Mon–Sun, abbreviated, in the app's language.
  *
  * No table: `Intl` already knows every language's weekday names, and a hard-coded

@@ -571,6 +571,17 @@ describe('readMaturity', () => {
 })
 
 describe('buildPostPerformanceView', () => {
+  it('says whether the comparison answer came at all', () => {
+    expect(
+      buildPostPerformanceView(t, snapshot(), FACTS, NOW, stats()).compared,
+    ).toBe(true)
+    // A failed or withheld read: nothing to compare with, but not because the
+    // workspace is young.
+    expect(buildPostPerformanceView(t, snapshot(), FACTS, NOW).compared).toBe(
+      false,
+    )
+  })
+
   it('says how long the figures cover, and when we last looked', () => {
     const view = buildPostPerformanceView(
       t,

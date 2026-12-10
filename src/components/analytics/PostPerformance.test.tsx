@@ -48,6 +48,7 @@ const VIEW: PostPerformanceView = {
       ],
     },
   ],
+  compared: true,
   pace: { halfLife: 1, typicalHalfLife: 2, settledBy: 96 },
   insights: [],
   lastRefreshedAt: '1 hour ago',
@@ -160,6 +161,17 @@ describe('PostWhatHappened', () => {
     expect(
       screen.queryByText('your usual range at this age'),
     ).not.toBeInTheDocument()
+  })
+
+  it('blames nothing when the comparison never arrived', () => {
+    renderCard({
+      ...VIEW,
+      metrics: [{ measure: 'reach', value: 900 }],
+      typical: [],
+      compared: false,
+    })
+
+    expect(screen.queryByText(/No usual range yet/)).not.toBeInTheDocument()
   })
 
   it('leaves the line out while any measure has a range', () => {

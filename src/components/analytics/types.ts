@@ -1013,6 +1013,13 @@ export interface PostPerformanceView {
   ageHours: number
   /** The usual range at each age, per measure the server had one for. */
   typical: PostTypicalCurve[]
+  /**
+   * Whether the history and comparison answer (CON-250) came at all. Without
+   * it there is nothing to compare with either, but for a reason the card
+   * cannot name — so it does not say "too few of your posts" over a failed
+   * read.
+   */
+  compared: boolean
   /** How fast it earned. `null` without the post's statistics. */
   pace: PostPace | null
   /**
