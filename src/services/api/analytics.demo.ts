@@ -54,9 +54,12 @@ import type {
  *
  *     /analytics?ff=analytics-overview&analytics=demo
  *
- * `?analytics=` takes `demo`, `empty`, `unavailable` or `live`, is stored per
- * browser like `?ff=`, and is stripped from the address bar. The three
- * non-live modes are the three answers the endpoints can give, so the states
+ * `?analytics=` takes `demo`, `thin`, `empty`, `unavailable` or `live`, is
+ * stored per browser like `?ff=`, and is stripped from the address bar. `thin`
+ * is `demo` with a single post read against too young a workspace — every
+ * comparison `insufficient_history`, no band, no typical half-life — which is
+ * what a real workspace with under three tracked posts on a platform sees
+ * (CON-595). The other non-live modes are the answers the endpoints can give, so the states
  * that are *not* a chart can be looked at too — a workspace that has published
  * nothing is a different screen from one whose measurement is not connected,
  * and both are easier to get wrong than the populated one.
@@ -86,9 +89,15 @@ import type {
 
 /* --------------------------------------------------------------- the mode -- */
 
-export type DemoMode = 'live' | 'demo' | 'empty' | 'unavailable'
+export type DemoMode = 'live' | 'demo' | 'thin' | 'empty' | 'unavailable'
 
-const MODES: readonly DemoMode[] = ['live', 'demo', 'empty', 'unavailable']
+const MODES: readonly DemoMode[] = [
+  'live',
+  'demo',
+  'thin',
+  'empty',
+  'unavailable',
+]
 
 /** `?analytics=demo`. Read once at boot and stripped, exactly as `?ff=` is. */
 export const DEMO_QUERY_PARAM = 'analytics'
@@ -1045,6 +1054,37 @@ export function demoPostStats(
   const half = reach.find((p) => p.value >= finalReach / 2)
   const band = cards[0].band
   const stillCounting = age < TYPICAL_SETTLED_HOURS
+  const halfLife = finalReach > 0 && half ? half.age_hours : null
+
+  // Too few of the workspace's posts on the platform to hold this one against:
+  // the figures and their history, and nothing to compare them with.
+  if (mode === 'thin') {
+    return {
+      updated_at: snapshot.last_refreshed_at,
+      still_counting: true,
+      post: { post_id: postId, published_at: published, age_hours: age },
+      overview: {
+        state: 'ready',
+        window_label: `first ${age} hours`,
+        cards: cards.map(({ metric, value }) => ({
+          metric,
+          value,
+          against_typical: null,
+          delta_pct: null,
+          baseline: 'insufficient_history',
+        })),
+        narrative: [],
+      },
+      series,
+      typical_series: {},
+      lifespan: {
+        half_life_hours: halfLife,
+        typical_half_life_hours: null,
+        typical_settled_hours: null,
+        settled_posts: 0,
+      },
+    }
+  }
 
   return {
     updated_at: snapshot.last_refreshed_at,
@@ -1075,7 +1115,7 @@ export function demoPostStats(
     series,
     typical_series,
     lifespan: {
-      half_life_hours: finalReach > 0 && half ? half.age_hours : null,
+      half_life_hours: halfLife,
       typical_half_life_hours: 18,
       typical_settled_hours: TYPICAL_SETTLED_HOURS,
       settled_posts: 42,

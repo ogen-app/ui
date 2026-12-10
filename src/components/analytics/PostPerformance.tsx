@@ -16,7 +16,9 @@ import {
   bandInsight,
   countingNote,
   hourTicks,
+  noBaseline,
   paceSentence,
+  paceSpan,
   postSeries,
   spanOf,
   startsAtZero,
@@ -216,8 +218,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
  */
 export function PostWhatHappened({ view }: { view: PostPerformanceView }) {
   const { t } = useTranslation()
-  const pinterest =
-    usePlatformCatalog().resolve(view.post.platform)?.zernioId === PINTEREST
+  const platform = usePlatformCatalog().resolve(view.post.platform)
+  const pinterest = platform?.zernioId === PINTEREST
   const [picked, setPicked] = useState<MeasureId | null>(null)
   const [reading, setReading] = useState<PostSeriesReading>('total')
 
@@ -269,7 +271,13 @@ export function PostWhatHappened({ view }: { view: PostPerformanceView }) {
 
   return (
     <Card title={t('analytics.post.title')} qualifier={window_(t, view)}>
-      {lead && <p className="text-sm">{lead}</p>}
+      {/* The card's headline, as wireframe A has it: the one sentence about
+          the post as a whole, above the figures it is drawn from. */}
+      {lead && (
+        <p className="font-display text-xl text-foreground">
+          <Emphasised text={lead} phrase={paceSpan(t, view.pace)} />
+        </p>
+      )}
 
       {/*
         Six across once the card is wide enough to hold a label and a figure
@@ -299,6 +307,17 @@ export function PostWhatHappened({ view }: { view: PostPerformanceView }) {
         onReading={setReading}
       />
 
+      {/* Wireframe E: the band, the chips and the lead sentence are missing
+          for one reason, so the card says it once rather than looking
+          unfinished. The threshold is the server's, and not ours to quote. */}
+      {noBaseline(tiles, view.typical) && (
+        <Basis>
+          {t('analytics.post.noBaselineBasis', {
+            platform: platform?.name ?? view.post.platform,
+          })}
+        </Basis>
+      )}
+
       {insights.length > 0 && (
         <ul className="mt-1 flex flex-col gap-2">
           {insights.map((insight) => (
@@ -323,6 +342,23 @@ export function PostWhatHappened({ view }: { view: PostPerformanceView }) {
 
       <Foot view={view} />
     </Card>
+  )
+}
+
+/**
+ * A sentence with the phrase it turns on in bold. Found in the sentence as
+ * written rather than marked up in the catalogue, so every language's order
+ * holds; a sentence without the phrase (a pin's) is set plain.
+ */
+function Emphasised({ text, phrase }: { text: string; phrase: string | null }) {
+  const at = phrase ? text.indexOf(phrase) : -1
+  if (!phrase || at < 0) return text
+  return (
+    <>
+      {text.slice(0, at)}
+      <strong className="font-semibold">{phrase}</strong>
+      {text.slice(at + phrase.length)}
+    </>
   )
 }
 

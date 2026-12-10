@@ -6,6 +6,7 @@ import {
   bucketSpan,
   countingNote,
   hourTicks,
+  noBaseline,
   paceSentence,
   postSeries,
   totalAt,
@@ -256,5 +257,40 @@ describe('postSeries', () => {
     } as unknown as PostPerformanceView
     expect(postSeries(thin, 'saves', 'total')).toBeNull()
     expect(postSeries(thin, 'clicks', 'total')).toBeNull()
+  })
+})
+
+describe('noBaseline', () => {
+  const curve = {
+    measure: 'reach' as const,
+    points: [
+      { hour: 0, low: 0, mid: 0, high: 0 },
+      { hour: 24, low: 10, mid: 20, high: 30 },
+    ],
+  }
+
+  it('is true when no shown measure has a usual range', () => {
+    expect(
+      noBaseline(
+        [
+          { measure: 'reach', value: 1817 },
+          { measure: 'interactions', value: 33 },
+        ],
+        [],
+      ),
+    ).toBe(true)
+  })
+
+  it('is false when any measure has a range, as a chip or as a band', () => {
+    expect(
+      noBaseline(
+        [
+          { measure: 'reach', value: 1817 },
+          { measure: 'saves', value: 4, typical: 3, band: 'typical' },
+        ],
+        [],
+      ),
+    ).toBe(false)
+    expect(noBaseline([{ measure: 'reach', value: 1817 }], [curve])).toBe(false)
   })
 })

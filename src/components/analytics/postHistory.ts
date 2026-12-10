@@ -164,6 +164,18 @@ const PACE_FASTER = 0.67
 const PACE_SLOWER = 1.5
 
 /**
+ * The span the lead sentence turns on — "the first 9 hours" — which the card
+ * sets in bold. `null` whenever {@link paceSentence} would say nothing.
+ */
+export function paceSpan(t: TFunction, pace: PostPace | null): string | null {
+  if (pace?.halfLife == null || pace.typicalHalfLife == null) return null
+  if (pace.typicalHalfLife <= 0) return null
+  // Never under an hour: the snapshots are hourly, and "the first 0 hours" is
+  // the first hour.
+  return t('analytics.post.paceFirst', counted(Math.max(1, pace.halfLife)))
+}
+
+/**
  * The card's lead sentence: how fast the post earned its reach, against how
  * fast yours usually do.
  *
@@ -176,13 +188,12 @@ export function paceSentence(
   pace: PostPace | null,
   stillCounting: boolean,
 ): string | null {
-  if (pace?.halfLife == null || pace.typicalHalfLife == null) return null
-  if (pace.typicalHalfLife <= 0) return null
-  // Never under an hour: the snapshots are hourly, and "the first 0 hours" is
-  // the first hour.
+  const first = paceSpan(t, pace)
+  if (first === null || pace?.halfLife == null || !pace.typicalHalfLife) {
+    return null
+  }
   const half = Math.max(1, pace.halfLife)
   const ratio = half / pace.typicalHalfLife
-  const first = t('analytics.post.paceFirst', counted(half))
 
   let sentence: string
   if (ratio <= PACE_FASTER) {
@@ -247,6 +258,26 @@ export function bandInsight(t: TFunction, metric: PostMetric): Insight | null {
     tone: good === null ? 'neutral' : good ? 'positive' : 'negative',
     basis: small ? t('analytics.post.smallNumber', args) : undefined,
   }
+}
+
+/**
+ * Whether nothing on the card has a usual range to be held against — every
+ * comparison came back on too thin a baseline, and no band was served.
+ *
+ * Only when **none** of the shown measures has one: then the band, the chips
+ * and the lead sentence are all missing for the same reason, and the card says
+ * it once. When some do, each tile's "no typical yet" says it for itself.
+ */
+export function noBaseline(
+  metrics: PostMetric[],
+  typical: PostPerformanceView['typical'],
+): boolean {
+  return metrics.every(
+    (m) =>
+      m.band === undefined &&
+      m.typical === undefined &&
+      !typical.some((curve) => curve.measure === m.measure),
+  )
 }
 
 /**

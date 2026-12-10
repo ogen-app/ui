@@ -166,7 +166,7 @@ export function usePostPerformance(
     // The demo answers the statistics too, over the figures it answered
     // above, and goes through the same mapper the live answer does.
     const stats =
-      demo === 'demo'
+      demo === 'demo' || demo === 'thin'
         ? demoPostStats(answer, postId, facts.publishedAt, now)
         : statsData
     return buildPostPerformanceView(t, answer, facts, now, stats)

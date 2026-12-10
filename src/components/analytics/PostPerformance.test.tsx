@@ -78,11 +78,13 @@ describe('PostWhatHappened', () => {
     renderCard()
 
     expect(screen.getByText('What happened')).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'Half of its reach so far came in the first hour, twice as fast as your usual post. It is still counting.',
-      ),
-    ).toBeInTheDocument()
+    // The headline, with the span it turns on in bold.
+    const lead = screen.getByText('the first hour').closest('p')
+    expect(lead).toHaveTextContent(
+      'Half of its reach so far came in the first hour, twice as fast as your usual post. It is still counting.',
+    )
+    expect(lead).toHaveClass('text-xl')
+    expect(screen.getByText('the first hour').tagName).toBe('STRONG')
     expect(
       screen.getByRole('heading', { name: 'Cumulative reach' }),
     ).toBeInTheDocument()
@@ -140,6 +142,30 @@ describe('PostWhatHappened', () => {
     })
 
     expect(screen.queryByText(/Half of its reach/)).not.toBeInTheDocument()
+  })
+
+  it('says once why there is nothing to compare with', () => {
+    renderCard({
+      ...VIEW,
+      metrics: [
+        { measure: 'reach', value: 900 },
+        { measure: 'clicks', value: 0 },
+      ],
+      typical: [],
+      pace: { halfLife: 1, typicalHalfLife: null, settledBy: null },
+    })
+
+    expect(screen.getByText(/^No usual range yet: too few/)).toBeInTheDocument()
+    expect(screen.queryByText(/Half of its reach/)).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('your usual range at this age'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('leaves the line out while any measure has a range', () => {
+    renderCard()
+
+    expect(screen.queryByText(/No usual range yet/)).not.toBeInTheDocument()
   })
 
   it('draws a measure with no history as one dot at its age', () => {
