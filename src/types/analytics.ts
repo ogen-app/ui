@@ -34,7 +34,11 @@ export type AnalyticsMetrics = {
   saves: number
   clicks: number
   views: number
-  /** A fraction, not a percentage: 0.031 is 3.1%. */
+  /**
+   * Interactions (likes + comments + shares) ÷ reach, a fraction: 0.031 is
+   * 3.1%, and 0 when reach is 0. The server computes it from the counts
+   * (CON-596); it used to pass Zernio's percentage of impressions through.
+   */
   engagement_rate: number
 }
 
