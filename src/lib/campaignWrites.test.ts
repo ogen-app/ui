@@ -1,9 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import { campaignKey } from '@/hooks/useCampaigns'
 import type { Campaign } from '@/types/campaigns'
 import { setActiveWorkspaceId } from './activeWorkspace'
-import { queueCampaignWrite, WorkspaceChangedError } from './campaignWrites'
+import {
+  FLUSH_WAIT_MS,
+  queueCampaignWrite,
+  WorkspaceChangedError,
+} from './campaignWrites'
+import { flushAllPendingSaves } from './pendingSaves'
 
 const base = { id: 'c1', name: 'Spring', tag_ids: [] } as unknown as Campaign
 
@@ -62,6 +67,26 @@ describe('queueCampaignWrite', () => {
     // The first answer belongs to w1 and stays out of w2's cache.
     expect(qc.getQueryData(campaignKey('c1'))).toBeUndefined()
     setActiveWorkspaceId(null)
+  })
+
+  it('lets a flush go of a write that never settles, and forgets it', async () => {
+    vi.useFakeTimers()
+    try {
+      const qc = new QueryClient()
+      // A write held back offline and dropped by a switch: it never answers.
+      void queueCampaignWrite(qc, base, () => new Promise<Campaign>(() => {}))
+      await vi.advanceTimersByTimeAsync(0)
+      const flushed = flushAllPendingSaves()
+      await vi.advanceTimersByTimeAsync(FLUSH_WAIT_MS)
+      await flushed
+      // The next flush has nothing left to wait for.
+      let done = false
+      void flushAllPendingSaves().then(() => (done = true))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(done).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('carries on after a refused write', async () => {
