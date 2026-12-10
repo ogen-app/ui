@@ -29,7 +29,10 @@ keep it accurate when these rules change.
   (`demoPostStats`, built in the hook over the same post's figures) — the
   history, the usual range at every age and the half-lives — and hands that to
   the same mapper the live answer goes through, so the post's "What happened"
-  card can be looked at in every reading.
+  card can be looked at in every reading. `?analytics=thin` is the same demo
+  with the post read against too young a workspace — every comparison
+  `insufficient_history`, no band, no typical half-life — so the card's
+  "no usual range yet" state (CON-595) can be looked at too.
 
 - **Charts are hand-rolled SVG, except the full-card plots.**
   `components/analytics/charts.tsx` draws sparklines, heatmaps, the decay
@@ -50,6 +53,20 @@ keep it accurate when these rules change.
   no `capped`, no `max-w-content`, on the dashboards and on a post's
   analytics alike. Their dropdowns — a card's `choice`, the bars' `Picker` —
   are `TextSelect`'s `button` variant.
+
+- **The post's chart has a value axis: three round lines.** `axisTicks`
+  (`plot.tsx`) picks 0, a round middle and a round top at or above the
+  tallest thing drawn, and the top is the scale's ceiling, so 1,817 reach
+  reads 0 / 1,000 / 2,000 and a figure can be read off without a pointer.
+  The labels sit in a gutter sized in `ch` to the longest of them. With the
+  axis there, nothing under the bars restates their peak (CON-595).
+
+- **The post's engagement rate is interactions ÷ reach, divided on the
+  client.** `readMetrics` never reads the wire's `engagement_rate`: the tile,
+  the sparkline and the chart are one division of the figures the tiles
+  show, and with no reach there is no rate — never one per impression. The
+  wire's field was once Zernio's percentage of impressions and the tile read
+  123% (CON-595, CON-596).
 
 - **A measure is drawn in one shape, decided in one place.** `drawnSeries`
   (`analytics/format.ts`) says whether a series is accumulated, and both the

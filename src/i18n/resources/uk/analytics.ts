@@ -627,6 +627,8 @@ export const analytics: UkrainianTranslation['analytics'] = {
     axisDays: '{{formatted}} д',
     axisNow: 'зараз · {{span}}',
     tooltipUsual: 'зазвичай {{low}}–{{high}}',
+    noBaselineBasis:
+      'Звичайного діапазону ще немає: надто мало ваших дописів у {{platform}} мають записану історію, щоб було з чим порівняти цей.',
     noHistoryBasis:
       '«{{measure}}» зібрано як підсумок. Як воно набиралося, ніде не записано, тож форму графіка не побудувати.',
     noHourReached: 'Жодна година не охопила достатньо людей для ділення',

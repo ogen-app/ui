@@ -29,6 +29,11 @@ import {
 const ANALYTICS_MODES: { id: DemoMode; label: string; note: string }[] = [
   { id: 'live', label: 'Live', note: 'Whatever the API says' },
   { id: 'demo', label: 'Demo', note: 'Simulated numbers, a full dashboard' },
+  {
+    id: 'thin',
+    label: 'Thin baseline',
+    note: 'Demo, but a post has no usual range to compare with',
+  },
   { id: 'empty', label: 'No data', note: 'Wired up, nothing published yet' },
   {
     id: 'unavailable',

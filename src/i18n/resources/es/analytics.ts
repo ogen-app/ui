@@ -570,6 +570,8 @@ export const analytics: Translation['analytics'] = {
     axisDays: '{{formatted}} d',
     axisNow: 'ahora · {{span}}',
     tooltipUsual: 'habitual {{low}}–{{high}}',
+    noBaselineBasis:
+      'Aún no hay rango habitual: muy pocas de tus publicaciones en {{platform}} tienen un historial registrado con el que comparar esta.',
     noHistoryBasis:
       '{{measure}} se recogió como total. No se registró cómo llegó, así que no hay forma que dibujar.',
     noHourReached: 'Ninguna hora alcanzó a suficiente gente para dividir',

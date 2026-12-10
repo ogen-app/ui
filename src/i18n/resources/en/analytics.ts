@@ -616,6 +616,9 @@ export const analytics = {
     axisDays: '{{formatted}} d',
     axisNow: 'now · {{span}}',
     tooltipUsual: 'usual {{low}}–{{high}}',
+    // Under the chart when no tile has a usual range: why there is no band.
+    noBaselineBasis:
+      'No usual range yet: too few of your {{platform}} posts have a recorded history to compare this one with.',
     noHistoryBasis:
       '{{measure}} was collected as a total. Nothing recorded how it arrived, so there is no shape to draw.',
     noHourReached: 'No hour reached enough people to divide',
