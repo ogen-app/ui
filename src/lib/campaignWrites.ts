@@ -17,9 +17,9 @@ import type { Campaign } from '@/types/campaigns'
  *
  * The writes belong to the workspace they were queued in. The queue is a
  * pending save while it runs, so switching workspace waits for it
- * (`flushAllPendingSaves`), and a write whose turn comes after the switch
- * anyway is dropped rather than sent with the new workspace's header, as is
- * an answer that lands after it.
+ * (`flushAllPendingSaves`) — for `FLUSH_WAIT_MS` at most — and a write whose
+ * turn comes after the switch anyway is dropped rather than sent with the new
+ * workspace's header, as is an answer that lands after it.
  */
 const queues = new Map<string, Promise<unknown>>()
 
@@ -51,17 +51,27 @@ export function queueCampaignWrite<T extends Campaign>(
       return saved
     })
   queues.set(campaign.id, run)
-  const unregister = registerPendingSave(campaign.id, () =>
-    run.then(
-      () => {},
-      () => {},
-    ),
-  )
-  void run
-    .finally(() => {
-      unregister()
-      if (queues.get(campaign.id) === run) queues.delete(campaign.id)
-    })
-    .catch(() => {})
+  const unregister = registerPendingSave(campaign.id, async () => {
+    // Waited for, but not forever: a write the browser holds back while
+    // offline can be dropped from the mutation cache by a workspace switch,
+    // and then it never settles. Past the wait it is let go, so the next
+    // flush — the next switch — doesn't hang on it.
+    const settled = await Promise.race([
+      run.then(
+        () => true,
+        () => true,
+      ),
+      new Promise<false>((r) => setTimeout(() => r(false), FLUSH_WAIT_MS)),
+    ])
+    if (!settled) forget()
+  })
+  function forget() {
+    unregister()
+    if (queues.get(campaign.id) === run) queues.delete(campaign.id)
+  }
+  void run.finally(forget).catch(() => {})
   return run
 }
+
+/** How long a flush — a workspace switch, an assistant turn — waits for a write. */
+export const FLUSH_WAIT_MS = 10_000
