@@ -1859,6 +1859,9 @@ function PostEditorSurface({
                             // The copy is made from the stored post, so the
                             // words typed a moment ago are saved first.
                             setPreparingCopy(true)
+                            // The editor holds the last keystrokes for half
+                            // a second; hand them over before saving.
+                            liveFlush.current?.()
                             const saved = await saveNow()
                             setPreparingCopy(false)
                             if (!saved) return

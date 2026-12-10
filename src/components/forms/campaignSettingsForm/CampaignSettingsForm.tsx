@@ -18,6 +18,8 @@ import { useUpdateCampaign } from '@/hooks/useCampaigns'
 import { Card } from '@/components/ui/card'
 import { useRegisterSettingsSave } from '@/components/settings/settingsSave'
 import { campaignToPayload } from '@/lib/campaignPayload'
+import { queueCampaignWrite } from '@/lib/campaignWrites'
+import { useQueryClient } from '@tanstack/react-query'
 import { PageColumns } from '@/components/page-primitives/PageColumns'
 import { CampaignDangerZone } from './CampaignDangerZone'
 import { WorkspaceSettingsDoor } from './WorkspaceSettingsDoor'
@@ -71,18 +73,26 @@ export function CampaignSettingsForm({ campaign }: Props) {
   // header's Save button (settingsSave context), like the strategy page.
   const { isDirty } = form.formState
   const { mutateAsync: updateCampaign } = useUpdateCampaign()
+  const qc = useQueryClient()
   const save = useCallback(async () => {
     const v = form.getValues()
-    const payload = campaignToPayload(campaign, {
-      // A blank name would leave the campaign with no handle anywhere it is
-      // listed; the space is what the server accepts as "untitled".
-      name: v.name.trim() === '' ? ' ' : v.name,
-      tag_ids: v.tag_ids,
-    })
-    await updateCampaign({ id: campaign.id, payload })
+    // Queued with the Pinterest card's saves and built from the newest
+    // campaign at its turn, so it can't restate `target_platforms` from
+    // before a board the card just saved (`lib/campaignWrites`).
+    await queueCampaignWrite(qc, campaign, (latest) =>
+      updateCampaign({
+        id: campaign.id,
+        payload: campaignToPayload(latest, {
+          // A blank name would leave the campaign with no handle anywhere it
+          // is listed; the space is what the server accepts as "untitled".
+          name: v.name.trim() === '' ? ' ' : v.name,
+          tag_ids: v.tag_ids,
+        }),
+      }),
+    )
     // Re-baseline so the form is pristine against what was just saved.
     form.reset(v)
-  }, [campaign, form, updateCampaign])
+  }, [campaign, form, qc, updateCampaign])
   useRegisterSettingsSave('campaign-settings', isDirty, save)
 
   return (

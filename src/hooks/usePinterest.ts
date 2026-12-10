@@ -208,6 +208,7 @@ export function useCropAttachment(postId: string) {
     }) => cropAttachment(postId, attachmentId, rect),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: postAttachmentsKey(postId) })
+      void qc.invalidateQueries({ queryKey: ['post', postId, 'advice'] })
       invalidatePostLists(qc)
     },
   })

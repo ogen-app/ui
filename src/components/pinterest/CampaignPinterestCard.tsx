@@ -12,10 +12,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { campaignKey, useUpdateCampaign } from '@/hooks/useCampaigns'
+import { useUpdateCampaign } from '@/hooks/useCampaigns'
 import { usePinterestBoards, useRefreshBoards } from '@/hooks/usePinterest'
 import { usePlatformViews } from '@/hooks/usePlatforms'
 import { campaignToPayload } from '@/lib/campaignPayload'
+import { queueCampaignWrite } from '@/lib/campaignWrites'
 import { connectedAccounts } from '@/lib/platformDictionary'
 import { linkProblem, PINTEREST } from '@/lib/pinterest'
 import { accountLabel } from '@/lib/publishingAccount'
@@ -60,15 +61,14 @@ export function CampaignPinterestCard({ campaign }: { campaign: Campaign }) {
   }
   const problem = linkProblem(link)
 
-  // The options as this card last asked for them, ahead of the refetch, and
-  // the saves in the order they were made. Each save is built when its turn
-  // comes, from the newest campaign the cache holds with these options laid
-  // on it, so a board picked while the link was saving can't send the old
-  // link back — and the last answer is the last choice.
+  // The options as this card last asked for them, drawn until the server's
+  // answer lands. The saves go through the campaign's write queue
+  // (`lib/campaignWrites`), shared with the page's header Save: each is built
+  // at its turn from the newest campaign, so neither can send back a value
+  // the other has just changed, and the last answer is the last choice.
   const [pendingOptions, setPendingOptions] =
     useState<CampaignPlatformOptions | null>(null)
   const pending = useRef<CampaignPlatformOptions | null>(null)
-  const queue = useRef<Promise<unknown>>(Promise.resolve())
 
   if (!view || !entry) return null
   const accounts = connectedAccounts(view)
@@ -78,23 +78,19 @@ export function CampaignPinterestCard({ campaign }: { campaign: Campaign }) {
     pending.current = next
     setPendingOptions(next)
     const platformId = entry.id
-    queue.current = queue.current
+    void queueCampaignWrite(qc, campaign, (latest) =>
+      mutateAsync({
+        id: campaign.id,
+        payload: campaignToPayload(latest, {
+          target_platforms: latest.target_platforms.map((tp) =>
+            tp.id === platformId
+              ? { ...tp, options: cleanOptions(pending.current ?? next) }
+              : tp,
+          ),
+        }),
+      }),
+    )
       .catch(() => {})
-      .then(() => {
-        const latest =
-          qc.getQueryData<Campaign>(campaignKey(campaign.id)) ?? campaign
-        const wanted = pending.current ?? next
-        return mutateAsync({
-          id: campaign.id,
-          payload: campaignToPayload(latest, {
-            target_platforms: latest.target_platforms.map((tp) =>
-              tp.id === platformId
-                ? { ...tp, options: cleanOptions(wanted) }
-                : tp,
-            ),
-          }),
-        })
-      })
       // Settled either way — refused, the card goes back to what the server
       // holds — unless a newer choice is already on its way.
       .finally(() => {

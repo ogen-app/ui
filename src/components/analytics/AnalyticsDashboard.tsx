@@ -253,7 +253,10 @@ export function AnalyticsDashboard({
           {/* An account's own Pinterest numbers, with the add-on (CON-591). */}
           {/* The period asked for when the address names one, else the one
               the overview resolved — never the server's own default. */}
-          <PinterestAccountCards range={range ?? overview.range} />
+          {/* Left out when the platforms chosen above don't include it. */}
+          {(slugs.length === 0 || slugs.includes('pinterest')) && (
+            <PinterestAccountCards range={range ?? overview.range} />
+          )}
         </PageGrid>
       </div>
     </div>
