@@ -285,7 +285,9 @@ export function hourTicks(t: TFunction, ageHours: number): HourTick[] {
   const age = Math.max(1, ageHours)
   const days = age > DAYS_AFTER_HOURS
   const unit = days ? 24 : 1
-  const steps = days ? [1, 2, 7, 14, 30, 60] : [1, 2, 3, 6, 12, 24, 48]
+  // No gap between 2 and 7 days: a nine-day post on weeks reads "7 d" and
+  // nothing else, where 3 d and 6 d give the bend something to be read against.
+  const steps = days ? [1, 2, 3, 5, 7, 14, 30, 60] : [1, 2, 3, 6, 12, 24, 48]
   const span = age / unit
   const step = steps.find((s) => span / s <= 4) ?? steps[steps.length - 1]
   const label = (n: number) =>

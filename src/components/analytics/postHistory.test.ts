@@ -166,6 +166,25 @@ describe('hourTicks', () => {
       true,
     )
   })
+
+  it('fills a nine-day post with day steps rather than one week', () => {
+    expect(hourTicks(t, 216).map((tick) => tick.label)).toEqual([
+      'published',
+      '3 d',
+      '6 d',
+      'now · 9 d',
+    ])
+  })
+
+  it('steps in fives across three weeks', () => {
+    expect(hourTicks(t, 480).map((tick) => tick.label)).toEqual([
+      'published',
+      '5 d',
+      '10 d',
+      '15 d',
+      'now · 20 d',
+    ])
+  })
 })
 
 describe('totalAt', () => {
