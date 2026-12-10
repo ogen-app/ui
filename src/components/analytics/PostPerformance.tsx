@@ -25,6 +25,7 @@ import { Basis, NotYet } from './shell'
 import { Chip } from '@/components/ui/chip'
 import { PINTEREST } from '@/lib/pinterest'
 import {
+  MEASURES,
   readingShape,
   type Insight,
   type MeasureId,
@@ -348,6 +349,7 @@ function MeasureChart({
   const cumulative = mode === 'cumulative'
   const points = postSeries(view, measure, shown)
   const format = (v: number) => formatMeasure(t, measure, v)
+  const integer = MEASURES[measure].format === 'count'
 
   // The band is the server's usual range at each age, behind the running total
   // only: a per-hour column has no "usual" the curve can speak for. The rate
@@ -401,6 +403,7 @@ function MeasureChart({
             ticks={hourTicks(t, view.ageHours)}
             fromZero={startsAtZero(measure)}
             endValue={metric.value}
+            integer={integer}
             formatValue={format}
           />
           <Basis>
@@ -435,23 +438,9 @@ function MeasureChart({
             band={curve}
             flatBand={flatBand}
             fromZero={startsAtZero(measure)}
+            integer={integer}
             formatValue={format}
           />
-          {/*
-            The bars' scale, said once. The running total ends on its own
-            figure; a column chart has no number on it otherwise, and a scale
-            only a pointer can read is no scale for a keyboard.
-          */}
-          {!cumulative && (
-            <Basis className="text-right">
-              {t(
-                interval === 'hour'
-                  ? 'analytics.post.peakPerHour'
-                  : 'analytics.post.peakPerDay',
-                { value: format(peak(points)) },
-              )}
-            </Basis>
-          )}
         </div>
       )}
     </div>

@@ -627,8 +627,6 @@ export const analytics: UkrainianTranslation['analytics'] = {
     axisDays: '{{formatted}} д',
     axisNow: 'зараз · {{span}}',
     tooltipUsual: 'зазвичай {{low}}–{{high}}',
-    peakPerHour: 'пік — {{value}} за годину',
-    peakPerDay: 'пік — {{value}} за день',
     noHistoryBasis:
       '«{{measure}}» зібрано як підсумок. Як воно набиралося, ніде не записано, тож форму графіка не побудувати.',
     noHourReached: 'Жодна година не охопила достатньо людей для ділення',

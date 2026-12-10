@@ -101,10 +101,42 @@ export function plotIndex(
   return Math.max(0, Math.min(count - 1, Math.round(raw)))
 }
 
+/**
+ * The value axis as three round lines — the floor, the middle and the top —
+ * with the top the first round figure at or above `max` whose half is round
+ * too: 1,817 reach reads 0 / 1,000 / 2,000, and 1.8% reads 0 / 1% / 2%.
+ *
+ * Three rather than five: the axis is there so a figure can be read off the
+ * plot without a pointer, not to grid the card. `integer` keeps a count's
+ * steps whole, so four saves never put "1.5" on the axis.
+ */
+export function axisTicks(
+  max: number,
+  { integer = false }: { integer?: boolean } = {},
+): [number, number, number] {
+  const half = Math.max(max, 0) / 2
+  const power = half > 0 ? 10 ** Math.floor(Math.log10(half)) : 1
+  const step =
+    [1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10]
+      .map((m) => m * power)
+      .find((s) => s >= half && (!integer || Number.isInteger(s))) ?? 10 * power
+  const whole = integer ? Math.max(1, Math.ceil(step)) : step
+  return [0, whole, 2 * whole]
+}
+
 export function buildScale(
   series: Point[][],
   height: number,
-  { floor = false, headroom = 1 }: { floor?: boolean; headroom?: number } = {},
+  {
+    floor = false,
+    headroom = 1,
+    ceiling,
+  }: {
+    floor?: boolean
+    headroom?: number
+    /** A fixed top, for a plot with a value axis (see {@link axisTicks}). */
+    ceiling?: number
+  } = {},
 ) {
   const values = series.flat().map((p) => p.value)
   // A running total starts from nothing, so the floor belongs on the scale. A
@@ -114,7 +146,12 @@ export function buildScale(
   const min = values.length ? Math.min(...values) : 0
   const max = values.length ? Math.max(...values) : 1
   // A flat line still needs a band to sit in, or the scale divides by zero.
-  const [lo, hi] = max === min ? [min - 1, max + 1] : [min, max * headroom]
+  const [lo, hi] =
+    ceiling !== undefined && ceiling > min
+      ? [min, ceiling]
+      : max === min
+        ? [min - 1, max + 1]
+        : [min, max * headroom]
 
   return scaleLinear<number>({
     domain: [lo, hi],

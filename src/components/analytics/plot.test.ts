@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildScale, plotIndex, plotX } from './plot'
+import { axisTicks, buildScale, plotIndex, plotX } from './plot'
 import type { Point } from './types'
 
 /**
@@ -97,5 +97,28 @@ describe('plotX and plotIndex', () => {
     expect(plotX(0, one)).toBe(350)
     expect(plotIndex(0, one)).toBe(0)
     expect(plotIndex(700, one)).toBe(0)
+  })
+})
+
+describe('axisTicks', () => {
+  it('tops a count on the first round figure with a round half', () => {
+    expect(axisTicks(1817, { integer: true })).toEqual([0, 1000, 2000])
+    expect(axisTicks(1400, { integer: true })).toEqual([0, 750, 1500])
+  })
+
+  it('reads a rate in round percentages', () => {
+    const [, mid, top] = axisTicks(0.0182)
+    expect(mid).toBeCloseTo(0.01)
+    expect(top).toBeCloseTo(0.02)
+  })
+
+  it('keeps a small count whole', () => {
+    expect(axisTicks(3, { integer: true })).toEqual([0, 2, 4])
+    expect(axisTicks(0, { integer: true })).toEqual([0, 1, 2])
+  })
+
+  it('ends the scale on the top line', () => {
+    const y = buildScale([DAYS], 100, { floor: true, ceiling: 40 })
+    expect(y(40)).toBe(4)
   })
 })

@@ -616,8 +616,6 @@ export const analytics = {
     axisDays: '{{formatted}} d',
     axisNow: 'now · {{span}}',
     tooltipUsual: 'usual {{low}}–{{high}}',
-    peakPerHour: 'peak {{value}} an hour',
-    peakPerDay: 'peak {{value}} a day',
     noHistoryBasis:
       '{{measure}} was collected as a total. Nothing recorded how it arrived, so there is no shape to draw.',
     noHourReached: 'No hour reached enough people to divide',
