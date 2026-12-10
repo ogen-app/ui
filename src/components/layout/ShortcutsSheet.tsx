@@ -6,7 +6,6 @@ import {
   Compass01Icon,
   FilterHorizontalIcon,
   LeftToRightListBulletIcon,
-  Megaphone01Icon,
   SidebarLeftIcon,
 } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
@@ -37,6 +36,14 @@ const GROUP_ICON: Record<ShortcutGroup, IconSvgElement> = {
   step: ArrowLeftRightIcon,
   filter: FilterHorizontalIcon,
 }
+
+/**
+ * The glyphs' sizes. The menu draws a place at 18px; at 16 the set's 1.5
+ * stroke thins to a broken line, so the sheet draws the places a step larger
+ * than the rail and the group heads at the rail's own size.
+ */
+const PLACE_GLYPH = 20
+const GROUP_GLYPH = 18
 
 /** Keys drawn as symbols rather than words. */
 const SYMBOL: Record<string, string> = {
@@ -148,8 +155,8 @@ function Group({
   const { t } = useTranslation()
   return (
     <section className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-2 text-tertiary-foreground">
-        <NavIcon icon={GROUP_ICON[group]} size={16} />
+      <div className="flex items-center gap-2 text-secondary-foreground">
+        <NavIcon icon={GROUP_ICON[group]} size={GROUP_GLYPH} />
         <SmallHeading>{t(`shortcuts.group.${group}`)}</SmallHeading>
         {here && (
           <span className="ml-auto text-xs text-accent">
@@ -175,13 +182,12 @@ function GoRow({
     inCampaign && entry.campaign !== 'workspace' ? entry.campaign : null
   const label = campaign ? campaign.label : entry.label
   const place = campaign ? campaign.place : entry.place
-  const glyph =
-    place === 'campaigns'
-      ? { icon: Megaphone01Icon, tone: undefined }
-      : placeGlyph(place)
+  // The Campaigns list is the menu's Overview row with no campaign chosen,
+  // so it is drawn with the Overview's glyph and hue.
+  const glyph = placeGlyph(place === 'campaigns' ? 'overview' : place)
   return (
     <Row
-      glyph={<NavIcon icon={glyph.icon} tone={glyph.tone} size={16} />}
+      glyph={<NavIcon icon={glyph.icon} tone={glyph.tone} size={PLACE_GLYPH} />}
       label={<Trans i18nKey={`shortcuts.${label}`} components={{ k: MARK }} />}
       note={campaign?.narrowed ? t('shortcuts.thisCampaign') : undefined}
       keys={<Sequence letter={entry.keys[0].key} />}
