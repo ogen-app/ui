@@ -86,6 +86,8 @@ export const telegram: Translation['telegram'] = {
     general: 'General',
     generalSub: 'Tema predeterminado',
     recent: 'Temas recientes en {{chat}}',
+    topicsFailed: 'No se pudieron cargar los temas recientes.',
+    topicsRetry: 'Reintentar',
     topicSub: 'Tema {{id}}',
     topicName: 'Tema {{id}}',
     pasteLabel: 'Otro tema: pega el enlace de cualquier mensaje suyo',

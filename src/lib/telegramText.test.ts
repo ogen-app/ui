@@ -100,6 +100,12 @@ describe('telegram length', () => {
     )
     expect(markdownToSocialText('a || b')).toBe('a || b')
   })
+
+  it('leaves inline code as typed, bars and stars included', () => {
+    expect(markdownToSocialText('run `a||b||c` now')).toBe('run a||b||c now')
+    expect(markdownToSocialText('`||x||` and ||y||')).toBe('||x|| and y')
+    expect(markdownToSocialText('`**not bold**`')).toBe('**not bold**')
+  })
 })
 
 describe('topicFromLink', () => {

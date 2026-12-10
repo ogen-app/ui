@@ -90,6 +90,9 @@ export const telegram = {
     general: 'General',
     generalSub: 'Default topic',
     recent: 'Recent topics in {{chat}}',
+    /** The recent-topics lookup failed; the General topic and pasting a link still work. */
+    topicsFailed: "Couldn't load the recent topics.",
+    topicsRetry: 'Try again',
     topicSub: 'Topic {{id}}',
     topicName: 'Topic {{id}}',
     pasteLabel: 'Another topic: paste a link to any message in it',
