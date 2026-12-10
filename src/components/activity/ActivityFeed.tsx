@@ -47,6 +47,8 @@ import {
 import type { ActivityReportSummary } from '@/types/activity'
 import type { AppNotification } from '@/types/notifications'
 import { cn } from '@/lib'
+import { CARD_CURSOR } from '@/components/page-primitives/listCards'
+import { LIST_ROW, LIST_ROW_LINK, useListKeys } from '@/hooks/useListKeys'
 import { useDayLabel, useTimeLabel } from '@/hooks/useActivityLabels'
 
 /**
@@ -138,6 +140,10 @@ export function ActivityFeed() {
     [entries, recent],
   )
 
+  // j / k and Enter over the entries, across the days (CON-582).
+  const listRef = useRef<HTMLDivElement>(null)
+  useListKeys(listRef, { selectable: false })
+
   // The feed is already in time order; grouping only cuts it into days.
   const days = useMemo(() => {
     const out: { date: string; entries: ActivityEntry[] }[] = []
@@ -168,7 +174,7 @@ export function ActivityFeed() {
 
   return (
     <PageContainer variant="fullFlex">
-      <div className="h-0 grow overflow-y-auto flex flex-col">
+      <div ref={listRef} className="h-0 grow overflow-y-auto flex flex-col">
         <PageHeader title={t('activity.title')} scrollAway />
 
         {/* A source failed while another answered. Above the cards and above
@@ -453,6 +459,7 @@ function EntrySection({
   // doing that work.
   const className = cn(
     'group flex flex-col gap-3 border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0',
+    CARD_CURSOR,
     divided && 'border-t-0 pt-2',
   )
 
@@ -464,6 +471,7 @@ function EntrySection({
       // mostly-zero tiles per day turned the page into a wall. Everything else
       // — by channel, by author, which posts failed — stays in the report.
       <Link
+        {...LIST_ROW_LINK}
         to="/activity/$date"
         params={{ date: entry.report.date }}
         className={className}
@@ -484,7 +492,7 @@ function EntrySection({
 
   if (isTaskEntry(entry)) {
     return (
-      <div className={className}>
+      <div {...LIST_ROW} className={className}>
         {heading(
           entry.kind === 'task_completed' ? (
             <CheckCircleIcon
@@ -529,7 +537,7 @@ function EntrySection({
     // cannot place. The row still says what happened, which is the part that
     // matters; it just makes no promise about going anywhere.
     return (
-      <div {...sight} className={className}>
+      <div {...sight} {...LIST_ROW} className={className}>
         {heading(icon, title, false)}
       </div>
     )
@@ -538,6 +546,7 @@ function EntrySection({
   return (
     <Link
       {...sight}
+      {...LIST_ROW_LINK}
       to={target.to}
       params={target.params}
       hash={target.hash}

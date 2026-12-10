@@ -36,6 +36,13 @@ export const profile: Translation['profile'] = {
     connectedToast: 'Google conectado',
     connectFailedToast: 'No hemos podido conectar Google',
   },
+  keyboard: {
+    title: 'Teclado',
+    singleKeys: 'Atajos de una sola tecla',
+    singleKeysBody:
+      'g y una letra para ir a otro sitio, j y k para moverte por una lista, x para seleccionar. Desactívalos si tu lector de pantalla o tu control por voz escribe letras como órdenes. Las flechas, Intro y Esc siguen funcionando. Solo en este dispositivo.',
+    showAll: 'Ver todos los atajos',
+  },
   dangerZone: {
     title: 'Zona de peligro',
     body: 'Salir de este espacio te quita el acceso y elimina todo lo que creaste en él — para todos. Tu cuenta de acceso y tus otros espacios no se tocan. Esto no se puede deshacer.',

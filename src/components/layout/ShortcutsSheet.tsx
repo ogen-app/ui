@@ -1,25 +1,50 @@
-import { useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useRouterState } from '@tanstack/react-router'
+import {
+  ArrowLeftRightIcon,
+  Compass01Icon,
+  FilterHorizontalIcon,
+  LeftToRightListBulletIcon,
+  Megaphone01Icon,
+  SidebarLeftIcon,
+} from '@hugeicons/core-free-icons'
+import type { IconSvgElement } from '@hugeicons/react'
+import { NavIcon } from '@/components/layout/nav/NavIcon'
+import { placeGlyph } from '@/components/layout/nav/placeGlyph'
 import { ModalContainer } from '@/components/ui/modal'
-import { campaignIdOf } from '@/lib/shortcuts'
+import { useShortcutHandlers } from '@/hooks/useShortcuts'
+import type { Combo } from '@/lib/hotkeys'
+import {
+  campaignIdOf,
+  GO_SHORTCUTS,
+  rowKeys,
+  shortcut,
+  SHORTCUTS,
+  SHORTCUT_GROUPS,
+  type GoShortcut,
+  type ShortcutGroup,
+} from '@/lib/shortcuts'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { useShortcutsStore } from '@/stores/shortcutsStore'
 
-type GoRow = {
-  key: string
-  label:
-    | 'ideas'
-    | 'assets'
-    | 'campaigns'
-    | 'analytics'
-    | 'workspaceSettings'
-    | 'settings'
-    | 'strategy'
-    | 'posts'
-    | 'calendar'
-  /** Inside a campaign, this row goes to the campaign's own section. */
-  campaigns?: boolean
+/** Each group's heading glyph, in ink: the sheet scans by shape. */
+const GROUP_ICON: Record<ShortcutGroup, IconSvgElement> = {
+  go: Compass01Icon,
+  lists: LeftToRightListBulletIcon,
+  panels: SidebarLeftIcon,
+  step: ArrowLeftRightIcon,
+  filter: FilterHorizontalIcon,
 }
+
+/** Keys drawn as symbols rather than words. */
+const SYMBOL: Record<string, string> = {
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+}
+const WORD_KEYS = ['Enter', 'Escape', 'Home', 'End'] as const
 
 /** A key, drawn as a tile. */
 function Key({ children }: { children: string }) {
@@ -30,21 +55,50 @@ function Key({ children }: { children: string }) {
   )
 }
 
-/** One key, or two side by side for "g then a letter". */
-function Keys({ keys }: { keys: string[] }) {
+/** How a key's cap reads: a symbol, a word in the language, or the key. */
+function useKeyCap() {
+  const { t } = useTranslation()
+  return (key: string) =>
+    SYMBOL[key] ??
+    ((WORD_KEYS as readonly string[]).includes(key)
+      ? t(`shortcuts.key.${key as (typeof WORD_KEYS)[number]}`)
+      : key)
+}
+
+/** Each way to press a shortcut, side by side; ⇧ is a tile of its own. */
+function Combos({ combos }: { combos: Combo[] }) {
+  const { t } = useTranslation()
+  const cap = useKeyCap()
+  const spoken = combos.map((c) =>
+    c.shift ? t('shortcuts.withShift', { key: cap(c.key) }) : cap(c.key),
+  )
+  return (
+    <span
+      className="flex shrink-0 items-center gap-2"
+      aria-label={spoken.reduce((first, second) =>
+        t('shortcuts.either', { first, second }),
+      )}
+    >
+      {combos.map((c) => (
+        <span key={`${c.shift ? '⇧' : ''}${c.key}`} className="flex gap-1">
+          {c.shift && <Key>⇧</Key>}
+          <Key>{cap(c.key)}</Key>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/** "g then a letter": the two keys side by side. */
+function Sequence({ letter }: { letter: string }) {
   const { t } = useTranslation()
   return (
     <span
       className="flex shrink-0 items-center gap-1"
-      aria-label={
-        keys.length === 2
-          ? t('shortcuts.sequence', { first: keys[0], second: keys[1] })
-          : keys[0]
-      }
+      aria-label={t('shortcuts.sequence', { first: 'g', second: letter })}
     >
-      {keys.map((key) => (
-        <Key key={key}>{key}</Key>
-      ))}
+      <Key>g</Key>
+      <Key>{letter}</Key>
     </span>
   )
 }
@@ -53,101 +107,130 @@ function Keys({ keys }: { keys: string[] }) {
 const MARK = <b className="font-semibold text-foreground" />
 
 function Row({
+  glyph,
   label,
-  keys,
   note,
+  keys,
 }: {
-  label: React.ReactNode
-  keys: string[]
+  glyph?: ReactNode
+  label: ReactNode
   note?: string
+  keys: ReactNode
 }) {
   return (
     <li className="flex h-10 items-center justify-between gap-4 text-sm text-foreground">
-      <span className="min-w-0 truncate">
-        {label}
-        {note && (
-          <span className="ml-2 text-xs text-secondary-foreground">{note}</span>
-        )}
+      <span className="flex min-w-0 items-center gap-2">
+        {glyph}
+        <span className="min-w-0 truncate">
+          {label}
+          {note && (
+            <span className="ml-2 text-xs text-secondary-foreground">
+              {note}
+            </span>
+          )}
+        </span>
       </span>
-      <Keys keys={keys} />
+      {keys}
     </li>
   )
 }
 
 function Group({
-  heading,
+  group,
+  here,
   children,
 }: {
-  heading: string
-  children: React.ReactNode
+  group: ShortcutGroup
+  here: boolean
+  children: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <section className="flex flex-col gap-1.5">
-      <h3 className="text-sm font-medium text-secondary-foreground">
-        {heading}
+      <h3 className="flex items-center gap-2 text-sm font-medium text-secondary-foreground">
+        <NavIcon icon={GROUP_ICON[group]} size={16} />
+        {t(`shortcuts.group.${group}`)}
+        {here && (
+          <span className="ml-auto text-xs font-normal text-accent">
+            {t('shortcuts.onThisPage')}
+          </span>
+        )}
       </h3>
       {children}
     </section>
   )
 }
 
+/** A `g` row at the scope the sheet was opened in. */
+function GoRow({
+  entry,
+  inCampaign,
+}: {
+  entry: GoShortcut
+  inCampaign: boolean
+}) {
+  const { t } = useTranslation()
+  const campaign =
+    inCampaign && entry.campaign !== 'workspace' ? entry.campaign : null
+  const label = campaign ? campaign.label : entry.label
+  const place = campaign ? campaign.place : entry.place
+  const glyph =
+    place === 'campaigns'
+      ? { icon: Megaphone01Icon, tone: undefined }
+      : placeGlyph(place)
+  return (
+    <Row
+      glyph={<NavIcon icon={glyph.icon} tone={glyph.tone} size={16} />}
+      label={<Trans i18nKey={`shortcuts.${label}`} components={{ k: MARK }} />}
+      note={campaign?.narrowed ? t('shortcuts.thisCampaign') : undefined}
+      keys={<Sequence letter={entry.keys[0].key} />}
+    />
+  )
+}
+
 /**
- * The keyboard shortcuts sheet (CON-394), on `?` or the account menu's row.
+ * The keyboard shortcuts sheet (CON-394, CON-582), on `?` or the account
+ * menu's row — drawn from `lib/shortcuts`, so a key added there is a row here.
  *
- * The app's own `Modal` — its header, its × and its backdrop — so it reads
- * as every other overlay does. Two columns: Go to on the left; Anywhere, and
- * inside a campaign In this campaign, on the right. Quiet on purpose: no rules
- * between rows, the key's letter marked in ink rather than a colour, and
- * "then" said once under Go to rather than in every row.
+ * The app's own `Modal`, so it reads as every other overlay does. Two
+ * columns: Go to on the left, with each place's glyph and hue as the menu
+ * draws it, so the letter is tied to the row people already aim at; the other
+ * groups on the right, each headed by its own glyph. A group whose keys the
+ * page under the sheet has mounted says "On this page".
  *
- * Inside a campaign Ideas, Assets, Analytics and Settings say "this
- * campaign's", because there `g` takes them to the campaign's own; on a
- * workspace page the campaign-only keys are one line, not three dead rows.
+ * Inside a campaign the places narrow as `g` does: the Inbox row becomes the
+ * campaign's Overview, and the rest say "this campaign's".
  */
 export function ShortcutsSheet() {
   const { t } = useTranslation()
   const open = useShortcutsStore((s) => s.open)
   const setOpen = useShortcutsStore((s) => s.setOpen)
+  const registrations = useShortcutsStore((s) => s.registrations)
+  const singleKeys = useSettingsStore((s) => s.singleKeyShortcuts)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const inCampaign = campaignIdOf(pathname) !== null
 
-  // `?` again closes it. The sheet is a dialog, so the app's shortcuts stay
-  // quiet inside it; this one listener is its own.
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      // The app's own rule for `?`: Shift and AltGr pass, ⌘ and Ctrl alone
-      // are the browser's.
-      if (
-        event.key === '?' &&
-        !event.metaKey &&
-        !(event.ctrlKey && !event.altKey)
-      ) {
-        event.preventDefault()
-        setOpen(false)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, setOpen])
+  // `?` again closes it — the sheet's own key while it is open.
+  useShortcutHandlers('dialog', { 'sheet.close': () => setOpen(false) }, open)
 
-  const goRows: GoRow[] = [
-    { key: 'i', label: 'ideas', campaigns: true },
-    { key: 'a', label: 'assets', campaigns: true },
-    { key: 'c', label: 'campaigns' },
-    { key: 'n', label: 'analytics', campaigns: true },
-    { key: 't', label: 'strategy', campaigns: true },
-    inCampaign
-      ? { key: 's', label: 'settings', campaigns: true }
-      : { key: 's', label: 'workspaceSettings' },
-  ]
-  const campaignRows: GoRow[] = [
-    { key: 'p', label: 'posts' },
-    { key: 'r', label: 'calendar' },
-  ]
-  const goLabel = (row: GoRow) => (
-    <Trans i18nKey={`shortcuts.go.${row.label}`} components={{ k: MARK }} />
+  // A group is on this page when a screen or a list under the sheet has
+  // mounted handlers for it; the app's are everywhere.
+  const here = new Set(
+    registrations
+      .filter((r) => r.scope === 'screen' || r.scope === 'list')
+      .flatMap((r) => r.ids.map((id) => shortcut(id)?.group)),
   )
+
+  const rowsOf = (group: ShortcutGroup) =>
+    SHORTCUTS.filter(
+      (s) => s.group === group && s.scope !== 'dialog' && !s.hidden,
+    ).map((entry) => (
+      <Row
+        key={entry.id}
+        label={t(`shortcuts.${entry.label}`)}
+        keys={<Combos combos={rowKeys(entry)} />}
+      />
+    ))
 
   return (
     <ModalContainer
@@ -156,53 +239,29 @@ export function ShortcutsSheet() {
       title={t('shortcuts.title')}
       size="xlarge"
     >
+      {!singleKeys && (
+        <p className="mb-6 text-sm text-foreground">
+          {t('shortcuts.singleKeysOff')}
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-x-11 gap-y-6 md:grid-cols-2">
-        <Group heading={t('shortcuts.goTo')}>
+        <Group group="go" here={false}>
           <p className="text-sm text-secondary-foreground">
             {t('shortcuts.goHint')}
           </p>
           <ul>
-            {goRows.map((row) => (
-              <Row
-                key={row.label}
-                label={goLabel(row)}
-                keys={['g', row.key]}
-                note={
-                  inCampaign && row.campaigns
-                    ? t('shortcuts.thisCampaign')
-                    : undefined
-                }
-              />
+            {GO_SHORTCUTS.map((entry) => (
+              <GoRow key={entry.id} entry={entry} inCampaign={inCampaign} />
             ))}
           </ul>
         </Group>
 
         <div className="flex flex-col gap-6">
-          <Group heading={t('shortcuts.anywhere')}>
-            <ul>
-              <Row label={t('shortcuts.action.toggleMenu')} keys={['[']} />
-              <Row label={t('shortcuts.action.toggleRight')} keys={[']']} />
-              <Row label={t('shortcuts.action.openAssistant')} keys={['o']} />
-              <Row label={t('shortcuts.action.filterDetail')} keys={['/']} />
-            </ul>
-          </Group>
-          {inCampaign ? (
-            <Group heading={t('shortcuts.inCampaign')}>
-              <ul>
-                {campaignRows.map((row) => (
-                  <Row
-                    key={row.label}
-                    label={goLabel(row)}
-                    keys={['g', row.key]}
-                  />
-                ))}
-              </ul>
+          {SHORTCUT_GROUPS.filter((g) => g !== 'go').map((group) => (
+            <Group key={group} group={group} here={here.has(group)}>
+              <ul>{rowsOf(group)}</ul>
             </Group>
-          ) : (
-            <p className="text-sm text-secondary-foreground">
-              {t('shortcuts.campaignNote')}
-            </p>
-          )}
+          ))}
         </div>
       </div>
 

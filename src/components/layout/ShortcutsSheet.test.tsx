@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { i18next, loadLocaleResources } from '@/i18n'
+import { useShortcutHandlers } from '@/hooks/useShortcuts'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { useShortcutsStore } from '@/stores/shortcutsStore'
 import { ShortcutsSheet } from './ShortcutsSheet'
 
@@ -13,43 +15,93 @@ vi.mock('@tanstack/react-router', () => ({
   }) => select({ location: { pathname } }),
 }))
 
-function open(at: string) {
+/** A page under the sheet with a list on it. */
+function ListPage() {
+  useShortcutHandlers('list', { 'list.next': () => {} })
+  return null
+}
+
+function open(at: string, page = false) {
   pathname = at
   useShortcutsStore.setState({ open: true })
-  return render(<ShortcutsSheet />)
+  return render(
+    <>
+      {page && <ListPage />}
+      <ShortcutsSheet />
+    </>,
+  )
 }
 
 beforeEach(() => {
-  useShortcutsStore.setState({ open: false })
+  useShortcutsStore.setState({ open: false, registrations: [] })
+  useSettingsStore.setState({ singleKeyShortcuts: true })
 })
 
 describe('ShortcutsSheet', () => {
-  it('lists the workspace’s places, and names the campaign keys in one line', () => {
+  it('lists every place `g` goes, the workspace’s outside a campaign', () => {
     open('/ideas')
     expect(screen.getByText('Ogen keyboard shortcuts')).toBeInTheDocument()
     const text = document.body.textContent
-    expect(text).toContain('Workspace settings')
-    expect(text).toContain('Posts and Calendar have keys inside a campaign.')
-    expect(screen.queryByText('In this campaign')).not.toBeInTheDocument()
+    for (const place of [
+      'Inbox',
+      'Workspace settings',
+      'Posts',
+      'Calendar',
+      'Activity',
+    ])
+      expect(text).toContain(place)
     expect(screen.queryByText('this campaign’s')).not.toBeInTheDocument()
   })
 
-  it('inside a campaign, adds its own rows and says whose sections they are', () => {
+  it('narrows the places inside a campaign, the Inbox to its Overview', () => {
     open('/campaigns/c1/strategy')
-    expect(screen.getByText('In this campaign')).toBeInTheDocument()
-    expect(screen.getAllByText('this campaign’s')).toHaveLength(5)
-    expect(document.body.textContent).not.toContain('Workspace settings')
+    const text = document.body.textContent
+    expect(text).toContain('Overview')
+    expect(text).not.toContain('Inbox')
+    expect(text).not.toContain('Workspace settings')
+    // Every place but the Overview and Campaigns is the campaign's own.
+    expect(screen.getAllByText('this campaign’s')).toHaveLength(8)
+  })
+
+  it('heads each group, and draws every key the table has', () => {
+    open('/ideas')
+    for (const group of ['Go to', 'Lists', 'Panels', 'Step', 'Filter'])
+      expect(screen.getByRole('heading', { name: group })).toBeInTheDocument()
+    expect(screen.getByLabelText('j or ↓')).toBeInTheDocument()
+    expect(screen.getByLabelText('Shift x')).toBeInTheDocument()
+    expect(screen.getByLabelText('g, then h')).toBeInTheDocument()
+  })
+
+  it('marks the groups the page under it has keys for', () => {
+    open('/ideas', true)
+    expect(
+      screen.getByRole('heading', { name: /Lists.*On this page/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Panels' })).toBeInTheDocument()
+  })
+
+  it('says when single-key shortcuts are off', () => {
+    useSettingsStore.setState({ singleKeyShortcuts: false })
+    open('/ideas')
+    expect(screen.getByText(/Single-key shortcuts are off/)).toBeInTheDocument()
   })
 
   it('closes on `?`', () => {
     open('/ideas')
-    fireEvent.keyDown(window, { key: '?', shiftKey: true })
+    fireEvent.keyDown(screen.getByRole('dialog'), {
+      key: '?',
+      shiftKey: true,
+    })
     expect(useShortcutsStore.getState().open).toBe(false)
   })
 
   it('leaves Ctrl + `?` to the browser', () => {
     open('/ideas')
-    fireEvent.keyDown(window, { key: '?', ctrlKey: true, shiftKey: true })
+    fireEvent.keyDown(screen.getByRole('dialog'), {
+      key: '?',
+      ctrlKey: true,
+      shiftKey: true,
+    })
     expect(useShortcutsStore.getState().open).toBe(true)
   })
 
@@ -66,8 +118,8 @@ describe('ShortcutsSheet', () => {
       const text = document.body.textContent
       for (const english of [
         'Go to',
-        'Anywhere',
-        'In this campaign',
+        'Lists',
+        'Next row',
         'Strategy',
         'to close',
       ])

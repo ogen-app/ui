@@ -38,6 +38,8 @@ import { NotGroundedMark } from '@/components/grounding/NotGroundedMark'
 import { STATUS_ACCENT_COLOR, STATUS_ICON, STATUS_TEXT_COLOR } from './status'
 import { TickBox } from '@/components/ui/tick-box'
 import { useCalendarSelection } from './calendarSelection'
+import { INSET_CURSOR } from '@/components/page-primitives/listCards'
+import { LIST_OPEN, LIST_ROW, LIST_ROW_LINK } from '@/hooks/useListKeys'
 
 type PostCardProps = {
   post: Post
@@ -328,6 +330,9 @@ function PostCardComponent({
 
   const card = (
     <Link
+      // What Enter opens; with no tick beside it, the card is the row too.
+      {...LIST_OPEN}
+      {...(!selection && LIST_ROW_LINK)}
       to="/campaigns/$campaignId/posts/$postId"
       params={{ campaignId: post.campaign_id, postId: post.id }}
       draggable={draggable}
@@ -360,6 +365,7 @@ function PostCardComponent({
         // — the columns are flex-1 from a 150px floor, so the same card is
         // narrow on a seven-day week and roomy on a two-day one.
         '@container block cursor-pointer transition-shadow',
+        !selection && INSET_CURSOR,
         // Every card lies flat at rest, so a column reads as one surface
         // rather than a stack of chips, and the status accents are the only
         // thing varying across it. Elevation is reserved for the answer to
@@ -642,7 +648,10 @@ function PostCardComponent({
   // is two targets in one. It shows under the pointer, and on every card once
   // anything is ticked, so a selection is never invisible.
   return (
-    <div className="group/card relative w-full shrink-0">
+    <div
+      {...LIST_ROW}
+      className={cn('group/card relative w-full shrink-0', INSET_CURSOR)}
+    >
       {card}
       <TickBox
         checked={ticked}

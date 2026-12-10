@@ -22,6 +22,7 @@ import {
 } from '@/components/campaigns/overview/CampaignOverview.tsx'
 import { needsLines } from '@/components/campaigns/overview/needsLines'
 import { useCampaignSummaries } from '@/hooks/useCampaigns.ts'
+import { LIST_OPEN } from '@/hooks/useListKeys'
 import { usePlatformViews } from '@/hooks/usePlatforms.ts'
 import { campaignTypeInfo } from '@/lib/campaignTypeDictionary.ts'
 import { attentionItems } from '@/lib/campaignReadiness.ts'
@@ -81,6 +82,8 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
       {/* The whole row is the link, named for what it opens rather than read
           out as every figure and warning in one breath. */}
       <Link
+        // What Enter opens from the list (the list keys).
+        {...LIST_OPEN}
         to="/campaigns/$campaignId/overview"
         params={{ campaignId: campaign.id }}
         aria-label={t('campaigns.list.open', { name })}

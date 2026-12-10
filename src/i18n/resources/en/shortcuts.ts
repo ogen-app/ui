@@ -1,25 +1,50 @@
 /**
- * The keyboard shortcuts sheet (CON-394). Each label marks its key's letter
- * with `<k>`, so a language marks whichever letter the key is — and none,
- * where its word has no such letter.
+ * The keyboard shortcuts sheet (CON-394, CON-582), drawn from `lib/shortcuts`.
+ * Each `go` label marks its key's letter with `<k>`, so a language marks
+ * whichever letter the key is — and none, where its word has no such letter.
+ * `group`, `go` and `action` are the table's labels: a key added there with no
+ * label here fails `lib/shortcuts.test.ts`.
  */
 export const shortcuts = {
   title: 'Ogen keyboard shortcuts',
   menuItem: 'Keyboard shortcuts',
-  goTo: 'Go to',
   goHint: 'Press g, then the letter.',
-  anywhere: 'Anywhere',
-  inCampaign: 'In this campaign',
-  campaignNote: 'Posts and Calendar have keys inside a campaign.',
   thisCampaign: 'this campaign’s',
+  onThisPage: 'On this page',
   foot: '<k1>?</k1> or <k2>esc</k2> to close',
+  /** Single-key shortcuts switched off in the Profile (WCAG 2.1.4). */
+  singleKeysOff:
+    'Single-key shortcuts are off. Turn them back on in your profile.',
   /** A two-key shortcut, as a screen reader says it. */
   sequence: '{{first}}, then {{second}}',
+  /** Two ways to press one shortcut, as a screen reader says it. */
+  either: '{{first}} or {{second}}',
+  /** A key pressed with Shift, as a screen reader says it. */
+  withShift: 'Shift {{key}}',
+  /** The menu's edge, which toggles it: its title names the key. */
+  menuEdge: 'Toggle the menu ({{key}})',
+  /** Key caps that are words. Arrows and ⇧ are drawn as symbols. */
+  key: {
+    Enter: 'Enter',
+    Escape: 'esc',
+    Home: 'Home',
+    End: 'End',
+  },
+  group: {
+    go: 'Go to',
+    lists: 'Lists',
+    panels: 'Panels',
+    step: 'Step',
+    filter: 'Filter',
+  },
   go: {
+    inbox: 'Inbox',
+    overview: 'Overview',
     ideas: '<k>I</k>deas',
     assets: '<k>A</k>ssets',
     campaigns: '<k>C</k>ampaigns',
     analytics: 'A<k>n</k>alytics',
+    activity: 'Activit<k>y</k>',
     workspaceSettings: 'Workspace <k>s</k>ettings',
     settings: '<k>S</k>ettings',
     strategy: 'S<k>t</k>rategy',
@@ -30,6 +55,16 @@ export const shortcuts = {
     toggleMenu: 'Toggle the menu',
     toggleRight: 'Toggle the right panel',
     openAssistant: 'Open the assistant',
-    filterDetail: 'Add a filter detail, on Ideas and Assets',
+    openSheet: 'Show these shortcuts',
+    step: 'Previous or next period, or post',
+    filterDetail: 'Add a filter detail',
+    next: 'Next row',
+    previous: 'Previous row',
+    toggle: 'Select the row',
+    range: 'Select up to the row',
+    extend: 'Select as you move',
+    open: 'Open the row',
+    clear: 'Clear the selection',
+    ends: 'First or last row',
   },
 }

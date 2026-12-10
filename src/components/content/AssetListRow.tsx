@@ -16,6 +16,7 @@ import {
   useRetryAssetAnalysis,
 } from '@/hooks/useAssetAnalyses'
 import { ASSET_LIST_KEY } from '@/hooks/useContent'
+import { LIST_ROW } from '@/hooks/useListKeys'
 import { cn } from '@/lib'
 import {
   assetLink,
@@ -34,6 +35,7 @@ import { ingestFailureMessage } from '@/lib/uploadError'
 import type { AssetListItem } from '@/types/assetList'
 import {
   CARD,
+  CARD_CURSOR,
   CARD_GRID,
   CARD_GRID_WIDE,
   CARD_SELECTED,
@@ -96,6 +98,8 @@ function AssetListRowComponent({
 
   return (
     <li
+      // A row the list keys move through (CON-582).
+      {...LIST_ROW}
       // The whole card opens the asset, through its title's own link.
       onClick={(event) => {
         if (!opensCard(event)) return
@@ -107,6 +111,7 @@ function AssetListRowComponent({
         CARD_GRID,
         CARD_GRID_WIDE,
         'group cursor-pointer py-4',
+        CARD_CURSOR,
         selected ? CARD_SELECTED : CARD,
       )}
     >

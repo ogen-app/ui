@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   isTargetBusy,
-  shouldIgnoreAppShortcut,
-  shouldIgnoreHotkey,
+  isTyping,
+  keyOf,
+  shouldFire,
+  type Combo,
+  type KeyRule,
 } from './hotkeys'
 
 /**
@@ -64,6 +67,15 @@ describe('isTargetBusy', () => {
     expect(isTargetBusy(dialog.querySelector('button'))).toBe(true)
   })
 
+  it('lets a box through, so a list keeps its keys after a click on one', () => {
+    for (const html of [
+      '<input type="checkbox" />',
+      '<input type="radio" />',
+      '<button role="checkbox"></button>',
+    ])
+      expect(isTargetBusy(mount(html))).toBe(false)
+  })
+
   it('lets an ordinary control through', () => {
     const page = mount('<div><button></button><a href="#"></a></div>')
     expect(isTargetBusy(page.querySelector('button'))).toBe(false)
@@ -76,71 +88,120 @@ describe('isTargetBusy', () => {
   })
 })
 
-describe('shouldIgnoreHotkey', () => {
-  it('takes an ordinary keypress on the page', () => {
-    expect(shouldIgnoreHotkey(press(mount('<button></button>')))).toBe(false)
-  })
-
-  it('yields to whoever handled it first', () => {
-    const el = mount('<button></button>')
-    el.addEventListener('keydown', (e) => e.preventDefault())
-    expect(shouldIgnoreHotkey(press(el))).toBe(true)
-  })
-
-  it('ignores a held key', () => {
-    expect(
-      shouldIgnoreHotkey(press(mount('<button></button>'), { repeat: true })),
-    ).toBe(true)
-  })
-
-  it('leaves modified keys to the browser', () => {
-    const el = mount('<button></button>')
-    for (const modifier of [
-      'metaKey',
-      'ctrlKey',
-      'altKey',
-      'shiftKey',
-    ] as const) {
-      expect(shouldIgnoreHotkey(press(el, { [modifier]: true }))).toBe(true)
-    }
-  })
-
-  it('ignores a keypress aimed at a text field', () => {
-    expect(shouldIgnoreHotkey(press(mount('<textarea></textarea>')))).toBe(true)
+describe('isTyping', () => {
+  it('is text entry only, not a dialog around a button', () => {
+    expect(isTyping(mount('<textarea></textarea>'))).toBe(true)
+    const dialog = mount('<div role="dialog"><button></button></div>')
+    expect(isTyping(dialog.querySelector('button'))).toBe(false)
   })
 })
 
-describe('shouldIgnoreAppShortcut', () => {
-  const at = (init: KeyboardEventInit, html = '<div tabindex="0"></div>') => {
-    let ignored: boolean | undefined
+describe('keyOf', () => {
+  const key = (init: KeyboardEventInit) =>
+    keyOf(new KeyboardEvent('keydown', init))
+
+  it('is the key, letters in lower case', () => {
+    expect(key({ key: 'g' })).toBe('g')
+    expect(key({ key: 'X', shiftKey: true })).toBe('x')
+    expect(key({ key: 'ArrowDown' })).toBe('ArrowDown')
+    expect(key({ key: '?' })).toBe('?')
+  })
+
+  it('reads a non-Latin layout’s letter by its position', () => {
+    // Ukrainian: the G key types п, the [ key х, the J key о.
+    expect(key({ key: 'п', code: 'KeyG' })).toBe('g')
+    expect(key({ key: 'о', code: 'KeyJ' })).toBe('j')
+    expect(key({ key: 'х', code: 'BracketLeft' })).toBe('[')
+    expect(key({ key: 'ї', code: 'BracketRight' })).toBe(']')
+  })
+
+  it('keeps a Latin layout’s own letters', () => {
+    // AZERTY: the key in QWERTY's Q place types a.
+    expect(key({ key: 'a', code: 'KeyQ' })).toBe('a')
+  })
+})
+
+describe('shouldFire', () => {
+  const at = (
+    init: KeyboardEventInit,
+    combo: Combo,
+    rule: KeyRule = {},
+    html = '<div tabindex="0"></div>',
+    singleKeys = true,
+  ) => {
+    let fired: boolean | undefined
     const el = mount(html)
     el.addEventListener('keydown', (e) => {
-      ignored = shouldIgnoreAppShortcut(e as KeyboardEvent)
+      fired = shouldFire(e as KeyboardEvent, combo, rule, singleKeys)
     })
     press(el, init)
-    return ignored
+    return fired
   }
 
-  it('takes a bare letter, and nothing with a modifier on it', () => {
-    expect(at({ key: 'g' })).toBe(false)
-    for (const mod of ['metaKey', 'ctrlKey', 'altKey', 'shiftKey'])
-      expect(at({ key: 'g', [mod]: true })).toBe(true)
+  it('takes a bare key, and nothing with ⌘, Ctrl or Alt on it', () => {
+    expect(at({ key: 'g' }, { key: 'g' })).toBe(true)
+    for (const mod of ['metaKey', 'ctrlKey', 'altKey'])
+      expect(at({ key: 'g', [mod]: true }, { key: 'g' })).toBe(false)
   })
 
-  it('takes `?`, which needs Shift on most layouts', () => {
-    expect(at({ key: '?', shiftKey: true })).toBe(false)
+  it('never takes ⌘B, which is bold in the editors', () => {
+    expect(at({ key: 'b', metaKey: true }, { key: 'b' })).toBe(false)
+    expect(at({ key: 'b', ctrlKey: true }, { key: 'b' })).toBe(false)
   })
 
-  it('takes `[` and `]` typed with AltGr, never with ⌘ or Ctrl alone', () => {
+  it('reads Shift as part of the combo', () => {
+    expect(at({ key: 'X', shiftKey: true }, { key: 'x' })).toBe(false)
+    expect(at({ key: 'X', shiftKey: true }, { key: 'x', shift: true })).toBe(
+      true,
+    )
+    expect(at({ key: 'x' }, { key: 'x', shift: true })).toBe(false)
+  })
+
+  it('takes `?` with Shift, and `[` `]` typed with AltGr, never Ctrl alone', () => {
+    const layout = { altGr: true, shiftFree: true }
+    expect(at({ key: '?', shiftKey: true }, { key: '?' }, layout)).toBe(true)
     // AltGr arrives as Ctrl + Alt on Windows and as Alt on a Mac.
-    expect(at({ key: '[', altKey: true })).toBe(false)
-    expect(at({ key: ']', ctrlKey: true, altKey: true })).toBe(false)
-    expect(at({ key: '[', metaKey: true })).toBe(true)
-    expect(at({ key: ']', ctrlKey: true })).toBe(true)
+    expect(at({ key: '[', altKey: true }, { key: '[' }, layout)).toBe(true)
+    expect(
+      at({ key: ']', ctrlKey: true, altKey: true }, { key: ']' }, layout),
+    ).toBe(true)
+    expect(at({ key: ']', ctrlKey: true }, { key: ']' }, layout)).toBe(false)
+    expect(at({ key: '[', metaKey: true }, { key: '[' }, layout)).toBe(false)
   })
 
-  it('stays out of a field and ignores a held key', () => {
-    expect(at({ key: 'g' }, '<input />')).toBe(true)
-    expect(at({ key: 'g', repeat: true })).toBe(true)
+  it('repeats only where the rule says so', () => {
+    expect(at({ key: 'g', repeat: true }, { key: 'g' })).toBe(false)
+    expect(at({ key: 'j', repeat: true }, { key: 'j' }, { repeat: true })).toBe(
+      true,
+    )
+  })
+
+  it('stays out of a field, and out of a dialog unless it is the dialog’s', () => {
+    expect(at({ key: 'g' }, { key: 'g' }, {}, '<input />')).toBe(false)
+    const inDialog = '<div role="dialog" tabindex="0"></div>'
+    expect(at({ key: '?' }, { key: '?' }, {}, inDialog)).toBe(false)
+    expect(at({ key: '?' }, { key: '?' }, { dialog: true }, inDialog)).toBe(
+      true,
+    )
+  })
+
+  it('keeps one-key shortcuts quiet when they are switched off', () => {
+    expect(at({ key: 'j' }, { key: 'j' }, {}, undefined, false)).toBe(false)
+    expect(
+      at({ key: 'ArrowDown' }, { key: 'ArrowDown' }, {}, undefined, false),
+    ).toBe(true)
+  })
+
+  it('leaves a key someone nearer has handled', () => {
+    let fired: boolean | undefined
+    const el = mount('<div tabindex="0"></div>')
+    el.addEventListener('keydown', (e) => e.preventDefault())
+    window.addEventListener(
+      'keydown',
+      (e) => (fired = shouldFire(e, { key: 'g' })),
+      { once: true },
+    )
+    press(el, { key: 'g' })
+    expect(fired).toBe(false)
   })
 })

@@ -40,6 +40,13 @@ export const profile = {
     connectedToast: 'Google connected',
     connectFailedToast: "Couldn't connect Google",
   },
+  keyboard: {
+    title: 'Keyboard',
+    singleKeys: 'Single-key shortcuts',
+    singleKeysBody:
+      'g and a letter to go somewhere, j and k to move through a list, x to select. Turn them off if your screen reader or voice control types letters as commands. Arrows, Enter and Esc keep working. On this device only.',
+    showAll: 'Show all shortcuts',
+  },
   dangerZone: {
     title: 'Danger Zone',
     /** Leave-workspace, not account deletion: CON-147 split memberships from

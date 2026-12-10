@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button.tsx'
@@ -12,6 +12,9 @@ import { ArchivedCampaigns } from '@/components/campaigns/ArchivedCampaigns.tsx'
 import { CampaignCard } from '@/components/campaigns/CampaignCard.tsx'
 import { CreateCampaignDialog } from '@/components/campaigns/CreateCampaignDialog.tsx'
 import { useCampaigns } from '@/hooks/useCampaigns.ts'
+import { LIST_ROW, useListKeys } from '@/hooks/useListKeys'
+import { CARD_CURSOR } from '@/components/page-primitives/listCards'
+import { cn } from '@/lib'
 import { awaiting } from '@/lib/fetched'
 import { campaignGroups } from '@/lib/campaignOverview'
 import { formatNumber } from '@/lib/intl'
@@ -51,6 +54,9 @@ function Campaigns() {
   const create = gate.intent(() => setCreating(true))
 
   const hasCampaigns = !!(campaigns && campaigns.length > 0)
+  // j / k and Enter over the cards, across the groups (CON-582).
+  const listRef = useRef<HTMLDivElement>(null)
+  useListKeys(listRef)
 
   // `awaiting`, not `isLoading` — see `lib/fetched`. Below this line the
   // screen is entitled to say the workspace has no campaigns.
@@ -89,7 +95,7 @@ function Campaigns() {
         {hasCampaigns ? (
           // Grouped by stage, as the Overview names them: what is out, what
           // is coming, what isn't set up, what is over.
-          <div className="flex flex-col gap-6 px-3 lg:px-6 pt-4">
+          <div ref={listRef} className="flex flex-col gap-6 px-3 lg:px-6 pt-4">
             {campaignGroups(campaigns!, new Date()).map((group) => (
               <section key={group.id} className="flex flex-col gap-3">
                 <h2 className="font-display text-base font-medium">
@@ -100,7 +106,11 @@ function Campaigns() {
                 </h2>
                 <ul className="flex flex-col gap-3">
                   {group.campaigns.map((campaign) => (
-                    <li key={campaign.id}>
+                    <li
+                      key={campaign.id}
+                      {...LIST_ROW}
+                      className={cn(CARD_CURSOR, 'rounded-md')}
+                    >
                       <CampaignCard campaign={campaign} />
                     </li>
                   ))}

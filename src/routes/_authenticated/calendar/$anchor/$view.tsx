@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { PageContainer } from '@/components/page-primitives/PageContainer'
@@ -15,7 +15,8 @@ import {
   parseAnchor,
 } from '@/components/campaigns/calendar/date'
 import { useCalendarSettings } from '@/hooks/useCalendarSettings'
-import { useHotkeys } from '@/hooks/useHotkeys'
+import { useShortcutHandlers } from '@/hooks/useShortcuts'
+import { useListKeys } from '@/hooks/useListKeys'
 import { useWorkspacePosts } from '@/hooks/usePosts'
 import { useRememberPostsPlace } from '@/hooks/usePostsPlace'
 import { WORKSPACE_PLACE } from '@/lib/postsPlace'
@@ -141,10 +142,13 @@ function WorkspaceCalendarView() {
         ? addMonths(anchorDate, direction)
         : addDays(anchorDate, direction * 7),
     )
-  useHotkeys({
-    ArrowLeft: () => step(-1),
-    ArrowRight: () => step(1),
+  useShortcutHandlers('screen', {
+    'step.previous': () => step(-1),
+    'step.next': () => step(1),
   })
+  // j / k walk the cards in time order (CON-582); nothing ticks here.
+  const gridRef = useRef<HTMLDivElement>(null)
+  useListKeys(gridRef, { pinned: 0 })
 
   return (
     <PageContainer variant="fullFlex" className="flex-row">
@@ -158,7 +162,7 @@ function WorkspaceCalendarView() {
           onSearchChange={handleSearchChange}
         />
         <div className="page-content-motion grid overflow-hidden h-full px-3 lg:px-6 pt-3">
-          <div className="flex flex-col h-full min-h-0 min-w-0">
+          <div ref={gridRef} className="flex flex-col h-full min-h-0 min-w-0">
             {settingsPending ? null : postsFailed ? (
               <p className="px-6 py-8 text-sm text-tertiary-foreground">
                 {t('calendar.loadFailed')}

@@ -74,7 +74,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarFooter className="h-14 shrink-0 flex-row items-center gap-0 border-t border-border p-0 px-3 lg:gap-0 lg:p-0 lg:px-3">
           <NavAccount />
         </SidebarFooter>
-        <SidebarRail />
+        {/* The edge toggles the menu; its title names the key that does. */}
+        <SidebarRail
+          title={t('shortcuts.menuEdge', { key: '[' })}
+          aria-label={t('shortcuts.menuEdge', { key: '[' })}
+        />
       </Sidebar>
     </>
   )

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { PostsEmptyState } from '@/components/campaigns/PostsEmptyState'
@@ -26,7 +26,8 @@ import { viewerTimeZone } from '@/lib/assetFilter'
 import { listFilter, type ViewPage } from '@/lib/viewContext'
 import { parseCalendarSearch } from '@/lib/postFilter'
 import { useCalendarSettings } from '@/hooks/useCalendarSettings'
-import { useHotkeys } from '@/hooks/useHotkeys'
+import { useShortcutHandlers } from '@/hooks/useShortcuts'
+import { useListKeys } from '@/hooks/useListKeys'
 import { useRememberPostsPlace } from '@/hooks/usePostsPlace'
 import type { Post } from '@/types/posts'
 import { awaiting } from '@/lib/fetched'
@@ -162,9 +163,9 @@ function CalendarView() {
         ? addMonths(anchorDate, direction)
         : addDays(anchorDate, direction * 7),
     )
-  useHotkeys({
-    ArrowLeft: () => step(-1),
-    ArrowRight: () => step(1),
+  useShortcutHandlers('screen', {
+    'step.previous': () => step(-1),
+    'step.next': () => step(1),
   })
 
   // Ticked posts (CON-472): by a card's corner box, or the assistant's select.
@@ -213,6 +214,14 @@ function CalendarView() {
     }),
     [selectedPosts],
   )
+  // j / k walk the cards in time order, `x` ticks (CON-582); ← → stay the
+  // period's step.
+  const gridRef = useRef<HTMLDivElement>(null)
+  useListKeys(gridRef, {
+    selected: selectedPosts.length,
+    onClear: () => setSelectedIds(new Set()),
+    pinned: 0,
+  })
   // Only the cards on screen can be ticked, and the rail says how many were.
   useAssistantRequest((action) => {
     if (action.type !== 'select' || action.selection?.kind !== 'post')
@@ -324,6 +333,7 @@ function CalendarView() {
           />
         ) : (
           <div
+            ref={gridRef}
             className={cn(
               'relative flex flex-1 min-h-0 min-w-0 flex-col',
               // While the bulk bar shows, its strip under the grid is the bar's

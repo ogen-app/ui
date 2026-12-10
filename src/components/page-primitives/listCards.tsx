@@ -45,6 +45,21 @@ export const CARD_GRID_WIDE =
 export const CARD = 'rounded-md border-quaternary bg-primary hover:bg-secondary'
 export const CARD_SELECTED = 'rounded-md border-accent/40 bg-accent/5'
 
+/**
+ * A card as the list keys' cursor (CON-582, `useListKeys`): focusable without
+ * an outline of its own, ringed while the keys are on it, and stopping clear of
+ * the pinned header when it scrolls up into view.
+ */
+export const CARD_CURSOR =
+  'outline-none scroll-mt-32 focus-visible:ring-2 focus-visible:ring-ring'
+
+/**
+ * The same cursor drawn inside the edge, for a row with no radius for a ring
+ * to follow or a neighbour flush against it: a table row, a calendar card.
+ */
+export const INSET_CURSOR =
+  'outline-none scroll-mt-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
+
 /** The cards' list: 4px between cards. */
 export const CARD_LIST = 'flex flex-col gap-1'
 

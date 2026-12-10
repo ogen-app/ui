@@ -14,6 +14,7 @@ import {
   useListAssistantPage,
 } from '@/hooks/useAssistantContext'
 import { useCompileIdeas, useDraftIdeas } from '@/hooks/useIdeaPosts'
+import { useListKeys } from '@/hooks/useListKeys'
 import {
   IdeaPostForm,
   type IdeaPostAnswer,
@@ -812,6 +813,7 @@ export function IdeasQuerySurface({
                 selecting={selecting}
                 onToggleRow={toggleRow}
                 onToggleBand={toggleBand}
+                onClearSelection={clearSelection}
                 writer={writer}
                 onDelete={(idea) =>
                   setConfirming({
@@ -1017,6 +1019,7 @@ function IdeaRows({
   selecting,
   onToggleRow,
   onToggleBand,
+  onClearSelection,
   writer,
   onDelete,
   revealId,
@@ -1039,6 +1042,8 @@ function IdeaRows({
   selecting: boolean
   onToggleRow: (id: string, shift: boolean) => void
   onToggleBand: (ids: string[]) => void
+  /** Esc's first job while something is ticked (the list keys). */
+  onClearSelection?: () => void
   writer: ReturnType<typeof useIdeaListWriter>
   onDelete: (idea: Idea) => void
   /** An idea a link opened (CON-481): its group unfolds to show it. */
@@ -1069,6 +1074,11 @@ function IdeaRows({
   // The head is the list's first band, so it always has an edge to pin under
   // the page header (CON-392).
   usePinnedBands(listRef, rows.length > 0, [rows, folded, group])
+  // j / k, x, Enter and Esc over the cards (CON-582).
+  useListKeys(listRef, {
+    selected: selecting ? 1 : 0,
+    onClear: onClearSelection,
+  })
 
   /** Each group's loaded cards, for its box. */
   const members = useMemo(() => {

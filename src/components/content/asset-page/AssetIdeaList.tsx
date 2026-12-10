@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +8,7 @@ import { CARD_LIST } from '@/components/page-primitives/listCards'
 import { useAnswerIdea } from '@/hooks/useAssetAnalyses'
 import { useIdeaDistill } from '@/hooks/useIdeaDistill'
 import { useIdeaClock } from '@/hooks/useIdeaClock'
+import { useListKeys } from '@/hooks/useListKeys'
 import { cn } from '@/lib'
 import { VERDICT_ICON } from '@/components/content/verdictIcons'
 import { VERDICT_ORDER, type VerdictKey } from '@/lib/assetList'
@@ -105,6 +106,9 @@ export function AssetIdeaList({
     })
   }
   const forCampaign = lens.campaign_id !== null && lens.campaign_name
+  // j / k and Enter over the cards (CON-582); nothing ticks here.
+  const listRef = useRef<HTMLUListElement>(null)
+  useListKeys(listRef)
 
   return (
     <section className="flex flex-col gap-3">
@@ -143,7 +147,7 @@ export function AssetIdeaList({
       ) : (
         // Every idea, not the first five: this list is what the page is for,
         // and a fold only hid the ones a reader came to compare.
-        <ul className={CARD_LIST}>
+        <ul ref={listRef} className={CARD_LIST}>
           {ideas.map((idea) => (
             <AssetIdeaCard
               key={idea.id}
