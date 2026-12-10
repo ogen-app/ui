@@ -6,6 +6,7 @@ import {
   getPlatformByZernioId,
 } from '@/lib/platformDictionary'
 import { makePlatform } from '@/lib/platformFixtures'
+import { flushPendingSave } from '@/lib/pendingSaves'
 import type { Campaign } from '@/types/campaigns'
 import { CampaignSettingsForm } from './CampaignSettingsForm'
 
@@ -127,8 +128,81 @@ describe('CampaignSettingsForm', () => {
           default_link: 'https://ogen.app/spring',
         },
       },
-      { id: 'Ig1', post_types: ['image-post'], options: undefined },
+      { id: 'Ig1', post_types: ['image-post'] },
     ])
+  })
+
+  it('follows a newer campaign while nothing is unsaved, and never writes the older options back', async () => {
+    const { rerender } = render(
+      <QueryWrapper>
+        <CampaignSettingsForm campaign={campaign} />
+      </QueryWrapper>,
+    )
+    // The campaign moved on elsewhere: a new link and another board.
+    const newer = {
+      ...campaign,
+      target_platforms: [
+        {
+          id: PIN,
+          post_types: ['image-post'],
+          options: {
+            default_boards: { k1: 'recipes' },
+            default_link: 'https://ogen.app/newer',
+          },
+        },
+        campaign.target_platforms[1],
+      ],
+    } as Campaign
+    rerender(
+      <QueryWrapper>
+        <CampaignSettingsForm campaign={newer} />
+      </QueryWrapper>,
+    )
+    expect(linkField().value).toBe('https://ogen.app/newer')
+
+    // Only the name changes here, so the Pinterest options go out as the
+    // campaign holds them now.
+    fireEvent.change(
+      screen.getByPlaceholderText('e.g. Spring product launch'),
+      {
+        target: { value: 'Summer recipes' },
+      },
+    )
+    await act(() => registered!.save())
+    const { payload } = update.mock.calls[0][0] as { payload: Campaign }
+    expect(payload.name).toBe('Summer recipes')
+    expect(payload.target_platforms[0].options).toEqual({
+      default_boards: { k1: 'recipes' },
+      default_link: 'https://ogen.app/newer',
+    })
+  })
+
+  it('makes an assistant turn wait for a save already on its way, without sending another', async () => {
+    let land!: () => void
+    update.mockImplementationOnce(
+      () => new Promise((resolve) => (land = () => resolve({}))),
+    )
+    render(
+      <QueryWrapper>
+        <CampaignSettingsForm campaign={campaign} />
+      </QueryWrapper>,
+    )
+    fireEvent.change(linkField(), {
+      target: { value: 'https://ogen.app/spring' },
+    })
+    const saving = registered!.save()
+    // What the assistant store does before a turn on this campaign.
+    let flushed = false
+    const flush = flushPendingSave('c1').then(() => (flushed = true))
+    await Promise.resolve()
+    expect(flushed).toBe(false)
+    await act(async () => {
+      land()
+      await saving
+      await flush
+    })
+    expect(flushed).toBe(true)
+    expect(update).toHaveBeenCalledTimes(1)
   })
 
   it('refuses a link the server would, before anything is sent', async () => {
