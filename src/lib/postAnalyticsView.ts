@@ -45,7 +45,11 @@ import type {
 /** What the post itself knows about the publication, from its own document. */
 export type PostFacts = {
   title: string
-  /** A row sqid or the wire slug — `usePlatformCatalog().resolve` takes either. */
+  /**
+   * The wire slug, resolved by the caller. A sqid still resolves for display
+   * (`usePlatformCatalog().resolve` takes either), but the measure rules —
+   * which zeros are absences, whether views lead — only know slugs.
+   */
   platform: string
   /** Reel, Single image, Carousel — the post type, already labelled. */
   format: string
@@ -508,6 +512,7 @@ export function buildPostPerformanceView(
     // minutes old still needs an hour of axis to put its first reading on.
     ageHours: maturity === 'unpublished' ? 0 : Math.max(1, Math.ceil(hours)),
     typical: live ? readTypical(stats.typical_series) : [],
+    compared: live,
     pace: live ? readPace(stats.lifespan) : null,
     insights: live ? (stats.overview.narrative ?? []).map(readInsight) : [],
     // Display-ready, like every other field on the view: the card renders it
