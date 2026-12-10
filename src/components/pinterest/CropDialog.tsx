@@ -175,7 +175,7 @@ export function CropDialog({
                   aria-hidden
                   title={t('pinterest.crop.resize')}
                   onPointerDown={(e) => begin('resize', e)}
-                  className="absolute -right-1.5 -bottom-1.5 size-3 cursor-nwse-resize border border-foreground bg-primary"
+                  className="absolute right-0 bottom-0 size-3 cursor-nwse-resize border border-foreground bg-primary"
                 />
               </div>
             </div>

@@ -396,6 +396,10 @@ export function usePostAttachments(postId: string) {
         qc.setQueryData(postAttachmentsKey(postId), ctx.previous)
       }
     },
+    // Advice is read off the server's attachments, so it is asked again once
+    // the description is stored — the optimistic row alone can race it.
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ['post', postId, 'advice'] }),
     onSettled: invalidateAfterLastWrite,
   })
 
