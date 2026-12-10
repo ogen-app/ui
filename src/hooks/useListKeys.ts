@@ -38,6 +38,12 @@ export type ListKeysOptions = {
    * choosing it — a task's box finishes the task.
    */
   selectable?: boolean
+  /**
+   * Brings the list's real first or last row into the DOM, for a list that
+   * renders only what is on screen (a virtual table): Home and End go to the
+   * ends of the list, not of what happens to be mounted.
+   */
+  reach?: (last: boolean) => void
   enabled?: boolean
 }
 
@@ -118,6 +124,7 @@ export function useListKeys(
     onClear,
     pinned = PINNED,
     selectable = true,
+    reach,
     enabled = true,
   }: ListKeysOptions = {},
 ): void {
@@ -192,11 +199,17 @@ export function useListKeys(
   }
 
   const toEnd = (last: boolean) => {
-    const rows = rowsIn(ref.current)
-    const to = last ? rows[rows.length - 1] : rows[0]
-    if (!to) return false
-    pointerLast.current = false
-    show(to)
+    const land = () => {
+      const rows = rowsIn(ref.current)
+      const to = last ? rows[rows.length - 1] : rows[0]
+      if (!to) return false
+      pointerLast.current = false
+      show(to)
+    }
+    if (!reach) return land()
+    // Scrolled there first; the rows render on the frame after the scroll.
+    reach(last)
+    requestAnimationFrame(() => requestAnimationFrame(land))
   }
 
   /** The row Enter and Esc act on: focused, or hovered with nothing focused. */
