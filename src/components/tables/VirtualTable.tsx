@@ -117,14 +117,6 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
   const viewportRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLDivElement>(null)
   const footerRef = useRef<HTMLDivElement>(null)
-  // The rows on screen are the rows the keys move through; scrolling the
-  // cursor into view renders the next ones. The pinned header is one row.
-  useListKeys(viewportRef, {
-    ...listKeys,
-    pinned: estimatedRowHeight,
-    enabled: !!listKeys,
-  })
-
   // Measure container width for responsive column sizing
   const containerWidth = useContainerWidth(viewportRef)
 
@@ -355,6 +347,19 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
     estimateSize,
     getItemKey,
     overscan,
+  })
+
+  // The rows on screen are the rows the keys move through; scrolling the
+  // cursor into view renders the next ones, and Home and End scroll to the
+  // table's real ends first. The pinned header is one row.
+  useListKeys(viewportRef, {
+    ...listKeys,
+    pinned: estimatedRowHeight,
+    reach: (last) =>
+      rowVirtualizer.scrollToIndex(last ? items.length - 1 : 0, {
+        align: last ? 'end' : 'start',
+      }),
+    enabled: !!listKeys && items.length > 0,
   })
 
   const virtualRows = rowVirtualizer.getVirtualItems()

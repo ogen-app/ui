@@ -13,6 +13,7 @@ import type { IconSvgElement } from '@hugeicons/react'
 import { NavIcon } from '@/components/layout/nav/NavIcon'
 import { placeGlyph } from '@/components/layout/nav/placeGlyph'
 import { ModalContainer } from '@/components/ui/modal'
+import { SmallHeading } from '@/components/page-primitives/SmallHeading'
 import { useShortcutHandlers } from '@/hooks/useShortcuts'
 import type { Combo } from '@/lib/hotkeys'
 import {
@@ -147,15 +148,15 @@ function Group({
   const { t } = useTranslation()
   return (
     <section className="flex flex-col gap-1.5">
-      <h3 className="flex items-center gap-2 text-sm font-medium text-secondary-foreground">
+      <div className="flex items-center gap-2 text-tertiary-foreground">
         <NavIcon icon={GROUP_ICON[group]} size={16} />
-        {t(`shortcuts.group.${group}`)}
+        <SmallHeading>{t(`shortcuts.group.${group}`)}</SmallHeading>
         {here && (
-          <span className="ml-auto text-xs font-normal text-accent">
+          <span className="ml-auto text-xs text-accent">
             {t('shortcuts.onThisPage')}
           </span>
         )}
-      </h3>
+      </div>
       {children}
     </section>
   )

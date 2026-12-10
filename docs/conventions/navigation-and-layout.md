@@ -247,8 +247,10 @@ keep it accurate when these rules change.
 - **The app's keys are one listener and one table** (CON-394, CON-582).
   Every shortcut is declared once in `lib/shortcuts.ts` (`SHORTCUTS`): its
   keys, its scope, its group in the cheat sheet, its label key and what it
-  allows beyond the bare key. One `keydown` listener, `useShortcuts`, mounted
-  once in `_authenticated`, matches every keypress against it; a screen, a
+  allows beyond the bare key. One `keydown` listener in `hooks/useShortcuts`,
+  put on `window` by the first registration (so a screen's keys work wherever
+  it renders, its tests included), matches every keypress against it; the
+  app's own keys are `useShortcuts`, mounted in `_authenticated`; a screen, a
   list or a dialog says what its shortcuts *do* with `useShortcutHandlers`,
   and when two claim a key the open dialog wins over the list, the list over
   its screen, the screen over the app. No component adds a `keydown` listener

@@ -15,14 +15,16 @@ function List({
   onOpen,
   selected = 0,
   onClear,
+  reach,
 }: {
   onBox: (id: string, shift: boolean) => void
   onOpen: (id: string) => void
   selected?: number
   onClear?: () => void
+  reach?: (last: boolean) => void
 }) {
   const ref = useRef<HTMLUListElement>(null)
-  useListKeys(ref, { selected, onClear })
+  useListKeys(ref, { selected, onClear, reach })
   return (
     <>
       <input aria-label="search" />
@@ -88,6 +90,21 @@ describe('useListKeys', () => {
     expect(document.activeElement).toBe(screen.getByTestId('d'))
     press('Home')
     expect(document.activeElement).toBe(screen.getByTestId('a'))
+  })
+
+  it('reaches a virtual list’s real ends before landing on them', async () => {
+    const reach = vi.fn()
+    setup({ reach })
+    press('End')
+    expect(reach).toHaveBeenCalledWith(true)
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId('d')),
+    )
+    press('Home')
+    expect(reach).toHaveBeenLastCalledWith(false)
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId('a')),
+    )
   })
 
   it('ticks with x and ranges with ⇧x, through the row’s own box', () => {

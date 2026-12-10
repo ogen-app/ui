@@ -74,10 +74,10 @@ describe('ShortcutsSheet', () => {
 
   it('marks the groups the page under it has keys for', () => {
     open('/ideas', true)
-    expect(
-      screen.getByRole('heading', { name: /Lists.*On this page/ }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Panels' })).toBeInTheDocument()
+    // Lists only: the page under the sheet has a list and nothing else.
+    expect(screen.getAllByText('On this page')).toHaveLength(1)
+    const lists = screen.getByRole('heading', { name: 'Lists' })
+    expect(lists.parentElement).toHaveTextContent('On this page')
   })
 
   it('says when single-key shortcuts are off', () => {
