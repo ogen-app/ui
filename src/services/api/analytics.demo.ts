@@ -934,7 +934,7 @@ function buildPostSnapshot(postId: string, now: Date): PostAnalyticsSnapshot {
     saves,
     clicks,
     views,
-    engagement_rate: (likes + comments + shares + saves) / reach,
+    engagement_rate: (likes + comments + shares) / reach,
   }
   const refreshed = new Date(now.getTime() - 20 * 60_000).toISOString()
   return {

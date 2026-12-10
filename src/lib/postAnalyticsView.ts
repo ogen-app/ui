@@ -11,7 +11,11 @@ import type {
   PostSeriesPoint,
   PostTypicalCurve,
 } from '@/components/analytics/types'
-import { isReported, type WireMeasure } from '@/lib/platformMeasures'
+import {
+  isReported,
+  leadsWithViews,
+  type WireMeasure,
+} from '@/lib/platformMeasures'
 import { formatDate, formatRelative } from '@/lib/intl'
 import type {
   AnalyticsInsight,
@@ -141,11 +145,17 @@ export function readPublication(
  */
 const INTERACTION_PARTS: WireMeasure[] = ['likes', 'comments', 'shares']
 
-/** Wire field → the measure it is shown as, for the ones shown one-to-one. */
+/**
+ * Wire field → the measure it is shown as, for the ones shown one-to-one.
+ *
+ * Not the wire's `engagement_rate`: the rate is divided here from the same
+ * reach and interactions the tiles show, the division the chart and the
+ * sparkline make — read off the wire it was once Zernio's percentage of
+ * impressions and the tile said 123% (CON-595).
+ */
 const DIRECT: [WireMeasure, MeasureId][] = [
   ['reach', 'reach'],
   ['impressions', 'impressions'],
-  ['engagement_rate', 'engagement_rate'],
   ['saves', 'saves'],
   ['clicks', 'clicks'],
   ['views', 'views'],
@@ -158,6 +168,10 @@ const DIRECT: [WireMeasure, MeasureId][] = [
  * separates *nobody saved this* from *this platform has no idea what a save
  * is*, which the wire cannot say for itself. What a tile compares against comes
  * from CON-250 — see {@link readComparisons}.
+ *
+ * Views is a tile only where it is the figure a post is judged by (video,
+ * Threads). Elsewhere it is a seventh number with no history and nothing to
+ * compare it with, because the server surfaces neither for it.
  */
 export function readMetrics(
   metrics: AnalyticsMetrics,
@@ -165,6 +179,7 @@ export function readMetrics(
 ): PostMetric[] {
   const out: PostMetric[] = []
   for (const [wire, measure] of DIRECT) {
+    if (measure === 'views' && !leadsWithViews(platform)) continue
     if (isReported(platform, wire, metrics[wire])) {
       out.push({ measure, value: metrics[wire] })
     }
@@ -175,10 +190,15 @@ export function readMetrics(
   const parts = INTERACTION_PARTS.filter((part) =>
     isReported(platform, part, metrics[part]),
   )
-  if (parts.length > 0) {
+  if (parts.length === 0) return out
+  const interactions = parts.reduce((sum, part) => sum + metrics[part], 0)
+  out.push({ measure: 'interactions', value: interactions })
+  // Per person reached, so with nobody reached there is no rate — and never
+  // per impression instead, which would be a second measure under one name.
+  if (isReported(platform, 'reach', metrics.reach) && metrics.reach > 0) {
     out.push({
-      measure: 'interactions',
-      value: parts.reduce((sum, part) => sum + metrics[part], 0),
+      measure: 'engagement_rate',
+      value: interactions / metrics.reach,
     })
   }
   return out

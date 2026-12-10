@@ -60,16 +60,18 @@ export function PostAnalyticsSurface({ view }: { view: PostPerformanceView }) {
  * Not a fixed list of six. Zernio's sweep carries impressions, reach, likes,
  * comments, shares, saves, clicks and views, and which of them come back is
  * the platform's business — a tile appears because its measure was reported,
- * and a measure that wasn't is silent rather than zero.
+ * and a measure that wasn't is silent rather than zero. Views comes first
+ * because it is only a tile where it is the figure a post is judged by
+ * (`leadsWithViews`).
  */
 const MEASURE_ORDER: MeasureId[] = [
+  'views',
   'reach',
   'impressions',
   'interactions',
   'engagement_rate',
   'saves',
   'clicks',
-  'views',
 ]
 
 /**

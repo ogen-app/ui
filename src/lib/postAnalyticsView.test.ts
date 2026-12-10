@@ -112,6 +112,50 @@ describe('readMetrics', () => {
     expect(metrics.find((m) => m.measure === 'saves')?.value).toBe(40)
   })
 
+  it('divides the rate from reach and interactions, never from the wire', () => {
+    // The repro post: Zernio sent 1.229, its percentage of impressions, and the
+    // tile read 123.0%. Interactions ÷ reach is the chart's own division.
+    const metrics = readMetrics(
+      {
+        ...ZERO,
+        reach: 1817,
+        impressions: 2685,
+        likes: 30,
+        comments: 2,
+        shares: 1,
+        engagement_rate: 1.229,
+      },
+      'linkedin',
+    )
+
+    expect(
+      metrics.find((m) => m.measure === 'engagement_rate')?.value,
+    ).toBeCloseTo(33 / 1817)
+  })
+
+  it('has no rate with nobody reached, and never falls back to impressions', () => {
+    const none = readMetrics(
+      { ...ZERO, likes: 5, impressions: 900 },
+      'facebook',
+    )
+    // Twitter reports impressions and no reach at all.
+    const twitter = readMetrics(
+      { ...ZERO, likes: 5, impressions: 900 },
+      'twitter',
+    )
+
+    expect(none.map((m) => m.measure)).not.toContain('engagement_rate')
+    expect(twitter.map((m) => m.measure)).not.toContain('engagement_rate')
+  })
+
+  it('shows views only where a post is judged by them', () => {
+    const linkedin = readMetrics({ ...ZERO, views: 400 }, 'linkedin')
+    const youtube = readMetrics({ ...ZERO, views: 400 }, 'youtube')
+
+    expect(linkedin.map((m) => m.measure)).not.toContain('views')
+    expect(youtube.find((m) => m.measure === 'views')?.value).toBe(400)
+  })
+
   it('carries no comparison of its own — that is CON-250’s', () => {
     const metric = readMetrics({ ...ZERO, reach: 4200 }, 'linkedin').find(
       (m) => m.measure === 'reach',

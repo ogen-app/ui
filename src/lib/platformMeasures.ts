@@ -76,3 +76,15 @@ export function isReported(
 ): boolean {
   return value !== 0 || reportsMeasure(platform, measure)
 }
+
+/**
+ * Platforms where views are the figure a post is judged by — video, and
+ * Threads, whose insights lead with them. YouTube and Threads report no
+ * unique reach either, so there views is the only audience figure there is.
+ */
+const VIEWS_LEAD: readonly string[] = ['youtube', 'tiktok', 'threads']
+
+/** Whether a post on this platform is read by its views first. */
+export function leadsWithViews(platform: string): boolean {
+  return VIEWS_LEAD.includes(platform)
+}
