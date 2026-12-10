@@ -805,7 +805,10 @@ function PostEditorSurface({
   const performanceFacts = useMemo(
     () => ({
       title: doc.title,
-      platform: doc.platform_id,
+      // The wire slug, not our sqid: the analytics row names the platform by
+      // slug, but it can come back without one (the demo's never has it), and
+      // the per-platform measure rules (`platformMeasures`) only know slugs.
+      platform: platformInfo(doc.platform_id)?.zernioId ?? doc.platform_id,
       format: doc.platform?.post_types[doc.platform_post_type] ?? '',
       publishedAt: doc.published_at,
       scheduledAt: doc.scheduled_at,
@@ -817,6 +820,7 @@ function PostEditorSurface({
     [
       doc.title,
       doc.platform_id,
+      platformInfo,
       doc.platform,
       doc.platform_post_type,
       doc.published_at,
