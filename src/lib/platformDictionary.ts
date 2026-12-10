@@ -236,17 +236,14 @@ export const PLATFORMS: PlatformInfo[] = [
       { slug: 'video', label: 'Video' },
     ],
   },
-  // Seeded disabled by CON-589 and behind its own flag here: the whole entry,
-  // not a post type, because nothing about Telegram is half-shipped one type
-  // at a time — the connect, the preview and the switches come together.
-  // `album` is Telegram's own slug: photos and videos mixed in one message,
+  // Telegram (CON-589/592). Whether a workspace can connect it is the
+  // server's: an operator enables its row in Harbor. `album` is Telegram's own slug: photos and videos mixed in one message,
   // which `carousel` (images only) can't hold.
   {
     zernioId: 'telegram',
     name: 'Telegram',
     icon: TelegramLogoIcon,
     color: '#229ED9',
-    flag: 'telegram',
     postTypes: [
       { slug: 'text-post', label: 'Text post' },
       { slug: 'image-post', label: 'Photo' },
