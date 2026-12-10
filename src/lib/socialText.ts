@@ -110,22 +110,17 @@ function inlineToText(input: string): string {
   )
   s = s.replace(/<((?:https?|mailto):[^>]+)>/g, '$1') // autolink
 
-  // Inline code: the backticks go and what is between them stays exactly as
-  // typed — masked like an escape, so no rule below (emphasis, a spoiler's
-  // bars) reads `a||b||c` or `**x**` inside it as Markdown.
-  s = s.replace(/`([^`]+)`/g, (_m, code: string) =>
-    code.replace(
-      /[!-/:-@[-`{-~]/g,
-      (ch) => `${MASK}${ch.charCodeAt(0)}${MASK}`,
-    ),
-  )
+  s = s.replace(/`([^`]+)`/g, '$1') // inline code
   s = s.replace(/(\*\*\*|___)(.+?)\1/g, '$2') // bold italic
   s = s.replace(/(\*\*|__)(.+?)\1/g, '$2') // bold
   s = s.replace(/(?<![*\w])\*(?!\s)([^*]+?)(?<!\s)\*(?!\*)/g, '$1') // italic *
   s = s.replace(/(?<![_\w])_(?!\s)([^_]+?)(?<!\s)_(?!\w)/g, '$1') // italic _
   s = s.replace(/~~(.+?)~~/g, '$1') // strikethrough
   // Telegram's spoiler (CON-589). Everywhere else the bars go and the words
-  // stay; non-space on both inner ends, so `a || b` is left alone.
+  // stay; non-space on both inner ends, so `a || b` is left alone. Run after
+  // inline code has lost its backticks, so bars inside code go too — as the
+  // server's port does (`platforms.inlineToText`), which is what counts the
+  // length. Protecting code spans is a change for both sides at once.
   s = s.replace(/\|\|([^|\s](?:[^|]*[^|\s])?)\|\|/g, '$1')
 
   return s.replace(MASKED, (_m, code: string) =>
