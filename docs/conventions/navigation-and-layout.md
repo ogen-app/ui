@@ -244,15 +244,31 @@ keep it accurate when these rules change.
   cover every connected platform collapses back to empty, and a platform
   connected later is counted in a view that says it is the whole workspace.
 
-- **The app's keys are one listener and one table** (CON-394).
-  `useAppShortcuts`, mounted once in `_authenticated`, owns `[` (the menu —
-  ⌘B still works), `]` (the right rail), `o` (the assistant, composer
-  focused), `?` (the sheet) and `g` then a letter; `/` stays with the filter
-  (its sentence, or the pills' add field). Where a letter goes is `lib/shortcuts.ts`, and inside a campaign
-  `g i/a/n/s` go to the campaign's own sections, which is the nav's campaign
-  filter again. `]` is the same toggle as Ask Ogen, since the rail is the
-  assistant's. `shouldIgnoreAppShortcut` allows Alt and
-  AltGr on `[`, `]` and `?`, because those keys need them on German and
-  Nordic layouts, and never ⌘. The sheet (`ShortcutsSheet`) lists its rows by
-  hand, so a key added to `lib/shortcuts` and not to the sheet is a sheet that
-  lies.
+- **The app's keys are one listener and one table** (CON-394, CON-582).
+  Every shortcut is declared once in `lib/shortcuts.ts` (`SHORTCUTS`): its
+  keys, its scope, its group in the cheat sheet, its label key and what it
+  allows beyond the bare key. One `keydown` listener, `useShortcuts`, mounted
+  once in `_authenticated`, matches every keypress against it; a screen, a
+  list or a dialog says what its shortcuts *do* with `useShortcutHandlers`,
+  and when two claim a key the open dialog wins over the list, the list over
+  its screen, the screen over the app. No component adds a `keydown` listener
+  of its own for a shortcut. When to stay quiet is one rule, `shouldFire` in
+  `lib/hotkeys.ts`: never while typing, inside a menu or a dialog, mid-IME or
+  on a repeat (moving through a list is the one key that repeats), **and never
+  with ⌘ or Ctrl** — those are the browser's and the editor's (⌘B is bold), so
+  Ogen binds no ⌘ / Ctrl + letter; the menu is `[` and nothing else.
+  `[`, `]` and `?` allow Alt / AltGr, which German and Nordic layouts type
+  them with; `?` and `/` arrive with or without Shift. `keyOf` reads a non-Latin
+  layout's letter by its position (`event.code`), so `g`, `j` and `[` work on a
+  Ukrainian keyboard. The app's own: `[` the menu, `]` the right rail (the same
+  toggle as Ask Ogen), `o` the assistant with its composer focused, `?` the
+  sheet, and `g` then a letter — one per menu place, `h` the Inbox, `y`
+  Activity, and inside a campaign each narrows to the campaign's own (the
+  Inbox to its Overview), which is the nav's campaign filter again. `← →`
+  *step* (a calendar's period, the post screen's previous and next post) and
+  `↑ ↓` / `j k` *move* within a list (`docs/conventions/lists.md`); `/` is
+  the filter's add. The cheat sheet (`ShortcutsSheet`) is drawn from the
+  table, each `g` row with its place's glyph and hue (`placeGlyph`) and each
+  group with its own glyph, so a key added to the table is a row in the sheet.
+  The Profile's Keyboard card turns every one-key shortcut off for the device
+  (`settingsStore.singleKeyShortcuts`, WCAG 2.1.4).

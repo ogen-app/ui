@@ -160,3 +160,22 @@ keep it accurate when these rules change.
   is not a promise the post will publish. A filter that leaves nothing is the
   shared `smartFilter/NoMatches`: a washed sketch of the list, the
   illustration, and the one removal that brings the most back.
+
+- **A list moves with `j` / `k` and ticks with `x`** (CON-582). Every list of
+  rows — Ideas, Assets, the posts tables, the facts ledger, Campaigns, the
+  Inbox, Activity, the calendars' cards — calls `useListKeys` on its container
+  and marks each row `LIST_ROW` (`LIST_ROW_LINK` when the row is a link
+  already): `j` / `↓` and `k` / `↑` move, `x` ticks, `⇧x` ticks up to the row,
+  `⇧j` / `⇧k` tick as they move, Enter opens, Esc clears the selection and then
+  the cursor, Home and End go to the ends. **The cursor is focus** — the row
+  is focusable out of the tab order and draws itself with `focus-visible`
+  (`CARD_CURSOR` on a card, `INSET_CURSOR` on a table row or a calendar card)
+  — and it is separate from the selection. **The keys press what the pointer
+  presses**: `x` clicks the row's box, Shift included, and Enter clicks its
+  `LIST_OPEN` element or the row, so a list keeps its own handlers, its range
+  rule and its paging (the cursor scrolling the foot into view loads the next
+  page). The rows are read from the DOM at each press, so a virtual table, a
+  folded group and a refetch need nothing. A list whose box means something
+  else (a task's box finishes it) passes `selectable: false`. Never give a
+  list `role="grid"` or `"listbox"`: `shouldFire` reads those as owning their
+  keys and goes quiet.

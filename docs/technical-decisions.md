@@ -1407,8 +1407,7 @@ of controls to keep in step with the row's, a snapshot that could disagree with
 what was on screen while somebody else captured into it, and five single-letter
 claims on the app's keyboard — for a screen most people would open a handful of
 times a month. Cut, along with the `y`/`l`/`n`/`u`/`Escape` entries that had
-been added to `Hotkey` in `lib/hotkeys.ts`; that union is back to the two arrow
-keys.
+been added to the app's key list; none of them is in `lib/shortcuts.ts` today.
 
 What survives the cut is the argument it was making. Triage still must not cost
 a drag — it costs a click, on the row, in the pile you are already looking at.
@@ -1602,6 +1601,36 @@ KEK-encrypted set, encapsulated in the API and shared by all tenants** (CON-97
 `hooks/{useTenant,useZernio}.ts`, `services/api/{tenants,zernio}.ts`. See
 [`product.md`](./product.md#direction--current-priorities) and
 [`onboarding.md`](./onboarding.md).
+
+## Keyboard shortcuts: plain keys, one table, one rule (CON-582) {#keyboard-shortcuts}
+
+**Ogen binds no ⌘ or Ctrl shortcut.** The first set (CON-394) kept shadcn's
+⌘B on the sidebar beside `[`, and it had no rule at all for when to stay
+quiet: in the post body ⌘B made the text bold *and* collapsed the menu with
+one press. ⌘ / Ctrl + a letter belongs to the editor (bold, italic, link) and
+to the browser, and an app that takes one of them takes it from someone who
+was already using it. Plain keys are the app's, and they only fire when
+nothing is being typed.
+
+**One table, so the sheet can't lie.** Shortcuts had been declared in three
+places — `useAppShortcuts`' switch, `useHotkeys`' bindings and the filter's own
+listener — with four different rules for staying quiet and a cheat sheet
+written by hand beside them. `lib/shortcuts.ts` is now the only declaration;
+the listener, the sheet and the tests read it, and a screen supplies only the
+handler. The scope order (dialog, list, screen, app) replaced "mount one screen
+at a time", which held only until the first list sat on a screen with keys.
+
+**The list cursor is focus, and its keys press the list's own controls.** A
+cursor held in state would need every list to render it and every list's
+selection to be lifted into the hook. Focus is already drawn, read by screen
+readers and owned by one element; and clicking the row's own box — with Shift,
+for the range — means each list keeps the selection rules it already has. The
+pointer shares the cursor (Linear's behaviour) but never takes focus, so
+hovering a list while typing elsewhere moves nothing.
+
+**One switch turns the one-key shortcuts off** (WCAG 2.1.4): `j`, `k` and `x`
+tripled the single-letter keys, and a screen reader's quick keys or a voice
+command can press them without meaning to.
 
 ## Known gaps (intentional to flag, not yet resolved)
 
