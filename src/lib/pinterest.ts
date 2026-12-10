@@ -1,4 +1,4 @@
-import type { Campaign } from '@/types/campaigns'
+import type { Campaign, CampaignPlatformOptions } from '@/types/campaigns'
 import type { PinterestBoard } from '@/types/integrations'
 import type { PinterestOptions, Post } from '@/types/posts'
 
@@ -122,6 +122,23 @@ export function resolvePinBoard(
     missing: false,
     accountDefault,
   }
+}
+
+/**
+ * A campaign platform entry's options as they are stored: a cleared board
+ * choice and an empty link dropped, and no block at all once nothing is left.
+ */
+export function cleanCampaignOptions(
+  options: CampaignPlatformOptions | undefined,
+): CampaignPlatformOptions | undefined {
+  const boards = Object.fromEntries(
+    Object.entries(options?.default_boards ?? {}).filter(([, id]) => !!id),
+  )
+  const out: CampaignPlatformOptions = {}
+  if (Object.keys(boards).length > 0) out.default_boards = boards
+  const link = options?.default_link?.trim()
+  if (link) out.default_link = link
+  return Object.keys(out).length > 0 ? out : undefined
 }
 
 /** The campaign's default board for one account on one platform. */

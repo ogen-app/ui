@@ -5,6 +5,7 @@ import type { Post } from '@/types/posts'
 import {
   boardGroups,
   campaignSlug,
+  cleanCampaignOptions,
   coverFrames,
   fitPinCrop,
   isPinShape,
@@ -107,6 +108,24 @@ describe('setPinOption / setPinBoard', () => {
     expect(d.platform_options).toEqual({ link_preview: false })
     setPinOption(d, 'is_ai_generated', true)
     expect(d.platform_options?.pinterest).toEqual({ is_ai_generated: true })
+  })
+})
+
+describe('cleanCampaignOptions', () => {
+  it('drops cleared boards and an empty link, then the block', () => {
+    expect(
+      cleanCampaignOptions({
+        default_boards: { k1: 'spring', h1: '' },
+        default_link: '  https://ogen.app/spring ',
+      }),
+    ).toEqual({
+      default_boards: { k1: 'spring' },
+      default_link: 'https://ogen.app/spring',
+    })
+    expect(
+      cleanCampaignOptions({ default_boards: { k1: '' }, default_link: ' ' }),
+    ).toBeUndefined()
+    expect(cleanCampaignOptions(undefined)).toBeUndefined()
   })
 })
 

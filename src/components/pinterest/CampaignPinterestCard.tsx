@@ -1,5 +1,4 @@
-import { useId, useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CaretDownIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib'
@@ -12,11 +11,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { useUpdateCampaign } from '@/hooks/useCampaigns'
 import { usePinterestBoards, useRefreshBoards } from '@/hooks/usePinterest'
 import { usePlatformViews } from '@/hooks/usePlatforms'
-import { campaignToPayload } from '@/lib/campaignPayload'
-import { queueCampaignWrite } from '@/lib/campaignWrites'
 import { connectedAccounts } from '@/lib/platformDictionary'
 import { linkProblem, PINTEREST } from '@/lib/pinterest'
 import { accountLabel } from '@/lib/publishingAccount'
@@ -32,73 +28,41 @@ import { linkProblemText } from './pinRules'
 /**
  * The campaign's Pinterest card (CON-591 board 5 C), on its settings: the
  * board each account's pins from this campaign go to unless a pin picks one,
- * and the link a pin made from a post without one is given. Both are stored
- * in the campaign's Pinterest entry (`target_platforms[].options`), and each
- * change is saved on its own — a pick, a link field left.
+ * and the link a pin made from a post without one is given — the campaign's
+ * Pinterest entry in `target_platforms[].options`.
+ *
+ * A section of the settings form rather than a writer of its own: a choice
+ * here marks the page dirty, and the header's Save writes it with the rest of
+ * the campaign in one PUT. A campaign update restates the whole resource, so
+ * a card saving on its own was a second writer racing the first; with one,
+ * there is nothing to order.
  *
  * Only on a campaign that takes Pinterest.
  */
-export function CampaignPinterestCard({ campaign }: { campaign: Campaign }) {
+export function CampaignPinterestCard({
+  campaign,
+  value,
+  onChange,
+}: {
+  campaign: Campaign
+  /** Each platform's options, by platform id, as the form holds them. */
+  value: Record<string, CampaignPlatformOptions>
+  onChange: (next: Record<string, CampaignPlatformOptions>) => void
+}) {
   const { t } = useTranslation()
+  const linkId = useId()
   const view = usePlatformViews().find((v) => v.info.zernioId === PINTEREST)
   const entry = view
     ? campaign.target_platforms.find((tp) => tp.id === view.platform.id)
     : undefined
-  const qc = useQueryClient()
-  const { mutateAsync } = useUpdateCampaign({
-    errorTitle: t('pinterest.campaign.failed'),
-  })
-  const linkId = useId()
-  const storedLink = entry?.options?.default_link ?? ''
-  const [link, setLink] = useState(storedLink)
-  // The stored link arrives after the first render (the platform list loads
-  // first), or changes from elsewhere: an untouched field follows it, and
-  // one the user is editing keeps their text.
-  const [seen, setSeen] = useState(storedLink)
-  if (storedLink !== seen) {
-    setSeen(storedLink)
-    if (link === seen) setLink(storedLink)
-  }
-  const problem = linkProblem(link)
-
-  // The options as this card last asked for them, drawn until the server's
-  // answer lands. The saves go through the campaign's write queue
-  // (`lib/campaignWrites`), shared with the page's header Save: each is built
-  // at its turn from the newest campaign, so neither can send back a value
-  // the other has just changed, and the last answer is the last choice.
-  const [pendingOptions, setPendingOptions] =
-    useState<CampaignPlatformOptions | null>(null)
-  const pending = useRef<CampaignPlatformOptions | null>(null)
-
   if (!view || !entry) return null
-  const accounts = connectedAccounts(view)
-  const options = pendingOptions ?? entry.options ?? {}
 
-  const save = (next: CampaignPlatformOptions) => {
-    pending.current = next
-    setPendingOptions(next)
-    const platformId = entry.id
-    void queueCampaignWrite(qc, campaign, (latest) =>
-      mutateAsync({
-        id: campaign.id,
-        payload: campaignToPayload(latest, {
-          target_platforms: latest.target_platforms.map((tp) =>
-            tp.id === platformId
-              ? { ...tp, options: cleanOptions(pending.current ?? next) }
-              : tp,
-          ),
-        }),
-      }),
-    )
-      .catch(() => {})
-      // Settled either way — refused, the card goes back to what the server
-      // holds — unless a newer choice is already on its way.
-      .finally(() => {
-        if (pending.current !== next) return
-        pending.current = null
-        setPendingOptions(null)
-      })
-  }
+  const accounts = connectedAccounts(view)
+  const options = value[entry.id] ?? {}
+  const link = options.default_link ?? ''
+  const problem = linkProblem(link)
+  const set = (next: CampaignPlatformOptions) =>
+    onChange({ ...value, [entry.id]: next })
 
   return (
     <Card title={t('pinterest.campaign.title')} capped>
@@ -115,9 +79,9 @@ export function CampaignPinterestCard({ campaign }: { campaign: Campaign }) {
                 key={a.id}
                 account={a}
                 info={view.info}
-                boardId={options.default_boards?.[a.id] ?? null}
+                boardId={options.default_boards?.[a.id] || null}
                 onPick={(boardId) =>
-                  save({
+                  set({
                     ...options,
                     default_boards: {
                       ...options.default_boards,
@@ -143,12 +107,7 @@ export function CampaignPinterestCard({ campaign }: { campaign: Campaign }) {
             value={link}
             placeholder={t('pinterest.campaign.linkPlaceholder')}
             aria-invalid={!!problem}
-            onChange={(e) => setLink(e.target.value)}
-            onBlur={() => {
-              const next = link.trim()
-              if (problem || next === (options.default_link ?? '')) return
-              save({ ...options, default_link: next })
-            }}
+            onChange={(e) => set({ ...options, default_link: e.target.value })}
           />
           {problem && (
             <p className="text-xs text-warning-ink">
@@ -159,20 +118,6 @@ export function CampaignPinterestCard({ campaign }: { campaign: Campaign }) {
       </div>
     </Card>
   )
-}
-
-/** Drops the empty entries a cleared choice leaves, and the block once empty. */
-function cleanOptions(
-  options: CampaignPlatformOptions,
-): CampaignPlatformOptions | undefined {
-  const boards = Object.fromEntries(
-    Object.entries(options.default_boards ?? {}).filter(([, id]) => !!id),
-  )
-  const out: CampaignPlatformOptions = {}
-  if (Object.keys(boards).length > 0) out.default_boards = boards
-  if (options.default_link?.trim())
-    out.default_link = options.default_link.trim()
-  return Object.keys(out).length > 0 ? out : undefined
 }
 
 function AccountBoardRow({

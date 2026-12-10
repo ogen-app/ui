@@ -18,8 +18,9 @@ import { useUpdateCampaign } from '@/hooks/useCampaigns'
 import { Card } from '@/components/ui/card'
 import { useRegisterSettingsSave } from '@/components/settings/settingsSave'
 import { campaignToPayload } from '@/lib/campaignPayload'
-import { queueCampaignWrite } from '@/lib/campaignWrites'
-import { useQueryClient } from '@tanstack/react-query'
+import { cleanCampaignOptions, linkProblem } from '@/lib/pinterest'
+import { linkProblemText } from '@/components/pinterest/pinRules'
+import { toast } from '@/stores/toastStore'
 import { PageColumns } from '@/components/page-primitives/PageColumns'
 import { CampaignDangerZone } from './CampaignDangerZone'
 import { WorkspaceSettingsDoor } from './WorkspaceSettingsDoor'
@@ -32,9 +33,29 @@ import type { Campaign } from '@/types/campaigns'
 const settingsSchema = z.object({
   name: z.string(),
   tag_ids: z.array(z.string()),
+  /**
+   * Each target platform's options, by platform id — today the Pinterest
+   * card's boards and link (CON-591), edited here and written with the rest.
+   */
+  platform_options: z.record(
+    z.string(),
+    z.object({
+      default_boards: z.record(z.string(), z.string()).optional(),
+      default_link: z.string().optional(),
+    }),
+  ),
 })
 
 type SettingsFormValues = z.infer<typeof settingsSchema>
+
+/** The campaign's per-platform options, as the form edits them. */
+function platformOptionsOf(
+  campaign: Campaign,
+): SettingsFormValues['platform_options'] {
+  return Object.fromEntries(
+    campaign.target_platforms.map((tp) => [tp.id, tp.options ?? {}]),
+  )
+}
 
 type Props = {
   campaign: Campaign
@@ -66,33 +87,46 @@ export function CampaignSettingsForm({ campaign }: Props) {
   const form = useForm<SettingsFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(settingsSchema as any),
-    defaultValues: { name: campaign.name, tag_ids: campaign.tag_ids ?? [] },
+    defaultValues: {
+      name: campaign.name,
+      tag_ids: campaign.tag_ids ?? [],
+      platform_options: platformOptionsOf(campaign),
+    },
   })
 
   // No autosave here: edits mark the page dirty and are applied by the
   // header's Save button (settingsSave context), like the strategy page.
   const { isDirty } = form.formState
   const { mutateAsync: updateCampaign } = useUpdateCampaign()
-  const qc = useQueryClient()
   const save = useCallback(async () => {
     const v = form.getValues()
-    // Queued with the Pinterest card's saves and built from the newest
-    // campaign at its turn, so it can't restate `target_platforms` from
-    // before a board the card just saved (`lib/campaignWrites`).
-    await queueCampaignWrite(qc, campaign, (latest) =>
-      updateCampaign({
-        id: campaign.id,
-        payload: campaignToPayload(latest, {
-          // A blank name would leave the campaign with no handle anywhere it
-          // is listed; the space is what the server accepts as "untitled".
-          name: v.name.trim() === '' ? ' ' : v.name,
-          tag_ids: v.tag_ids,
-        }),
-      }),
-    )
+    // A link the server would refuse is said here, before anything is sent;
+    // the form stays dirty so it can be fixed and saved.
+    for (const options of Object.values(v.platform_options)) {
+      const problem = linkProblem(options.default_link ?? '')
+      if (problem) {
+        toast.error(t('pinterest.campaign.failed'), {
+          description: linkProblemText(t, problem),
+        })
+        throw new Error('invalid campaign link')
+      }
+    }
+    const payload = campaignToPayload(campaign, {
+      // A blank name would leave the campaign with no handle anywhere it is
+      // listed; the space is what the server accepts as "untitled".
+      name: v.name.trim() === '' ? ' ' : v.name,
+      tag_ids: v.tag_ids,
+      // A platform added since the form was built keeps what it has.
+      target_platforms: campaign.target_platforms.map((tp) =>
+        tp.id in v.platform_options
+          ? { ...tp, options: cleanCampaignOptions(v.platform_options[tp.id]) }
+          : tp,
+      ),
+    })
+    await updateCampaign({ id: campaign.id, payload })
     // Re-baseline so the form is pristine against what was just saved.
     form.reset(v)
-  }, [campaign, form, qc, updateCampaign])
+  }, [campaign, form, t, updateCampaign])
   useRegisterSettingsSave('campaign-settings', isDirty, save)
 
   return (
@@ -135,9 +169,19 @@ export function CampaignSettingsForm({ campaign }: Props) {
             </div>
           </Card>
 
-          {/* The campaign's defaults for its pins (CON-591): saved on their
-              own, not by the header's Save. */}
-          <CampaignPinterestCard campaign={campaign} />
+          {/* The campaign's defaults for its pins (CON-591), saved by the
+              header's Save with the rest of the record. */}
+          <FormField
+            control={form.control}
+            name="platform_options"
+            render={({ field }) => (
+              <CampaignPinterestCard
+                campaign={campaign}
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
 
           <CampaignDangerZone campaign={campaign} />
         </PageColumns>
