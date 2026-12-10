@@ -948,6 +948,7 @@ export function PostHistoryChart({
   endValue,
   integer = false,
   formatValue = String,
+  formatLevel,
   className,
 }: {
   /**
@@ -972,6 +973,11 @@ export function PostHistoryChart({
   /** A count: the value axis steps in whole numbers. */
   integer?: boolean
   formatValue?: (value: number) => string
+  /**
+   * How a value-axis line is labelled, given the axis's step. Defaults to
+   * `formatValue`, which can be too coarse for a scale (see `formatAxisValue`).
+   */
+  formatLevel?: (value: number, step: number) => string
   className?: string
 }) {
   const { t } = useTranslation()
@@ -996,7 +1002,9 @@ export function PostHistoryChart({
     floor: true,
     ceiling: levels[2],
   })
-  const levelLabels = levels.map(formatValue)
+  const levelLabels = levels.map((level) =>
+    formatLevel ? formatLevel(level, levels[1]) : formatValue(level),
+  )
   // The labels' column, wide enough for the longest of them. In `ch` of the
   // labels' own size, so it is reserved before the plot measures itself and a
   // narrow card shrinks the plot rather than pushing it off the edge.

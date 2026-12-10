@@ -10,7 +10,7 @@ import { InsightLine } from './ComparisonSections'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { AccountAvatar } from '@/components/ui/account-avatar'
 import { accountLabel } from '@/lib/publishingAccount'
-import { formatMeasure, measureCopy } from './format'
+import { formatAxisValue, formatMeasure, measureCopy } from './format'
 import { PostMeasureTile } from './MeasureTile'
 import {
   bandInsight,
@@ -310,7 +310,7 @@ export function PostWhatHappened({ view }: { view: PostPerformanceView }) {
       {/* Wireframe E: the band, the chips and the lead sentence are missing
           for one reason, so the card says it once rather than looking
           unfinished. The threshold is the server's, and not ours to quote. */}
-      {noBaseline(tiles, view.typical) && (
+      {view.compared && noBaseline(tiles, view.typical) && (
         <Basis>
           {t('analytics.post.noBaselineBasis', {
             platform: platform?.name ?? view.post.platform,
@@ -386,6 +386,8 @@ function MeasureChart({
   const points = postSeries(view, measure, shown)
   const format = (v: number) => formatMeasure(t, measure, v)
   const integer = MEASURES[measure].format === 'count'
+  const formatLevel = (v: number, step: number) =>
+    formatAxisValue(t, measure, v, step)
 
   // The band is the server's usual range at each age, behind the running total
   // only: a per-hour column has no "usual" the curve can speak for. The rate
@@ -441,6 +443,7 @@ function MeasureChart({
             endValue={metric.value}
             integer={integer}
             formatValue={format}
+            formatLevel={formatLevel}
           />
           <Basis>
             {t('analytics.post.noHistoryBasis', {
@@ -476,6 +479,7 @@ function MeasureChart({
             fromZero={startsAtZero(measure)}
             integer={integer}
             formatValue={format}
+            formatLevel={formatLevel}
           />
         </div>
       )}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { drawnSeries } from './format'
+import { t } from '@/test/i18n'
+import { drawnSeries, formatAxisValue } from './format'
 import { MEASURES, type Point } from './types'
 
 /**
@@ -52,5 +53,25 @@ describe('drawnSeries', () => {
     expect(drawnSeries(MEASURES.reach, quiet, 400).map((p) => p.value)).toEqual(
       [0, 0, 0],
     )
+  })
+})
+
+describe('formatAxisValue', () => {
+  it('gives a tiny rate as many decimals as its step needs', () => {
+    // 4 interactions over 10,000 reach: one decimal would read 0.0% thrice.
+    expect(
+      [0, 0.0002, 0.0004].map((v) =>
+        formatAxisValue(t, 'engagement_rate', v, 0.0002),
+      ),
+    ).toEqual(['0.00%', '0.02%', '0.04%'])
+  })
+
+  it('drops decimals a round step does not need', () => {
+    expect(formatAxisValue(t, 'engagement_rate', 0.02, 0.01)).toBe('2%')
+    expect(formatAxisValue(t, 'engagement_rate', 0.015, 0.0075)).toBe('1.50%')
+  })
+
+  it('reads a count as the tile does', () => {
+    expect(formatAxisValue(t, 'reach', 15_000, 7_500)).toBe('15K')
   })
 })
