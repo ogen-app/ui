@@ -8,7 +8,7 @@ import {
   shortWeekdays,
   type Direction,
 } from './format'
-import { buildScale, Plot, PlotFocus, PLOT_HEIGHT } from './plot'
+import { axisTicks, buildScale, Plot, PlotFocus, PLOT_HEIGHT } from './plot'
 import { bandAt, bucketSpan, totalAt } from './postHistory'
 import type {
   Point,
@@ -946,6 +946,7 @@ export function PostHistoryChart({
   flatBand,
   fromZero,
   endValue,
+  integer = false,
   formatValue = String,
   className,
 }: {
@@ -968,6 +969,8 @@ export function PostHistoryChart({
   fromZero: boolean
   /** The figure the line ends on — and the one dot drawn without history. */
   endValue?: number
+  /** A count: the value axis steps in whole numbers. */
+  integer?: boolean
   formatValue?: (value: number) => string
   className?: string
 }) {
@@ -978,17 +981,26 @@ export function PostHistoryChart({
   const bandPoints = cumulative ? (band ?? []) : []
   const flat = cumulative ? flatBand : undefined
 
-  const scale = buildScale(
-    [
-      points.map((p) => ({ date: '', value: p.value })),
-      bandPoints.map((p) => ({ date: '', value: p.high })),
-      flat ? [{ date: '', value: flat.high }] : [],
-      last !== undefined ? [{ date: '', value: last }] : [],
-    ],
-    PLOT_HEIGHT,
-    // Room above the line for the figure that ends it.
-    { floor: true, headroom: cumulative ? 1.15 : 1.06 },
-  )
+  const drawn = [
+    points.map((p) => ({ date: '', value: p.value })),
+    bandPoints.map((p) => ({ date: '', value: p.high })),
+    flat ? [{ date: '', value: flat.high }] : [],
+    last !== undefined ? [{ date: '', value: last }] : [],
+  ]
+  // The value axis: three round lines, the top one the scale's ceiling, so a
+  // figure can be read off the plot without a pointer (CON-595).
+  const levels = axisTicks(Math.max(0, ...drawn.flat().map((p) => p.value)), {
+    integer,
+  })
+  const scale = buildScale(drawn, PLOT_HEIGHT, {
+    floor: true,
+    ceiling: levels[2],
+  })
+  const levelLabels = levels.map(formatValue)
+  // The labels' column, wide enough for the longest of them. In `ch` of the
+  // labels' own size, so it is reserved before the plot measures itself and a
+  // narrow card shrinks the plot rather than pushing it off the edge.
+  const gutter = Math.max(...levelLabels.map((label) => label.length))
   const fraction = (hour: number) => Math.min(1, Math.max(0, hour / age))
 
   // What a hover over an hour reads: the running total held at that age, or
@@ -1006,7 +1018,19 @@ export function PostHistoryChart({
   }
 
   return (
-    <div className={cn('relative w-full', className)}>
+    <div
+      className={cn('relative w-full text-xs', className)}
+      style={{ paddingLeft: `calc(${gutter}ch + 0.5rem)` }}
+    >
+      {levels.map((level, i) => (
+        <span
+          key={level}
+          className="pointer-events-none absolute left-0 text-right text-tertiary-foreground tabular-nums"
+          style={{ top: scale(level) - 8, width: `${gutter}ch` }}
+        >
+          {levelLabels[i]}
+        </span>
+      ))}
       <Plot
         // One index per whole hour, so the plot's own pointer and crosshair
         // land on an hour, and `x(hour)` is the hour's place on the axis.
@@ -1055,6 +1079,17 @@ export function PostHistoryChart({
           const at = (hour: number) => fraction(hour) * width
           return (
             <>
+              {levels.map((level) => (
+                <line
+                  key={`level-${level}`}
+                  x1={0}
+                  x2={width}
+                  y1={y(level)}
+                  y2={y(level)}
+                  strokeWidth={1}
+                  className="stroke-quaternary"
+                />
+              ))}
               {ticks.slice(1, -1).map((tick) => (
                 <line
                   key={tick.hour}

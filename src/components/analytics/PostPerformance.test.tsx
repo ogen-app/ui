@@ -183,6 +183,24 @@ describe('PostHistoryChart', () => {
     expect(Number(revision.getAttribute('height'))).toBeGreaterThan(0.75)
   })
 
+  it('labels its value axis on three round lines', () => {
+    render(
+      <PostHistoryChart
+        points={hours([0, 900, 1817])}
+        mode="cumulative"
+        interval="hour"
+        ageHours={6}
+        ticks={[]}
+        fromZero
+        integer
+      />,
+    )
+
+    for (const label of ['0', '1000', '2000']) {
+      expect(screen.getByText(label)).toBeInTheDocument()
+    }
+  })
+
   it('draws the running total as steps, out to now', () => {
     const { container } = render(
       <PostHistoryChart

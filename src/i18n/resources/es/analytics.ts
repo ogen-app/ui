@@ -570,8 +570,6 @@ export const analytics: Translation['analytics'] = {
     axisDays: '{{formatted}} d',
     axisNow: 'ahora · {{span}}',
     tooltipUsual: 'habitual {{low}}–{{high}}',
-    peakPerHour: 'máximo {{value}} por hora',
-    peakPerDay: 'máximo {{value}} por día',
     noHistoryBasis:
       '{{measure}} se recogió como total. No se registró cómo llegó, así que no hay forma que dibujar.',
     noHourReached: 'Ninguna hora alcanzó a suficiente gente para dividir',
