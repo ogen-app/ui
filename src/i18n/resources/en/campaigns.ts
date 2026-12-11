@@ -196,6 +196,12 @@ export const campaigns = {
       body: 'Connected accounts, people, integrations and the plan belong to the workspace, and every campaign shares them.',
       open: 'Open workspace settings',
     },
+    /** The card beside the campaign's settings that leads to its Strategy. */
+    strategy: {
+      title: 'Strategy',
+      body: 'The dates, post goal, channels, voice and audience are the campaign’s plan, and are set on its Strategy.',
+      open: 'Open strategy',
+    },
   },
   /**
    * One card holds both ways of stopping a campaign, so its own copy stays

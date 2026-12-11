@@ -11,6 +11,7 @@ import { getPlatformByZernioId } from '@/lib/platformDictionary'
 import { toast } from '@/stores/toastStore'
 import { PINTEREST } from '@/lib/pinterest'
 import { takeConnectPlatform } from '@/lib/connectReturn'
+import { AddNetworkToCampaignsDialog } from './AddNetworkToCampaignsDialog'
 
 /**
  * Where a connect comes back to (CON-217).
@@ -45,6 +46,9 @@ export function ConnectLanding({
   // The network the connect was for, when this tab started it.
   const [errorPlatform, setErrorPlatform] = useState<string | null>(null)
   const [settling, setSettling] = useState(false)
+  // A network the workspace had no account on: whether its campaigns take
+  // it up too. Asked once, on the landing that announces it.
+  const [askCampaigns, setAskCampaigns] = useState<string | null>(null)
   const consumed = useRef(false)
 
   useEffect(() => {
@@ -52,15 +56,20 @@ export function ConnectLanding({
     if (!connected && !connectError) return
     consumed.current = true
 
-    const platform = takeConnectPlatform()
+    const start = takeConnectPlatform()
     if (connectError) {
       setErrorCode(connectError)
-      setErrorPlatform(platform)
+      setErrorPlatform(start?.platform ?? null)
     }
     if (connected) {
       const platform = getPlatformByZernioId(connected)?.name ?? connected
       toast.success(t('workspaceSettings.connect.success', { platform }))
       setSettling(true)
+      // Only when this tab started the connect and the network was new to
+      // the workspace then; a reconnect has no campaigns to bring in.
+      if (start?.fresh && start.platform === connected) {
+        setAskCampaigns(connected)
+      }
     }
     void navigate({ to: '/workspace-settings', search: {}, replace: true })
   }, [connected, connectError, navigate, t])
@@ -84,10 +93,20 @@ export function ConnectLanding({
     return () => clearInterval(timer)
   }, [settling, qc])
 
+  const ask = askCampaigns && (
+    <AddNetworkToCampaignsDialog
+      zernioId={askCampaigns}
+      onClose={() => setAskCampaigns(null)}
+    />
+  )
   if (errorCode)
     return <ConnectErrorNotice code={errorCode} platform={errorPlatform} />
-  if (settling) return <ConnectSettlingNotice />
-  return null
+  return (
+    <>
+      {settling && <ConnectSettlingNotice />}
+      {ask}
+    </>
+  )
 }
 
 /** Why the connect didn't finish. Split out so it can be rendered from a fixture. */

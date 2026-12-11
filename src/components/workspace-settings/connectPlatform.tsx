@@ -12,6 +12,7 @@ import { ZernioError } from '@/types/integrations'
 import type { PlatformView } from '@/lib/platformDictionary'
 import { TelegramConnectDialog } from './TelegramConnectDialog'
 import { rememberConnectPlatform } from '@/lib/connectReturn'
+import { AddNetworkToCampaignsDialog } from './AddNetworkToCampaignsDialog'
 
 /**
  * The OAuth hand-off, owned in one place because two sections start it: the
@@ -44,12 +45,24 @@ export function useConnectPlatform(): {
   modal: ReactNode
 } {
   const [connecting, setConnecting] = useState<PlatformView | null>(null)
-  const [telegram, setTelegram] = useState<{ chat: string | null } | null>(null)
+  const [telegram, setTelegram] = useState<{
+    chat: string | null
+    /** Telegram's Zernio id, and whether it had no chat connected then. */
+    platform: string
+    fresh: boolean
+  } | null>(null)
+  // Telegram connects without leaving the page, so the question the OAuth
+  // landing asks of a new network is asked here (`ConnectLanding`).
+  const [askCampaigns, setAskCampaigns] = useState<string | null>(null)
   const connectLink = useCreateConnectLink()
 
   const start = (view: PlatformView, fix?: string | null) => {
     if (view.platform.connect_mode === 'telegram_bot') {
-      setTelegram({ chat: fix === undefined ? '' : fix })
+      setTelegram({
+        chat: fix === undefined ? '' : fix,
+        platform: view.info.zernioId,
+        fresh: view.connectedPublishers.length === 0,
+      })
       return
     }
     connectLink.reset()
@@ -58,7 +71,10 @@ export function useConnectPlatform(): {
       // who thinks better of it on the platform's consent screen can press
       // Back and be where they started.
       onSuccess: (r) => {
-        rememberConnectPlatform(view.info.zernioId)
+        rememberConnectPlatform({
+          platform: view.info.zernioId,
+          fresh: view.connectedPublishers.length === 0,
+        })
         window.location.assign(r.connectUrl)
       },
     })
@@ -83,7 +99,15 @@ export function useConnectPlatform(): {
       open
       initialChat={telegram.chat ?? ''}
       initialMode={telegram.chat === null ? 'private' : 'public'}
+      onConnected={() => {
+        if (telegram.fresh) setAskCampaigns(telegram.platform)
+      }}
       onClose={() => setTelegram(null)}
+    />
+  ) : askCampaigns ? (
+    <AddNetworkToCampaignsDialog
+      zernioId={askCampaigns}
+      onClose={() => setAskCampaigns(null)}
     />
   ) : null
 

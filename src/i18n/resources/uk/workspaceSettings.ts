@@ -139,6 +139,20 @@ export const workspaceSettings: UkrainianTranslation['workspaceSettings'] = {
         'Їх і далі заплановано на автопублікацію. Автопублікацію не вимкнено.',
     },
   },
+  addToCampaigns: {
+    title: 'Публікувати в {{platform}} у ваших кампаніях?',
+    body: 'Ці кампанії ще не публікують у {{platform}}. Додайте його до тих, які мають це робити, з усіма типами публікацій, що він приймає. Пізніше це можна змінити в Стратегії кожної кампанії.',
+    confirm_one: 'Додати до {{formatted}} кампанії',
+    confirm_few: 'Додати до {{formatted}} кампаній',
+    confirm_many: 'Додати до {{formatted}} кампаній',
+    confirm_other: 'Додати до {{formatted}} кампанії',
+    notNow: 'Не зараз',
+    added_one: '{{platform}} додано до {{formatted}} кампанії',
+    added_few: '{{platform}} додано до {{formatted}} кампаній',
+    added_many: '{{platform}} додано до {{formatted}} кампаній',
+    added_other: '{{platform}} додано до {{formatted}} кампанії',
+    failed: 'Не вдалося додати {{platform}} до кампанії',
+  },
   connect: {
     title: 'Підключення платформ',
     integrationOff:

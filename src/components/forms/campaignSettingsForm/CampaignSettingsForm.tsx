@@ -28,7 +28,7 @@ import { linkProblemText } from '@/components/pinterest/pinRules'
 import { toast } from '@/stores/toastStore'
 import { PageColumns } from '@/components/page-primitives/PageColumns'
 import { CampaignDangerZone } from './CampaignDangerZone'
-import { WorkspaceSettingsDoor } from './WorkspaceSettingsDoor'
+import { SettingsDoors } from './SettingsDoors'
 import { CampaignPinterestCard } from '@/components/pinterest/CampaignPinterestCard'
 import { registerPendingSave } from '@/lib/pendingSaves'
 import type { Campaign, CampaignPlatformOptions } from '@/types/campaigns'
@@ -259,9 +259,10 @@ export function CampaignSettingsForm({ campaign }: Props) {
   return (
     <Form {...form}>
       <form noValidate autoComplete="off">
-        {/* The workspace's settings beside the campaign's: with a campaign
-            chosen, the rail's Settings row only leads here. */}
-        <PageColumns aside={<WorkspaceSettingsDoor />}>
+        {/* The campaign's Strategy and the workspace's settings beside the
+            campaign's: with a campaign chosen, the rail's Settings row only
+            leads here. */}
+        <PageColumns aside={<SettingsDoors campaignId={campaign.id} />}>
           <Card title={t('campaigns.settings.record')} capped>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">
               <FormField

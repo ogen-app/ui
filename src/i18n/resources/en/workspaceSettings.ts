@@ -130,6 +130,20 @@ export const workspaceSettings = {
         'They are still scheduled to auto-publish. Auto-publishing was left on.',
     },
   },
+  /**
+   * Asked once a network new to the workspace is connected: whether the
+   * active campaigns that don't publish on it should.
+   */
+  addToCampaigns: {
+    title: 'Publish on {{platform}} in your campaigns?',
+    body: 'These campaigns don’t publish on {{platform}} yet. Add it to the ones that should, with every post type it takes. You can change it later on each campaign’s Strategy.',
+    confirm_one: 'Add to {{formatted}} campaign',
+    confirm_other: 'Add to {{formatted}} campaigns',
+    notNow: 'Not now',
+    added_one: '{{platform}} added to {{formatted}} campaign',
+    added_other: '{{platform}} added to {{formatted}} campaigns',
+    failed: 'Unable to add {{platform}} to a campaign',
+  },
   connect: {
     title: 'Connect Platforms',
     integrationOff:

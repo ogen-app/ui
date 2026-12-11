@@ -172,6 +172,11 @@ export const campaigns: Translation['campaigns'] = {
       body: 'Las cuentas conectadas, las personas, las integraciones y el plan pertenecen al espacio de trabajo, y todas las campañas los comparten.',
       open: 'Abrir ajustes del espacio',
     },
+    strategy: {
+      title: 'Estrategia',
+      body: 'Las fechas, el objetivo de publicaciones, los canales, la voz y la audiencia son el plan de la campaña, y se definen en su Estrategia.',
+      open: 'Abrir estrategia',
+    },
   },
   dangerZone: {
     title: 'Zona de peligro',

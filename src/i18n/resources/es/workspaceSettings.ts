@@ -132,6 +132,16 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
         'Siguen programadas para publicarse solas. La publicación automática se ha dejado activada.',
     },
   },
+  addToCampaigns: {
+    title: '¿Publicar en {{platform}} en tus campañas?',
+    body: 'Estas campañas aún no publican en {{platform}}. Añádelo a las que deban hacerlo, con todos los tipos de publicación que admite. Puedes cambiarlo después en la Estrategia de cada campaña.',
+    confirm_one: 'Añadir a {{formatted}} campaña',
+    confirm_other: 'Añadir a {{formatted}} campañas',
+    notNow: 'Ahora no',
+    added_one: '{{platform}} añadido a {{formatted}} campaña',
+    added_other: '{{platform}} añadido a {{formatted}} campañas',
+    failed: 'No se pudo añadir {{platform}} a una campaña',
+  },
   connect: {
     title: 'Conectar plataformas',
     integrationOff:

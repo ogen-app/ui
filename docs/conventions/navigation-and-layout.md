@@ -169,8 +169,10 @@ keep it accurate when these rules change.
     warnings (`workspaceWarnings`, alert and risk only), never unread
     notifications, which the feed marks read on sight. Workspace Settings,
     with Plan & billing sticky beside the workspace's own cards. A
-    campaign's Settings, with the way to Workspace Settings beside its
-    cards: with a campaign chosen, the rail's Settings row leads only there.
+    campaign's Settings, with the ways to its Strategy and to Workspace
+    Settings beside its cards (`SettingsDoors`): with a campaign chosen, the
+    rail's Settings row leads only there, and what people come to it for is
+    often on one of the other two.
   - **`PageGrid` — a dashboard.** Cards in rows, each in a `GridCell` asking
     for a named share: `full`, `wide` (⅔), `half`, `narrow` (⅓) of a six-track
     grid from 60rem; from 40rem every share short of `full` is a half, so a

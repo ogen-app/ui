@@ -38,8 +38,8 @@ vi.mock('@/components/settings/settingsSave', () => ({
 }))
 vi.mock('@/components/ui/tags-input', () => ({ TagsInput: () => null }))
 vi.mock('./CampaignDangerZone', () => ({ CampaignDangerZone: () => null }))
-vi.mock('./WorkspaceSettingsDoor', () => ({
-  WorkspaceSettingsDoor: () => null,
+vi.mock('./SettingsDoors', () => ({
+  SettingsDoors: () => null,
 }))
 vi.mock('@/hooks/usePinterest', () => ({
   usePinterestBoards: () => ({ data: { boards: [] } }),
