@@ -1,6 +1,7 @@
 import { needsEndDate } from '@/lib/campaignEnd'
 import type { AttentionItem, FixTarget } from '@/lib/campaignReadiness'
 import {
+  campaignDay,
   normalizeGoalCadence,
   postGoalTotal,
   type GoalCadence,
@@ -292,28 +293,36 @@ function daysBetween(a: Date, b: Date): number {
  * The goal period `today` falls in, `from` included and `to` not, as the
  * server's `campaigngoal.Through` lays the periods out: seven-day weeks from
  * the start, or calendar months with the first cut at the start. Before the
- * start, the first period.
+ * start, the first period. Every day is a `YYYY-MM-DD` calendar day in the
+ * campaign's timezone (`campaignDay`), so the browser's zone moves nothing.
  */
 function goalPeriodOf(
   cadence: GoalCadence,
-  start: Date,
-  today: Date,
-): { index: number; from: Date; to: Date } {
-  const day = today < start ? start : today
-  if (cadence === 'week') {
-    const k = Math.floor(daysBetween(start, day) / 7)
-    const from = addDays(start, 7 * k)
-    return { index: k + 1, from, to: addDays(from, 7) }
+  startDay: string,
+  todayDay: string,
+): { index: number; from: string; to: string } {
+  const utc = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number)
+    return Date.UTC(y, m - 1, d)
   }
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+  const start = utc(startDay)
+  const day = Math.max(start, utc(todayDay))
+  if (cadence === 'week') {
+    const k = Math.floor((day - start) / (7 * DAY_MS))
+    const from = start + 7 * k * DAY_MS
+    return { index: k + 1, from: iso(from), to: iso(from + 7 * DAY_MS) }
+  }
+  const s = new Date(start)
+  const d = new Date(day)
   const k =
-    (day.getFullYear() - start.getFullYear()) * 12 +
-    day.getMonth() -
-    start.getMonth()
-  const from = k === 0 ? start : new Date(day.getFullYear(), day.getMonth(), 1)
+    (d.getUTCFullYear() - s.getUTCFullYear()) * 12 +
+    d.getUTCMonth() -
+    s.getUTCMonth()
   return {
     index: k + 1,
-    from,
-    to: new Date(day.getFullYear(), day.getMonth() + 1, 1),
+    from: iso(k === 0 ? start : Date.UTC(d.getUTCFullYear(), d.getUTCMonth())),
+    to: iso(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1)),
   }
 }
 
@@ -496,12 +505,15 @@ export function overviewModel(input: OverviewInput): OverviewModel {
     campaign.start_date,
     campaign.end_date,
   )
-  // With no end date the figures are the current goal period's.
+  // With no end date the figures are the current goal period's, counted on
+  // the campaign's calendar days as the server counts them.
   const cadence = normalizeGoalCadence(campaign.goal_cadence)
-  const window = end ? null : goalPeriodOf(cadence, start, today)
+  const startDay = campaign.start_date!.slice(0, 10)
+  const todayDay = campaignDay(now, campaign.timezone)
+  const window = end ? null : goalPeriodOf(cadence, startDay, todayDay)
   const inWindow = (at: string | null) => {
     if (!window || !at) return true
-    const d = startOfDay(new Date(at))
+    const d = campaignDay(new Date(at), campaign.timezone)
     return d >= window.from && d < window.to
   }
   const published = all.filter(
@@ -565,7 +577,7 @@ export function overviewModel(input: OverviewInput): OverviewModel {
     period: window && {
       cadence,
       index: window.index,
-      started: sinceStart >= 0,
+      started: todayDay >= startDay,
     },
     publishedTotal,
     // The pace is the whole campaign's, never one period's.

@@ -112,9 +112,9 @@ export const campaigns: Translation['campaigns'] = {
     horizonWeek: 'Ogen planifica 4 semanas cada vez.',
     horizonMonth: 'Ogen planifica un mes cada vez.',
     endDateNeeded_one:
-      'Este tipo tiene {{count}} fase, que necesita una fecha de fin para repartirse.',
+      'Este tipo tiene {{formatted}} fase, que necesita una fecha de fin para repartirse.',
     endDateNeeded_other:
-      'Este tipo tiene {{count}} fases, que necesitan una fecha de fin para repartirse.',
+      'Este tipo tiene {{formatted}} fases, que necesitan una fecha de fin para repartirse.',
     removedByAssistant: '{{what}} quitado por el asistente',
     undoInThread: 'DESHACER está en la conversación',
     /** The Goals card's one action: it opens or closes the section. */

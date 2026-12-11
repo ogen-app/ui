@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CampaignSeriesRun } from '@/types/series'
-import { rhythmClaim, seriesDays, seriesPlan } from './seriesPlan'
+import { claimWindow, rhythmClaim, seriesDays, seriesPlan } from './seriesPlan'
 
 /**
  * The mix, which is derived and never typed.
@@ -221,5 +221,40 @@ describe('seriesPlan', () => {
     expect(plan.total).toBe(4)
     // No dates, no series slots: the plan places none (CON-496).
     expect(plan.claimed).toBe(0)
+  })
+})
+
+describe('claimWindow', () => {
+  const today = new Date(2026, 0, 10)
+
+  it('is the campaign’s dates when it has both', () => {
+    expect(claimWindow('week', JAN, JAN_END, today)).toEqual({
+      from: JAN,
+      to: JAN_END,
+    })
+  })
+
+  it('is the window one plan covers with no end date (CON-514)', () => {
+    // From today, four weeks on: the series rows and the share line both
+    // count over it, so the parts add up to the total under the goal.
+    const window = claimWindow('week', JAN, null, today)
+    expect(window).toEqual({ from: '2026-01-10', to: '2026-02-06' })
+    expect(
+      rhythmClaim({ times: 1, per: 'week' }, window!.from, window!.to),
+    ).toBe(4)
+    expect(
+      seriesPlan({
+        postsPerPeriod: 3,
+        cadence: 'week',
+        startDate: JAN,
+        endDate: null,
+        runs: [{ seriesId: 's1', rhythm: { times: 1, per: 'week' } }],
+        today,
+      }),
+    ).toMatchObject({ total: 12, claimed: 4, open: 8 })
+  })
+
+  it('is nothing without a start date', () => {
+    expect(claimWindow('week', null, JAN_END, today)).toBeNull()
   })
 })

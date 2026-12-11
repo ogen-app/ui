@@ -124,9 +124,9 @@ export const campaigns = {
     horizonMonth: 'Ogen plans a month ahead at a time.',
     /** A type whose phases are laid out between the two dates. */
     endDateNeeded_one:
-      'This type has {{count}} phase, which needs an end date to be laid out.',
+      'This type has {{formatted}} phase, which needs an end date to be laid out.',
     endDateNeeded_other:
-      'This type has {{count}} phases, which need an end date to be laid out.',
+      'This type has {{formatted}} phases, which need an end date to be laid out.',
     /**
      * What the assistant just took off the campaign (CON-483), until the
      * page reloads; the platforms or types in the server's words.
