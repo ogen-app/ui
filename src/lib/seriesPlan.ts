@@ -163,6 +163,24 @@ export type SeriesPlanLine = {
   occasional: boolean
 }
 
+/**
+ * The days a campaign's series claim their posts over, as the content plan
+ * places them: the campaign's dates, or with no end date the window one plan
+ * covers from the later of the start and `today` (`horizonWindow`, CON-514).
+ * Null without both a start and either an end or a way to run on — the plan
+ * places no series then.
+ */
+export function claimWindow(
+  cadence: GoalCadence,
+  startDate: string | null,
+  endDate: string | null,
+  today: Date = new Date(),
+): { from: string; to: string } | null {
+  if (!startDate) return null
+  if (endDate) return { from: startDate, to: endDate }
+  return horizonWindow(cadence, startDate, today)
+}
+
 export type SeriesPlan = {
   /**
    * The campaign's own goal, or `null` when it has no usable post count.
@@ -215,12 +233,10 @@ export function seriesPlan({
   runs: CampaignSeriesRun[]
   today?: Date
 }): SeriesPlan {
-  const horizon = endDate ? null : horizonWindow(cadence, startDate, today)
+  const window = claimWindow(cadence, startDate, endDate, today)
   const lines: SeriesPlanLine[] = runs.map((run) => ({
     seriesId: run.seriesId,
-    posts: horizon
-      ? rhythmClaim(run.rhythm, horizon.from, horizon.to)
-      : rhythmClaim(run.rhythm, startDate, endDate),
+    posts: window ? rhythmClaim(run.rhythm, window.from, window.to) : 0,
     occasional: !run.rhythm,
   }))
 

@@ -74,6 +74,33 @@ function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10)
 }
 
+const dayFormats = new Map<string, Intl.DateTimeFormat>()
+
+/**
+ * The calendar day an instant falls on in the campaign's timezone (`""` is
+ * UTC), as `YYYY-MM-DD` — the day the server counts a post on for the goal,
+ * whatever zone the browser is in. An unknown zone reads as UTC, as the
+ * server's `settings.ResolveTimezone` falls back.
+ */
+export function campaignDay(at: Date, timeZone: string): string {
+  const zone = timeZone || 'UTC'
+  let format = dayFormats.get(zone)
+  if (!format) {
+    try {
+      format = new Intl.DateTimeFormat('en-CA', {
+        timeZone: zone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
+    } catch {
+      return campaignDay(at, 'UTC')
+    }
+    dayFormats.set(zone, format)
+  }
+  return format.format(at)
+}
+
 export function normalizeGoalCadence(
   value: string | null | undefined,
 ): GoalCadence {

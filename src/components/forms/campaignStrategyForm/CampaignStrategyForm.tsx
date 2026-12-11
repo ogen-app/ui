@@ -339,9 +339,6 @@ export function CampaignStrategyForm({ campaign }: Props) {
                     typeById(types, form.watch('campaign_type_id')) ??
                     campaign.campaign_type
                   }
-                  runsOnAtFirst={
-                    Boolean(campaign.start_date) && !campaign.end_date
-                  }
                 />
                 {/* The type used to own a card at the top of the page, which put
                 the campaign's least changeable decision above its name. It

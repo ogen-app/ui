@@ -394,6 +394,44 @@ describe('overviewModel', () => {
       })
     })
 
+    it('counts a post on the campaign’s day, not the browser’s', () => {
+      // A Los Angeles campaign from Sunday Dec 6, weeks Dec 6–12 and 13–19.
+      // 07:30 UTC on Dec 13 is still Dec 12 there: week 1, in any browser.
+      const la = {
+        ...open,
+        start_date: '2026-12-06T00:00:00Z',
+        timezone: 'America/Los_Angeles',
+      }
+      const m = overviewModel(
+        input({
+          campaign: la,
+          posts: [
+            post({
+              id: 'late',
+              status: 'scheduled',
+              scheduled_at: '2026-12-13T07:30:00Z',
+            }),
+          ],
+          now: new Date('2026-12-13T20:00:00Z'),
+        }),
+      )
+      expect(m.band).toMatchObject({ period: { index: 2 }, scheduled: 0 })
+      const before = overviewModel(
+        input({
+          campaign: la,
+          posts: [
+            post({
+              id: 'late',
+              status: 'scheduled',
+              scheduled_at: '2026-12-13T07:30:00Z',
+            }),
+          ],
+          now: new Date('2026-12-12T20:00:00Z'),
+        }),
+      )
+      expect(before.band).toMatchObject({ period: { index: 1 }, scheduled: 1 })
+    })
+
     it('has no goal to count against without a rate', () => {
       const m = overviewModel(
         input({
