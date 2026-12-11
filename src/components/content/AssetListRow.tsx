@@ -30,6 +30,7 @@ import {
   type RowState,
   type VerdictKey,
 } from '@/lib/assetList'
+import { isAnalyzable } from '@/lib/assetAnalysis'
 import { byFit } from '@/lib/ideaFit'
 import { formatNumber } from '@/lib/intl'
 import { ingestFailureMessage } from '@/lib/uploadError'
@@ -324,8 +325,12 @@ function Details({
   const partial = partialLabel(t, row)
   // The owner turned its ideas off (CON-539): said in the place "no ideas
   // came out of it" would go, since that is no longer news, and nothing
-  // offers to analyse it again.
-  const ideasOff = useFeatureFlag('asset-ideas-switch') && !!row.ideas_off
+  // offers to analyse it again. Not on an image: it is never analysed, and
+  // only carries the switch because it came in a batch that had it off.
+  const ideasOff =
+    useFeatureFlag('asset-ideas-switch') &&
+    !!row.ideas_off &&
+    isAnalyzable(row.type)
 
   const bits: ReactNode[] = [
     domain && <span className="truncate">{domain}</span>,

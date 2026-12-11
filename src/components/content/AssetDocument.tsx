@@ -151,9 +151,16 @@ export function AssetDocument({
   const { mutateAsync: saveAsset } = updateAsset
 
   const enqueueSave = useCallback(
-    (overrides: Partial<UpdateAssetPayload>): Promise<unknown> => {
+    (
+      overrides: Partial<UpdateAssetPayload>,
+      // Whether this save answers for the edits made so far. A save that
+      // isn't an edit's — the ideas switch — may run inside an edit's
+      // debounce, before that edit's text is in the draft, so it must not
+      // mark the header saved.
+      { acknowledges = true }: { acknowledges?: boolean } = {},
+    ): Promise<unknown> => {
       if (!asset) return Promise.resolve()
-      const v = editVersionRef.current
+      const v = acknowledges ? editVersionRef.current : null
       // `content` only once this screen has edited it. The PUT keeps the
       // stored value when it is left out (CON-312), and on a PDF, DOC or
       // recording a *different* one is refused — so a rename there is a
@@ -166,7 +173,9 @@ export function AssetDocument({
       }
       saveChainRef.current = saveChainRef.current.then(() =>
         saveAsset({ id: assetId, payload }).then(
-          () => setSavedVersion(v),
+          () => {
+            if (v !== null) setSavedVersion(v)
+          },
           () => {
             // Toasted by the mutation cache; the chain must survive so the
             // next edit still saves. `savedVersion` stays behind — the header
@@ -188,9 +197,10 @@ export function AssetDocument({
   const handleIdeasOffChange = useCallback(
     (ideasOff: boolean) => {
       setSwitchingIdeas(true)
-      void enqueueSave({ ideas_off: ideasOff }).finally(() =>
-        setSwitchingIdeas(false),
-      )
+      void enqueueSave(
+        { ideas_off: ideasOff },
+        { acknowledges: false },
+      ).finally(() => setSwitchingIdeas(false))
     },
     [enqueueSave],
   )
