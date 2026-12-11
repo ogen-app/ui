@@ -27,7 +27,8 @@ import {
 import { brandSection } from '@/lib/brandSections'
 import { contentFormatLabel } from '@/lib/contentFormats'
 import { counted } from '@/lib/intl'
-import { rhythmClaim } from '@/lib/seriesPlan'
+import { normalizeGoalCadence } from '@/lib/postGoal'
+import { claimWindow, rhythmClaim } from '@/lib/seriesPlan'
 import { cn } from '@/lib'
 import type { Campaign } from '@/types/campaigns'
 import type { ContentSeries, SeriesRhythm } from '@/types/series'
@@ -170,9 +171,10 @@ export function CampaignSeriesCard({ campaign }: { campaign: Campaign }) {
 
 /**
  * What a run claims of the campaign's plan, as the share line under the post
- * goal sums it. Occasional claims nothing and says so rather than showing a
- * zero; without dates nothing is placed yet, and the line under the goal says
- * why, so there is no count to state (CON-496).
+ * goal sums it, over the same window (`claimWindow`): with no end date, the
+ * one a plan covers now (CON-514). Occasional claims nothing and says so
+ * rather than showing a zero; without a start date nothing is placed yet, and
+ * the line under the goal says why, so there is no count to state (CON-496).
  */
 function claimLine(
   t: TFunction,
@@ -180,10 +182,15 @@ function claimLine(
   rhythm: SeriesRhythm | null,
 ): string | null {
   if (!rhythm) return t('series.campaign.claimsNone')
-  if (!campaign.start_date || !campaign.end_date) return null
+  const window = claimWindow(
+    normalizeGoalCadence(campaign.goal_cadence),
+    campaign.start_date,
+    campaign.end_date,
+  )
+  if (!window) return null
   return t(
     'series.campaign.claim',
-    counted(rhythmClaim(rhythm, campaign.start_date, campaign.end_date)),
+    counted(rhythmClaim(rhythm, window.from, window.to)),
   )
 }
 

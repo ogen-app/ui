@@ -5,7 +5,12 @@ import {
   type CampaignSeriesRun,
   type SeriesRhythm,
 } from '@/types/series'
-import { calendarParts, postGoalTotal, type GoalCadence } from './postGoal'
+import {
+  calendarParts,
+  horizonWindow,
+  postGoalTotal,
+  type GoalCadence,
+} from './postGoal'
 
 /**
  * How much of a campaign's plan its series already account for (CON-264).
@@ -158,6 +163,24 @@ export type SeriesPlanLine = {
   occasional: boolean
 }
 
+/**
+ * The days a campaign's series claim their posts over, as the content plan
+ * places them: the campaign's dates, or with no end date the window one plan
+ * covers from the later of the start and `today` (`horizonWindow`, CON-514).
+ * Null without both a start and either an end or a way to run on — the plan
+ * places no series then.
+ */
+export function claimWindow(
+  cadence: GoalCadence,
+  startDate: string | null,
+  endDate: string | null,
+  today: Date = new Date(),
+): { from: string; to: string } | null {
+  if (!startDate) return null
+  if (endDate) return { from: startDate, to: endDate }
+  return horizonWindow(cadence, startDate, today)
+}
+
 export type SeriesPlan = {
   /**
    * The campaign's own goal, or `null` when it has no usable post count.
@@ -190,6 +213,10 @@ export type SeriesPlan = {
  * Takes the goal's four fields rather than a campaign object so the harness and
  * the tests can call it with a window and nothing else — and so this file never
  * has to know what shape a campaign is.
+ *
+ * With no end date the series claim their days over the window one plan
+ * covers, from the later of the start and `today` (`horizonWindow`), as the
+ * content plan places them (CON-514).
  */
 export function seriesPlan({
   postsPerPeriod,
@@ -197,16 +224,19 @@ export function seriesPlan({
   startDate,
   endDate,
   runs,
+  today = new Date(),
 }: {
   postsPerPeriod: number | null
   cadence: GoalCadence
   startDate: string | null
   endDate: string | null
   runs: CampaignSeriesRun[]
+  today?: Date
 }): SeriesPlan {
+  const window = claimWindow(cadence, startDate, endDate, today)
   const lines: SeriesPlanLine[] = runs.map((run) => ({
     seriesId: run.seriesId,
-    posts: rhythmClaim(run.rhythm, startDate, endDate),
+    posts: window ? rhythmClaim(run.rhythm, window.from, window.to) : 0,
     occasional: !run.rhythm,
   }))
 

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import { t } from '@/test/i18n'
 import {
   DEFAULT_GOAL_CADENCE,
   describePostGoalTotal,
+  horizonWindow,
   normalizeGoalCadence,
   periodsInRange,
   postGoalTotal,
@@ -52,10 +54,40 @@ describe('periodsInRange', () => {
     // Matches campaigngoal.Periods: without dates the rate *is* the total, so
     // the server plans rather than refusing to.
     expect(periodsInRange('month', null, null)).toBe(1)
-    expect(periodsInRange('week', '2026-01-01T00:00:00Z', null)).toBe(1)
+    expect(periodsInRange('week', null, '2026-01-01T00:00:00Z')).toBe(1)
     expect(
       periodsInRange('week', '2026-03-01T00:00:00Z', '2026-01-01T00:00:00Z'),
     ).toBe(1)
+  })
+
+  it('reads a start with no end date as the periods one plan covers', () => {
+    // campaigngoal.HorizonPeriods: four weeks, or a month.
+    expect(periodsInRange('week', '2026-01-01T00:00:00Z', null)).toBe(4)
+    expect(periodsInRange('month', '2026-01-01T00:00:00Z', null)).toBe(1)
+  })
+})
+
+describe('horizonWindow', () => {
+  it('plans from today once the campaign has started', () => {
+    expect(
+      horizonWindow('week', '2026-04-18T00:00:00Z', new Date(2026, 11, 11)),
+    ).toEqual({ from: '2026-12-11', to: '2027-01-07' })
+    expect(
+      horizonWindow('month', '2026-04-18T00:00:00Z', new Date(2026, 11, 11)),
+    ).toEqual({ from: '2026-12-11', to: '2027-01-10' })
+  })
+
+  it('plans from the start before it, and clamps a short month', () => {
+    expect(
+      horizonWindow('week', '2026-12-20T00:00:00Z', new Date(2026, 11, 11)),
+    ).toEqual({ from: '2026-12-20', to: '2027-01-16' })
+    expect(
+      horizonWindow('month', '2027-01-31T00:00:00Z', new Date(2026, 11, 11)),
+    ).toEqual({ from: '2027-01-31', to: '2027-02-27' })
+  })
+
+  it('has no window without a start', () => {
+    expect(horizonWindow('week', null, new Date(2026, 11, 11))).toBeNull()
   })
 })
 
@@ -63,7 +95,13 @@ describe('postGoalTotal', () => {
   it('multiplies the rate by the periods the campaign spans', () => {
     expect(
       postGoalTotal(3, 'week', '2026-01-01T00:00:00Z', '2026-01-28T00:00:00Z'),
-    ).toEqual({ kind: 'ok', total: 12, periods: 4, dated: true })
+    ).toEqual({
+      kind: 'ok',
+      total: 12,
+      periods: 4,
+      dated: true,
+      openEnded: false,
+    })
   })
 
   it('has nothing to total without a count', () => {
@@ -84,6 +122,7 @@ describe('postGoalTotal', () => {
       total: 5,
       periods: 1,
       dated: false,
+      openEnded: false,
     })
   })
 })
@@ -96,7 +135,7 @@ describe('describePostGoalTotal', () => {
       '2026-01-01T00:00:00Z',
       '2026-04-01T00:00:00Z',
     )
-    expect(describePostGoalTotal(3, 'week', total)).toBe(
+    expect(describePostGoalTotal(t, 3, 'week', total)).toBe(
       '3 posts a week × 13 weeks = 39 posts in total.',
     )
   })
@@ -108,24 +147,38 @@ describe('describePostGoalTotal', () => {
       '2026-01-01T00:00:00Z',
       '2026-01-31T00:00:00Z',
     )
-    expect(describePostGoalTotal(1, 'month', total)).toBe(
+    expect(describePostGoalTotal(t, 1, 'month', total)).toBe(
       '1 post a month × 1 month = 1 post in total.',
     )
   })
 
   it('points at the dates rather than asserting a campaign-long total', () => {
     const total = postGoalTotal(5, 'month', null, null)
-    expect(describePostGoalTotal(5, 'month', total)).toContain(
+    expect(describePostGoalTotal(t, 5, 'month', total)).toContain(
       'Set the campaign dates',
     )
-    expect(describePostGoalTotal(5, 'month', total)).toContain(
+    expect(describePostGoalTotal(t, 5, 'month', total)).toContain(
       '5 posts in total',
+    )
+  })
+
+  it('says one plan’s worth for a campaign with no end date', () => {
+    const total = postGoalTotal(5, 'week', '2026-01-01T00:00:00Z', null)
+    expect(total).toEqual({
+      kind: 'ok',
+      total: 20,
+      periods: 4,
+      dated: true,
+      openEnded: true,
+    })
+    expect(describePostGoalTotal(t, 5, 'week', total)).toBe(
+      '5 posts a week. With no end date, Ogen plans four weeks at a time: 20 posts.',
     )
   })
 
   it('names what is missing instead of a total', () => {
     expect(
-      describePostGoalTotal(null, 'month', { kind: 'needs-count' }),
+      describePostGoalTotal(t, null, 'month', { kind: 'needs-count' }),
     ).toContain('will appear here')
   })
 })

@@ -69,11 +69,24 @@ keep it accurate when these rules change.
   a three-month campaign now plans 36 posts. Read it through `lib/postGoal`
   (`postGoalTotal`), never as a campaign total.
 
+- **A campaign may run with a start date and no end date** (CON-514), and
+  `lib/campaignEnd` is the one place that says when that is whole. Any
+  campaign can be saved that way; only one whose type has a single phase —
+  Evergreen — can be *planned* that way, because a type's phases are laid out
+  between the two dates. The server refuses to plan the others
+  (`end_date_required`), so `needsEndDate` keeps them in the `new` stage with
+  an end-date to-do. An open-ended campaign is planned a rolling few periods
+  at a time (`horizonPeriods`/`horizonWindow`, four weeks or a month), never
+  reaches Closing or Ended, and its progress card counts the current goal
+  period — the campaign's own weeks from its start, or calendar months — since
+  the goal is a rate and that period is its only finite target.
+
 - **A campaign's phase windows are the server's, and the type locks once they
   are used** (CON-166). `GET /api/campaigns/:id/phases` answers each phase of
   the type with an inclusive window — the even split of the campaign dates
-  (`derived`), a hand-edited plan (`manual`), or no dates yet
-  (`unscheduled`) — and that split is what content generation plans into, so
+  (`derived`), a hand-edited plan (`manual`), no dates yet
+  (`unscheduled`), or no end date (`open_ended`: one phase running on from
+  the start, or none for a type with more) — and that split is what content generation plans into, so
   the client never works one out. `CampaignPhasesCard`, in Strategy's second
   column, only moves the boundary between two phases — from the
   "Ends [date]" button on each row but the last, whose end is the campaign's (`lib/phasePlan`), which keeps the plan back

@@ -54,6 +54,7 @@ import { campaignToPayload } from '@/lib/campaignPayload'
 import { AccountsControl } from './AccountsControl'
 import { PlatformsControl } from './PlatformsControl'
 import { useFeatureFlag } from '@/config/featureFlags'
+import { EndDateField } from './EndDateField'
 import { MessagingCard } from './MessagingCard'
 import { PostGoalCard } from './PostGoalCard'
 import { SchedulingCard } from './SchedulingCard'
@@ -324,7 +325,7 @@ export function CampaignStrategyForm({ campaign }: Props) {
                   name="start_date"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Start date</FormLabel>
+                      <FormLabel>{t('campaigns.strategy.startDate')}</FormLabel>
                       <DatePicker
                         value={field.value}
                         onChange={field.onChange}
@@ -333,19 +334,11 @@ export function CampaignStrategyForm({ campaign }: Props) {
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="end_date"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>End date</FormLabel>
-                      <DatePicker
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                <EndDateField
+                  type={
+                    typeById(types, form.watch('campaign_type_id')) ??
+                    campaign.campaign_type
+                  }
                 />
                 {/* The type used to own a card at the top of the page, which put
                 the campaign's least changeable decision above its name. It

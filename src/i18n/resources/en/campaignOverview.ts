@@ -32,6 +32,8 @@ export const campaignOverview = {
       set_one: 'Dates, goal and {{formatted}} channel',
       set_other: 'Dates, goal and {{formatted}} channels',
       noDates: 'No dates yet',
+      /** A type whose phases need an end date, with none set (CON-514). */
+      noEndDate: 'No end date yet',
       noGoal: 'No post goal yet',
       noChannels: 'No channels yet',
       notConnected: 'No account to publish through',
@@ -92,6 +94,8 @@ export const campaignOverview = {
   stats: {
     /** After the dates on the progress card, so lower case. */
     dayOf: 'day {{day}} of {{total}}',
+    /** A campaign with no end date: the day counts up with no total. */
+    day: 'day {{day}}',
     /** `when` is a relative time, "in 5 days". After the dates. */
     startsIn: 'starts {{when}}',
     /** `when` is a relative time, "3 days ago". After the dates. */
@@ -113,6 +117,10 @@ export const campaignOverview = {
   band: {
     /** The dates, then the day or how far off the start or end is. */
     when: '{{range}} | {{where}}',
+    /** In place of the dates, for a campaign with no end date (CON-514). */
+    since: 'Since {{date}} · no end date',
+    /** The same, before its start. */
+    from: 'From {{date}} · no end date',
     /** The campaign type's phase today. */
     phaseNow: '{{name}} phase, day {{day}} of {{total}}',
     /** Figure names under the bar. With a goal, the whole campaign. */
@@ -124,6 +132,22 @@ export const campaignOverview = {
     pace: 'Weekly pace',
     /** Before the start: scheduled posts a week. */
     pacePlanned: 'Planned weekly pace',
+    /**
+     * With no end date the goal is the current period's (CON-514): the
+     * campaign's own week, its calendar month, or the first one before it
+     * starts. `formatted` is the period's goal.
+     */
+    publishedOfWeek_one: 'Published of {{formatted}} this week',
+    publishedOfWeek_other: 'Published of {{formatted}} this week',
+    publishedOfMonth_one: 'Published of {{formatted}} this month',
+    publishedOfMonth_other: 'Published of {{formatted}} this month',
+    publishedOfFirstWeek_one: 'Published of {{formatted}} in week 1',
+    publishedOfFirstWeek_other: 'Published of {{formatted}} in week 1',
+    publishedOfFirstMonth_one: 'Published of {{formatted}} in the first month',
+    publishedOfFirstMonth_other:
+      'Published of {{formatted}} in the first month',
+    /** With no end date, from the second period: everything that went out. */
+    publishedSinceLaunch: 'Published since launch',
   },
   week: {
     this: 'This week',

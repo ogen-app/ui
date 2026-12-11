@@ -57,6 +57,20 @@ export const campaigns = {
       publishedTotal_other: '{{formatted}} published',
       publishedOf_one: '{{formatted}} of {{goal}} published',
       publishedOf_other: '{{formatted}} of {{goal}} published',
+      /** No end date (CON-514): the goal is the current period's. */
+      publishedOfWeek_one: '{{formatted}} of {{goal}} published this week',
+      publishedOfWeek_other: '{{formatted}} of {{goal}} published this week',
+      publishedOfMonth_one: '{{formatted}} of {{goal}} published this month',
+      publishedOfMonth_other: '{{formatted}} of {{goal}} published this month',
+      publishedOfFirstWeek_one: '{{formatted}} of {{goal}} published in week 1',
+      publishedOfFirstWeek_other:
+        '{{formatted}} of {{goal}} published in week 1',
+      publishedOfFirstMonth_one:
+        '{{formatted}} of {{goal}} published in the first month',
+      publishedOfFirstMonth_other:
+        '{{formatted}} of {{goal}} published in the first month',
+      publishedSinceLaunch_one: '{{formatted}} published since launch',
+      publishedSinceLaunch_other: '{{formatted}} published since launch',
       scheduledNext_one: '{{formatted}} scheduled in the next {{days}} days',
       scheduledNext_other: '{{formatted}} scheduled in the next {{days}} days',
       scheduled_one: '{{formatted}} scheduled',
@@ -98,6 +112,21 @@ export const campaigns = {
   strategy: {
     commitment: 'The commitment',
     spend: 'Spend & language',
+    startDate: 'Start date',
+    endDate: 'End date',
+    /**
+     * A type with one phase may run on with no end date (CON-514); each plan
+     * then reaches a few goal periods ahead.
+     */
+    noEndDate: 'No end date',
+    runsOn: 'Runs on with no end date',
+    horizonWeek: 'Ogen plans 4 weeks ahead at a time.',
+    horizonMonth: 'Ogen plans a month ahead at a time.',
+    /** A type whose phases are laid out between the two dates. */
+    endDateNeeded_one:
+      'This type has {{formatted}} phase, which needs an end date to be laid out.',
+    endDateNeeded_other:
+      'This type has {{formatted}} phases, which need an end date to be laid out.',
     /**
      * What the assistant just took off the campaign (CON-483), until the
      * page reloads; the platforms or types in the server's words.
@@ -112,6 +141,31 @@ export const campaigns = {
     goals: {
       switchOn: 'Switch on',
       switchOff: 'Switch off',
+      /**
+       * The number the campaign is planned against, with the arithmetic that
+       * produced it. `rate` is `campaigns.perWeek`/`perMonth`.
+       */
+      total: {
+        needsCount: 'Number of posts total will appear here.',
+        sum_one: '{{formatted}} post in total',
+        sum_other: '{{formatted}} posts in total',
+        weeks_one: '{{formatted}} week',
+        weeks_other: '{{formatted}} weeks',
+        months_one: '{{formatted}} month',
+        months_other: '{{formatted}} months',
+        formula: '{{rate}} × {{periods}} = {{sum}}.',
+        undated:
+          '{{rate}}. Set the campaign dates — without them the goal counts once, for {{sum}}.',
+        /** No end date (CON-514): one plan's worth, not a campaign total. */
+        openEndedWeek_one:
+          '{{rate}}. With no end date, Ogen plans four weeks at a time: {{formatted}} post.',
+        openEndedWeek_other:
+          '{{rate}}. With no end date, Ogen plans four weeks at a time: {{formatted}} posts.',
+        openEndedMonth_one:
+          '{{rate}}. With no end date, Ogen plans a month at a time: {{formatted}} post.',
+        openEndedMonth_other:
+          '{{rate}}. With no end date, Ogen plans a month at a time: {{formatted}} posts.',
+      },
     },
     /** The Messaging card's one action, which asks the assistant. */
     messaging: {
@@ -160,6 +214,12 @@ export const campaigns = {
     manual: 'Dates set by hand.',
     reset: 'Split evenly again',
     unscheduled: 'Set a start and end date to see when each phase runs.',
+    /** No end date (CON-514), and a type with one phase. */
+    openEnded:
+      'The campaign has no end date, so its one phase runs on from the start date.',
+    /** No end date, and a type whose phases need one. */
+    needsEndDate:
+      'Set an end date to see when each phase runs: they are laid out between the two dates.',
     tooShort_one:
       "The campaign is shorter than its {{count}} phase, so it can't be split.",
     tooShort_other:

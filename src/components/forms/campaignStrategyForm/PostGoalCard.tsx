@@ -209,6 +209,7 @@ export function PostGoalCard({ campaignId }: { campaignId: string }) {
                 )}
               >
                 {describePostGoalTotal(
+                  t,
                   Number.isFinite(perPeriod) ? perPeriod : null,
                   cadence,
                   total,
