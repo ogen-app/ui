@@ -89,6 +89,7 @@ export const content: UkrainianTranslation['content'] = {
     failed: 'Не вдалося прочитати',
     failedNext: 'Завантажте його ще раз або видаліть.',
     noIdeas: 'Ідей із нього не вийшло',
+    ideasOff: 'Ідеї вимкнено',
     analyseAgain: 'Проаналізувати ще раз',
     uploading: 'Завантаження, {{progress}}%',
     retryUpload: 'Завантажити {{name}} ще раз',

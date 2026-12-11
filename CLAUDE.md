@@ -233,6 +233,7 @@ Loaded automatically in `src/components/content`, `src/components/uploads`.
 - An asset only opens in the editor if `assetScreen` says so.
 - The asset page is the reading, then the thing read, and those screens are its Source card.
 - An asset update is presence-aware, and a campaign's is not.
+- Turning an asset's ideas off is the owner's choice, not a gate.
 - A bank image reaches a post as a copy, never a reference.
 - Tags are filed over a selection, not on a row.
 - Deleting a document asks, from every way in.

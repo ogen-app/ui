@@ -220,6 +220,20 @@ const FEATURE_FLAGS = {
    * series' own `content_format` (CON-330) and analytics grouped by format.
    */
   'content-formats': false,
+
+  /**
+   * Turning ideas off for one asset (CON-608, the UI of CON-539): a "Generate
+   * ideas" switch in the upload dialog and on the asset page, the asset
+   * page's "Ideas are off" state, and the "Ideas off" fact on a list row.
+   *
+   * **Off — waiting on the back end.** Needs `ideas_off` on the asset and its
+   * list row, on the create endpoints (the upload's form field, the audio
+   * presign) and on the presence-aware PUT, with the skipped `ideas_off`
+   * analysis it leaves behind and the 409 `ideas_off` on retry and distill:
+   * ogen#381. Switch this on once that is deployed and the switch has been
+   * tried both ways against it.
+   */
+  'asset-ideas-switch': false,
 } as const satisfies Record<string, boolean>
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS

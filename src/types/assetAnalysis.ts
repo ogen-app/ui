@@ -26,6 +26,8 @@ export type AssetAnalysisFailureCode =
   | 'source_unavailable'
   | 'model_unavailable'
   | 'model_refused'
+  /** The asset's owner turned ideas off for it (CON-539). */
+  | 'ideas_off'
 
 export type AnalysisEntity = {
   name: string

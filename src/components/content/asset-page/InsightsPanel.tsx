@@ -10,6 +10,7 @@ import {
   NotePencilIcon,
   TargetIcon,
   FileXIcon,
+  LightbulbIcon,
   LockSimpleIcon,
   WarningIcon,
 } from '@phosphor-icons/react'
@@ -53,6 +54,15 @@ type Props = {
   authored?: boolean
   /** Goes to the note's own card — the empty note's way to start writing. */
   onOpenSource?: () => void
+  /**
+   * The asset's ideas are off (CON-539): a ready reading keeps its ideas but
+   * offers no more.
+   */
+  ideasOff?: boolean
+  /** Turns the asset's ideas back on — absent while the switch is not built. */
+  onIdeasOn?: () => void
+  /** The switch's save is on its way. */
+  switchingIdeas?: boolean
 }
 
 /**
@@ -70,6 +80,9 @@ export function InsightsPanel({
   sheets,
   authored = false,
   onOpenSource,
+  ideasOff = false,
+  onIdeasOn,
+  switchingIdeas = false,
 }: Props) {
   const { t } = useTranslation()
   const lensName =
@@ -182,8 +195,31 @@ export function InsightsPanel({
           <RetryButton onRetry={onRetry} retrying={retrying} />
         </Notice>
       )
+    case 'ideasOff':
+      // The owner's choice, not a gate: no lock and no plans, and the way
+      // back is the switch itself.
+      return (
+        <Notice
+          icon={<LightbulbIcon className="size-5 text-tertiary-foreground" />}
+          title={t('assetInsights.state.ideasOff')}
+          body={t('assetInsights.state.ideasOffBody')}
+        >
+          {onIdeasOn && (
+            <Button
+              variant="outline"
+              onClick={onIdeasOn}
+              loading={switchingIdeas}
+            >
+              <LightbulbIcon />
+              <span>{t('assetInsights.state.turnIdeasOn')}</span>
+            </Button>
+          )}
+        </Notice>
+      )
     case 'ready':
-      return lens ? <Reading lens={lens} sheets={sheets} part={part} /> : null
+      return lens ? (
+        <Reading lens={lens} sheets={sheets} part={part} ideasOff={ideasOff} />
+      ) : null
   }
 }
 
@@ -197,10 +233,12 @@ function Reading({
   lens,
   sheets,
   part,
+  ideasOff,
 }: {
   lens: AssetAnalysis
   sheets?: SheetSummary[]
   part: 'ideas' | 'summary'
+  ideasOff: boolean
 }) {
   const { t } = useTranslation()
   const lensName =
@@ -220,7 +258,11 @@ function Reading({
       )}
 
       {part === 'ideas' ? (
-        <AssetIdeaList lens={lens} spreadsheet={sheets !== undefined} />
+        <AssetIdeaList
+          lens={lens}
+          spreadsheet={sheets !== undefined}
+          ideasOff={ideasOff}
+        />
       ) : (
         <>
           {lens.campaign_id && lens.relevance && (

@@ -203,6 +203,43 @@ describe('InsightsPanel', () => {
     ).not.toBeInTheDocument()
   })
 
+  // CON-608: the owner's choice, with the way back, and no plans to sell.
+  it('says ideas are off, and turns them back on', async () => {
+    const onIdeasOn = vi.fn()
+    await renderWithProviders(
+      <InsightsPanel
+        state="ideasOff"
+        part="summary"
+        lens={lens({ status: 'skipped', failure_code: 'ideas_off' })}
+        onRetry={() => {}}
+        retrying={false}
+        onIdeasOn={onIdeasOn}
+      />,
+    )
+    expect(screen.getByText('Ideas are off for this asset')).toBeInTheDocument()
+    expect(screen.queryByText('See plans')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Turn ideas on' }))
+    expect(onIdeasOn).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the ideas of an asset whose ideas are off, and asks for no more', async () => {
+    await renderWithProviders(
+      <InsightsPanel
+        state="ready"
+        part="ideas"
+        lens={lens({ ideas: [idea(1)] })}
+        onRetry={() => {}}
+        retrying={false}
+        ideasOff
+      />,
+    )
+    expect(screen.getByText('Idea 1')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Distill more ideas/ }),
+    ).toBeDisabled()
+    expect(screen.getByText('Ideas are off')).toBeInTheDocument()
+  })
+
   it('asks for writing on an empty note, and opens Source', async () => {
     const onOpenSource = vi.fn()
     await renderWithProviders(

@@ -11,6 +11,11 @@ export const uploads: Translation['uploads'] = {
     'Todo salvo el Markdown se lee en segundo plano, así que termina después de subirse.',
   browse: 'Suelta los archivos aquí o haz clic para elegirlos',
   remove: 'Quitar {{name}}',
+  ideas: {
+    label: 'Generar ideas',
+    on: 'Ogen lee cada archivo y propone ideas de publicaciones a partir de él.',
+    off: 'Estos archivos entran solo como fuentes, sin ideas. Puedes activar las ideas más tarde en cada recurso.',
+  },
   failed: 'No se ha podido subir',
   cancel: 'Cancelar',
   submit: 'Subir',

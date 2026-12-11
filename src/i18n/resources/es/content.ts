@@ -71,6 +71,7 @@ export const content: Translation['content'] = {
     failed: 'No se pudo leer',
     failedNext: 'Vuelve a subirlo o elimínalo.',
     noIdeas: 'No ha salido ninguna idea',
+    ideasOff: 'Ideas desactivadas',
     analyseAgain: 'Analizar de nuevo',
     uploading: 'Subiendo, {{progress}} %',
     retryUpload: 'Volver a subir {{name}}',

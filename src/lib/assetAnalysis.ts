@@ -61,6 +61,9 @@ export function isLensWaiting(lens: Pick<AssetAnalysis, 'status'>): boolean {
  * What the Insights tab shows for one lens. The asset comes first: until its
  * text is extracted there is nothing for an analysis to read, and an asset
  * that failed ingestion never will be analysed.
+ *
+ * `ideasOff` is the owner's choice (CON-539), not a gate: the server skips
+ * every analysis of an asset whose ideas are off and says so in the code.
  */
 export type InsightState =
   | 'reading'
@@ -70,6 +73,7 @@ export type InsightState =
   | 'failed'
   | 'notInPlan'
   | 'limitReached'
+  | 'ideasOff'
 
 export function insightState(
   assetStatus: AssetStatus,
@@ -89,7 +93,9 @@ export function insightState(
     default:
       return lens.failure_code === 'limit_reached'
         ? 'limitReached'
-        : 'notInPlan'
+        : lens.failure_code === 'ideas_off'
+          ? 'ideasOff'
+          : 'notInPlan'
   }
 }
 
@@ -278,6 +284,9 @@ export function formatClock(seconds: number): string {
  * reading first, then — for a kind that is analysed — its workspace lens.
  * The workspace lens is the asset's analysis in the sense the bank means it;
  * a campaign lens is one reading among several and has the picker for that.
+ *
+ * An asset with ideas off (CON-539) says so wherever it has no reading: a
+ * reading it made before stays "analysed", since it is still there to read.
  */
 export type MetaStatus =
   | 'reading'
@@ -286,16 +295,19 @@ export type MetaStatus =
   | 'analysed'
   | 'analysisFailed'
   | 'notAnalysed'
+  | 'ideasOff'
   | 'ready'
 
 export function metaStatus(
-  asset: Pick<Asset, 'status' | 'type' | 'analysis_status'>,
+  asset: Pick<Asset, 'status' | 'type' | 'analysis_status' | 'ideas_off'>,
   workspaceLens: Pick<AssetAnalysis, 'status'> | undefined,
 ): MetaStatus {
   if (asset.status === 'failed') return 'unreadable'
   if (retrievability(asset.status) === 'waiting') return 'reading'
   if (!isAnalyzable(asset.type)) return 'ready'
-  switch (workspaceLens?.status ?? asset.analysis_status) {
+  const status = workspaceLens?.status ?? asset.analysis_status
+  if (asset.ideas_off && status !== 'ready') return 'ideasOff'
+  switch (status) {
     case 'pending':
     case 'running':
       return 'analysing'

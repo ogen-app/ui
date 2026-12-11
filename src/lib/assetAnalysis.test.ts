@@ -100,6 +100,16 @@ describe('insightState', () => {
       ),
     ).toBe('notInPlan')
   })
+
+  // The owner's choice (CON-539), never the plan lock with "See plans".
+  it('reads a lens skipped for ideas off as that', () => {
+    expect(
+      insightState(
+        'ready',
+        lens({ status: 'skipped', failure_code: 'ideas_off' }),
+      ),
+    ).toBe('ideasOff')
+  })
 })
 
 describe('summaryParts', () => {
@@ -224,6 +234,20 @@ describe('metaStatus', () => {
     expect(metaStatus(asset, lens({ status: 'failed' }))).toBe('analysisFailed')
     expect(metaStatus(asset, lens({ status: 'skipped' }))).toBe('notAnalysed')
     expect(metaStatus(asset, undefined)).toBe('ready')
+  })
+
+  it('says ideas are off wherever there is no reading to show', () => {
+    const off = { ...asset, ideas_off: true }
+    expect(metaStatus(off, lens({ status: 'skipped' }))).toBe('ideasOff')
+    expect(metaStatus(off, lens({ status: 'pending' }))).toBe('ideasOff')
+    expect(metaStatus(off, undefined)).toBe('ideasOff')
+    // A reading made before the switch is still there to read.
+    expect(metaStatus(off, lens())).toBe('analysed')
+    // The file's own state comes first, and an image has no ideas at all.
+    expect(metaStatus({ ...off, status: 'processing' }, undefined)).toBe(
+      'reading',
+    )
+    expect(metaStatus({ ...off, type: 'IMG' }, undefined)).toBe('ready')
   })
 })
 

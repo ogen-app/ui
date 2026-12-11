@@ -21,6 +21,12 @@ export const uploads = {
     'Everything except Markdown is read in the background, so it finishes after upload.',
   browse: 'Drop files here or click to browse',
   remove: 'Remove {{name}}',
+  /** The switch that uploads files with their ideas off (CON-539). */
+  ideas: {
+    label: 'Generate ideas',
+    on: 'Ogen reads each file and suggests post ideas from it.',
+    off: 'These files go in as sources only, with no ideas from them. You can turn ideas on later from each asset.',
+  },
   /** Last resort: the request died without the server wording anything. */
   failed: 'Upload failed',
   cancel: 'Cancel',

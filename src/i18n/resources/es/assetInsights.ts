@@ -64,6 +64,10 @@ export const assetInsights: Translation['assetInsights'] = {
     kind: 'Tipo',
     status: 'Estado',
     from: 'Origen',
+    ideas: 'Ideas',
+    ideasSwitch: 'Generar ideas a partir de este recurso',
+    ideasOn: 'Activadas',
+    ideasOff: 'Desactivadas',
   },
   lens: {
     /** An asset in no campaign: the asset bar's line instead of a dropdown. */
@@ -90,6 +94,7 @@ export const assetInsights: Translation['assetInsights'] = {
       analysed: 'Analizado · {{when}}',
       analysisFailed: 'El análisis falló',
       notAnalysed: 'Sin analizar',
+      ideasOff: 'Ideas desactivadas',
       ready: 'Listo',
     },
     addedBy: 'Añadido por',
@@ -157,6 +162,7 @@ export const assetInsights: Translation['assetInsights'] = {
       running: 'Buscando más ideas…',
       limit: 'No quedan ejecuciones este mes',
       plan: 'No incluido en tu plan',
+      ideasOff: 'Ideas desactivadas',
     },
     running_one: 'Destilando {{count}} idea más…',
     running_other: 'Destilando {{count}} ideas más…',
@@ -173,6 +179,8 @@ export const assetInsights: Translation['assetInsights'] = {
       model_unavailable: 'No se pudo contactar con el modelo.',
       model_refused: 'El modelo se negó a leer esta fuente.',
       lens_gone: 'Esta lectura se sustituyó antes de guardar las ideas.',
+      ideas_off:
+        'Se desactivaron las ideas de este recurso, así que no se añadió nada.',
       unknown: 'Algo salió mal. No se añadió nada.',
     },
     limit: 'Se han agotado las ejecuciones de ideas de este mes.',
@@ -255,6 +263,10 @@ export const assetInsights: Translation['assetInsights'] = {
     limitReached: 'Ya se han usado los análisis de este mes.',
     limitReachedBody:
       'Se volverá a ejecutar el mes que viene, o inténtalo de nuevo tras mejorar el plan.',
+    ideasOff: 'Las ideas están desactivadas para este recurso',
+    ideasOffBody:
+      'Ogen no lo analiza ni propone ideas de publicaciones a partir de él. Sigue en el banco como fuente que tú y el asistente podéis usar.',
+    turnIdeasOn: 'Activar ideas',
     loadFailed: 'No se pudo cargar el análisis',
     loadFailedBody: 'Revisa tu conexión; se reintentará solo.',
     none: 'Sin analizar',
@@ -310,6 +322,13 @@ export const assetInsights: Translation['assetInsights'] = {
     empty: 'Esta hoja no tiene filas.',
     notLoaded:
       'Las filas de esta hoja vienen más adelante: carga más para llegar a ellas.',
+  },
+  ideasOff: {
+    kept_one:
+      'Las ideas están desactivadas. Esta se queda; Ogen no propondrá nuevas a partir de este recurso.',
+    kept_other:
+      'Las ideas están desactivadas. Estas {{count}} se quedan; Ogen no propondrá nuevas a partir de este recurso.',
+    none: 'Las ideas están desactivadas. Ogen no propondrá ideas a partir de este recurso.',
   },
   retry: 'Reintentar',
   retryFailed: 'No se pudo volver a iniciar el análisis',

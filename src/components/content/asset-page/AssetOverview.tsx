@@ -8,6 +8,7 @@ import {
   FigmaLogoIcon,
   GlobeIcon,
   ImagesIcon,
+  LightbulbIcon,
   PaperclipIcon,
   TableIcon,
   TagIcon,
@@ -21,6 +22,7 @@ import {
   SettingRow,
 } from '@/components/posts/quickBar/parts'
 import { SideSection } from '@/components/page-primitives/SideColumn'
+import { Switch } from '@/components/ui/switch'
 import {
   ASSET_KIND_ICON,
   assetKindNoun,
@@ -56,6 +58,17 @@ type Props = {
   /** The asset's picture — a PDF's cover, a page's hero, a sheet's grid. */
   stage: ReactNode
   sheets?: SheetSummary[]
+  /**
+   * The asset's ideas switch (CON-539), saved as it is flipped; null where
+   * there is none — an image, or before the switch is built.
+   */
+  ideas?: IdeasSwitch | null
+}
+
+type IdeasSwitch = {
+  off: boolean
+  onChange: (off: boolean) => void
+  pending: boolean
 }
 
 const STATUS_DOT: Record<MetaStatus, string> = {
@@ -65,6 +78,7 @@ const STATUS_DOT: Record<MetaStatus, string> = {
   analysed: 'bg-accent',
   analysisFailed: 'bg-destructive',
   notAnalysed: 'bg-tertiary-foreground',
+  ideasOff: 'bg-tertiary-foreground',
   ready: 'bg-accent',
 }
 
@@ -93,6 +107,7 @@ export function AssetOverview({
   openCampaignId,
   stage,
   sheets,
+  ideas = null,
 }: Props) {
   const { t, i18n } = useTranslation()
   const members = useWorkspaceMembers()
@@ -103,7 +118,12 @@ export function AssetOverview({
     assetSettled: isTerminalStatus(asset.status),
   })
   const workspaceLens = lenses.find((l) => l.campaign_id === null)
-  const status = metaStatus(asset, workspaceLens)
+  // Ideas off is said only where the switch is: without it there is no way
+  // to have turned them off, nor back on.
+  const status = metaStatus(
+    { ...asset, ideas_off: ideas?.off ?? false },
+    workspaceLens,
+  )
   const kindLine = kindFacts(t, asset, i18n.language, sheets, run.data)
   const addedBy = memberName(t, members.data, asset.created_by)
   const language = languageName(workspaceLens?.language, i18n.language)
@@ -142,6 +162,23 @@ export function AssetOverview({
                 )}
               </span>
             </SettingRow>
+            {ideas && (
+              // A mark and a value like every row, and the switch at the end
+              // of it, where a row's control goes.
+              <SettingRow label={t('assetInsights.overview.ideas')}>
+                <Marked mark={<LightbulbIcon />} className="flex-1">
+                  {ideas.off
+                    ? t('assetInsights.overview.ideasOff')
+                    : t('assetInsights.overview.ideasOn')}
+                </Marked>
+                <Switch
+                  checked={!ideas.off}
+                  disabled={ideas.pending}
+                  onCheckedChange={(on) => ideas.onChange(!on)}
+                  aria-label={t('assetInsights.overview.ideasSwitch')}
+                />
+              </SettingRow>
+            )}
             <SettingRow label={t('assetInsights.meta.campaigns')}>
               <MetaCampaigns
                 assetId={asset.id}
