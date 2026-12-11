@@ -68,6 +68,41 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
       publishedOf_few: 'Опубліковано {{formatted}} з {{goal}}',
       publishedOf_many: 'Опубліковано {{formatted}} з {{goal}}',
       publishedOf_other: 'Опубліковано {{formatted}} з {{goal}}',
+      publishedOfWeek_one: 'Опубліковано {{formatted}} з {{goal}} цього тижня',
+      publishedOfWeek_few: 'Опубліковано {{formatted}} з {{goal}} цього тижня',
+      publishedOfWeek_many: 'Опубліковано {{formatted}} з {{goal}} цього тижня',
+      publishedOfWeek_other:
+        'Опубліковано {{formatted}} з {{goal}} цього тижня',
+      publishedOfMonth_one:
+        'Опубліковано {{formatted}} з {{goal}} цього місяця',
+      publishedOfMonth_few:
+        'Опубліковано {{formatted}} з {{goal}} цього місяця',
+      publishedOfMonth_many:
+        'Опубліковано {{formatted}} з {{goal}} цього місяця',
+      publishedOfMonth_other:
+        'Опубліковано {{formatted}} з {{goal}} цього місяця',
+      publishedOfFirstWeek_one:
+        'Опубліковано {{formatted}} з {{goal}} за 1-й тиждень',
+      publishedOfFirstWeek_few:
+        'Опубліковано {{formatted}} з {{goal}} за 1-й тиждень',
+      publishedOfFirstWeek_many:
+        'Опубліковано {{formatted}} з {{goal}} за 1-й тиждень',
+      publishedOfFirstWeek_other:
+        'Опубліковано {{formatted}} з {{goal}} за 1-й тиждень',
+      publishedOfFirstMonth_one:
+        'Опубліковано {{formatted}} з {{goal}} за перший місяць',
+      publishedOfFirstMonth_few:
+        'Опубліковано {{formatted}} з {{goal}} за перший місяць',
+      publishedOfFirstMonth_many:
+        'Опубліковано {{formatted}} з {{goal}} за перший місяць',
+      publishedOfFirstMonth_other:
+        'Опубліковано {{formatted}} з {{goal}} за перший місяць',
+      publishedSinceLaunch_one: 'Від старту опубліковано {{formatted}} допис',
+      publishedSinceLaunch_few: 'Від старту опубліковано {{formatted}} дописи',
+      publishedSinceLaunch_many:
+        'Від старту опубліковано {{formatted}} дописів',
+      publishedSinceLaunch_other:
+        'Від старту опубліковано {{formatted}} допису',
       scheduledNext_one:
         'Заплановано {{formatted}} допис на наступні {{days}} днів',
       scheduledNext_few:
@@ -122,11 +157,59 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
   strategy: {
     commitment: 'Зобовʼязання',
     spend: 'Бюджет і мова',
+    startDate: 'Дата початку',
+    endDate: 'Дата завершення',
+    noEndDate: 'Без дати завершення',
+    runsOn: 'Триває без дати завершення',
+    horizonWeek: 'Ogen планує на 4 тижні наперед.',
+    horizonMonth: 'Ogen планує на місяць наперед.',
+    endDateNeeded_one:
+      'Цей тип має {{count}} етап, і йому потрібна дата завершення, щоб його розподілити.',
+    endDateNeeded_few:
+      'Цей тип має {{count}} етапи, і їм потрібна дата завершення, щоб їх розподілити.',
+    endDateNeeded_many:
+      'Цей тип має {{count}} етапів, і їм потрібна дата завершення, щоб їх розподілити.',
+    endDateNeeded_other:
+      'Цей тип має {{count}} етапу, і їм потрібна дата завершення, щоб їх розподілити.',
     removedByAssistant: 'Асистент прибрав: {{what}}',
     undoInThread: 'Скасувати можна в розмові',
     goals: {
       switchOn: 'Увімкнути',
       switchOff: 'Вимкнути',
+      total: {
+        needsCount: 'Тут зʼявиться загальна кількість дописів.',
+        sum_one: 'усього {{formatted}} допис',
+        sum_few: 'усього {{formatted}} дописи',
+        sum_many: 'усього {{formatted}} дописів',
+        sum_other: 'усього {{formatted}} допису',
+        weeks_one: '{{formatted}} тиждень',
+        weeks_few: '{{formatted}} тижні',
+        weeks_many: '{{formatted}} тижнів',
+        weeks_other: '{{formatted}} тижня',
+        months_one: '{{formatted}} місяць',
+        months_few: '{{formatted}} місяці',
+        months_many: '{{formatted}} місяців',
+        months_other: '{{formatted}} місяця',
+        formula: '{{rate}} × {{periods}} = {{sum}}.',
+        undated:
+          '{{rate}}. Задайте дати кампанії — без них ціль рахується один раз: {{sum}}.',
+        openEndedWeek_one:
+          '{{rate}}. Без дати завершення Ogen планує по чотири тижні: {{formatted}} допис.',
+        openEndedWeek_few:
+          '{{rate}}. Без дати завершення Ogen планує по чотири тижні: {{formatted}} дописи.',
+        openEndedWeek_many:
+          '{{rate}}. Без дати завершення Ogen планує по чотири тижні: {{formatted}} дописів.',
+        openEndedWeek_other:
+          '{{rate}}. Без дати завершення Ogen планує по чотири тижні: {{formatted}} допису.',
+        openEndedMonth_one:
+          '{{rate}}. Без дати завершення Ogen планує по місяцю: {{formatted}} допис.',
+        openEndedMonth_few:
+          '{{rate}}. Без дати завершення Ogen планує по місяцю: {{formatted}} дописи.',
+        openEndedMonth_many:
+          '{{rate}}. Без дати завершення Ogen планує по місяцю: {{formatted}} дописів.',
+        openEndedMonth_other:
+          '{{rate}}. Без дати завершення Ogen планує по місяцю: {{formatted}} допису.',
+      },
     },
     messaging: {
       generateBrief: 'Створити бриф',
@@ -175,6 +258,10 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
     reset: 'Знову розподілити рівномірно',
     unscheduled:
       'Задайте дати початку й завершення, щоб побачити, коли триває кожен етап.',
+    openEnded:
+      'Кампанія не має дати завершення, тож її єдиний етап триває від дати початку.',
+    needsEndDate:
+      'Задайте дату завершення, щоб побачити, коли триває кожен етап: їх розподіляють між двома датами.',
     tooShort_one:
       'Кампанія коротша за {{count}} етап, тому її не можна розподілити.',
     tooShort_few:

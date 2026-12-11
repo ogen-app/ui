@@ -13,6 +13,9 @@
  * column as a whole-campaign figure is wrong; use `postGoalTotal`.
  */
 
+import type { TFunction } from 'i18next'
+import { counted } from './intl'
+
 export type GoalCadence = 'week' | 'month'
 
 const GOAL_CADENCES: readonly GoalCadence[] = ['week', 'month']
@@ -22,10 +25,53 @@ export const DEFAULT_GOAL_CADENCE: GoalCadence = 'month'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** How one period is named in a sentence, singular. */
-const CADENCE_UNIT: Record<GoalCadence, string> = {
-  week: 'week',
-  month: 'month',
+/**
+ * How many goal periods a plan for a campaign with no end date covers —
+ * `campaigngoal.HorizonPeriods`: four weeks for a weekly goal, a month for a
+ * monthly one.
+ */
+export function horizonPeriods(cadence: GoalCadence): number {
+  return cadence === 'week' ? 4 : 1
+}
+
+/**
+ * The days a campaign with no end date is planned over, as `YYYY-MM-DD`,
+ * both included — `campaigngoal.PlanWindow`: `horizonPeriods` from the later
+ * of its start and today. Null without a start. The server reads today in
+ * the campaign's timezone and this in the browser's, so the two can differ by
+ * a day around midnight.
+ */
+export function horizonWindow(
+  cadence: GoalCadence,
+  startDate: string | null,
+  today: Date,
+): { from: string; to: string } | null {
+  const start = startDate ? calendarParts(startDate) : null
+  if (!start) return null
+  const from = new Date(
+    Math.max(
+      Date.UTC(start.y, start.m - 1, start.d),
+      Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()),
+    ),
+  )
+  let to: Date
+  if (cadence === 'week') {
+    to = new Date(from.getTime() + (7 * horizonPeriods('week') - 1) * DAY_MS)
+  } else {
+    // The same day next month, clamped to that month's last day, less one:
+    // Jan 31 plans to Feb 27, as `campaigngoal.addMonths` does.
+    const y = from.getUTCFullYear()
+    const m = from.getUTCMonth()
+    const last = new Date(Date.UTC(y, m + 2, 0)).getUTCDate()
+    to = new Date(
+      Date.UTC(y, m + 1, Math.min(from.getUTCDate(), last)) - DAY_MS,
+    )
+  }
+  return { from: isoDay(from), to: isoDay(to) }
+}
+
+function isoDay(date: Date): string {
+  return date.toISOString().slice(0, 10)
 }
 
 export function normalizeGoalCadence(
@@ -41,9 +87,10 @@ export function normalizeGoalCadence(
  * period **up** — a campaign running into the first week of a month owes that
  * week's posts.
  *
- * Returns 1 for a missing or backwards window, exactly as `campaigngoal.Periods`
- * does: without dates the server treats the per-period count as the whole
- * campaign's total rather than refusing to plan.
+ * A start with no end date is `horizonPeriods`, the periods one plan for an
+ * open-ended campaign covers. Returns 1 for a missing or backwards window,
+ * exactly as `campaigngoal.Periods` does: without dates the server treats the
+ * per-period count as the whole campaign's total rather than refusing to plan.
  *
  * Both bounds are inclusive days: `end_date` is stored as the day at
  * `T00:00:00` (see `toISODateTime`), the same reading `campaignReadiness` uses
@@ -84,6 +131,7 @@ export function periodsInRange(
 ): number {
   const from = startDate ? calendarParts(startDate) : null
   const to = endDate ? calendarParts(endDate) : null
+  if (from && !endDate) return horizonPeriods(cadence)
   if (!from || !to) return 1
 
   // Both midnights UTC by construction, so the difference is whole days.
@@ -105,14 +153,22 @@ export function periodsInRange(
 
 /**
  * What the goal works out to over the whole campaign — the number of drafts a
- * full content plan produces.
+ * full content plan produces. With no end date, one plan's worth: the goal
+ * over `horizonPeriods`.
  *
  * `dated` is false when the campaign has no usable window: the goal still
  * counts, once, and the card says so rather than pretending to a schedule the
- * campaign hasn't got.
+ * campaign hasn't got. An open-ended campaign is dated: its window is the
+ * rolling one each plan covers.
  */
 export type PostGoalTotal =
-  | { kind: 'ok'; total: number; periods: number; dated: boolean }
+  | {
+      kind: 'ok'
+      total: number
+      periods: number
+      dated: boolean
+      openEnded: boolean
+    }
   | { kind: 'needs-count' }
 
 /** Posts per period × periods — what `campaigngoal.EffectiveCount` returns. */
@@ -125,18 +181,16 @@ export function postGoalTotal(
   if (postsPerPeriod == null || postsPerPeriod <= 0)
     return { kind: 'needs-count' }
 
-  const dated = Boolean(startDate) && Boolean(endDate)
+  const openEnded = Boolean(startDate) && !endDate
+  const dated = (Boolean(startDate) && Boolean(endDate)) || openEnded
   const periods = periodsInRange(cadence, startDate, endDate)
   return {
     kind: 'ok',
     total: postsPerPeriod * periods,
     periods,
     dated: dated && periods >= 1,
+    openEnded,
   }
-}
-
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`
 }
 
 /**
@@ -144,19 +198,42 @@ function plural(n: number, one: string, many: string): string {
  * campaign is planned against is never just asserted at the user.
  */
 export function describePostGoalTotal(
+  t: TFunction,
   postsPerPeriod: number | null,
   cadence: GoalCadence,
   total: PostGoalTotal,
 ): string {
   if (total.kind === 'needs-count')
-    return 'Number of posts total will appear here.'
+    return t('campaigns.strategy.goals.total.needsCount')
 
-  const unit = CADENCE_UNIT[cadence]
-  const rate = `${plural(postsPerPeriod ?? 0, 'post', 'posts')} a ${unit}`
-  const sum = `${plural(total.total, 'post', 'posts')} in total`
+  const n = postsPerPeriod ?? 0
+  const rate = t(
+    cadence === 'week'
+      ? 'campaigns.strategy.campaigns.perWeek'
+      : 'campaigns.strategy.campaigns.perMonth',
+    counted(n),
+  )
 
-  if (!total.dated) {
-    return `${rate}. Set the campaign dates — without them the goal counts once, for ${sum}.`
+  if (total.openEnded) {
+    return t(
+      cadence === 'week'
+        ? 'campaigns.strategy.goals.total.openEndedWeek'
+        : 'campaigns.strategy.goals.total.openEndedMonth',
+      { rate, ...counted(total.total) },
+    )
   }
-  return `${rate} × ${plural(total.periods, unit, `${unit}s`)} = ${sum}.`
+  const sum = t('campaigns.strategy.goals.total.sum', counted(total.total))
+  if (!total.dated) {
+    return t('campaigns.strategy.goals.total.undated', { rate, sum })
+  }
+  return t('campaigns.strategy.goals.total.formula', {
+    rate,
+    periods: t(
+      cadence === 'week'
+        ? 'campaigns.strategy.goals.total.weeks'
+        : 'campaigns.strategy.goals.total.months',
+      counted(total.periods),
+    ),
+    sum,
+  })
 }

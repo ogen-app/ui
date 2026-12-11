@@ -163,13 +163,19 @@ function PhaseList({
       )
     : plan.source === 'unscheduled'
       ? t('campaigns.phases.unscheduled')
-      : dated.length > 1 && !splittable
-        ? t('campaigns.phases.tooShort', { count: phases.length })
-        : t(
-            plan.source === 'manual'
-              ? 'campaigns.phases.manual'
-              : 'campaigns.phases.derived',
+      : plan.source === 'open_ended'
+        ? t(
+            phases.length === 1
+              ? 'campaigns.phases.openEnded'
+              : 'campaigns.phases.needsEndDate',
           )
+        : dated.length > 1 && !splittable
+          ? t('campaigns.phases.tooShort', { count: phases.length })
+          : t(
+              plan.source === 'manual'
+                ? 'campaigns.phases.manual'
+                : 'campaigns.phases.derived',
+            )
 
   return (
     <div className="flex flex-col gap-4">

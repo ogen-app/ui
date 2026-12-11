@@ -32,6 +32,7 @@ import {
   overviewPlatforms,
   type OverviewBand,
   type OverviewModel,
+  type OverviewPeriod,
   type OverviewPlatform,
 } from '@/lib/campaignOverview'
 import { counted, formatNumber } from '@/lib/intl'
@@ -364,9 +365,12 @@ function Phrases({ phrases }: { phrases: Phrase[] }) {
  */
 function PostsLine({ band }: { band: OverviewBand }) {
   const { t } = useTranslation()
-  const { goal, pace } = band
+  const { goal, period } = band
+  // With no end date the goal is this period's, which says how it is going.
+  const pace = period && goal != null ? null : band.pace
   const { published, scheduled } = goal != null ? band : band.recent
   const days = formatNumber(RECENT_DAYS)
+  const sinceLaunch = period != null && period.index > 1
   const phrases: Phrase[] = [
     // Before the start nothing can be out; with a goal, the count still reads.
     ...(published > 0 || goal != null || band.startsIn == null
@@ -376,10 +380,12 @@ function PostsLine({ band }: { band: OverviewBand }) {
             dot: 'bg-positive',
             text:
               goal != null
-                ? t('campaigns.list.line.publishedOf', {
-                    ...counted(published),
-                    goal: formatNumber(goal),
-                  })
+                ? t(
+                    period
+                      ? periodLineKey(period)
+                      : 'campaigns.list.line.publishedOf',
+                    { ...counted(published), goal: formatNumber(goal) },
+                  )
                 : t('campaigns.list.line.published', {
                     ...counted(published),
                     days,
@@ -420,10 +426,38 @@ function PostsLine({ band }: { band: OverviewBand }) {
           },
         ]
       : []),
+    ...(sinceLaunch && band.publishedTotal > 0
+      ? [
+          {
+            key: 'sinceLaunch',
+            text: t(
+              'campaigns.list.line.publishedSinceLaunch',
+              counted(band.publishedTotal),
+            ),
+          },
+        ]
+      : []),
   ]
-  if (published === 0 && scheduled === 0 && !pace && goal == null)
+  if (
+    published === 0 &&
+    scheduled === 0 &&
+    !pace &&
+    goal == null &&
+    !(sinceLaunch && band.publishedTotal > 0)
+  )
     return <p>{t('campaigns.list.line.nothingYet')}</p>
   return <Phrases phrases={phrases} />
+}
+
+/** "2 of 5 published this week" — the period an open-ended campaign is on. */
+function periodLineKey(period: OverviewPeriod) {
+  if (period.cadence === 'week')
+    return period.started
+      ? 'campaigns.list.line.publishedOfWeek'
+      : 'campaigns.list.line.publishedOfFirstWeek'
+  return period.started
+    ? 'campaigns.list.line.publishedOfMonth'
+    : 'campaigns.list.line.publishedOfFirstMonth'
 }
 
 /** What an ended campaign came to, in words; a zero is left unsaid. */

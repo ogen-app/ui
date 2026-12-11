@@ -1,5 +1,10 @@
+import { needsEndDate } from '@/lib/campaignEnd'
 import type { AttentionItem, FixTarget } from '@/lib/campaignReadiness'
-import { postGoalTotal } from '@/lib/postGoal'
+import {
+  normalizeGoalCadence,
+  postGoalTotal,
+  type GoalCadence,
+} from '@/lib/postGoal'
 import type { PlatformView } from '@/lib/platformDictionary'
 import type { CalendarFinding } from '@/types/assistant'
 import type { Campaign, CampaignPhaseWindow } from '@/types/campaigns'
@@ -18,7 +23,10 @@ import type { PostStatus, PostSummary } from '@/types/posts'
  */
 
 export type OverviewStage =
-  /** No dates yet: the screen is a setup card and nothing else. */
+  /**
+   * No start date yet, or no end date on a type whose phases need one: the
+   * screen is a setup card and nothing else.
+   */
   | 'new'
   /** Dated, and the start day is still ahead. */
   | 'planning'
@@ -106,25 +114,41 @@ export type OverviewPhase = {
   days: number
 }
 
-/** The band across the top: where the campaign is in its own time. */
+/**
+ * The band across the top: where the campaign is in its own time.
+ *
+ * A campaign with no end date (CON-514) has no total to count to: `end` and
+ * `days` are null, and `period` says which goal period today falls in. Its
+ * `goal`, `published` and `scheduled` are that period's, since the goal is a
+ * rate and the current period is the only finite target it has.
+ */
 export type OverviewBand = {
   start: Date
-  end: Date
+  /** Null when the campaign runs on with no end date. */
+  end: Date | null
   /** 1-based, clamped to the window. 0 before the start. */
   day: number
-  days: number
+  /** Null with no end date. */
+  days: number | null
   /** Before the start: days until it. */
   startsIn: number | null
   /** After the end: days since it. */
   endedAgo: number | null
-  /** 0…1 — where today's marker sits on the timeline. */
+  /** 0…1 — where today's marker sits on the timeline; 0 with no end date. */
   todayAt: number
   phases: OverviewPhase[]
   published: number
   /** Scheduled, by Ogen or to publish by hand. */
   scheduled: number
-  /** The goal over the whole campaign; null when none is set. */
+  /**
+   * The goal over the whole campaign, or over `period` with no end date;
+   * null when none is set.
+   */
   goal: number | null
+  /** With no end date: the goal period the figures are counted over. */
+  period: OverviewPeriod | null
+  /** Every published post — "published since launch" with no end date. */
+  publishedTotal: number
   /** Posts a week — see `overviewPace`. */
   pace: OverviewPace | null
   /**
@@ -132,6 +156,19 @@ export type OverviewBand = {
    * against scheduled for the next `RECENT_DAYS`.
    */
   recent: { published: number; scheduled: number }
+}
+
+/**
+ * A goal period of a campaign with no end date, as the server's
+ * `campaigngoal.Through` lays them out: weeks of seven days counted from the
+ * start, or calendar months. Before the start it is the first. `index` is
+ * 1-based.
+ */
+export type OverviewPeriod = {
+  cadence: GoalCadence
+  index: number
+  /** False before the start: the period is the first, still ahead. */
+  started: boolean
 }
 
 /** The no-goal bar's reach either side of today. */
@@ -251,6 +288,35 @@ function daysBetween(a: Date, b: Date): number {
   return Math.round((ub - ua) / DAY_MS)
 }
 
+/**
+ * The goal period `today` falls in, `from` included and `to` not, as the
+ * server's `campaigngoal.Through` lays the periods out: seven-day weeks from
+ * the start, or calendar months with the first cut at the start. Before the
+ * start, the first period.
+ */
+function goalPeriodOf(
+  cadence: GoalCadence,
+  start: Date,
+  today: Date,
+): { index: number; from: Date; to: Date } {
+  const day = today < start ? start : today
+  if (cadence === 'week') {
+    const k = Math.floor(daysBetween(start, day) / 7)
+    const from = addDays(start, 7 * k)
+    return { index: k + 1, from, to: addDays(from, 7) }
+  }
+  const k =
+    (day.getFullYear() - start.getFullYear()) * 12 +
+    day.getMonth() -
+    start.getMonth()
+  const from = k === 0 ? start : new Date(day.getFullYear(), day.getMonth(), 1)
+  return {
+    index: k + 1,
+    from,
+    to: new Date(day.getFullYear(), day.getMonth() + 1, 1),
+  }
+}
+
 /** Monday of the week `date` falls in. */
 function startOfWeek(date: Date): Date {
   const d = startOfDay(date)
@@ -272,11 +338,16 @@ function whenOf(post: OverviewPost): string | null {
  * Campaigns list's cards would be the next.
  */
 export function overviewStage(campaign: Campaign, now: Date): OverviewStage {
-  if (!campaign.start_date || !campaign.end_date) return 'new'
+  if (!campaign.start_date || needsEndDate(campaign)) return 'new'
   const start = dayOf(campaign.start_date)
-  const end = dayOf(campaign.end_date)
   const today = startOfDay(now)
   if (today < start) return 'planning'
+  // With no end date it runs on: launched for its first week, then running,
+  // and it never closes or ends unless an end date is set.
+  if (!campaign.end_date) {
+    return daysBetween(start, today) + 1 <= LAUNCH_DAYS ? 'launched' : 'running'
+  }
+  const end = dayOf(campaign.end_date)
   if (today > end) return 'ended'
   const days = daysBetween(start, end) + 1
   const day = daysBetween(start, today) + 1
@@ -394,7 +465,8 @@ export function overviewModel(input: OverviewInput): OverviewModel {
         {
           id: 'strategy',
           done:
-            Boolean(campaign.start_date && campaign.end_date) &&
+            Boolean(campaign.start_date) &&
+            !needsEndDate(campaign) &&
             (campaign.estimated_post_count ?? 0) > 0,
         },
         { id: 'channels', done: connected },
@@ -411,20 +483,34 @@ export function overviewModel(input: OverviewInput): OverviewModel {
   }
 
   const start = dayOf(campaign.start_date!)
-  const end = dayOf(campaign.end_date!)
+  const end = campaign.end_date ? dayOf(campaign.end_date) : null
   const today = startOfDay(now)
-  const days = daysBetween(start, end) + 1
+  const days = end ? daysBetween(start, end) + 1 : null
   const sinceStart = daysBetween(start, today)
   const all = posts ?? []
 
-  const published = all.filter((p) => p.status === 'published').length
-  const scheduled = all.filter((p) => SCHEDULED.includes(p.status)).length
+  const publishedTotal = all.filter((p) => p.status === 'published').length
   const goal = postGoalTotal(
     campaign.estimated_post_count,
     campaign.goal_cadence,
     campaign.start_date,
     campaign.end_date,
   )
+  // With no end date the figures are the current goal period's.
+  const cadence = normalizeGoalCadence(campaign.goal_cadence)
+  const window = end ? null : goalPeriodOf(cadence, start, today)
+  const inWindow = (at: string | null) => {
+    if (!window || !at) return true
+    const d = startOfDay(new Date(at))
+    return d >= window.from && d < window.to
+  }
+  const published = all.filter(
+    (p) => p.status === 'published' && inWindow(whenOf(p)),
+  ).length
+  const scheduled = all.filter(
+    (p) => SCHEDULED.includes(p.status) && inWindow(p.scheduled_at),
+  ).length
+  const perPeriod = campaign.estimated_post_count ?? 0
   const lastScheduled = all
     .filter((p) => SCHEDULED.includes(p.status) && p.scheduled_at)
     .reduce<Date>((last, p) => {
@@ -447,11 +533,11 @@ export function overviewModel(input: OverviewInput): OverviewModel {
   const band: OverviewBand = {
     start,
     end,
-    day: Math.max(0, Math.min(days, sinceStart + 1)),
+    day: Math.max(0, days ? Math.min(days, sinceStart + 1) : sinceStart + 1),
     days,
     startsIn: sinceStart < 0 ? -sinceStart : null,
-    endedAgo: today > end ? daysBetween(end, today) : null,
-    todayAt: Math.max(0, Math.min(1, (sinceStart + 0.5) / days)),
+    endedAgo: end && today > end ? daysBetween(end, today) : null,
+    todayAt: days ? Math.max(0, Math.min(1, (sinceStart + 0.5) / days)) : 0,
     phases: (input.phases ?? [])
       .filter((p) => p.start_date && p.end_date)
       .map((p) => {
@@ -469,11 +555,29 @@ export function overviewModel(input: OverviewInput): OverviewModel {
       }),
     published,
     scheduled,
-    goal: goal.kind === 'ok' ? goal.total : null,
+    goal: window
+      ? perPeriod > 0
+        ? perPeriod
+        : null
+      : goal.kind === 'ok'
+        ? goal.total
+        : null,
+    period: window && {
+      cadence,
+      index: window.index,
+      started: sinceStart >= 0,
+    },
+    publishedTotal,
+    // The pace is the whole campaign's, never one period's.
     pace: overviewPace({
-      published,
-      scheduled,
-      elapsedDays: sinceStart < 0 ? null : Math.min(days, sinceStart + 1),
+      published: publishedTotal,
+      scheduled: all.filter((p) => SCHEDULED.includes(p.status)).length,
+      elapsedDays:
+        sinceStart < 0
+          ? null
+          : days
+            ? Math.min(days, sinceStart + 1)
+            : sinceStart + 1,
       plannedDays: daysBetween(start, lastScheduled) + 1,
     }),
     recent,
@@ -499,7 +603,7 @@ export function overviewModel(input: OverviewInput): OverviewModel {
   if (stage === 'planning') {
     const publishingDays = new Set(campaign.publishing_days)
     const coverage = Array.from(
-      { length: Math.min(COVERAGE_DAYS, days) },
+      { length: Math.min(COVERAGE_DAYS, days ?? COVERAGE_DAYS) },
       (_, i) => {
         const date = addDays(start, i)
         return {

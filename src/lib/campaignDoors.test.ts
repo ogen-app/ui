@@ -67,6 +67,25 @@ describe('overviewDoors', () => {
 
   it.each([
     [{ start_date: null }, 'strategy.noDates'],
+    // CON-514: a missing end date matters only where the type's phases need it.
+    [
+      {
+        end_date: null,
+        campaign_type: {
+          id: 't1',
+          name: 'product_launch',
+          is_system: true,
+          phases: [1, 2].map((sequence) => ({
+            id: `ph${sequence}`,
+            campaign_type_id: 't1',
+            name: `Phase ${sequence}`,
+            purpose: '',
+            sequence,
+          })),
+        },
+      },
+      'strategy.noEndDate',
+    ],
     [{ estimated_post_count: null }, 'strategy.noGoal'],
     [{ target_platforms: [] }, 'strategy.noChannels'],
   ])('names the first thing Strategy is missing', (over, key) => {
@@ -91,6 +110,15 @@ describe('overviewDoors', () => {
       mark: 'set',
       line: { key: 'strategy.set', count: 1 },
     })
+  })
+
+  it('ticks Strategy with no end date when the type can run on', () => {
+    // A type not read yet counts as one phase, as the server reads it.
+    const d = door(
+      overviewDoors(input({ campaign: campaign({ end_date: null }) })),
+      'strategy',
+    )
+    expect(d).toMatchObject({ mark: 'set', line: { key: 'strategy.set' } })
   })
 
   it('counts waiting ideas as something to do, and says when it can’t yet', () => {

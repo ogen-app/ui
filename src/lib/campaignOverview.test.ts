@@ -80,6 +80,28 @@ function input(over: Partial<OverviewInput> = {}): OverviewInput {
 
 const day = (m: number, d: number) => new Date(2026, m - 1, d, 12)
 
+const phase = (id: string, sequence: number) => ({
+  id,
+  campaign_type_id: 't1',
+  name: id,
+  purpose: '',
+  sequence,
+})
+/** A type with one phase, which may run with no end date (CON-514). */
+const evergreen = {
+  id: 't1',
+  name: 'evergreen',
+  is_system: true,
+  phases: [phase('always', 1)],
+}
+/** A type whose phases are laid out between the two dates. */
+const launch = {
+  id: 't1',
+  name: 'product_launch',
+  is_system: true,
+  phases: [phase('tease', 1), phase('launch', 2), phase('sustain', 3)],
+}
+
 describe('overviewStage', () => {
   // Oct 1 – Nov 30: 61 days, so launch is the first 7 and closing the last 14.
   const c = campaign()
@@ -96,8 +118,24 @@ describe('overviewStage', () => {
     expect(overviewStage(c, now)).toBe(stage)
   })
 
-  it('is new without both dates', () => {
-    expect(overviewStage(campaign({ end_date: null }), day(10, 5))).toBe('new')
+  it('is new without a start date', () => {
+    expect(overviewStage(campaign({ start_date: null }), day(10, 5))).toBe(
+      'new',
+    )
+  })
+
+  it('runs on with no end date when its type has one phase', () => {
+    // Oct 1 on, no end: planning, launched for a week, then running for good.
+    const open = campaign({ end_date: null, campaign_type: evergreen })
+    expect(overviewStage(open, day(9, 30))).toBe('planning')
+    expect(overviewStage(open, day(10, 7))).toBe('launched')
+    expect(overviewStage(open, day(10, 8))).toBe('running')
+    expect(overviewStage(open, new Date(2027, 9, 1, 12))).toBe('running')
+  })
+
+  it('is new with no end date when its type has several phases', () => {
+    const open = campaign({ end_date: null, campaign_type: launch })
+    expect(overviewStage(open, day(10, 20))).toBe('new')
   })
 
   it('gives a short campaign a middle', () => {
@@ -279,6 +317,105 @@ describe('overviewModel', () => {
 
   it('shows nothing to do until the posts have been read', () => {
     expect(overviewModel(input({ posts: null })).needs).toBeNull()
+  })
+
+  describe('with no end date', () => {
+    // Started Saturday Apr 18; day 216 is Thursday Nov 19, in week 31
+    // (Nov 14–20), the campaign's own weeks rather than the calendar's.
+    const open = campaign({
+      start_date: '2026-04-18T00:00:00Z',
+      end_date: null,
+      estimated_post_count: 5,
+      goal_cadence: 'week',
+      campaign_type: evergreen,
+    })
+    const posts = [
+      post({
+        id: 'old',
+        status: 'published',
+        published_at: '2026-04-20T09:00:00Z',
+      }),
+      post({
+        id: 'mon',
+        status: 'published',
+        published_at: '2026-11-16T09:00:00Z',
+      }),
+      post({
+        id: 'fri',
+        status: 'scheduled',
+        scheduled_at: '2026-11-20T09:00:00Z',
+      }),
+      post({
+        id: 'next',
+        status: 'scheduled',
+        scheduled_at: '2026-11-24T09:00:00Z',
+      }),
+    ]
+
+    it('counts the day up and measures this week against its goal', () => {
+      const m = overviewModel(
+        input({ campaign: open, posts, now: day(11, 19) }),
+      )
+      expect(m.stage).toBe('running')
+      expect(m.band).toMatchObject({
+        day: 216,
+        days: null,
+        end: null,
+        endedAgo: null,
+        goal: 5,
+        published: 1,
+        scheduled: 1,
+        publishedTotal: 2,
+        period: { cadence: 'week', index: 31, started: true },
+      })
+    })
+
+    it('counts the first week before the start', () => {
+      const m = overviewModel(
+        input({ campaign: open, posts: [], now: day(4, 9) }),
+      )
+      expect(m.stage).toBe('planning')
+      expect(m.band).toMatchObject({
+        startsIn: 9,
+        period: { index: 1, started: false },
+      })
+    })
+
+    it('reads calendar months for a monthly goal', () => {
+      const monthly = { ...open, goal_cadence: 'month' as const }
+      const m = overviewModel(
+        input({ campaign: monthly, posts, now: day(11, 19) }),
+      )
+      // April is the first month, so November is the eighth.
+      expect(m.band).toMatchObject({
+        period: { cadence: 'month', index: 8 },
+        published: 1,
+        scheduled: 2,
+      })
+    })
+
+    it('has no goal to count against without a rate', () => {
+      const m = overviewModel(
+        input({
+          campaign: { ...open, estimated_post_count: null },
+          posts,
+          now: day(11, 19),
+        }),
+      )
+      expect(m.band?.goal).toBeNull()
+    })
+
+    it('waits on an end date where the type has several phases', () => {
+      const m = overviewModel(
+        input({
+          campaign: { ...open, campaign_type: launch },
+          posts,
+          now: day(11, 19),
+        }),
+      )
+      expect(m.stage).toBe('new')
+      expect(m.setup?.find((s) => s.id === 'strategy')?.done).toBe(false)
+    })
   })
 })
 
