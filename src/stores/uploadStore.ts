@@ -39,6 +39,8 @@ export type UploadTarget = {
   postId: string | null
   /** Why it is uploaded, when not simply to file it — see `UploadPurpose`. */
   purpose?: UploadPurpose
+  /** Created with ideas turned off, so it is never analysed (CON-539). */
+  ideasOff?: boolean
 }
 
 export type UploadItem = UploadTarget & {
@@ -99,6 +101,7 @@ export const useUploadStore = create<UploadState>()(
         upload(file, {
           onProgress: (p) => patch(id, { progress: p }),
           purpose: target.purpose,
+          ideasOff: target.ideasOff,
         })
           .then((result) => {
             if (result.status === 'failed') {
@@ -156,6 +159,7 @@ export const useUploadStore = create<UploadState>()(
               campaignId: target.campaignId,
               postId: target.postId,
               purpose: target.purpose,
+              ideasOff: target.ideasOff,
               file,
               filename: file.name,
               sizeBytes: file.size,
@@ -179,6 +183,7 @@ export const useUploadStore = create<UploadState>()(
                 campaignId: item.campaignId,
                 postId: item.postId,
                 purpose: item.purpose,
+                ideasOff: item.ideasOff,
               })
           }
         },
@@ -196,6 +201,7 @@ export const useUploadStore = create<UploadState>()(
             campaignId: item.campaignId,
             postId: item.postId,
             purpose: item.purpose,
+            ideasOff: item.ideasOff,
           })
         },
 

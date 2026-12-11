@@ -15,6 +15,7 @@ import {
   useAssetAnalyses,
   useRetryAssetAnalysis,
 } from '@/hooks/useAssetAnalyses'
+import { useFeatureFlag } from '@/config/featureFlags'
 import { ASSET_LIST_KEY } from '@/hooks/useContent'
 import { LIST_ROW } from '@/hooks/useListKeys'
 import { cn } from '@/lib'
@@ -321,6 +322,10 @@ function Details({
   const ms = row.file?.duration_ms ?? 0
   const { added, published } = rowDates(t, row, now, i18n.language)
   const partial = partialLabel(t, row)
+  // The owner turned its ideas off (CON-539): said in the place "no ideas
+  // came out of it" would go, since that is no longer news, and nothing
+  // offers to analyse it again.
+  const ideasOff = useFeatureFlag('asset-ideas-switch') && !!row.ideas_off
 
   const bits: ReactNode[] = [
     domain && <span className="truncate">{domain}</span>,
@@ -353,6 +358,10 @@ function Details({
       </span>
     ) : partial ? (
       <span className="truncate text-warning">{partial}</span>
+    ) : ideasOff ? (
+      <span className="shrink-0 text-foreground">
+        {t('content.list.ideasOff')}
+      </span>
     ) : state === 'noIdeas' ? (
       <span className="flex shrink-0 items-center gap-1.5">
         {t('content.list.noIdeas')}

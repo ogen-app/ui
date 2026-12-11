@@ -62,6 +62,8 @@ export type AssetListItem = {
   created_at: string
   updated_at: string
   analysis_status: AssetAnalysisStatus | null
+  /** The owner turned ideas off for it (CON-539); absent means on. */
+  ideas_off?: boolean
   file: AssetListFile | null
   tags: Tag[]
   /** The live campaigns the asset serves, whole-bank campaigns included. */

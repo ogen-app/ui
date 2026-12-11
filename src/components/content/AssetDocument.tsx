@@ -151,8 +151,8 @@ export function AssetDocument({
   const { mutateAsync: saveAsset } = updateAsset
 
   const enqueueSave = useCallback(
-    (overrides: Partial<UpdateAssetPayload>) => {
-      if (!asset) return
+    (overrides: Partial<UpdateAssetPayload>): Promise<unknown> => {
+      if (!asset) return Promise.resolve()
       const v = editVersionRef.current
       // `content` only once this screen has edited it. The PUT keeps the
       // stored value when it is left out (CON-312), and on a PDF, DOC or
@@ -174,8 +174,25 @@ export function AssetDocument({
           },
         ),
       )
+      return saveChainRef.current
     },
     [asset, assetId, saveAsset],
+  )
+
+  /*
+   * The asset's ideas switch (CON-539). Through the same chain as the title
+   * and the body, so its PUT carries the title being typed, not the one the
+   * page loaded with; the switch holds still until it has landed.
+   */
+  const [switchingIdeas, setSwitchingIdeas] = useState(false)
+  const handleIdeasOffChange = useCallback(
+    (ideasOff: boolean) => {
+      setSwitchingIdeas(true)
+      void enqueueSave({ ideas_off: ideasOff }).finally(() =>
+        setSwitchingIdeas(false),
+      )
+    },
+    [enqueueSave],
   )
 
   const handleTitleChange = useCallback(
@@ -323,6 +340,8 @@ export function AssetDocument({
         source={source}
         onTitleChange={handleTitleChange}
         onDirty={markDirty}
+        onIdeasOffChange={handleIdeasOffChange}
+        switchingIdeas={switchingIdeas}
       />
 
       <DeleteAssetDialog

@@ -68,6 +68,10 @@ export const assetInsights: UkrainianTranslation['assetInsights'] = {
     kind: 'Тип',
     status: 'Статус',
     from: 'Звідки',
+    ideas: 'Ідеї',
+    ideasSwitch: 'Генерувати ідеї з цього матеріалу',
+    ideasOn: 'Увімкнено',
+    ideasOff: 'Вимкнено',
   },
   lens: {
     workspaceOnly: 'Для вашого простору',
@@ -90,6 +94,7 @@ export const assetInsights: UkrainianTranslation['assetInsights'] = {
       analysed: 'Проаналізовано · {{when}}',
       analysisFailed: 'Аналіз не вдався',
       notAnalysed: 'Не проаналізовано',
+      ideasOff: 'Ідеї вимкнено',
       ready: 'Готово',
     },
     addedBy: 'Додав',
@@ -160,6 +165,7 @@ export const assetInsights: UkrainianTranslation['assetInsights'] = {
       running: 'Шукаємо ще ідеї…',
       limit: 'Цього місяця запусків більше немає',
       plan: 'Немає у вашому тарифі',
+      ideasOff: 'Ідеї вимкнено',
     },
     running_one: 'Шукаємо ще {{count}} ідею…',
     running_few: 'Шукаємо ще {{count}} ідеї…',
@@ -179,6 +185,7 @@ export const assetInsights: UkrainianTranslation['assetInsights'] = {
       model_unavailable: 'Не вдалося звʼязатися з моделлю.',
       model_refused: 'Модель відмовилася читати це джерело.',
       lens_gone: 'Цей аналіз замінили до того, як ідеї встигли зберегтися.',
+      ideas_off: 'Для цього матеріалу вимкнули ідеї, тож нічого не додано.',
       unknown: 'Щось пішло не так. Нічого не додано.',
     },
     limit: 'Запуски пошуку ідей на цей місяць вичерпано.',
@@ -268,6 +275,10 @@ export const assetInsights: UkrainianTranslation['assetInsights'] = {
     limitReached: 'Аналізи на цей місяць вичерпано.',
     limitReachedBody:
       'Аналіз запуститься знову наступного місяця, або спробуйте ще раз після підвищення тарифу.',
+    ideasOff: 'Ідеї для цього матеріалу вимкнено',
+    ideasOffBody:
+      'Ogen не аналізує його й не пропонує з нього ідей для дописів. Він лишається в банку як джерело, яким можете користуватися ви й асистент.',
+    turnIdeasOn: 'Увімкнути ідеї',
     loadFailed: 'Не вдалося завантажити інсайти',
     loadFailedBody: 'Перевірте зʼєднання — ми спробуємо ще раз автоматично.',
     none: 'Не проаналізовано',
@@ -328,6 +339,17 @@ export const assetInsights: UkrainianTranslation['assetInsights'] = {
     loadFailed: 'Не вдалося завантажити цей аркуш',
     empty: 'У цьому аркуші немає рядків.',
     notLoaded: 'Рядки цього аркуша далі — завантажте ще, щоб до них дійти.',
+  },
+  ideasOff: {
+    kept_one:
+      'Ідеї вимкнено. Ця {{count}} ідея лишається; нових із цього матеріалу Ogen не пропонуватиме.',
+    kept_few:
+      'Ідеї вимкнено. Ці {{count}} ідеї лишаються; нових із цього матеріалу Ogen не пропонуватиме.',
+    kept_many:
+      'Ідеї вимкнено. Ці {{count}} ідей лишаються; нових із цього матеріалу Ogen не пропонуватиме.',
+    kept_other:
+      'Ідеї вимкнено. Ці {{count}} ідеї лишаються; нових із цього матеріалу Ogen не пропонуватиме.',
+    none: 'Ідеї вимкнено. Ogen не пропонуватиме ідей із цього матеріалу.',
   },
   retry: 'Спробувати ще раз',
   retryFailed: 'Не вдалося знову запустити аналіз',

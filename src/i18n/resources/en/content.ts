@@ -110,6 +110,7 @@ export const content = {
     /** After the reason a file failed. Nothing re-runs a PDF or an office file. */
     failedNext: 'Upload it again, or delete it.',
     noIdeas: 'No ideas came out of it',
+    ideasOff: 'Ideas off',
     analyseAgain: 'Analyse again',
     /** A file on its way in, as a card at the list's head. */
     uploading: 'Uploading, {{progress}}%',

@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ModalContainer } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import { useFeatureFlag } from '@/config/featureFlags'
 import { TrashIcon, WarningIcon } from '@phosphor-icons/react'
 import { ASSET_KIND_ICON } from '@/components/content/assetKindIcons'
 import type { AssetKind } from '@/lib/assetKind'
@@ -66,6 +68,21 @@ export function UploadModal({
   const enqueue = useUploadStore((s) => s.enqueue)
   const [staged, setStaged] = useState<File[]>([])
   /**
+   * Whether the files get ideas made from them (CON-539). One answer for the
+   * batch, as the upload carries one: a logo and a reference PDF dropped
+   * together are both things kept rather than read for posts. On by default,
+   * since that is what the bank is mostly for.
+   */
+  const ideasSwitch = useFeatureFlag('asset-ideas-switch')
+  const [generateIdeas, setGenerateIdeas] = useState(true)
+  // An image is never analysed, so a batch of nothing but images has no
+  // ideas to turn off and no switch to show.
+  const analysable = staged.some((file) => {
+    const validation = validateUploadFile(file)
+    return validation.ok && validation.kind !== 'image'
+  })
+  const showIdeasSwitch = ideasSwitch && (staged.length === 0 || analysable)
+  /**
    * Staged image → the SHA-256 of its bytes, once it has been computed.
    *
    * Keyed by the `File` itself, which is a stable identity for as long as it
@@ -106,6 +123,7 @@ export function UploadModal({
   const reset = () => {
     setStaged([])
     setChecksums(new Map())
+    setGenerateIdeas(true)
   }
 
   const close = () => {
@@ -137,7 +155,11 @@ export function UploadModal({
 
   const handleUpload = () => {
     if (staged.length === 0) return
-    enqueue(staged, { campaignId, postId })
+    enqueue(staged, {
+      campaignId,
+      postId,
+      ...(showIdeasSwitch && !generateIdeas && { ideasOff: true }),
+    })
     close()
   }
 
@@ -229,6 +251,25 @@ export function UploadModal({
               )
             })}
           </ul>
+        )}
+
+        {showIdeasSwitch && (
+          <div className="flex items-start justify-between gap-6 border-t border-border pt-4">
+            <div className="flex max-w-150 flex-col gap-1">
+              <p className="text-sm font-medium text-foreground">
+                {t('uploads.ideas.label')}
+              </p>
+              <p className="text-sm text-tertiary-foreground">
+                {generateIdeas ? t('uploads.ideas.on') : t('uploads.ideas.off')}
+              </p>
+            </div>
+            <Switch
+              checked={generateIdeas}
+              onCheckedChange={setGenerateIdeas}
+              aria-label={t('uploads.ideas.label')}
+              className="mt-1.5"
+            />
+          </div>
         )}
 
         {/* Both filled, so they read as buttons on the modal's white. Upload

@@ -78,6 +78,11 @@ export const assetInsights = {
     status: 'Status',
     /** Where it was imported from — a Figma frame. */
     from: 'From',
+    /** The switch that turns the asset's ideas off (CON-539). */
+    ideas: 'Ideas',
+    ideasSwitch: 'Generate ideas from this asset',
+    ideasOn: 'On',
+    ideasOff: 'Off',
   },
   lens: {
     /** An asset in no campaign: the asset bar's line instead of a dropdown. */
@@ -107,6 +112,7 @@ export const assetInsights = {
       analysed: 'Analysed · {{when}}',
       analysisFailed: 'Analysis failed',
       notAnalysed: 'Not analysed',
+      ideasOff: 'Ideas off',
       ready: 'Ready',
     },
     addedBy: 'Added by',
@@ -183,6 +189,7 @@ export const assetInsights = {
       running: 'Finding more ideas…',
       limit: 'No runs left this month',
       plan: 'Not on your plan',
+      ideasOff: 'Ideas are off',
     },
     running_one: 'Distilling {{count}} more idea…',
     running_other: 'Distilling {{count}} more ideas…',
@@ -199,6 +206,7 @@ export const assetInsights = {
       model_unavailable: 'The model could not be reached.',
       model_refused: 'The model declined to read this source.',
       lens_gone: 'This reading was replaced before the ideas were saved.',
+      ideas_off: 'Ideas were turned off for this asset, so nothing was added.',
       unknown: 'Something went wrong. Nothing was added.',
     },
     limit: 'This month’s idea runs are used up.',
@@ -285,6 +293,10 @@ export const assetInsights = {
     notInPlanBody: 'The Source tab stays available.',
     limitReached: 'This month’s analyses are used up.',
     limitReachedBody: 'It runs again next month, or try again after upgrading.',
+    ideasOff: 'Ideas are off for this asset',
+    ideasOffBody:
+      'Ogen doesn’t analyse it or suggest post ideas from it. It stays in the bank as a source you and the assistant can use.',
+    turnIdeasOn: 'Turn ideas on',
     loadFailed: 'Couldn’t load the insights',
     loadFailedBody: 'Check your connection; this retries on its own.',
     none: 'Not analysed',
@@ -341,6 +353,14 @@ export const assetInsights = {
     loadFailed: 'Couldn’t load this sheet',
     empty: 'This sheet has no rows.',
     notLoaded: 'This sheet’s rows are further on — load more to reach them.',
+  },
+  /** Over a reading whose asset has had its ideas turned off since. */
+  ideasOff: {
+    kept_one:
+      'Ideas are off. This one stays; Ogen won’t suggest new ones from this asset.',
+    kept_other:
+      'Ideas are off. These {{count}} stay; Ogen won’t suggest new ones from this asset.',
+    none: 'Ideas are off. Ogen won’t suggest ideas from this asset.',
   },
   retry: 'Try again',
   retryFailed: 'Couldn’t start the analysis again',

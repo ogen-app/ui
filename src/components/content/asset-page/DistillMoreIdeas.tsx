@@ -39,9 +39,12 @@ type Distill = ReturnType<typeof useIdeaDistill>
 export function DistillMoreIdeas({
   lens,
   distill,
+  ideasOff = false,
 }: {
   lens: AssetAnalysis
   distill: Distill
+  /** The asset's ideas are off (CON-539): the server refuses a run. */
+  ideasOff?: boolean
 }) {
   const { t } = useTranslation()
   const reasonId = useId()
@@ -80,15 +83,17 @@ export function DistillMoreIdeas({
         ? outcomeOf(reported)
         : null
 
-  const reason = isLensWaiting(lens)
-    ? t('assetInsights.distill.reason.analysing')
-    : active
-      ? t('assetInsights.distill.reason.running')
-      : outcome === 'limit'
-        ? t('assetInsights.distill.reason.limit')
-        : outcome === 'plan'
-          ? t('assetInsights.distill.reason.plan')
-          : null
+  const reason = ideasOff
+    ? t('assetInsights.distill.reason.ideasOff')
+    : isLensWaiting(lens)
+      ? t('assetInsights.distill.reason.analysing')
+      : active
+        ? t('assetInsights.distill.reason.running')
+        : outcome === 'limit'
+          ? t('assetInsights.distill.reason.limit')
+          : outcome === 'plan'
+            ? t('assetInsights.distill.reason.plan')
+            : null
 
   const formError =
     refusal === 'invalid'

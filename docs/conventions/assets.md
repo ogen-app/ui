@@ -65,6 +65,18 @@ keep it accurate when these rules change.
   the unrelated reason that two saves in flight each carry a stale copy of the
   other's field.
 
+- **Turning an asset's ideas off is the owner's choice, not a gate**
+  (CON-608, behind `asset-ideas-switch` until ogen#381 ships). `ideas_off`
+  is set at creation — the upload's form field and the audio presign carry
+  it, one answer per batch, since the analysis is queued the moment ingestion
+  finishes — and flipped later by the asset page's switch, a presence-aware
+  PUT sent through `AssetDocument`'s one save chain so it carries the title
+  being typed. The server then skips every analysis of the asset as
+  `skipped`/`ideas_off`, which `insightState` reads as `ideasOff`, never as
+  the plan lock; a reading it made before stays, with its ideas, and only
+  asking for more is refused. An image is never analysed, so it has no
+  switch, and the upload dialog hides it for a batch of images alone.
+
 - **A bank image reaches a post as a copy, never a reference** (CON-290).
   `POST /api/posts/:id/attachments/from-asset` strips the bank's original
   (which keeps its EXIF) into an object the attachment owns, so deleting the

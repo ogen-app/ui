@@ -36,6 +36,12 @@ type UploadOptions = {
   onProgress?: (percent: number) => void
   signal?: AbortSignal
   purpose?: UploadPurpose
+  /**
+   * Creates the asset with ideas turned off (CON-539): the server never
+   * analyses it, so it gets no ideas. Set at creation for the same reason a
+   * purpose is — the analysis is queued the moment ingestion finishes.
+   */
+  ideasOff?: boolean
 }
 
 /**
@@ -51,6 +57,7 @@ export function uploadAssetFile(
   return new Promise((resolve, reject) => {
     const form = new FormData()
     if (opts.purpose) form.append('purpose', opts.purpose)
+    if (opts.ideasOff) form.append('ideas_off', 'true')
     form.append('files', file)
 
     const xhr = new XMLHttpRequest()
@@ -163,6 +170,7 @@ export async function uploadAudioFile(
         body: {
           filename: file.name,
           ...(opts.purpose ? { purpose: opts.purpose } : {}),
+          ...(opts.ideasOff ? { ideas_off: true } : {}),
         },
       },
     )

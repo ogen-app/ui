@@ -44,6 +44,7 @@ import { ChipButton } from '@/components/ui/chip'
 export function AssetIdeaList({
   lens,
   spreadsheet = false,
+  ideasOff = false,
 }: {
   lens: AssetAnalysis
   /**
@@ -51,6 +52,8 @@ export function AssetIdeaList({
    * internal data — so the footnote says to check before posting.
    */
   spreadsheet?: boolean
+  /** The asset's ideas are off: the list stays, and asking for more doesn't. */
+  ideasOff?: boolean
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState<string | null>(null)
@@ -171,7 +174,7 @@ export function AssetIdeaList({
           {spreadsheet && ` ${t('assetInsights.sheet.footnote')}`}
         </p>
       )}
-      <DistillMoreIdeas lens={lens} distill={distill} />
+      <DistillMoreIdeas lens={lens} distill={distill} ideasOff={ideasOff} />
     </section>
   )
 }

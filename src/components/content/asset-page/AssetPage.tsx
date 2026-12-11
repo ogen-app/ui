@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LayoutIcon } from '@phosphor-icons/react'
+import { LayoutIcon, LightbulbIcon } from '@phosphor-icons/react'
 import { Card } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { TextButton } from '@/components/ui/text-button'
+import { useFeatureFlag } from '@/config/featureFlags'
 import {
   SideColumn,
   type SideTab,
@@ -68,9 +70,30 @@ type Props = {
   source: ReactNode
   onTitleChange: (title: string) => void
   onDirty: () => void
+  /**
+   * Saves the asset's ideas switch (CON-539) — through the page's one save
+   * chain, so it carries the title being typed rather than a stale one.
+   */
+  onIdeasOffChange?: (ideasOff: boolean) => void
+  /** The switch's save is on its way. */
+  switchingIdeas?: boolean
 }
 
 const noop = () => {}
+
+/**
+ * The states a reading of an asset with ideas off is said as "ideas are off"
+ * instead: everything that is about analysing it, since it no longer is. The
+ * file's own states (still reading, unreadable) and a reading it already has
+ * stay as they are.
+ */
+const IDEAS_OFF_REPLACES: ReadonlySet<PanelState> = new Set<PanelState>([
+  'analysing',
+  'failed',
+  'notInPlan',
+  'limitReached',
+  'none',
+])
 
 /** Whether a cited place is found in the content column's text. */
 function readsInSource(
@@ -122,9 +145,15 @@ export function AssetPage({
   source,
   onTitleChange,
   onDirty,
+  onIdeasOffChange,
+  switchingIdeas = false,
 }: Props) {
   const { t, i18n } = useTranslation()
   const analyzable = isAnalyzable(asset.type)
+  // An image is never analysed, so it has no ideas to turn off.
+  const ideasSwitch = useFeatureFlag('asset-ideas-switch') && analyzable
+  const ideasOff = ideasSwitch && !!asset.ideas_off
+  const switchIdeas = ideasSwitch ? onIdeasOffChange : undefined
   const analyses = useAssetAnalyses(asset.id, {
     assetStatus: asset.status,
     enabled: analyzable,
@@ -166,13 +195,18 @@ export function AssetPage({
   const emptySource =
     lensState === 'failed' && current?.failure_code === 'empty_source'
   const written = assetKind(asset) === 'text' && !!asset.content?.trim()
-  const state: PanelState =
+  const readingState: PanelState =
     (lensState === 'ready' && current && isEmptyReading(current)) ||
     (emptySource && !written)
       ? 'empty'
       : emptySource
         ? 'none'
         : lensState
+  // Ideas off (CON-539): the server skips every analysis of the asset, but a
+  // lens queued before the switch, or one never made, would still read as on
+  // its way or missing — said as the owner's choice instead.
+  const state: PanelState =
+    ideasOff && IDEAS_OFF_REPLACES.has(readingState) ? 'ideasOff' : readingState
   const busy = state === 'reading' || state === 'analysing'
 
   // A `?lens=` that no longer names a lens — the asset was taken out of that
@@ -406,8 +440,12 @@ export function AssetPage({
       retrying={retry.isPending}
       onRetry={() => retry.mutate(current?.campaign_id ?? null)}
       onOpenSource={() => jump(SOURCE_CARD)}
+      ideasOff={ideasOff}
+      onIdeasOn={switchIdeas && (() => switchIdeas(false))}
+      switchingIdeas={switchingIdeas}
     />
   )
+  const keptIdeas = current?.ideas.length ?? 0
 
   // One tab for now, so the strip is level with the bar as on a post, and has
   // room for the next.
@@ -463,6 +501,32 @@ export function AssetPage({
                             </p>
                           )}
                         </div>
+                        {ideasOff && (
+                          // The reading made before the switch stays, and
+                          // so do its ideas; only new ones stop.
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-secondary px-3 py-2.5">
+                            <LightbulbIcon
+                              aria-hidden
+                              className="size-4 shrink-0 text-tertiary-foreground"
+                            />
+                            <p className="min-w-0 flex-1 basis-80 text-sm text-foreground">
+                              {keptIdeas > 0
+                                ? t('assetInsights.ideasOff.kept', {
+                                    count: keptIdeas,
+                                  })
+                                : t('assetInsights.ideasOff.none')}
+                            </p>
+                            {switchIdeas && (
+                              <TextButton
+                                className="text-sm"
+                                disabled={switchingIdeas}
+                                onClick={() => switchIdeas(false)}
+                              >
+                                {t('assetInsights.state.turnIdeasOn')}
+                              </TextButton>
+                            )}
+                          </div>
+                        )}
                         {panel('ideas')}
                       </Card>
                     </>
@@ -506,6 +570,15 @@ export function AssetPage({
                 openCampaignId={current?.campaign_id ?? null}
                 stage={overviewStage}
                 sheets={sheetSummaries}
+                ideas={
+                  switchIdeas
+                    ? {
+                        off: ideasOff,
+                        onChange: switchIdeas,
+                        pending: switchingIdeas,
+                      }
+                    : null
+                }
               />
             </div>
           </SideColumn>

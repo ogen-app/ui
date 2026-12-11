@@ -149,6 +149,12 @@ export type Asset = {
    * that is never analysed (images) or one not queued yet.
    */
   analysis_status?: AssetAnalysisStatus | null
+  /**
+   * The owner turned ideas off for this asset (CON-539): it is never
+   * analysed, so it gets no new ideas, and the ideas it already made stay.
+   * Absent from a server that predates it, which means on.
+   */
+  ideas_off?: boolean
   created_by: string
   created_at: string
   updated_at: string
@@ -196,6 +202,8 @@ export type UpdateAssetPayload = {
   content?: string
   alt_text?: string
   tag_ids?: string[]
+  /** Presence-aware too: sent only by the switch that changes it. */
+  ideas_off?: boolean
 }
 
 /**
