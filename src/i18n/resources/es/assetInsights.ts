@@ -327,7 +327,7 @@ export const assetInsights: Translation['assetInsights'] = {
     kept_one:
       'Las ideas están desactivadas. Esta se queda; Ogen no propondrá nuevas a partir de este recurso.',
     kept_other:
-      'Las ideas están desactivadas. Estas {{count}} se quedan; Ogen no propondrá nuevas a partir de este recurso.',
+      'Las ideas están desactivadas. Estas {{formatted}} se quedan; Ogen no propondrá nuevas a partir de este recurso.',
     none: 'Las ideas están desactivadas. Ogen no propondrá ideas a partir de este recurso.',
   },
   retry: 'Reintentar',

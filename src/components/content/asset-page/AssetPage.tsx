@@ -39,6 +39,7 @@ import {
   type CitedRange,
 } from '@/lib/sheetChunks'
 import { assetKind } from '@/lib/assetKind'
+import { counted } from '@/lib/intl'
 import { assetPlace, findPlace, type AssetPlace } from '@/lib/assetPlace'
 import { documentOutline } from '@/lib/documentOutline'
 import type { Asset } from '@/types/content'
@@ -204,9 +205,14 @@ export function AssetPage({
         : lensState
   // Ideas off (CON-539): the server skips every analysis of the asset, but a
   // lens queued before the switch, or one never made, would still read as on
-  // its way or missing — said as the owner's choice instead.
+  // its way or missing — said as the owner's choice instead. Without the
+  // switch built, a lens skipped for it reads as any other skip did before.
   const state: PanelState =
-    ideasOff && IDEAS_OFF_REPLACES.has(readingState) ? 'ideasOff' : readingState
+    ideasOff && IDEAS_OFF_REPLACES.has(readingState)
+      ? 'ideasOff'
+      : !ideasSwitch && readingState === 'ideasOff'
+        ? 'notInPlan'
+        : readingState
   const busy = state === 'reading' || state === 'analysing'
 
   // A `?lens=` that no longer names a lens — the asset was taken out of that
@@ -511,9 +517,10 @@ export function AssetPage({
                             />
                             <p className="min-w-0 flex-1 basis-80 text-sm text-foreground">
                               {keptIdeas > 0
-                                ? t('assetInsights.ideasOff.kept', {
-                                    count: keptIdeas,
-                                  })
+                                ? t(
+                                    'assetInsights.ideasOff.kept',
+                                    counted(keptIdeas),
+                                  )
                                 : t('assetInsights.ideasOff.none')}
                             </p>
                             {switchIdeas && (

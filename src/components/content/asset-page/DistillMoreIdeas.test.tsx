@@ -211,6 +211,45 @@ describe('Distill more ideas (CON-398)', () => {
     )
   })
 
+  // CON-608: the server refuses every run once ideas are off, so the last
+  // run's news — and its Try again — goes, and the reason says why.
+  it('drops the last run’s news and offers nothing once ideas are off', async () => {
+    const user = userEvent.setup()
+    api.request.mockRejectedValue(
+      new EntitlementError(402, 'entitlement_exceeded', {
+        reason: 'limit',
+        feature: 'idea_distills_per_month',
+        limit: 20,
+        current: 20,
+      }),
+    )
+    const switcher: { off: () => void } = { off: () => {} }
+    function Switchable() {
+      const [off, setOff] = useState(false)
+      useEffect(() => {
+        switcher.off = () => setOff(true)
+      }, [])
+      return <AssetIdeaList lens={lens()} ideasOff={off} />
+    }
+    await renderWithProviders(<Switchable />)
+    await user.click(
+      await screen.findByRole('button', { name: 'Distill more ideas' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Distill 5 ideas' }))
+    expect(
+      await screen.findByText('This month’s idea runs are used up.'),
+    ).toBeInTheDocument()
+
+    act(() => switcher.off())
+
+    expect(
+      screen.queryByText('This month’s idea runs are used up.'),
+    ).not.toBeInTheDocument()
+    expect(screen.getByText('Ideas are off')).toBeInTheDocument()
+    expect(button()).toBeDisabled()
+    expect(api.request).toHaveBeenCalledTimes(1)
+  })
+
   it('marks the ideas that land while the page is open, and narrows to them', async () => {
     const user = userEvent.setup()
     api.list.mockResolvedValueOnce([run({ status: 'running' })])

@@ -248,9 +248,10 @@ function Reading({
 
   return (
     <div className="flex flex-col gap-8 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
-      {isLensWaiting(lens) && (
+      {isLensWaiting(lens) && !ideasOff && (
         // A re-read in flight (a brief edit, a retry): the reading below
-        // stays until the new one replaces it.
+        // stays until the new one replaces it. With ideas off the server
+        // skips it, so there is nothing on its way to say.
         <p className="-mb-4 flex items-center gap-2 text-xs text-secondary-foreground">
           <CircleDashedIcon className="size-4 animate-spin" aria-hidden />
           {t('assetInsights.state.refreshing', { lens: lensName })}

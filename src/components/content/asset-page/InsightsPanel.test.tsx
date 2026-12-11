@@ -240,6 +240,21 @@ describe('InsightsPanel', () => {
     expect(screen.getByText('Ideas are off')).toBeInTheDocument()
   })
 
+  it('says no re-read is on its way once ideas are off', async () => {
+    await renderWithProviders(
+      <InsightsPanel
+        state="ready"
+        part="summary"
+        lens={lens({ status: 'running' })}
+        onRetry={() => {}}
+        retrying={false}
+        ideasOff
+      />,
+    )
+    expect(screen.getByText('First paragraph.')).toBeInTheDocument()
+    expect(screen.queryByText(/Re-reading for/)).not.toBeInTheDocument()
+  })
+
   it('asks for writing on an empty note, and opens Source', async () => {
     const onOpenSource = vi.fn()
     await renderWithProviders(

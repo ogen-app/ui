@@ -359,7 +359,7 @@ export const assetInsights = {
     kept_one:
       'Ideas are off. This one stays; Ogen won’t suggest new ones from this asset.',
     kept_other:
-      'Ideas are off. These {{count}} stay; Ogen won’t suggest new ones from this asset.',
+      'Ideas are off. These {{formatted}} stay; Ogen won’t suggest new ones from this asset.',
     none: 'Ideas are off. Ogen won’t suggest ideas from this asset.',
   },
   retry: 'Try again',

@@ -59,7 +59,9 @@ export function DistillMoreIdeas({
   // plan) or a 409 the re-read answers closes the form; one about the form
   // itself — a 400, a request that never got an answer — keeps it open, and
   // reopens it when the click came from a row.
-  const send = (next: DistillDraft, from?: IdeaDistillRun) =>
+  // With ideas off the server refuses every run, so nothing here sends one.
+  const send = (next: DistillDraft, from?: IdeaDistillRun) => {
+    if (ideasOff) return
     request.mutate(next, {
       onSuccess: () => setOpen(false),
       onError: (err) => {
@@ -68,6 +70,7 @@ export function DistillMoreIdeas({
         else setOpen(false)
       },
     })
+  }
 
   const openWith = (from?: IdeaDistillRun) => {
     if (from) setDraft({ count: from.count, focus: from.focus })
@@ -75,9 +78,12 @@ export function DistillMoreIdeas({
   }
 
   // A refusal from the POST outranks a run's old news: it is about the click
-  // that just happened.
-  const outcome: DistillOutcome | null =
-    refusal === 'limit' || refusal === 'plan'
+  // that just happened. With ideas off there is no news to act on — a failed
+  // run's "Try again" would only be refused — so the reason beside the
+  // button is the whole story.
+  const outcome: DistillOutcome | null = ideasOff
+    ? null
+    : refusal === 'limit' || refusal === 'plan'
       ? refusal
       : reported
         ? outcomeOf(reported)
