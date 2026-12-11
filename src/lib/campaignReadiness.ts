@@ -5,6 +5,7 @@
 
 import type { Campaign } from '@/types/campaigns'
 import type { Post, PostStatus, PostSummary } from '@/types/posts'
+import { isOpenEnded, needsEndDate } from '@/lib/campaignEnd'
 import { campaignTypeInfo } from '@/lib/campaignTypeDictionary'
 import { formatDate } from '@/lib/intl'
 import { type PlatformView } from '@/lib/platformDictionary'
@@ -215,27 +216,51 @@ export function setupChecks(
   campaign: Campaign,
   platformViews: PlatformView[],
 ): SetupCheck[] {
-  const hasDates = !!campaign.start_date && !!campaign.end_date
-  const halfDates = !hasDates && !!(campaign.start_date || campaign.end_date)
-
   return [
-    {
-      id: 'dates',
-      ok: hasDates,
-      label: hasDates
-        ? 'Campaign dates'
-        : halfDates
-          ? 'Campaign dates are incomplete'
-          : 'Campaign dates not set',
-      detail: hasDates
-        ? formatDateRange(campaign.start_date!, campaign.end_date!)
-        : halfDates
-          ? 'Only one of start and end is set; both bound the schedule.'
-          : 'Dates bound the campaign — scheduling and pace are measured against them.',
-      fix: 'strategy',
-    },
+    datesCheck(campaign),
     channelsCheck(channelReadiness(campaign, platformViews)),
   ]
+}
+
+/**
+ * The campaign's dates. A start with no end date is a whole answer for a type
+ * that can run on (CON-514); for one whose phases are laid out between the
+ * two dates, the missing end is the gap.
+ */
+function datesCheck(campaign: Campaign): SetupCheck {
+  const { start_date: start, end_date: end } = campaign
+  const check = (ok: boolean, label: string, detail: string): SetupCheck => ({
+    id: 'dates',
+    ok,
+    label,
+    detail,
+    fix: 'strategy',
+  })
+  if (start && end)
+    return check(true, 'Campaign dates', formatDateRange(start, end))
+  if (start && !needsEndDate(campaign))
+    return check(
+      true,
+      'Campaign dates',
+      `From ${formatDate(start, DATE_RANGE_FORMAT)}, no end date`,
+    )
+  if (start)
+    return check(
+      false,
+      'Campaign needs an end date',
+      `Its type has ${campaign.campaign_type?.phases?.length ?? 0} phases, which are laid out between the start and end dates.`,
+    )
+  if (end)
+    return check(
+      false,
+      'Campaign dates are incomplete',
+      'Only the end is set; the start bounds the schedule.',
+    )
+  return check(
+    false,
+    'Campaign dates not set',
+    'Dates bound the campaign — scheduling and pace are measured against them.',
+  )
 }
 
 // --- Content ----------------------------------------------------------------
@@ -402,8 +427,13 @@ export function attentionItems(
   const endMs = campaign.end_date
     ? Date.parse(campaign.end_date) + DAY - 1
     : null
+  // A campaign with no end date is live from its start on, unless its type
+  // can't run that way and it is waiting on an end date.
+  const runsOn = isOpenEnded(campaign) && !needsEndDate(campaign)
   const isLive =
-    startMs != null && endMs != null && nowMs >= startMs && nowMs <= endMs
+    startMs != null &&
+    nowMs >= startMs &&
+    (endMs != null ? nowMs <= endMs : runsOn)
 
   // --- Delivery -------------------------------------------------------------
 
@@ -658,11 +688,14 @@ export function attentionItems(
       })
     }
 
-    if (startMs != null && endMs != null) {
+    // With no end date only the start bounds the schedule.
+    if (startMs != null && (endMs != null || runsOn)) {
       const outside = posts.filter((p) => {
         const slot = slotOf(p)
         return (
-          isOpen(p.status) && slot != null && (slot < startMs || slot > endMs)
+          isOpen(p.status) &&
+          slot != null &&
+          (slot < startMs || (endMs != null && slot > endMs))
         )
       }).length
       if (outside > 0) {
@@ -742,12 +775,21 @@ export function attentionItems(
     })
   }
 
-  if (!campaign.start_date || !campaign.end_date) {
+  // A missing end date is a gap only where the type's phases need one.
+  if (!campaign.start_date) {
     items.push({
       id: 'dates',
       severity: 'todo',
       label: 'Campaign dates are not set',
       actionLabel: 'Set dates',
+      fix: 'strategy',
+    })
+  } else if (needsEndDate(campaign)) {
+    items.push({
+      id: 'dates',
+      severity: 'todo',
+      label: 'Set an end date to plan this campaign',
+      actionLabel: 'Set end date',
       fix: 'strategy',
     })
   }
@@ -830,9 +872,10 @@ export function attentionItems(
     // Pace is measured against the posts that exist. The campaign's own post
     // target is deliberately not consulted: it is being reworked into a goal
     // (CON-156) and nothing here may depend on it in the meantime.
-    if (isLive && endMs! > startMs!) {
+    // A share of the way through needs an end to be a share of.
+    if (isLive && endMs != null && endMs > startMs!) {
       const planned = snapshot.total
-      const elapsed = ((nowMs - startMs!) / (endMs! - startMs!)) * 100
+      const elapsed = ((nowMs - startMs!) / (endMs - startMs!)) * 100
       const done = (snapshot.byStatus.published / planned) * 100
       if (elapsed - done > PACE_LAG_POINTS) {
         items.push({

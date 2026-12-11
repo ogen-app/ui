@@ -329,7 +329,15 @@ export type UpdateCampaignResponse = Campaign & { phase_plan_reset?: boolean }
  * Where a campaign's phase windows come from (CON-166): split evenly over its
  * dates, edited by hand, or nowhere yet because it has no dates.
  */
-export type PhasePlanSource = 'derived' | 'manual' | 'unscheduled'
+export type PhasePlanSource =
+  | 'derived'
+  | 'manual'
+  | 'unscheduled'
+  /**
+   * No end date (CON-514): a type's one phase runs from the start date with
+   * `end_date` null; a type with more has no dates until an end is set.
+   */
+  | 'open_ended'
 
 /**
  * One phase of the campaign's type, with the window it runs in. Both dates

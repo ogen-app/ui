@@ -1,3 +1,4 @@
+import { needsEndDate } from '@/lib/campaignEnd'
 import type { PlatformView } from '@/lib/platformDictionary'
 import type { OverviewPost } from '@/lib/campaignOverview'
 import type { Campaign } from '@/types/campaigns'
@@ -167,14 +168,19 @@ export function overviewDoors(input: DoorsInput): OverviewDoor[] {
   })
 }
 
-type StrategyGap = 'noDates' | 'noGoal' | 'noChannels' | 'notConnected'
+type StrategyGap =
+  'noDates' | 'noEndDate' | 'noGoal' | 'noChannels' | 'notConnected'
 
-/** The first thing Strategy is missing, in the order the page asks for it. */
+/**
+ * The first thing Strategy is missing, in the order the page asks for it. A
+ * missing end date is one only where the type's phases need it (CON-514).
+ */
 function strategyMissing(
   campaign: Campaign,
   platformViews: PlatformView[],
 ): StrategyGap | null {
-  if (!campaign.start_date || !campaign.end_date) return 'noDates'
+  if (!campaign.start_date) return 'noDates'
+  if (needsEndDate(campaign)) return 'noEndDate'
   if ((campaign.estimated_post_count ?? 0) <= 0) return 'noGoal'
   if (campaign.target_platforms.length === 0) return 'noChannels'
   const connected = campaign.target_platforms.some(

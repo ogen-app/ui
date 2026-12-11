@@ -156,7 +156,7 @@ records what the post was built from, and that stays true. Drift needs a
 | --- | --- | --- | --- | --- | --- | --- |
 | `brief-empty` | `todo` | all four brief fields blank | *The brief is not filled in* | brief | `client` | – |
 | `brief-partial` | `todo` | some brief fields blank | *Brief is missing: `<fields>`* | brief | `client` | – |
-| `dates` | `todo` | `start_date` or `end_date` missing | *Campaign dates are not set* | settings | `client` | – |
+| `dates` | `todo` | `start_date` missing; or `end_date` missing on a type with more than one phase (CON-514) | *Campaign dates are not set* / *Set an end date to plan this campaign* | settings | `client` | – |
 | `channels` | `todo` | no `target_platforms` | *No channels selected* | settings | `client` | – |
 
 `brief-empty` and `brief-partial` are mutually exclusive, as are `channels` and

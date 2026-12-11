@@ -5,7 +5,12 @@ import {
   type CampaignSeriesRun,
   type SeriesRhythm,
 } from '@/types/series'
-import { calendarParts, postGoalTotal, type GoalCadence } from './postGoal'
+import {
+  calendarParts,
+  horizonWindow,
+  postGoalTotal,
+  type GoalCadence,
+} from './postGoal'
 
 /**
  * How much of a campaign's plan its series already account for (CON-264).
@@ -190,6 +195,10 @@ export type SeriesPlan = {
  * Takes the goal's four fields rather than a campaign object so the harness and
  * the tests can call it with a window and nothing else — and so this file never
  * has to know what shape a campaign is.
+ *
+ * With no end date the series claim their days over the window one plan
+ * covers, from the later of the start and `today` (`horizonWindow`), as the
+ * content plan places them (CON-514).
  */
 export function seriesPlan({
   postsPerPeriod,
@@ -197,16 +206,21 @@ export function seriesPlan({
   startDate,
   endDate,
   runs,
+  today = new Date(),
 }: {
   postsPerPeriod: number | null
   cadence: GoalCadence
   startDate: string | null
   endDate: string | null
   runs: CampaignSeriesRun[]
+  today?: Date
 }): SeriesPlan {
+  const horizon = endDate ? null : horizonWindow(cadence, startDate, today)
   const lines: SeriesPlanLine[] = runs.map((run) => ({
     seriesId: run.seriesId,
-    posts: rhythmClaim(run.rhythm, startDate, endDate),
+    posts: horizon
+      ? rhythmClaim(run.rhythm, horizon.from, horizon.to)
+      : rhythmClaim(run.rhythm, startDate, endDate),
     occasional: !run.rhythm,
   }))
 

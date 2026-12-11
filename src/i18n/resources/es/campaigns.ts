@@ -51,6 +51,21 @@ export const campaigns: Translation['campaigns'] = {
       publishedTotal_other: '{{formatted}} publicadas',
       publishedOf_one: '{{formatted}} de {{goal}} publicada',
       publishedOf_other: '{{formatted}} de {{goal}} publicadas',
+      publishedOfWeek_one: '{{formatted}} de {{goal}} publicada esta semana',
+      publishedOfWeek_other: '{{formatted}} de {{goal}} publicadas esta semana',
+      publishedOfMonth_one: '{{formatted}} de {{goal}} publicada este mes',
+      publishedOfMonth_other: '{{formatted}} de {{goal}} publicadas este mes',
+      publishedOfFirstWeek_one:
+        '{{formatted}} de {{goal}} publicada en la semana 1',
+      publishedOfFirstWeek_other:
+        '{{formatted}} de {{goal}} publicadas en la semana 1',
+      publishedOfFirstMonth_one:
+        '{{formatted}} de {{goal}} publicada en el primer mes',
+      publishedOfFirstMonth_other:
+        '{{formatted}} de {{goal}} publicadas en el primer mes',
+      publishedSinceLaunch_one: '{{formatted}} publicada desde el lanzamiento',
+      publishedSinceLaunch_other:
+        '{{formatted}} publicadas desde el lanzamiento',
       scheduledNext_one:
         '{{formatted}} programada en los próximos {{days}} días',
       scheduledNext_other:
@@ -90,12 +105,42 @@ export const campaigns: Translation['campaigns'] = {
   strategy: {
     commitment: 'El compromiso',
     spend: 'Presupuesto e idioma',
+    startDate: 'Fecha de inicio',
+    endDate: 'Fecha de fin',
+    noEndDate: 'Sin fecha de fin',
+    runsOn: 'Sigue sin fecha de fin',
+    horizonWeek: 'Ogen planifica 4 semanas cada vez.',
+    horizonMonth: 'Ogen planifica un mes cada vez.',
+    endDateNeeded_one:
+      'Este tipo tiene {{count}} fase, que necesita una fecha de fin para repartirse.',
+    endDateNeeded_other:
+      'Este tipo tiene {{count}} fases, que necesitan una fecha de fin para repartirse.',
     removedByAssistant: '{{what}} quitado por el asistente',
     undoInThread: 'DESHACER está en la conversación',
     /** The Goals card's one action: it opens or closes the section. */
     goals: {
       switchOn: 'Activar',
       switchOff: 'Desactivar',
+      total: {
+        needsCount: 'Aquí aparecerá el número total de publicaciones.',
+        sum_one: '{{formatted}} publicación en total',
+        sum_other: '{{formatted}} publicaciones en total',
+        weeks_one: '{{formatted}} semana',
+        weeks_other: '{{formatted}} semanas',
+        months_one: '{{formatted}} mes',
+        months_other: '{{formatted}} meses',
+        formula: '{{rate}} × {{periods}} = {{sum}}.',
+        undated:
+          '{{rate}}. Fija las fechas de la campaña: sin ellas el objetivo cuenta una sola vez, {{sum}}.',
+        openEndedWeek_one:
+          '{{rate}}. Sin fecha de fin, Ogen planifica cuatro semanas cada vez: {{formatted}} publicación.',
+        openEndedWeek_other:
+          '{{rate}}. Sin fecha de fin, Ogen planifica cuatro semanas cada vez: {{formatted}} publicaciones.',
+        openEndedMonth_one:
+          '{{rate}}. Sin fecha de fin, Ogen planifica un mes cada vez: {{formatted}} publicación.',
+        openEndedMonth_other:
+          '{{rate}}. Sin fecha de fin, Ogen planifica un mes cada vez: {{formatted}} publicaciones.',
+      },
     },
     /** The Messaging card's one action, which asks the assistant. */
     messaging: {
@@ -137,6 +182,10 @@ export const campaigns: Translation['campaigns'] = {
     reset: 'Repartir por igual de nuevo',
     unscheduled:
       'Fija una fecha de inicio y de fin para ver cuándo se ejecuta cada fase.',
+    openEnded:
+      'La campaña no tiene fecha de fin, así que su única fase sigue desde la fecha de inicio.',
+    needsEndDate:
+      'Fija una fecha de fin para ver cuándo se ejecuta cada fase: se reparten entre las dos fechas.',
     tooShort_one:
       'La campaña es más corta que su {{count}} fase, así que no se puede dividir.',
     tooShort_other:

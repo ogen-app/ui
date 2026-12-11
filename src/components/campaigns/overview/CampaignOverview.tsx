@@ -38,6 +38,7 @@ import type {
   OverviewDay,
   OverviewModel,
   OverviewPerformance,
+  OverviewPeriod,
   OverviewPlatform,
   OverviewPostRow,
   OverviewTarget,
@@ -213,7 +214,8 @@ export function ProgressCard({
 
 /**
  * Today's phase ("Launch, day 3 of 10") — none before the start, between
- * phases or after — and the window with where today sits in it.
+ * phases or after — and the window with where today sits in it. With no end
+ * date the window is where it began, and the day counts up with no total.
  */
 function useBandLines(band: OverviewBand | null) {
   const { t, i18n } = useTranslation()
@@ -227,10 +229,25 @@ function useBandLines(band: OverviewBand | null) {
         ? t('campaignOverview.stats.ended', {
             when: formatRelative(-band.endedAgo, 'day', i18n.language),
           })
-        : t('campaignOverview.stats.dayOf', {
-            day: formatNumber(band.day),
-            total: formatNumber(band.days),
-          })
+        : band.days == null
+          ? t('campaignOverview.stats.day', { day: formatNumber(band.day) })
+          : t('campaignOverview.stats.dayOf', {
+              day: formatNumber(band.day),
+              total: formatNumber(band.days),
+            })
+  const dateFormat = {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  } as const
+  const range = band.end
+    ? formatDateRange(band.start, band.end, dateFormat, i18n.language)
+    : t(
+        band.startsIn != null
+          ? 'campaignOverview.band.from'
+          : 'campaignOverview.band.since',
+        { date: formatDate(band.start, dateFormat, i18n.language) },
+      )
   const current = band.phases.find((p) => p.current)
   return {
     phase:
@@ -241,15 +258,7 @@ function useBandLines(band: OverviewBand | null) {
             total: formatNumber(current.days),
           })
         : null,
-    when: t('campaignOverview.band.when', {
-      range: formatDateRange(
-        band.start,
-        band.end,
-        { month: 'short', day: 'numeric', year: 'numeric' },
-        i18n.language,
-      ),
-      where,
-    }),
+    when: t('campaignOverview.band.when', { range, where }),
   }
 }
 
@@ -286,12 +295,19 @@ export function ProgressHeader({
  * days' scheduled, so the bar is the proportion done; an empty grey track
  * when there is neither. Under it, the same figures as the other cards, the
  * pace last.
+ *
+ * With no end date the goal is this period's, and its pace is left out: the
+ * period's own count already says how it is going. From the second period
+ * on, a plain figure adds everything published since the launch — in the
+ * first it would only repeat the period's.
  */
 export function PostsBar({ band }: { band: OverviewBand }) {
   const { t } = useTranslation()
-  const { goal, pace } = band
+  const { goal, period } = band
+  const pace = period && goal != null ? null : band.pace
   const { published, scheduled } = goal != null ? band : band.recent
   const days = formatNumber(RECENT_DAYS)
+  const sinceLaunch = period != null && period.index > 1
   const figures: FigureRow[] = [
     // Before the start nothing can be out; with a goal, the count still reads.
     ...(published > 0 || goal != null || band.startsIn == null
@@ -299,7 +315,9 @@ export function PostsBar({ band }: { band: OverviewBand }) {
           {
             label:
               goal != null
-                ? t('campaignOverview.results.publishedOf', counted(goal))
+                ? period
+                  ? t(periodPublishedKey(period), counted(goal))
+                  : t('campaignOverview.results.publishedOf', counted(goal))
                 : t('campaignOverview.band.publishedRecent', { days }),
             value: published,
             dot: 'bg-positive',
@@ -328,15 +346,42 @@ export function PostsBar({ band }: { band: OverviewBand }) {
           },
         ]
       : []),
+    ...(sinceLaunch
+      ? [
+          {
+            label: t('campaignOverview.band.publishedSinceLaunch'),
+            value: band.publishedTotal,
+          },
+        ]
+      : []),
   ]
   // Nothing at all: the grey track alone.
-  const empty = published === 0 && scheduled === 0 && !pace && goal == null
+  const empty =
+    published === 0 &&
+    scheduled === 0 &&
+    !pace &&
+    goal == null &&
+    !(sinceLaunch && band.publishedTotal > 0)
   return (
     <div className="flex flex-col gap-4">
       <BandBar band={band} />
       {!empty && <Figures figures={figures} />}
     </div>
   )
+}
+
+/**
+ * "Published of 5 this week" — the period a campaign with no end date is
+ * counted over, or the first one while it is still ahead.
+ */
+function periodPublishedKey(period: OverviewPeriod) {
+  if (period.cadence === 'week')
+    return period.started
+      ? 'campaignOverview.band.publishedOfWeek'
+      : 'campaignOverview.band.publishedOfFirstWeek'
+  return period.started
+    ? 'campaignOverview.band.publishedOfMonth'
+    : 'campaignOverview.band.publishedOfFirstMonth'
 }
 
 /** `PostsBar`'s bar alone: published, then the scheduled after them. */

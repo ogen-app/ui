@@ -48,6 +48,22 @@ function makeCampaign(overrides: Partial<Campaign> = {}): Campaign {
   }
 }
 
+/** A campaign type with `n` phases — one may run with no end date. */
+function typeWith(n: number): NonNullable<Campaign['campaign_type']> {
+  return {
+    id: 'ct1',
+    name: n === 1 ? 'evergreen' : 'product_launch',
+    is_system: true,
+    phases: Array.from({ length: n }, (_, i) => ({
+      id: `ph${i + 1}`,
+      campaign_type_id: 'ct1',
+      name: `Phase ${i + 1}`,
+      purpose: '',
+      sequence: i + 1,
+    })),
+  }
+}
+
 function makePost(overrides: Partial<Post> = {}): Post {
   return {
     id: Math.random().toString(36).slice(2),
@@ -191,13 +207,39 @@ describe('setupChecks', () => {
     expect(checks.every((c) => c.detail.length > 0)).toBe(true)
   })
 
-  it('flags only one date being set', () => {
+  it('flags only the end date being set', () => {
     const checks = setupChecks(
-      makeCampaign({ start_date: '2026-06-01T00:00:00Z' }),
+      makeCampaign({ end_date: '2026-06-01T00:00:00Z' }),
       [],
     )
     expect(checks[0].ok).toBe(false)
     expect(checks[0].label).toBe('Campaign dates are incomplete')
+  })
+
+  it('passes a start with no end date on a type with one phase', () => {
+    // CON-514: Evergreen runs on, so the missing end is not a gap.
+    const [dates] = setupChecks(
+      makeCampaign({
+        start_date: '2026-06-01T00:00:00Z',
+        campaign_type: typeWith(1),
+      }),
+      [],
+    )
+    expect(dates.ok).toBe(true)
+    expect(dates.label).toBe('Campaign dates')
+    expect(dates.detail).toContain('no end date')
+  })
+
+  it('asks for an end date where the type has several phases', () => {
+    const [dates] = setupChecks(
+      makeCampaign({
+        start_date: '2026-06-01T00:00:00Z',
+        campaign_type: typeWith(3),
+      }),
+      [],
+    )
+    expect(dates.ok).toBe(false)
+    expect(dates.label).toBe('Campaign needs an end date')
   })
 
   it('passes everything on a configured campaign with connected channels', () => {
@@ -380,6 +422,28 @@ describe('attentionItems', () => {
       'no-posts',
     ])
     expect(items.every((i) => i.severity === 'todo')).toBe(true)
+  })
+
+  it('asks for an end date only where the type’s phases need one', () => {
+    const open = (phases: number) =>
+      liveCampaign({ end_date: null, campaign_type: typeWith(phases) })
+    expect(ids(open(1), healthyPosts())).not.toContain('dates')
+    const items = attentionItems(open(3), healthyPosts(), connected, NOW)
+    expect(items.find((i) => i.id === 'dates')).toMatchObject({
+      label: 'Set an end date to plan this campaign',
+      actionLabel: 'Set end date',
+    })
+  })
+
+  it('keeps watching the calendar of a campaign that runs on', () => {
+    // Live with no end date: nothing scheduled ahead is still a gap.
+    const campaign = liveCampaign({
+      end_date: null,
+      campaign_type: typeWith(1),
+    })
+    expect(ids(campaign, [makePost({ status: 'published' })])).toContain(
+      'pipeline-gap',
+    )
   })
 
   it('is empty for a healthy mid-campaign', () => {
