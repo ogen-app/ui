@@ -284,6 +284,24 @@ describe('seriesClaim', () => {
     expect(seriesClaim(rhythm, 'week', start, null, '2026-12-22')).toBe(2)
   })
 
+  it('runs the period that holds the window’s end whole', () => {
+    // Twice a week from Dec 1, over Dec 2–29: Dec 29's week isn't squeezed
+    // onto its first day, so the window gets 8, not 9.
+    expect(
+      seriesClaim({ times: 2, per: 'week' }, 'week', start, null, '2026-12-02'),
+    ).toBe(8)
+    // Twice a month over Dec 11 – Jan 10: Dec 16 and Jan 1, not Jan 6 too.
+    expect(
+      seriesClaim(
+        { times: 2, per: 'month' },
+        'month',
+        start,
+        null,
+        '2026-12-11',
+      ),
+    ).toBe(2)
+  })
+
   it('counts a dated campaign as before', () => {
     expect(
       seriesClaim(rhythm, 'week', start, '2027-01-31T00:00:00Z', '2026-12-08'),

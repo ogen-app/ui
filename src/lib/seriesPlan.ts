@@ -187,8 +187,10 @@ export function claimWindow(
  * goal and the series' own row both count it: its days inside `claimWindow`.
  * The days are laid out from the campaign's start either way — `seriesDays`
  * from the start, cut to the window — so an every-N rhythm keeps its periods
- * as the rolling window of an open-ended campaign moves on. The content plan
- * places them the same way.
+ * as the rolling window of an open-ended campaign moves on. With no end date
+ * the window's end is only where this plan stops, so the period that holds it
+ * runs whole rather than squeezing its posts in before it. The content plan
+ * places them the same way (`seriesplan.DaysIn`).
  */
 export function seriesClaim(
   rhythm: SeriesRhythm | null,
@@ -198,10 +200,26 @@ export function seriesClaim(
   today: string,
 ): number {
   const window = claimWindow(cadence, startDate, endDate, today)
-  if (!window) return 0
-  return seriesDays(rhythm, startDate, window.to).filter(
-    (day) => day >= window.from,
+  if (!window || !startDate) return 0
+  const last =
+    endDate || !rhythm ? window.to : periodEnd(rhythm.per, startDate, window.to)
+  return seriesDays(rhythm, startDate, last).filter(
+    (day) => day >= window.from && day <= window.to,
   ).length
+}
+
+/**
+ * The last day of the rhythm period, laid out from `startDate`, that holds
+ * `day`: seven-day weeks from the start, or calendar months.
+ */
+function periodEnd(per: GoalCadence, startDate: string, day: string): string {
+  const s = calendarParts(startDate)
+  const d = calendarParts(day)
+  if (!s || !d) return day
+  if (per === 'month') return isoDay(Date.UTC(d.y, d.m, 0))
+  const start = Date.UTC(s.y, s.m - 1, s.d)
+  const k = Math.floor((Date.UTC(d.y, d.m - 1, d.d) - start) / (7 * DAY_MS))
+  return isoDay(start + (7 * (k + 1) - 1) * DAY_MS)
 }
 
 export type SeriesPlan = {
