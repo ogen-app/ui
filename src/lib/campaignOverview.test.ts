@@ -432,6 +432,38 @@ describe('overviewModel', () => {
       expect(before.band).toMatchObject({ period: { index: 1 }, scheduled: 1 })
     })
 
+    it('reads the launch on the campaign’s day too', () => {
+      // A Los Angeles campaign from Dec 14: at 01:00 UTC on Dec 14 it is
+      // still Dec 13 there, so it hasn't launched, in any browser.
+      const la = {
+        ...open,
+        start_date: '2026-12-14T00:00:00Z',
+        timezone: 'America/Los_Angeles',
+      }
+      const now = new Date('2026-12-14T01:00:00Z')
+      expect(overviewStage(la, now)).toBe('planning')
+      const m = overviewModel(input({ campaign: la, posts: [], now }))
+      expect(m.band).toMatchObject({
+        day: 0,
+        startsIn: 1,
+        period: { index: 1, started: false },
+      })
+    })
+
+    it('leaves an undated post out of every period', () => {
+      // A manual post dragged off the calendar keeps its status, not a date.
+      const m = overviewModel(
+        input({
+          campaign: open,
+          posts: [
+            post({ id: 'undated', status: 'scheduled_for_manual_publishing' }),
+          ],
+          now: day(11, 19),
+        }),
+      )
+      expect(m.band).toMatchObject({ scheduled: 0, published: 0 })
+    })
+
     it('has no goal to count against without a rate', () => {
       const m = overviewModel(
         input({

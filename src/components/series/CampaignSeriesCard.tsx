@@ -27,8 +27,8 @@ import {
 import { brandSection } from '@/lib/brandSections'
 import { contentFormatLabel } from '@/lib/contentFormats'
 import { counted } from '@/lib/intl'
-import { normalizeGoalCadence } from '@/lib/postGoal'
-import { claimWindow, rhythmClaim } from '@/lib/seriesPlan'
+import { campaignDay, normalizeGoalCadence } from '@/lib/postGoal'
+import { seriesClaim } from '@/lib/seriesPlan'
 import { cn } from '@/lib'
 import type { Campaign } from '@/types/campaigns'
 import type { ContentSeries, SeriesRhythm } from '@/types/series'
@@ -170,11 +170,11 @@ export function CampaignSeriesCard({ campaign }: { campaign: Campaign }) {
 }
 
 /**
- * What a run claims of the campaign's plan, as the share line under the post
- * goal sums it, over the same window (`claimWindow`): with no end date, the
- * one a plan covers now (CON-514). Occasional claims nothing and says so
- * rather than showing a zero; without a start date nothing is placed yet, and
- * the line under the goal says why, so there is no count to state (CON-496).
+ * What a run claims of the campaign's plan, counted as the share line under
+ * the post goal counts it (`seriesClaim`): with no end date, over the window a
+ * plan covers now (CON-514). Occasional claims nothing and says so rather than
+ * showing a zero; without a start date nothing is placed yet, and the line
+ * under the goal says why, so there is no count to state (CON-496).
  */
 function claimLine(
   t: TFunction,
@@ -182,15 +182,18 @@ function claimLine(
   rhythm: SeriesRhythm | null,
 ): string | null {
   if (!rhythm) return t('series.campaign.claimsNone')
-  const window = claimWindow(
-    normalizeGoalCadence(campaign.goal_cadence),
-    campaign.start_date,
-    campaign.end_date,
-  )
-  if (!window) return null
+  if (!campaign.start_date) return null
   return t(
     'series.campaign.claim',
-    counted(rhythmClaim(rhythm, window.from, window.to)),
+    counted(
+      seriesClaim(
+        rhythm,
+        normalizeGoalCadence(campaign.goal_cadence),
+        campaign.start_date,
+        campaign.end_date,
+        campaignDay(new Date(), campaign.timezone),
+      ),
+    ),
   )
 }
 

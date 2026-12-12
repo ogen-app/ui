@@ -36,12 +36,15 @@ function SeriesShareLine({
   cadence,
   startDate,
   endDate,
+  timeZone,
 }: {
   campaignId: string
   postsPerPeriod: number | null
   cadence: GoalCadence
   startDate: string | null
   endDate: string | null
+  /** The form's timezone, where the campaign's today is read. */
+  timeZone: string
 }) {
   const { t } = useTranslation()
   const enabled = useFeatureFlag('series')
@@ -55,6 +58,7 @@ function SeriesShareLine({
     startDate,
     endDate,
     runs: data.runs,
+    timeZone,
   })
 
   return (
@@ -232,6 +236,7 @@ export function PostGoalCard({ campaignId }: { campaignId: string }) {
                 cadence={cadence}
                 startDate={startDate}
                 endDate={endDate}
+                timeZone={form.watch('timezone')}
               />
             </div>
           </div>

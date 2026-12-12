@@ -37,21 +37,21 @@ export function horizonPeriods(cadence: GoalCadence): number {
 /**
  * The days a campaign with no end date is planned over, as `YYYY-MM-DD`,
  * both included — `campaigngoal.PlanWindow`: `horizonPeriods` from the later
- * of its start and today. Null without a start. The server reads today in
- * the campaign's timezone and this in the browser's, so the two can differ by
- * a day around midnight.
+ * of its start and today. `today` is the calendar day in the campaign's
+ * timezone (`campaignDay`), as the server reads it. Null without a start.
  */
 export function horizonWindow(
   cadence: GoalCadence,
   startDate: string | null,
-  today: Date,
+  today: string,
 ): { from: string; to: string } | null {
   const start = startDate ? calendarParts(startDate) : null
-  if (!start) return null
+  const now = calendarParts(today)
+  if (!start || !now) return null
   const from = new Date(
     Math.max(
       Date.UTC(start.y, start.m - 1, start.d),
-      Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()),
+      Date.UTC(now.y, now.m - 1, now.d),
     ),
   )
   let to: Date

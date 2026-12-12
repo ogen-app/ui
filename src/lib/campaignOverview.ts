@@ -349,7 +349,8 @@ function whenOf(post: OverviewPost): string | null {
 export function overviewStage(campaign: Campaign, now: Date): OverviewStage {
   if (!campaign.start_date || needsEndDate(campaign)) return 'new'
   const start = dayOf(campaign.start_date)
-  const today = startOfDay(now)
+  // The campaign's own day, as the server reads it, whatever the browser's.
+  const today = dayOf(campaignDay(now, campaign.timezone))
   if (today < start) return 'planning'
   // With no end date it runs on: launched for its first week, then running,
   // and it never closes or ends unless an end date is set.
@@ -493,7 +494,10 @@ export function overviewModel(input: OverviewInput): OverviewModel {
 
   const start = dayOf(campaign.start_date!)
   const end = campaign.end_date ? dayOf(campaign.end_date) : null
-  const today = startOfDay(now)
+  // Today is the campaign's calendar day, so the stage, the day count and the
+  // goal period all read the same one.
+  const todayDay = campaignDay(now, campaign.timezone)
+  const today = dayOf(todayDay)
   const days = end ? daysBetween(start, end) + 1 : null
   const sinceStart = daysBetween(start, today)
   const all = posts ?? []
@@ -509,10 +513,11 @@ export function overviewModel(input: OverviewInput): OverviewModel {
   // the campaign's calendar days as the server counts them.
   const cadence = normalizeGoalCadence(campaign.goal_cadence)
   const startDay = campaign.start_date!.slice(0, 10)
-  const todayDay = campaignDay(now, campaign.timezone)
   const window = end ? null : goalPeriodOf(cadence, startDay, todayDay)
+  // A period counts only the posts dated inside it; an undated one is in none.
   const inWindow = (at: string | null) => {
-    if (!window || !at) return true
+    if (!window) return true
+    if (!at) return false
     const d = campaignDay(new Date(at), campaign.timezone)
     return d >= window.from && d < window.to
   }

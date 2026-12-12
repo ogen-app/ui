@@ -7,6 +7,7 @@ import {
 } from '@/types/series'
 import {
   calendarParts,
+  campaignDay,
   horizonWindow,
   postGoalTotal,
   type GoalCadence,
@@ -167,18 +168,40 @@ export type SeriesPlanLine = {
  * The days a campaign's series claim their posts over, as the content plan
  * places them: the campaign's dates, or with no end date the window one plan
  * covers from the later of the start and `today` (`horizonWindow`, CON-514).
- * Null without both a start and either an end or a way to run on — the plan
- * places no series then.
+ * Both ends are `YYYY-MM-DD`; `today` is the campaign's calendar day
+ * (`campaignDay`). Null without a start — the plan places no series then.
  */
 export function claimWindow(
   cadence: GoalCadence,
   startDate: string | null,
   endDate: string | null,
-  today: Date = new Date(),
+  today: string,
 ): { from: string; to: string } | null {
   if (!startDate) return null
-  if (endDate) return { from: startDate, to: endDate }
+  if (endDate) return { from: startDate.slice(0, 10), to: endDate.slice(0, 10) }
   return horizonWindow(cadence, startDate, today)
+}
+
+/**
+ * What one rhythm claims of the campaign's plan, as the share line under the
+ * goal and the series' own row both count it: its days inside `claimWindow`.
+ * The days are laid out from the campaign's start either way — `seriesDays`
+ * from the start, cut to the window — so an every-N rhythm keeps its periods
+ * as the rolling window of an open-ended campaign moves on. The content plan
+ * places them the same way.
+ */
+export function seriesClaim(
+  rhythm: SeriesRhythm | null,
+  cadence: GoalCadence,
+  startDate: string | null,
+  endDate: string | null,
+  today: string,
+): number {
+  const window = claimWindow(cadence, startDate, endDate, today)
+  if (!window) return 0
+  return seriesDays(rhythm, startDate, window.to).filter(
+    (day) => day >= window.from,
+  ).length
 }
 
 export type SeriesPlan = {
@@ -215,8 +238,8 @@ export type SeriesPlan = {
  * has to know what shape a campaign is.
  *
  * With no end date the series claim their days over the window one plan
- * covers, from the later of the start and `today` (`horizonWindow`), as the
- * content plan places them (CON-514).
+ * covers, from the later of the start and today in the campaign's
+ * `timeZone` (`seriesClaim`), as the content plan places them (CON-514).
  */
 export function seriesPlan({
   postsPerPeriod,
@@ -224,19 +247,22 @@ export function seriesPlan({
   startDate,
   endDate,
   runs,
-  today = new Date(),
+  timeZone = '',
+  now = new Date(),
 }: {
   postsPerPeriod: number | null
   cadence: GoalCadence
   startDate: string | null
   endDate: string | null
   runs: CampaignSeriesRun[]
-  today?: Date
+  /** The campaign's timezone, `""` for UTC: where its today is read. */
+  timeZone?: string
+  now?: Date
 }): SeriesPlan {
-  const window = claimWindow(cadence, startDate, endDate, today)
+  const today = campaignDay(now, timeZone)
   const lines: SeriesPlanLine[] = runs.map((run) => ({
     seriesId: run.seriesId,
-    posts: window ? rhythmClaim(run.rhythm, window.from, window.to) : 0,
+    posts: seriesClaim(run.rhythm, cadence, startDate, endDate, today),
     occasional: !run.rhythm,
   }))
 

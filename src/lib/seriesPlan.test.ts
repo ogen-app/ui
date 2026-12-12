@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { CampaignSeriesRun } from '@/types/series'
-import { claimWindow, rhythmClaim, seriesDays, seriesPlan } from './seriesPlan'
+import {
+  claimWindow,
+  rhythmClaim,
+  seriesClaim,
+  seriesDays,
+  seriesPlan,
+} from './seriesPlan'
 
 /**
  * The mix, which is derived and never typed.
@@ -225,22 +231,24 @@ describe('seriesPlan', () => {
 })
 
 describe('claimWindow', () => {
-  const today = new Date(2026, 0, 10)
+  const today = '2026-01-10'
 
   it('is the campaign’s dates when it has both', () => {
     expect(claimWindow('week', JAN, JAN_END, today)).toEqual({
-      from: JAN,
-      to: JAN_END,
+      from: '2026-01-01',
+      to: '2026-01-28',
     })
   })
 
   it('is the window one plan covers with no end date (CON-514)', () => {
     // From today, four weeks on: the series rows and the share line both
     // count over it, so the parts add up to the total under the goal.
-    const window = claimWindow('week', JAN, null, today)
-    expect(window).toEqual({ from: '2026-01-10', to: '2026-02-06' })
+    expect(claimWindow('week', JAN, null, today)).toEqual({
+      from: '2026-01-10',
+      to: '2026-02-06',
+    })
     expect(
-      rhythmClaim({ times: 1, per: 'week' }, window!.from, window!.to),
+      seriesClaim({ times: 1, per: 'week' }, 'week', JAN, null, today),
     ).toBe(4)
     expect(
       seriesPlan({
@@ -249,12 +257,36 @@ describe('claimWindow', () => {
         startDate: JAN,
         endDate: null,
         runs: [{ seriesId: 's1', rhythm: { times: 1, per: 'week' } }],
-        today,
+        now: new Date('2026-01-10T12:00:00Z'),
       }),
     ).toMatchObject({ total: 12, claimed: 4, open: 8 })
   })
 
   it('is nothing without a start date', () => {
     expect(claimWindow('week', null, JAN_END, today)).toBeNull()
+  })
+})
+
+describe('seriesClaim', () => {
+  // Every third Tuesday from Tuesday Dec 1: Dec 1, Dec 22, Jan 12.
+  const rhythm = {
+    times: 1,
+    per: 'week',
+    every: 3,
+    weekday: 'tuesday',
+  } as const
+  const start = '2026-12-01T00:00:00Z'
+
+  it('keeps an every-N rhythm counted from the campaign’s start', () => {
+    // The window moves with today; the rhythm's weeks don't move with it.
+    expect(seriesClaim(rhythm, 'week', start, null, '2026-12-08')).toBe(1)
+    expect(seriesClaim(rhythm, 'week', start, null, '2026-12-15')).toBe(1)
+    expect(seriesClaim(rhythm, 'week', start, null, '2026-12-22')).toBe(2)
+  })
+
+  it('counts a dated campaign as before', () => {
+    expect(
+      seriesClaim(rhythm, 'week', start, '2027-01-31T00:00:00Z', '2026-12-08'),
+    ).toBe(rhythmClaim(rhythm, start, '2027-01-31T00:00:00Z'))
   })
 })
