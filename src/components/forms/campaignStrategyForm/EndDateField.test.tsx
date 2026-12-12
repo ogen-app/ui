@@ -25,16 +25,19 @@ let form: UseFormReturn<StrategyFormValues>
 
 function Harness({
   end,
+  start = '2026-04-18T00:00:00Z',
   children,
 }: {
   end: string | null
+  start?: string | null
   children: ReactNode
 }) {
   const f = useForm<StrategyFormValues>({
     defaultValues: {
-      start_date: '2026-04-18T00:00:00Z',
+      start_date: start,
       end_date: end,
       goal_cadence: 'week',
+      timezone: '',
     } as StrategyFormValues,
   })
   useEffect(() => {
@@ -71,6 +74,17 @@ describe('EndDateField', () => {
     expect(form.getValues('end_date')).toBeNull()
     await userEvent.click(screen.getByRole('checkbox'))
     expect(form.getValues('end_date')).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('unticks to a date even before the campaign has a start date', async () => {
+    render(
+      <Harness end={null} start={null}>
+        <EndDateField type={typeWith(1)} />
+      </Harness>,
+    )
+    await userEvent.click(screen.getByRole('checkbox'))
+    expect(form.getValues('end_date')).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(screen.getByRole('checkbox')).not.toBeChecked()
   })
 
   it('is off, with the reason, for a type whose phases need an end date', () => {

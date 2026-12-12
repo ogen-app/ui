@@ -12,7 +12,7 @@ import {
 import { cn } from '@/lib'
 import { canRunOpenEnded } from '@/lib/campaignEnd'
 import { counted } from '@/lib/intl'
-import { horizonWindow } from '@/lib/postGoal'
+import { campaignDay, horizonWindow } from '@/lib/postGoal'
 import type { CampaignType } from '@/types/campaigns'
 import type { StrategyFormValues } from './schema'
 
@@ -24,8 +24,9 @@ import type { StrategyFormValues } from './schema'
  *
  * The date is the only state: the box is ticked exactly when there is none,
  * so what is saved is always what is shown. Ticking it clears the date;
- * unticking it puts in the end of the window a plan covers now, a date to
- * change rather than an empty picker the box would tick itself back over.
+ * unticking it puts in the end of the window a plan covers now — from today
+ * when there is no start date yet — a date to change rather than an empty
+ * picker the box would tick itself back over.
  */
 export function EndDateField({
   type,
@@ -38,6 +39,12 @@ export function EndDateField({
   const canRunOn = canRunOpenEnded(type)
   const cadence = form.watch('goal_cadence')
   const start = form.watch('start_date')
+  const timeZone = form.watch('timezone')
+  /** The end of the window a plan covers now, in the campaign's days. */
+  const planEnd = () => {
+    const today = campaignDay(new Date(), timeZone)
+    return horizonWindow(cadence, start ?? today, today)?.to ?? today
+  }
 
   return (
     <FormField
@@ -65,11 +72,7 @@ export function EndDateField({
                 checked={runsOn}
                 disabled={!canRunOn}
                 onCheckedChange={(checked) =>
-                  field.onChange(
-                    checked === true
-                      ? null
-                      : (horizonWindow(cadence, start, new Date())?.to ?? null),
-                  )
+                  field.onChange(checked === true ? null : planEnd())
                 }
               />
               {t('campaigns.strategy.runsOn')}

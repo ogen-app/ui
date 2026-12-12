@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { t } from '@/test/i18n'
 import {
   DEFAULT_GOAL_CADENCE,
+  campaignDay,
   describePostGoalTotal,
   horizonWindow,
   normalizeGoalCadence,
@@ -69,25 +70,37 @@ describe('periodsInRange', () => {
 
 describe('horizonWindow', () => {
   it('plans from today once the campaign has started', () => {
+    expect(horizonWindow('week', '2026-04-18T00:00:00Z', '2026-12-11')).toEqual(
+      { from: '2026-12-11', to: '2027-01-07' },
+    )
     expect(
-      horizonWindow('week', '2026-04-18T00:00:00Z', new Date(2026, 11, 11)),
-    ).toEqual({ from: '2026-12-11', to: '2027-01-07' })
-    expect(
-      horizonWindow('month', '2026-04-18T00:00:00Z', new Date(2026, 11, 11)),
+      horizonWindow('month', '2026-04-18T00:00:00Z', '2026-12-11'),
     ).toEqual({ from: '2026-12-11', to: '2027-01-10' })
   })
 
   it('plans from the start before it, and clamps a short month', () => {
+    expect(horizonWindow('week', '2026-12-20T00:00:00Z', '2026-12-11')).toEqual(
+      { from: '2026-12-20', to: '2027-01-16' },
+    )
     expect(
-      horizonWindow('week', '2026-12-20T00:00:00Z', new Date(2026, 11, 11)),
-    ).toEqual({ from: '2026-12-20', to: '2027-01-16' })
-    expect(
-      horizonWindow('month', '2027-01-31T00:00:00Z', new Date(2026, 11, 11)),
+      horizonWindow('month', '2027-01-31T00:00:00Z', '2026-12-11'),
     ).toEqual({ from: '2027-01-31', to: '2027-02-27' })
   })
 
+  it('reads today as the campaign’s day, not the browser’s', () => {
+    // 00:30 UTC on Feb 1 is Jan 31 in Los Angeles; a UTC campaign plans
+    // February, whatever zone the browser is in.
+    const at = new Date('2026-02-01T00:30:00Z')
+    expect(campaignDay(at, '')).toBe('2026-02-01')
+    expect(campaignDay(at, 'America/Los_Angeles')).toBe('2026-01-31')
+    expect(campaignDay(at, 'Not/AZone')).toBe('2026-02-01')
+    expect(
+      horizonWindow('month', '2026-01-01T00:00:00Z', campaignDay(at, '')),
+    ).toEqual({ from: '2026-02-01', to: '2026-02-28' })
+  })
+
   it('has no window without a start', () => {
-    expect(horizonWindow('week', null, new Date(2026, 11, 11))).toBeNull()
+    expect(horizonWindow('week', null, '2026-12-11')).toBeNull()
   })
 })
 
