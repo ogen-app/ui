@@ -23,6 +23,7 @@ import { isGateExempt } from '../lib/billingGate'
 import { searchTextOf } from '../lib/searchText'
 import { queryClient } from '../lib/queryClient'
 import { owesSetup } from '../hooks/useOnboarding'
+import { clearSignedInHint } from '../lib/signedInHint'
 
 const SERVER_DOWN_PATH = '/server-unavailable'
 
@@ -100,7 +101,12 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     // leave a persisted user that the accept screen reads as "signed in as X"
     // and branches wrong on.
     if (user) useAuthStore.getState().setUser(user)
-    else useAuthStore.getState().clearUser()
+    else {
+      useAuthStore.getState().clearUser()
+      // The session ended without the API clearing getogen.com's hint
+      // (revoked, logged out elsewhere) — stop the site offering "Dashboard".
+      clearSignedInHint()
+    }
 
     if (user) {
       adoptReturnWorkspace(location.pathname, location.search)
