@@ -41,7 +41,12 @@ beforeEach(() => {
     return Promise.resolve(json(404, { error: 'not found' }))
   })
   vi.stubGlobal('fetch', fetchMock)
-  useFeedbackStore.setState({ open: false, opener: null, openCount: 0 })
+  useFeedbackStore.setState({
+    open: false,
+    opener: null,
+    openCount: 0,
+    openerSeq: 0,
+  })
 })
 
 afterEach(() => {
@@ -58,6 +63,84 @@ async function openSheet(
   act(() => useFeedbackStore.getState().openSheet(opener))
   await screen.findByRole('radiogroup', { name: 'What kind of feedback' })
 }
+
+/** Holds the POST until `release` is called, answering 201 then. */
+function holdTheSend() {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  fetchMock.mockImplementation((input: RequestInfo) => {
+    const url = String(input)
+    if (url.endsWith('/api/feedback/config')) {
+      return Promise.resolve(json(200, CONFIG))
+    }
+    if (url.endsWith('/api/feedback')) {
+      return held.then(() =>
+        json(201, {
+          id: 'f1',
+          number: 7,
+          display_id: 'FB-7',
+          status: 'new',
+          status_label: 'Received',
+        }),
+      )
+    }
+    return Promise.resolve(json(404, { error: 'not found' }))
+  })
+  return () => act(() => release())
+}
+
+describe('FeedbackSheet sending', () => {
+  it('finishes a send the tester closed the sheet on: the draft is gone', async () => {
+    const release = holdTheSend()
+    await openSheet()
+    fireEvent.change(screen.getByLabelText('What happened?'), {
+      target: { value: 'Sent, then closed' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }))
+    act(() => useFeedbackStore.getState().closeSheet())
+    await release()
+
+    await waitFor(() => expect(localStorage.length).toBe(0))
+    act(() => useFeedbackStore.getState().openSheet())
+    expect(await screen.findByLabelText('What happened?')).toHaveValue('')
+  })
+
+  it('holds the form still while the send runs', async () => {
+    const release = holdTheSend()
+    await openSheet()
+    fireEvent.change(screen.getByLabelText('What happened?'), {
+      target: { value: 'One message' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }))
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('What happened?')).toBeDisabled(),
+    )
+    expect(screen.getByRole('radio', { name: 'Idea' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Send feedback' })).toBeDisabled()
+    await release()
+    await waitFor(() => expect(useFeedbackStore.getState().open).toBe(false))
+  })
+
+  it('keeps an open form as it is when opened again', async () => {
+    await openSheet()
+    fireEvent.change(screen.getByLabelText('What happened?'), {
+      target: { value: 'Half written' },
+    })
+    const { openCount } = useFeedbackStore.getState()
+    act(() => useFeedbackStore.getState().openSheet())
+    expect(useFeedbackStore.getState().openCount).toBe(openCount)
+
+    // An opener changes the fields in place.
+    act(() => useFeedbackStore.getState().openSheet({ prefill: 'Re: FB-3 · ' }))
+    expect(useFeedbackStore.getState().openCount).toBe(openCount)
+    expect(screen.getByLabelText('What happened?')).toHaveValue(
+      'Re: FB-3 · Half written',
+    )
+  })
+})
 
 describe('FeedbackSheet', () => {
   it('opens on Bug with a bug’s fields', async () => {

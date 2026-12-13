@@ -17,6 +17,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useShortcutsStore } from '@/stores/shortcutsStore'
 import { useFeedbackStore } from '@/stores/feedbackStore'
 import { useFeedbackUnread } from '@/hooks/useFeedback'
+import { counted } from '@/lib/intl'
 
 /** TODO: placeholder — no help site exists yet. Point at the real one when it does. */
 const HELP_URL = 'https://getogen.com/help'
@@ -96,9 +97,7 @@ export function NavAccount() {
           note={
             unreadFeedback > 0 && (
               <span
-                aria-label={t('feedback.menu.unread', {
-                  count: unreadFeedback,
-                })}
+                aria-label={t('feedback.menu.unread', counted(unreadFeedback))}
                 className="tabular-nums font-medium text-notification"
               >
                 {unreadFeedback > 99 ? '99+' : unreadFeedback}

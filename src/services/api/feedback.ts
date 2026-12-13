@@ -338,20 +338,15 @@ const FINALIZE_RETRY_DELAYS_MS = [1_000, 3_000]
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * Uploads one file: presign → PUT straight to storage → finalize. A finalize
- * the image service couldn't run (503 `processing_unavailable`) is retried
- * twice with backoff before the error reaches the caller, whose tile then
- * offers a retry of its own.
+ * Stores one file's bytes: presign, then PUT straight to storage. Returns the
+ * upload id `finalizeFeedbackUpload` turns into an attachment. Kept apart from
+ * the finalize so a finalize that failed is retried on its own, without
+ * sending the bytes again.
  */
-export async function uploadFeedbackFile(
+export async function storeFeedbackFile(
   file: File,
-  opts: {
-    onProgress?: (percent: number) => void
-    signal?: AbortSignal
-    /** Tests pass zeroes. */
-    retryDelays?: number[]
-  } = {},
-): Promise<UploadedFeedbackFile> {
+  opts: { onProgress?: (percent: number) => void; signal?: AbortSignal } = {},
+): Promise<string> {
   const presigned = await apiJson<Wire>(
     '/api/feedback/attachments/presign',
     'Unable to start the upload',
@@ -360,16 +355,19 @@ export async function uploadFeedbackFile(
       body: { filename: file.name, content_type: file.type, size: file.size },
     },
   )
-  const uploadId = String(presigned.upload_id)
   await putToStorage(String(presigned.url), file, {
     headers: (presigned.headers ?? {}) as Record<string, string>,
     onProgress: opts.onProgress,
     signal: opts.signal,
   })
-  return finalizeFeedbackUpload(uploadId, opts.retryDelays)
+  return String(presigned.upload_id)
 }
 
-/** Finalize alone: what a tile's retry calls once the bytes are stored. */
+/**
+ * Turns stored bytes into an attachment. A finalize the image service
+ * couldn't run (503 `processing_unavailable`) is retried twice with backoff
+ * before the error reaches the caller, whose tile then offers a retry.
+ */
 export async function finalizeFeedbackUpload(
   uploadId: string,
   retryDelays: number[] = FINALIZE_RETRY_DELAYS_MS,

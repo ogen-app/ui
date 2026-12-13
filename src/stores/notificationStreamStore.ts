@@ -123,6 +123,8 @@ function cursor(): number | null {
  */
 function reconcile(): void {
   void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY })
+  // A reply that landed in the gap is news for Your feedback too (CON-602).
+  void queryClient.invalidateQueries({ queryKey: FEEDBACK_KEY })
 }
 
 /**

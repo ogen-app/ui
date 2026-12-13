@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  uploadFeedbackFile,
+  finalizeFeedbackUpload,
+  storeFeedbackFile,
   type FeedbackAttachmentKind,
   type FeedbackConfig,
 } from '@/services/api/feedback'
@@ -24,6 +25,8 @@ export type UploadTile = {
   uploadedAt?: number
   /** Kept for a retry; absent on a tile restored from a draft. */
   file?: File
+  /** Set once the bytes are stored: a retry then only finalizes. */
+  uploadId?: string
 }
 
 type DraftAttachment = FeedbackDraft['attachments'][number]
@@ -51,12 +54,17 @@ export function checkFile(
   return null
 }
 
+/** A tile refused before upload: it shows why, and takes no slot. */
+export function refused(tile: Pick<UploadTile, 'problem'>): boolean {
+  return tile.problem === 'tooBig' || tile.problem === 'notSupported'
+}
+
 let nextKey = 0
 
 /**
- * The upload area's files: each one presigned, stored and finalized as soon
- * as it is added, so Send only binds ids. A file the limits refuse stays as a
- * red tile and is never uploaded; the others still send.
+ * The upload area's files: each one stored and finalized as soon as it is
+ * added, so Send only binds ids. A file the limits refuse stays as a red tile
+ * and is never uploaded; the others still send.
  */
 export function useFeedbackUploads(
   config: FeedbackConfig | undefined,
@@ -77,14 +85,15 @@ export function useFeedbackUploads(
   )
   const [full, setFull] = useState(false)
   const controllers = useRef(new Map<string, AbortController>())
-  const objectUrls = useRef(new Set<string>())
+  // The previews this hook made, by tile: released with the tile.
+  const objectUrls = useRef(new Map<string, string>())
 
   useEffect(() => {
     const running = controllers.current
     const urls = objectUrls.current
     return () => {
       for (const c of running.values()) c.abort()
-      for (const url of urls) URL.revokeObjectURL(url)
+      for (const url of urls.values()) URL.revokeObjectURL(url)
     }
   }, [])
 
@@ -92,24 +101,33 @@ export function useFeedbackUploads(
     setTiles((all) => all.map((t) => (t.key === key ? { ...t, ...next } : t)))
   }, [])
 
+  // Stores the bytes unless they already are, then finalizes.
   const start = useCallback(
-    (key: string, file: File) => {
+    (key: string, file: File, storedAs?: string) => {
       const controller = new AbortController()
       controllers.current.set(key, controller)
-      patch(key, { state: 'uploading', progress: 0, problem: undefined })
-      uploadFeedbackFile(file, {
-        signal: controller.signal,
-        onProgress: (progress) => patch(key, { progress }),
-      })
-        .then((uploaded) =>
+      patch(key, { state: 'uploading', problem: undefined })
+      const stored = storedAs
+        ? Promise.resolve(storedAs)
+        : storeFeedbackFile(file, {
+            signal: controller.signal,
+            onProgress: (progress) => patch(key, { progress }),
+          }).then((uploadId) => {
+            patch(key, { uploadId, progress: 100 })
+            return uploadId
+          })
+      stored
+        .then((uploadId) => finalizeFeedbackUpload(uploadId))
+        .then((uploaded) => {
+          if (controller.signal.aborted) return
           patch(key, {
             state: 'done',
             progress: 100,
             attachmentId: uploaded.id,
             kind: uploaded.kind,
             uploadedAt: Date.now(),
-          }),
-        )
+          })
+        })
         .catch((err: unknown) => {
           if (controller.signal.aborted) return
           const processing = err instanceof ApiError && err.status === 503
@@ -126,19 +144,24 @@ export function useFeedbackUploads(
   const add = useCallback(
     (files: File[]) => {
       if (!config) return
-      const room =
-        config.maxFiles -
-        tiles.filter(
-          (t) => t.problem !== 'tooBig' && t.problem !== 'notSupported',
-        ).length
-      setFull(files.length > room)
-      for (const file of files.slice(0, Math.max(0, room))) {
-        const key = `upload-${++nextKey}`
+      // Only files that will upload spend a slot; refused ones are shown and
+      // cost nothing, wherever they fall in the batch.
+      let room = config.maxFiles - tiles.filter((t) => !refused(t)).length
+      let skipped = false
+      for (const file of files) {
         const problem = checkFile(file, config)
+        if (!problem) {
+          if (room <= 0) {
+            skipped = true
+            continue
+          }
+          room--
+        }
+        const key = `upload-${++nextKey}`
         let previewUrl: string | undefined
         if (!problem && file.type.startsWith('image/')) {
           previewUrl = URL.createObjectURL(file)
-          objectUrls.current.add(previewUrl)
+          objectUrls.current.set(key, previewUrl)
         }
         setTiles((all) => [
           ...all,
@@ -156,12 +179,18 @@ export function useFeedbackUploads(
         ])
         if (!problem) start(key, file)
       }
+      setFull(skipped)
     },
     [config, start, tiles],
   )
 
   const remove = useCallback((key: string) => {
     controllers.current.get(key)?.abort()
+    const url = objectUrls.current.get(key)
+    if (url) {
+      URL.revokeObjectURL(url)
+      objectUrls.current.delete(key)
+    }
     setFull(false)
     setTiles((all) => all.filter((t) => t.key !== key))
   }, [])
@@ -169,7 +198,7 @@ export function useFeedbackUploads(
   const retry = useCallback(
     (key: string) => {
       const tile = tiles.find((t) => t.key === key)
-      if (tile?.file) start(key, tile.file)
+      if (tile?.file) start(key, tile.file, tile.uploadId)
     },
     [start, tiles],
   )

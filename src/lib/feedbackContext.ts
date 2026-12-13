@@ -101,7 +101,7 @@ export function recentConsoleErrors(now = Date.now()): string[] {
     .map((e) => e.text)
 }
 
-/** Tests only. */
+/** Forgets every kept error: on sign-out, and in tests. */
 export function resetConsoleErrors(): void {
   buffer = []
 }

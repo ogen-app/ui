@@ -81,7 +81,7 @@ function SendFeedback() {
     >
       <MegaphoneIcon className="size-5" />
       {t('feedback.open')}
-      <span className="rounded-sm bg-tertiary px-1 py-px text-[10px] font-medium uppercase leading-3 tracking-wide text-secondary-foreground">
+      <span className="rounded-sm bg-tertiary px-1.5 text-xs font-medium text-secondary-foreground">
         {t('feedback.beta')}
       </span>
     </Button>

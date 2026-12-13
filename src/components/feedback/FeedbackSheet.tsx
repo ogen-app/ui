@@ -5,6 +5,10 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import type { TFunction } from 'i18next'
 import { Trans, useTranslation } from 'react-i18next'
 import {
   InfoIcon,
@@ -19,6 +23,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
+import { Form, FormField } from '@/components/ui/form'
 import { Segmented } from '@/components/ui/segmented'
 import { useFeedbackConfig, useSendFeedback } from '@/hooks/useFeedback'
 import {
@@ -27,7 +32,11 @@ import {
 } from '@/lib/feedbackContext'
 import { formatDate } from '@/lib/intl'
 import { ApiError } from '@/services/api/errors'
-import type { FeedbackDetails, FeedbackType } from '@/services/api/feedback'
+import type {
+  FeedbackDetails,
+  FeedbackType,
+  NewFeedback,
+} from '@/services/api/feedback'
 import { useAuthStore } from '@/stores/authStore'
 import {
   clearDraft,
@@ -36,13 +45,21 @@ import {
   saveDraft,
   useFeedbackStore,
   type FeedbackDraft,
+  type FeedbackOpener,
 } from '@/stores/feedbackStore'
 import { toast } from '@/stores/toastStore'
 import { FEEDBACK_TYPE_ICON, FEEDBACK_TYPES } from './feedbackLook'
-import { FeedbackTypeFields, MAX_MESSAGE_CHARS } from './FeedbackTypeFields'
+import {
+  FeedbackTypeFields,
+  MAX_EXPECTED_CHARS,
+  MAX_MESSAGE_CHARS,
+  type FeedbackFields,
+} from './FeedbackTypeFields'
 import { FeedbackUploads } from './FeedbackUploads'
 import { useFeedbackUploads } from './useFeedbackUploads'
 import { WhatsSent } from './WhatsSent'
+
+type SendMutation = ReturnType<typeof useSendFeedback>
 
 /**
  * Send feedback (CON-602, board 1): a right-side sheet over whatever screen
@@ -50,15 +67,37 @@ import { WhatsSent } from './WhatsSent'
  * to another screen leaves the sheet open — so the context it sends is read
  * at the moment of sending, not of opening.
  *
- * Mounted once, in the authenticated layout. The form inside remounts on
- * every open, so it starts from the saved draft and whatever the opener asked
- * for (a type, a `Re: FB-n` line).
+ * Mounted once, in the authenticated layout, and it owns the send: the form
+ * inside remounts on every open, but a send it started finishes here — the
+ * draft cleared, the sheet closed, the toast shown — even if the sheet was
+ * closed or reopened while it ran.
  */
 export function FeedbackSheet() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const open = useFeedbackStore((s) => s.open)
   const openCount = useFeedbackStore((s) => s.openCount)
   const closeSheet = useFeedbackStore((s) => s.closeSheet)
+  const send = useSendFeedback()
+
+  const submit = (userId: string, input: NewFeedback) =>
+    send.mutate(input, {
+      onSuccess: (created) => {
+        clearDraft(userId)
+        closeSheet()
+        toast.success(t('feedback.sheet.sent', { id: created.displayId }), {
+          description: t('feedback.sheet.sentBody'),
+          action: {
+            label: t('feedback.sheet.view'),
+            onClick: () =>
+              void navigate({
+                to: '/feedback/$feedbackId',
+                params: { feedbackId: created.id },
+              }),
+          },
+        })
+      },
+    })
 
   return (
     <Sheet
@@ -75,7 +114,7 @@ export function FeedbackSheet() {
         onInteractOutside={(e) => e.preventDefault()}
         className="border-l border-quaternary shadow-lg"
       >
-        <FeedbackForm key={openCount} />
+        <FeedbackForm key={openCount} send={send} submit={submit} />
       </SheetContent>
     </Sheet>
   )
@@ -90,10 +129,13 @@ type SendFailure =
   | { kind: 'attachment' }
   | { kind: 'contextTooLarge' }
 
-function failureOf(err: unknown, now: number): SendFailure {
+function failureOf(err: unknown, sentAt: number): SendFailure {
   if (!(err instanceof ApiError)) return { kind: 'network' }
   if (err.status === 429) {
-    return { kind: 'rateLimited', until: now + (err.retryAfter ?? 60) * 1000 }
+    return {
+      kind: 'rateLimited',
+      until: sentAt + (err.retryAfter ?? 60) * 1000,
+    }
   }
   if (err.code === 'attachment_invalid') return { kind: 'attachment' }
   if (err.code === 'context_too_large') return { kind: 'contextTooLarge' }
@@ -105,105 +147,154 @@ function failureOf(err: unknown, now: number): SendFailure {
   return { kind: 'network' }
 }
 
-function detailsOf(draft: FeedbackDraft): FeedbackDetails | undefined {
-  switch (draft.type) {
+function detailsOf(values: FeedbackFields): FeedbackDetails | undefined {
+  switch (values.type) {
     case 'bug':
-      return draft.expected.trim()
-        ? { expected: draft.expected.trim() }
+      return values.expected.trim()
+        ? { expected: values.expected.trim() }
         : undefined
     case 'idea':
-      return draft.impact ? { impact: draft.impact } : undefined
+      return values.impact ? { impact: values.impact } : undefined
     case 'praise':
-      return draft.quoteOk ? { quote_ok: true } : undefined
+      return values.quoteOk ? { quote_ok: true } : undefined
     default:
       return undefined
   }
 }
 
-function FeedbackForm() {
+/** The sheet's checks; the server's still win. Built per render, for `t`. */
+const fieldsSchema = (t: TFunction) =>
+  z.object({
+    type: z.enum(['bug', 'idea', 'question', 'praise']),
+    message: z
+      .string()
+      .refine((v) => v.trim().length > 0, t('feedback.sheet.error.message'))
+      .refine(
+        (v) => v.length <= MAX_MESSAGE_CHARS,
+        t('feedback.sheet.tooLong', { max: MAX_MESSAGE_CHARS }),
+      ),
+    expected: z.string().max(MAX_EXPECTED_CHARS),
+    impact: z.enum(['nice_to_have', 'saves_time', 'blocking']).nullable(),
+    rating: z.number().int().min(1).max(5).nullable(),
+    quoteOk: z.boolean(),
+  })
+
+function fieldsOf(draft: FeedbackDraft): FeedbackFields {
+  const { type, message, expected, impact, rating, quoteOk } = draft
+  return { type, message, expected, impact, rating, quoteOk }
+}
+
+/** An opener applied to the fields: its type, and its line at the start. */
+function withOpener(
+  fields: FeedbackFields,
+  opener: FeedbackOpener | null,
+): FeedbackFields {
+  let next = fields
+  if (opener?.type) next = { ...next, type: opener.type }
+  if (opener?.prefill && !next.message.startsWith(opener.prefill)) {
+    next = { ...next, message: opener.prefill + next.message }
+  }
+  return next
+}
+
+function FeedbackForm({
+  send,
+  submit,
+}: {
+  send: SendMutation
+  submit: (userId: string, input: NewFeedback) => void
+}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const userId = useAuthStore((s) => s.user?.id) ?? 'anonymous'
   const closeSheet = useFeedbackStore((s) => s.closeSheet)
   const [start] = useState(() => {
-    const { opener } = useFeedbackStore.getState()
     const { draft, expired } = loadDraft(userId)
-    let next = draft
-    if (opener?.type) next = { ...next, type: opener.type }
-    if (opener?.prefill && !next.message.startsWith(opener.prefill)) {
-      next = { ...next, message: opener.prefill + next.message }
+    return {
+      draft,
+      expired,
+      fields: withOpener(fieldsOf(draft), useFeedbackStore.getState().opener),
     }
-    return { draft: next, expired }
   })
-  const [draft, setDraft] = useState(start.draft)
+  const form = useForm<FeedbackFields>({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- zod's inferred enum types vs the API's unions, as in CampaignSettingsForm
+    resolver: zodResolver(fieldsSchema(t) as any),
+    defaultValues: start.fields,
+    mode: 'onChange',
+  })
+  const [switches, setSwitches] = useState(start.draft.switches)
   const [view, setView] = useState<'form' | 'whatsSent'>('form')
-  const [failure, setFailure] = useState<SendFailure | null>(null)
   const { data: config } = useFeedbackConfig()
   const uploads = useFeedbackUploads(config, start.draft.attachments)
-  const send = useSendFeedback()
+  const [type, message] = useWatch({
+    control: form.control,
+    name: ['type', 'message'],
+  })
+  // While a send runs nothing can change: what succeeds is what was sent,
+  // and its success clears exactly that draft.
+  const pending = send.isPending
+  const failure = send.isError ? failureOf(send.error, send.submittedAt) : null
 
-  // The draft follows every change, uploads included, until a send clears it.
+  // A new open starts clean of the last attempt's error.
   useEffect(() => {
-    saveDraft(userId, { ...draft, attachments: uploads.attachments })
-  }, [draft, uploads.attachments, userId])
+    if (!send.isPending) send.reset()
+    // Once per mount: the form's key is the open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
-  const patch = (next: Partial<FeedbackDraft>) => {
-    setDraft((d) => ({ ...d, ...next }))
-    if (failure?.kind === 'message' || failure?.kind === 'invalid') {
-      setFailure(null)
-    }
-  }
+  // The draft follows every change, uploads and switches included.
+  useEffect(() => {
+    const save = () =>
+      saveDraft(userId, {
+        ...form.getValues(),
+        switches,
+        attachments: uploads.attachments,
+      })
+    save()
+    return form.subscribe({ formState: { values: true }, callback: save })
+  }, [form, switches, uploads.attachments, userId])
 
-  const message = draft.message.trim()
+  // An opener reaching the open sheet — "Send feedback" on an item page —
+  // changes the fields in place rather than starting the form again.
+  useEffect(
+    () =>
+      useFeedbackStore.subscribe((s, prev) => {
+        if (s.openerSeq === prev.openerSeq || !s.opener) return
+        const next = withOpener(form.getValues(), s.opener)
+        form.setValue('type', next.type)
+        form.setValue('message', next.message, { shouldValidate: true })
+      }),
+    [form],
+  )
+
   const canSend =
-    message.length > 0 &&
-    draft.message.length <= MAX_MESSAGE_CHARS &&
+    message.trim().length > 0 &&
+    message.length <= MAX_MESSAGE_CHARS &&
     !uploads.uploading &&
-    !send.isPending
+    !pending
 
-  const submit = () => {
+  const onSubmit = form.handleSubmit((fields) => {
     if (!canSend) return
-    setFailure(null)
-    send.mutate(
-      {
-        type: draft.type,
-        message,
-        details: detailsOf(draft),
-        rating:
-          draft.type === 'praise' && draft.rating ? draft.rating : undefined,
-        attachmentIds: uploads.attachments.map((a) => a.id),
-        context: buildFeedbackContext(
-          currentSnapshot(),
-          draft.switches,
-          recentConsoleErrors(),
-        ),
-        source: 'form',
-      },
-      {
-        onSuccess: (created) => {
-          clearDraft(userId)
-          closeSheet()
-          toast.success(t('feedback.sheet.sent', { id: created.displayId }), {
-            description: t('feedback.sheet.sentBody'),
-            action: {
-              label: t('feedback.sheet.view'),
-              onClick: () =>
-                void navigate({
-                  to: '/feedback/$feedbackId',
-                  params: { feedbackId: created.id },
-                }),
-            },
-          })
-        },
-        onError: (err) => setFailure(failureOf(err, Date.now())),
-      },
-    )
-  }
+    submit(userId, {
+      type: fields.type,
+      message: fields.message.trim(),
+      details: detailsOf(fields),
+      rating:
+        fields.type === 'praise' && fields.rating ? fields.rating : undefined,
+      attachmentIds: uploads.attachments.map((a) => a.id),
+      context: buildFeedbackContext(
+        currentSnapshot(),
+        switches,
+        recentConsoleErrors(),
+      ),
+      source: 'form',
+    })
+  })
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
-      submit()
+      void onSubmit()
     }
   }
 
@@ -212,7 +303,7 @@ function FeedbackForm() {
     const images = Array.from(e.clipboardData.files).filter((f) =>
       f.type.startsWith('image/'),
     )
-    if (images.length === 0 || !config) return
+    if (images.length === 0 || !config || pending) return
     e.preventDefault()
     const stamp = formatDate(new Date(), {
       year: 'numeric',
@@ -245,129 +336,137 @@ function FeedbackForm() {
   })
 
   return (
-    <div
-      className="flex h-full min-h-0 flex-col"
-      onKeyDown={onKeyDown}
-      onPaste={onPaste}
-    >
-      <SheetHeader className="pr-14 lg:pr-20">
-        <SheetTitle>{t('feedback.sheet.title')}</SheetTitle>
-        <SheetDescription>
-          <Trans
-            i18nKey="feedback.sheet.subtitle"
-            components={{
-              mine: (
-                <button
-                  type="button"
-                  className="font-medium text-foreground underline underline-offset-2"
-                  onClick={() => {
-                    closeSheet()
-                    void navigate({ to: '/feedback' })
-                  }}
-                />
-              ),
-            }}
-          />
-        </SheetDescription>
-      </SheetHeader>
+    <Form {...form}>
+      <div
+        className="flex h-full min-h-0 flex-col"
+        onKeyDown={onKeyDown}
+        onPaste={onPaste}
+      >
+        <SheetHeader className="pr-14 lg:pr-20">
+          <SheetTitle>{t('feedback.sheet.title')}</SheetTitle>
+          <SheetDescription>
+            <Trans
+              i18nKey="feedback.sheet.subtitle"
+              components={{
+                mine: (
+                  <button
+                    type="button"
+                    className="font-medium text-foreground underline underline-offset-2"
+                    onClick={() => {
+                      closeSheet()
+                      void navigate({ to: '/feedback' })
+                    }}
+                  />
+                ),
+              }}
+            />
+          </SheetDescription>
+        </SheetHeader>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3 pb-6 lg:px-8">
-        {view === 'whatsSent' ? (
-          <WhatsSent
-            switches={draft.switches}
-            onBack={() => setView('form')}
-            onDone={(switches) => {
-              patch({ switches })
-              setView('form')
-            }}
-          />
-        ) : (
-          <>
-            <Segmented<FeedbackType>
-              value={draft.type}
-              onChange={(type) => patch({ type })}
-              options={typeOptions}
-              fill
-              aria-label={t('feedback.sheet.typeLabel')}
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3 pb-6 lg:px-8">
+          {view === 'whatsSent' ? (
+            <WhatsSent
+              switches={switches}
+              onBack={() => setView('form')}
+              onDone={(next) => {
+                setSwitches(next)
+                setView('form')
+              }}
             />
-            <FeedbackTypeFields
-              fields={draft}
-              onChange={patch}
-              messageError={
-                failure?.kind === 'message'
-                  ? t('feedback.sheet.error.message')
-                  : undefined
-              }
-            />
-            {config && (
-              <FeedbackUploads
-                config={config}
-                tiles={uploads.tiles}
-                full={uploads.full}
-                onFiles={uploads.add}
-                onRemove={uploads.remove}
-                onRetry={uploads.retry}
+          ) : (
+            <fieldset disabled={pending} className="contents">
+              <FormField
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                  <Segmented<FeedbackType>
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={typeOptions}
+                    fill
+                    aria-label={t('feedback.sheet.typeLabel')}
+                  />
+                )}
               />
-            )}
-            {start.expired && (
-              <p role="status" className="text-xs text-warning">
-                {t('feedback.sheet.draftExpired')}
-              </p>
-            )}
-            <p className="flex gap-2 text-xs text-tertiary-foreground">
-              <InfoIcon className="mt-px size-4 shrink-0" />
-              <span>
-                <Trans
-                  i18nKey="feedback.sheet.sentWith"
-                  components={{
-                    more: (
-                      <button
-                        type="button"
-                        className="font-medium text-foreground underline underline-offset-2"
-                        onClick={() => setView('whatsSent')}
-                      />
-                    ),
-                  }}
+              <FeedbackTypeFields
+                type={type}
+                serverMessageError={
+                  failure?.kind === 'message'
+                    ? t('feedback.sheet.error.message')
+                    : undefined
+                }
+              />
+              {config && (
+                <FeedbackUploads
+                  config={config}
+                  tiles={uploads.tiles}
+                  full={uploads.full}
+                  disabled={pending}
+                  onFiles={uploads.add}
+                  onRemove={uploads.remove}
+                  onRetry={uploads.retry}
                 />
+              )}
+              {start.expired && (
+                <p role="status" className="text-xs text-warning">
+                  {t('feedback.sheet.draftExpired')}
+                </p>
+              )}
+              <p className="flex gap-2 text-xs text-tertiary-foreground">
+                <InfoIcon className="mt-px size-4 shrink-0" />
+                <span>
+                  <Trans
+                    i18nKey="feedback.sheet.sentWith"
+                    components={{
+                      more: (
+                        <button
+                          type="button"
+                          className="font-medium text-foreground underline underline-offset-2"
+                          onClick={() => setView('whatsSent')}
+                        />
+                      ),
+                    }}
+                  />
+                </span>
+              </p>
+            </fieldset>
+          )}
+        </div>
+
+        {view === 'form' && (
+          <div className="flex flex-col gap-3 border-t border-quaternary px-3 py-4 lg:px-8">
+            {failure && failure.kind !== 'message' && (
+              <FailureCard failure={failure} onRetry={() => void onSubmit()} />
+            )}
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="defaultInverted"
+                size="sm"
+                disabled={!canSend}
+                onClick={() => void onSubmit()}
+              >
+                <PaperPlaneRightIcon />
+                {type === 'question'
+                  ? t('feedback.sheet.sendQuestion')
+                  : t('feedback.sheet.send')}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={closeSheet}
+              >
+                {t('feedback.sheet.cancel')}
+              </Button>
+              <span className="ml-auto text-xs text-tertiary-foreground">
+                {t('feedback.sheet.sendHint')}
               </span>
-            </p>
-          </>
+            </div>
+          </div>
         )}
       </div>
-
-      {view === 'form' && (
-        <div className="flex flex-col gap-3 border-t border-quaternary px-3 py-4 lg:px-8">
-          {failure && failure.kind !== 'message' && (
-            <FailureCard failure={failure} onRetry={submit} />
-          )}
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="defaultInverted"
-              size="sm"
-              disabled={!canSend}
-              onClick={submit}
-            >
-              <PaperPlaneRightIcon />
-              {draft.type === 'question'
-                ? t('feedback.sheet.sendQuestion')
-                : t('feedback.sheet.send')}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={closeSheet}
-            >
-              {t('feedback.sheet.cancel')}
-            </Button>
-            <span className="ml-auto text-xs text-tertiary-foreground">
-              {t('feedback.sheet.sendHint')}
-            </span>
-          </div>
-        </div>
-      )}
-    </div>
+    </Form>
   )
 }
 

@@ -3,6 +3,7 @@
  */
 
 import { useSettingsStore } from '@/stores/settingsStore'
+import { resetConsoleErrors } from '@/lib/feedbackContext'
 import { queryClient } from '@/lib/queryClient'
 import { resetPrefetchLatch } from '@/lib/prefetch'
 import { setActiveWorkspaceId } from '@/lib/activeWorkspace'
@@ -59,6 +60,10 @@ export async function clearAllApplicationData(): Promise<void> {
       error: error as Error,
     })
   }
+
+  // The app's recent errors go out with the next feedback; another account
+  // signing in on this tab must not send this one's.
+  resetConsoleErrors()
 
   // THEN reset Zustand in-memory state without triggering persist middleware
   try {

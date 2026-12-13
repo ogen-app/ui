@@ -9,7 +9,8 @@ import { Dropzone } from '@/components/uploads/Dropzone'
 import { formatBytes } from '@/lib/assetStatus'
 import { cn } from '@/lib'
 import type { FeedbackConfig } from '@/services/api/feedback'
-import type { UploadTile } from './useFeedbackUploads'
+import { counted as countedNumber, formatNumber } from '@/lib/intl'
+import { refused, type UploadTile } from './useFeedbackUploads'
 
 /**
  * The sheet's upload area (board 2A): a dashed zone while empty, a row of
@@ -20,6 +21,7 @@ export function FeedbackUploads({
   config,
   tiles,
   full,
+  disabled = false,
   onFiles,
   onRemove,
   onRetry,
@@ -27,6 +29,8 @@ export function FeedbackUploads({
   config: FeedbackConfig
   tiles: UploadTile[]
   full: boolean
+  /** A send is running: nothing can be added. */
+  disabled?: boolean
   onFiles: (files: File[]) => void
   onRemove: (key: string) => void
   onRetry: (key: string) => void
@@ -35,11 +39,9 @@ export function FeedbackUploads({
   const accept = config.acceptedTypes.join(',')
   const hint = t('feedback.uploads.hint', {
     size: formatBytes(config.maxFileBytes),
-    max: config.maxFiles,
+    max: formatNumber(config.maxFiles),
   })
-  const counted = tiles.filter(
-    (tile) => tile.problem !== 'tooBig' && tile.problem !== 'notSupported',
-  ).length
+  const counted = tiles.filter((tile) => !refused(tile)).length
 
   return (
     <div className="flex flex-col gap-2">
@@ -47,14 +49,18 @@ export function FeedbackUploads({
         {t('feedback.uploads.label')}
       </p>
       {tiles.length === 0 ? (
-        <Dropzone
-          onFiles={onFiles}
-          accept={accept}
-          label={t('feedback.uploads.empty')}
-          draggingLabel={(count) => t('feedback.uploads.dragging', { count })}
-          hint={hint}
-          className="rounded-lg py-6"
-        />
+        !disabled && (
+          <Dropzone
+            onFiles={onFiles}
+            accept={accept}
+            label={t('feedback.uploads.empty')}
+            draggingLabel={(count) =>
+              t('feedback.uploads.dragging', countedNumber(count))
+            }
+            hint={hint}
+            className="rounded-lg py-6"
+          />
+        )
       ) : (
         <>
           <ul className="flex flex-wrap gap-2">
@@ -68,16 +74,16 @@ export function FeedbackUploads({
               />
             ))}
           </ul>
-          {counted < config.maxFiles && (
+          {counted < config.maxFiles && !disabled && (
             <Dropzone
               onFiles={onFiles}
               accept={accept}
               label={t('feedback.uploads.more', {
-                count: counted,
-                max: config.maxFiles,
+                count: formatNumber(counted),
+                max: formatNumber(config.maxFiles),
               })}
               draggingLabel={(count) =>
-                t('feedback.uploads.dragging', { count })
+                t('feedback.uploads.dragging', countedNumber(count))
               }
               className="rounded-lg py-3 [&>svg]:hidden"
             />
@@ -86,7 +92,7 @@ export function FeedbackUploads({
       )}
       {full && (
         <p role="status" className="text-xs text-warning">
-          {t('feedback.uploads.full', { max: config.maxFiles })}
+          {t('feedback.uploads.full', { max: formatNumber(config.maxFiles) })}
         </p>
       )}
       {tiles.some((tile) => tile.problem === 'processing') && (
