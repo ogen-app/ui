@@ -53,8 +53,18 @@ function Thumbs({ messageId }: { messageId: string }) {
   const id = useId()
   const queryClient = useQueryClient()
   const key = ratingKey(messageId)
+  const savedKey = ['assistantRatingSaved', messageId] as const
   const { data: rating } = useQuery<AssistantRating | null>({
     queryKey: key,
+    queryFn: () => null,
+    enabled: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  })
+  // What the server last confirmed, apart from the optimistic choice shown,
+  // for a failure to fall back to. Observed so it is never collected.
+  useQuery<AssistantRating | null>({
+    queryKey: savedKey,
     queryFn: () => null,
     enabled: false,
     staleTime: Infinity,
@@ -86,17 +96,23 @@ function Thumbs({ messageId }: { messageId: string }) {
           ? null
           : { value: w.value, feedbackDisplayId: previous?.feedbackDisplayId }
       queryClient.setQueryData<AssistantRating | null>(key, next)
-      return { previous }
     },
     onSuccess: (saved) => {
-      // An answer only stands when no later write is still queued behind it.
+      // The server's answers arrive in order: the last one is what is saved.
+      queryClient.setQueryData(savedKey, saved)
+      // It is shown only when no later write is still queued behind it.
       if (queryClient.isMutating({ mutationKey: key }) <= 1) {
         queryClient.setQueryData(key, saved)
       }
     },
-    onError: (_err, _w, context) => {
+    onError: () => {
+      // A failure puts back what the server last confirmed — never an
+      // optimistic choice that was not saved.
       if (queryClient.isMutating({ mutationKey: key }) <= 1) {
-        queryClient.setQueryData(key, context?.previous ?? null)
+        queryClient.setQueryData(
+          key,
+          queryClient.getQueryData<AssistantRating | null>(savedKey) ?? null,
+        )
       }
     },
   })

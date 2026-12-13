@@ -8,6 +8,7 @@ import {
   postIdOf,
   recentConsoleErrors,
   recordConsoleError,
+  noteSignedIn,
   resetConsoleErrors,
   type ContextSnapshot,
 } from './feedbackContext'
@@ -107,6 +108,15 @@ describe('buildFeedbackContext', () => {
 })
 
 describe('the console error buffer', () => {
+  it('drops one account’s errors when another signs in', () => {
+    noteSignedIn('u1')
+    recordConsoleError('u1’s error')
+    noteSignedIn('u1')
+    expect(recentConsoleErrors()).toEqual(['u1’s error'])
+    noteSignedIn('u2')
+    expect(recentConsoleErrors()).toEqual([])
+  })
+
   it('keeps the last 20', () => {
     for (let i = 0; i < 25; i++) recordConsoleError(`e${i}`, 1_000)
     const kept = recentConsoleErrors(1_000)

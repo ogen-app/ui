@@ -106,6 +106,18 @@ export function resetConsoleErrors(): void {
   buffer = []
 }
 
+let bufferOwner: string | null = null
+
+/**
+ * Tells the buffer who is signed in. Errors kept for one account are dropped
+ * when another one is set, whichever way it signed in — a login after a
+ * session expired never passes the logout teardown.
+ */
+export function noteSignedIn(userId: string): void {
+  if (bufferOwner !== null && bufferOwner !== userId) resetConsoleErrors()
+  bufferOwner = userId
+}
+
 function describe(value: unknown): string {
   if (value instanceof Error) return `${value.name}: ${value.message}`
   if (typeof value === 'string') return value

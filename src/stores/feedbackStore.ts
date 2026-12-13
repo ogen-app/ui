@@ -35,8 +35,16 @@ type FeedbackSheetState = {
   openCount: number
   /** Bumped when an opener reaches the open sheet, which the form applies. */
   openerSeq: number
+  /**
+   * A send is running. An opener arriving meanwhile waits in
+   * `queuedOpener`: the form is frozen, and what is being sent must stay
+   * what gets cleared.
+   */
+  sending: boolean
+  queuedOpener: FeedbackOpener | null
   openSheet: (opener?: FeedbackOpener) => void
   closeSheet: () => void
+  setSending: (sending: boolean) => void
 }
 
 export const useFeedbackStore = create<FeedbackSheetState>()((set) => ({
@@ -44,8 +52,11 @@ export const useFeedbackStore = create<FeedbackSheetState>()((set) => ({
   opener: null,
   openCount: 0,
   openerSeq: 0,
+  sending: false,
+  queuedOpener: null,
   openSheet: (opener) =>
     set((s) => {
+      if (opener && s.sending) return { open: true, queuedOpener: opener }
       if (!s.open) {
         return {
           open: true,
@@ -57,6 +68,7 @@ export const useFeedbackStore = create<FeedbackSheetState>()((set) => ({
       return opener ? { opener, openerSeq: s.openerSeq + 1 } : s
     }),
   closeSheet: () => set({ open: false, opener: null }),
+  setSending: (sending) => set({ sending }),
 }))
 
 /** Where the tester is now, for `buildFeedbackContext`. */
@@ -165,4 +177,21 @@ export function clearDraft(userId: string): void {
   } catch {
     // Nothing to clear where nothing could be stored.
   }
+}
+
+/** The stored draft as it is now, to tell later whether it changed. */
+export function draftMark(userId: string): string | null {
+  try {
+    return localStorage.getItem(draftKey(userId))
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Clears the draft only if it is still `mark`: a draft changed since — an
+ * opener's line, another tab's edit — is newer work, and stays.
+ */
+export function clearDraftIfUnchanged(userId: string, mark: string | null) {
+  if (draftMark(userId) === mark) clearDraft(userId)
 }

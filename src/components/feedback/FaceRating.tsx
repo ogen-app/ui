@@ -34,7 +34,8 @@ export function FaceRating({
           : 0
     if (step === 0) return
     e.preventDefault()
-    const next = Math.min(FACES.length - 1, Math.max(0, index + step))
+    // Past either end wraps round, as a radio group does.
+    const next = (index + step + FACES.length) % FACES.length
     onChange(next + 1)
     refs.current[next]?.focus()
   }

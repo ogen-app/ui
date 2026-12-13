@@ -24,6 +24,24 @@ describe('FaceRating', () => {
     expect(faces.map((f) => f.tabIndex)).toEqual([-1, 0, -1, -1, -1])
   })
 
+  it('wraps round at both ends', () => {
+    render(<Rated />)
+    const faces = screen.getAllByRole('radio')
+    fireEvent.keyDown(faces[0], { key: 'ArrowLeft' })
+    expect(screen.getByRole('radio', { name: 'Love it' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    expect(document.activeElement).toBe(faces[4])
+
+    fireEvent.keyDown(faces[4], { key: 'ArrowRight' })
+    expect(screen.getByRole('radio', { name: 'Bad' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    expect(document.activeElement).toBe(faces[0])
+  })
+
   it('clears an optional rating when the chosen face is pressed again', () => {
     render(<Rated />)
     const great = screen.getByRole('radio', { name: 'Great' })
