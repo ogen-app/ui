@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ThumbsDownIcon, ThumbsUpIcon } from '@phosphor-icons/react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { ChipButton } from '@/components/ui/chip'
 import { Textarea } from '@/components/ui/textarea'
@@ -9,9 +10,9 @@ import { cn } from '@/lib'
 import {
   clearAssistantRating,
   rateAssistantMessage,
+  type AssistantRating,
   type AssistantReason,
 } from '@/services/api/feedback'
-import { useFeedbackStore } from '@/stores/feedbackStore'
 
 const REASONS: readonly AssistantReason[] = [
   'made_up',
@@ -20,6 +21,20 @@ const REASONS: readonly AssistantReason[] = [
   'too_long',
   'other',
 ]
+
+/**
+ * A reply's rating as this session last saved it. The API has no read for
+ * it, so the cache is filled by the writes alone: a reply loaded from history
+ * shows unrated, and voting again simply replaces the saved rating.
+ */
+const ratingKey = (messageId: string) => ['assistantRating', messageId] as const
+
+/** A write: a vote, a down vote's reasons, or `null` to take it back. */
+type RatingWrite = {
+  value: 'up' | 'down' | null
+  reasons?: AssistantReason[]
+  comment?: string
+}
 
 /**
  * Thumbs under an Assistant reply (CON-602, board 3B). Up is saved and says
@@ -36,56 +51,71 @@ export function AssistantThumbs({ messageId }: { messageId: string }) {
 function Thumbs({ messageId }: { messageId: string }) {
   const { t } = useTranslation()
   const id = useId()
-  const rating = useFeedbackStore((s) => s.ratings[messageId])
-  const setRating = useFeedbackStore((s) => s.setRating)
+  const queryClient = useQueryClient()
+  const key = ratingKey(messageId)
+  const { data: rating } = useQuery<AssistantRating | null>({
+    queryKey: key,
+    queryFn: () => null,
+    enabled: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  })
   const [panel, setPanel] = useState<'closed' | 'open' | 'sent'>('closed')
   const [reasons, setReasons] = useState<AssistantReason[]>([])
   const [comment, setComment] = useState('')
-  const [failed, setFailed] = useState(false)
-  const [busy, setBusy] = useState(false)
 
-  const vote = async (value: 'up' | 'down') => {
-    const previous = rating ?? null
-    setFailed(false)
-    if (previous?.value === value) {
-      setRating(messageId, null)
-      setPanel('closed')
-      try {
-        await clearAssistantRating(messageId)
-      } catch {
-        setRating(messageId, previous)
-        setFailed(true)
+  // One scope per reply: its writes run one after another, in the order they
+  // were made, so the last choice is the one that stays — a slow first vote
+  // can never land after the second.
+  const write = useMutation({
+    scope: { id: `assistantRating:${messageId}` },
+    mutationKey: key,
+    meta: { errorToast: false },
+    mutationFn: (w: RatingWrite): Promise<AssistantRating | null> =>
+      w.value === null
+        ? clearAssistantRating(messageId).then(() => null)
+        : rateAssistantMessage(messageId, {
+            value: w.value,
+            reasons: w.reasons,
+            comment: w.comment,
+          }),
+    onMutate: (w) => {
+      const previous = queryClient.getQueryData<AssistantRating | null>(key)
+      const next: AssistantRating | null =
+        w.value === null
+          ? null
+          : { value: w.value, feedbackDisplayId: previous?.feedbackDisplayId }
+      queryClient.setQueryData<AssistantRating | null>(key, next)
+      return { previous }
+    },
+    onSuccess: (saved) => {
+      // An answer only stands when no later write is still queued behind it.
+      if (queryClient.isMutating({ mutationKey: key }) <= 1) {
+        queryClient.setQueryData(key, saved)
       }
+    },
+    onError: (_err, _w, context) => {
+      if (queryClient.isMutating({ mutationKey: key }) <= 1) {
+        queryClient.setQueryData(key, context?.previous ?? null)
+      }
+    },
+  })
+
+  const vote = (value: 'up' | 'down') => {
+    if (rating?.value === value) {
+      setPanel('closed')
+      write.mutate({ value: null })
       return
     }
-    setRating(messageId, { value })
     setPanel(value === 'down' ? 'open' : 'closed')
-    try {
-      setRating(messageId, await rateAssistantMessage(messageId, { value }))
-    } catch {
-      setRating(messageId, previous)
-      setPanel('closed')
-      setFailed(true)
-    }
+    write.mutate({ value })
   }
 
-  const sendReasons = async () => {
-    setBusy(true)
-    setFailed(false)
-    try {
-      const saved = await rateAssistantMessage(messageId, {
-        value: 'down',
-        reasons,
-        comment: comment.trim(),
-      })
-      setRating(messageId, saved)
-      setPanel('sent')
-    } catch {
-      setFailed(true)
-    } finally {
-      setBusy(false)
-    }
-  }
+  const sendReasons = () =>
+    write.mutate(
+      { value: 'down', reasons, comment: comment.trim() },
+      { onSuccess: () => setPanel('sent') },
+    )
 
   const thumb = (value: 'up' | 'down') => {
     const on = rating?.value === value
@@ -98,7 +128,7 @@ function Thumbs({ messageId }: { messageId: string }) {
         aria-pressed={on}
         aria-label={label}
         title={label}
-        onClick={() => void vote(value)}
+        onClick={() => vote(value)}
         className={cn(
           'flex size-7 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
           on
@@ -111,7 +141,8 @@ function Thumbs({ messageId }: { messageId: string }) {
     )
   }
 
-  const canSend = reasons.length > 0 || comment.trim().length > 0
+  const canSend =
+    (reasons.length > 0 || comment.trim().length > 0) && !write.isPending
 
   return (
     <div className="flex flex-col gap-2">
@@ -125,7 +156,7 @@ function Thumbs({ messageId }: { messageId: string }) {
               : t('feedback.thumbs.sent')}
           </span>
         )}
-        {failed && (
+        {write.isError && (
           <span role="alert" className="ml-1 text-xs text-negative">
             {t('feedback.thumbs.failed')}
           </span>
@@ -173,8 +204,8 @@ function Thumbs({ messageId }: { messageId: string }) {
               type="button"
               size="xs"
               variant="defaultInverted"
-              disabled={!canSend || busy}
-              onClick={() => void sendReasons()}
+              disabled={!canSend}
+              onClick={sendReasons}
             >
               {t('feedback.thumbs.send')}
             </Button>

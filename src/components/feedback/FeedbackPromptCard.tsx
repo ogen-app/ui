@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { XIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { useSidebar } from '@/components/ui/sidebar'
 import { ZIndex } from '@/config/zIndex'
 import { useFeedbackConfig, useSendFeedback } from '@/hooks/useFeedback'
 import {
@@ -59,8 +60,11 @@ export function FeedbackPromptCard() {
   const [comment, setComment] = useState('')
   const [phase, setPhase] = useState<'asking' | 'thanks' | 'gone'>('asking')
   const send = useSendFeedback()
-  // Beside the rail when it is open (it is `w-120`), never over its composer.
+  // Beside the rail when it is open (it is `w-120`) and the window is wide
+  // enough for both; narrower, the card stays on screen over the rail.
   const railOpen = useSettingsStore(selectActivePanel) !== null
+  // The mobile menu sits below this layer: the card steps aside for it.
+  const { openMobile } = useSidebar()
 
   useEffect(() => {
     if (!config?.prompts || askedThisSession) return
@@ -91,7 +95,7 @@ export function FeedbackPromptCard() {
     return () => clearTimeout(timer)
   }, [phase])
 
-  if (!prompt || phase === 'gone') return null
+  if (!prompt || phase === 'gone' || openMobile) return null
 
   const dismiss = () => {
     setPhase('gone')
@@ -118,7 +122,9 @@ export function FeedbackPromptCard() {
         source: 'prompt',
         promptKey: prompt.key,
       },
-      { onSuccess: () => setPhase('thanks') },
+      {
+        onSuccess: () => setPhase((now) => (now === 'gone' ? now : 'thanks')),
+      },
     )
   }
 
@@ -127,7 +133,7 @@ export function FeedbackPromptCard() {
       aria-labelledby={`${id}-question`}
       className={cn(
         'fixed bottom-20 flex w-80',
-        railOpen ? 'right-124' : 'right-4',
+        railOpen ? 'right-4 min-[56rem]:right-124' : 'right-4',
         'flex-col gap-3 rounded-xl border border-quaternary bg-popover p-4 shadow-lg animate-in fade-in-0 slide-in-from-bottom-2',
       )}
       style={{ zIndex: ZIndex.feedbackPrompt }}

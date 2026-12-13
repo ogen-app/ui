@@ -22,6 +22,7 @@ import {
   type FeedbackSwitches,
 } from '@/lib/feedbackContext'
 import { campaignIdOf } from '@/lib/shortcuts'
+import { counted } from '@/lib/intl'
 
 /**
  * "What's sent with it" (board 2B): every piece of context, the locked ones
@@ -98,7 +99,7 @@ export function WhatsSent({
           label={t('feedback.whatsSent.errors')}
           value={
             here.errors > 0
-              ? t('feedback.whatsSent.errorsCount', { count: here.errors })
+              ? t('feedback.whatsSent.errorsCount', counted(here.errors))
               : t('feedback.whatsSent.errorsNone')
           }
           on={choice.includeErrors}

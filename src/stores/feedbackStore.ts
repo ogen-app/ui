@@ -8,52 +8,55 @@ import {
   type FeedbackSwitches,
 } from '@/lib/feedbackContext'
 import type {
-  AssistantRating,
   FeedbackImpact,
   FeedbackType,
   UploadedFeedbackFile,
 } from '@/services/api/feedback'
 import { useViewContextStore } from './viewContextStore'
 
+/** What an opener asks for: a type, or a line to start the message. */
+export type FeedbackOpener = { type?: FeedbackType; prefill?: string }
+
 /**
- * The Send feedback sheet (CON-602): whether it is open, what it was opened
- * with, and the Assistant ratings given this session.
+ * The Send feedback sheet (CON-602): whether it is open and what it was
+ * opened with.
  *
  * App-level rather than a page's, so it stays open across navigation; the
  * context is read when the tester sends, not when they opened it.
  */
 type FeedbackSheetState = {
   open: boolean
-  /** What the opener asked for: a type, or a line to start the message. */
-  opener: { type?: FeedbackType; prefill?: string } | null
-  /** Bumped on every open, so the form re-reads its draft and opener. */
+  opener: FeedbackOpener | null
+  /**
+   * Bumped when the sheet opens from closed, so the form starts again from
+   * the draft. Opening an open sheet never bumps it: that would remount the
+   * form and abort its uploads.
+   */
   openCount: number
-  openSheet: (opener?: { type?: FeedbackType; prefill?: string }) => void
+  /** Bumped when an opener reaches the open sheet, which the form applies. */
+  openerSeq: number
+  openSheet: (opener?: FeedbackOpener) => void
   closeSheet: () => void
-  /** Ratings given this session, by Assistant message id. */
-  ratings: Record<string, AssistantRating>
-  setRating: (messageId: string, rating: AssistantRating | null) => void
 }
 
 export const useFeedbackStore = create<FeedbackSheetState>()((set) => ({
   open: false,
   opener: null,
   openCount: 0,
+  openerSeq: 0,
   openSheet: (opener) =>
-    set((s) => ({
-      open: true,
-      opener: opener ?? null,
-      openCount: s.openCount + 1,
-    })),
-  closeSheet: () => set({ open: false, opener: null }),
-  ratings: {},
-  setRating: (messageId, rating) =>
     set((s) => {
-      const ratings = { ...s.ratings }
-      if (rating) ratings[messageId] = rating
-      else delete ratings[messageId]
-      return { ratings }
+      if (!s.open) {
+        return {
+          open: true,
+          opener: opener ?? null,
+          openCount: s.openCount + 1,
+        }
+      }
+      // Already open: a plain open has nothing to change.
+      return opener ? { opener, openerSeq: s.openerSeq + 1 } : s
     }),
+  closeSheet: () => set({ open: false, opener: null }),
 }))
 
 /** Where the tester is now, for `buildFeedbackContext`. */

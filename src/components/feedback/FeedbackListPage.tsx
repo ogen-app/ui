@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ChatCircleTextIcon, PaperPlaneRightIcon } from '@phosphor-icons/react'
@@ -12,12 +12,23 @@ import { useFeedbackList } from '@/hooks/useFeedback'
 import { LIST_ROW_LINK, useListKeys } from '@/hooks/useListKeys'
 import { cn } from '@/lib'
 import { relativeTime } from '@/lib/relativeTime'
+import { counted } from '@/lib/intl'
 import type { FeedbackState, FeedbackSummary } from '@/services/api/feedback'
 import { useFeedbackStore } from '@/stores/feedbackStore'
 import { FeedbackStatusBadge } from './FeedbackStatusBadge'
 import { FEEDBACK_TYPE_ICON } from './feedbackLook'
 
 const STATES: readonly FeedbackState[] = ['all', 'open', 'closed']
+
+/** The list's clock: the times age while the page stays open. */
+function useMinuteClock(): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(id)
+  }, [])
+  return now
+}
 
 /**
  * Your feedback (CON-602, board 4A): everything the tester has sent from this
@@ -29,6 +40,7 @@ export function FeedbackListPage() {
   const [state, setState] = useState<FeedbackState>('all')
   const list = useFeedbackList(state)
   const listRef = useRef<HTMLUListElement>(null)
+  const now = useMinuteClock()
   useListKeys(listRef, { selectable: false })
 
   const first = list.data?.pages[0]
@@ -65,9 +77,7 @@ export function FeedbackListPage() {
                     aria-pressed={state === s}
                     onClick={() => setState(s)}
                   >
-                    {t(`feedback.list.filter.${s}`, {
-                      count: first.counts[s],
-                    })}
+                    {t(`feedback.list.filter.${s}`, counted(first.counts[s]))}
                   </ChipButton>
                 ))}
               </div>
@@ -115,7 +125,7 @@ export function FeedbackListPage() {
               >
                 {items.map((item) => (
                   <li key={item.id}>
-                    <Row item={item} />
+                    <Row item={item} now={now} />
                   </li>
                 ))}
               </ul>
@@ -140,10 +150,12 @@ export function FeedbackListPage() {
   )
 }
 
-function Row({ item }: { item: FeedbackSummary }) {
+function Row({ item, now }: { item: FeedbackSummary; now: number }) {
   const { t, i18n } = useTranslation()
   const TypeIcon = FEEDBACK_TYPE_ICON[item.type]
-  const [now] = useState(() => new Date())
+  // Activity newer than the clock's last tick is "just now", never "in a
+  // minute".
+  const at = new Date(Math.max(now, Date.parse(item.updatedAt) || 0))
 
   return (
     <Link
@@ -181,13 +193,20 @@ function Row({ item }: { item: FeedbackSummary }) {
         {item.replyCount > 0 && (
           <span
             className="flex items-center gap-1"
-            aria-label={t('feedback.list.replies', { count: item.replyCount })}
+            aria-label={t('feedback.list.replies', counted(item.replyCount))}
           >
             <ChatCircleTextIcon className="size-3.5" />
             {item.replyCount}
           </span>
         )}
-        <span>{relativeTime(item.updatedAt, now, i18n.language)}</span>
+        <span>
+          {relativeTime(
+            item.updatedAt,
+            at,
+            i18n.language,
+            t('feedback.list.justNow'),
+          )}
+        </span>
       </span>
     </Link>
   )

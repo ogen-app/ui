@@ -102,8 +102,7 @@ function SendAbout({ item }: { item: FeedbackDetail }) {
 function Item({ item }: { item: FeedbackDetail }) {
   const { t } = useTranslation()
   const TypeIcon = FEEDBACK_TYPE_ICON[item.type]
-  const [title, ...rest] = item.message.split('\n')
-  const more = rest.join('\n').trim()
+  const title = item.message.split('\n')[0]
   const face = item.rating ? faceOf(item.rating) : null
 
   return (
@@ -131,9 +130,7 @@ function Item({ item }: { item: FeedbackDetail }) {
       </p>
 
       {item.mergedInto && (
-        <p className="text-sm text-secondary-foreground">
-          {t('feedback.item.merged')}
-        </p>
+        <p className="text-sm text-foreground">{t('feedback.item.merged')}</p>
       )}
 
       <ol className="flex flex-col gap-4">
@@ -141,21 +138,23 @@ function Item({ item }: { item: FeedbackDetail }) {
           <span className="text-xs font-medium text-secondary-foreground">
             {t('feedback.item.you')} · {formatDate(item.createdAt, DATE_TIME)}
           </span>
-          {more && <p className="whitespace-pre-wrap text-sm">{more}</p>}
+          <p className="whitespace-pre-wrap break-words text-sm">
+            {item.message}
+          </p>
           {item.details.expected && (
-            <p className="whitespace-pre-wrap text-sm text-secondary-foreground">
+            <p className="whitespace-pre-wrap text-sm text-foreground">
               {t('feedback.item.expected', { text: item.details.expected })}
             </p>
           )}
           {item.details.impact && (
-            <p className="text-sm text-secondary-foreground">
+            <p className="text-sm text-foreground">
               {t('feedback.item.impact', {
                 impact: t(`feedback.sheet.impact.${item.details.impact}`),
               })}
             </p>
           )}
           {face && (
-            <p className="text-sm text-secondary-foreground">
+            <p className="text-sm text-foreground">
               {t('feedback.item.rating', {
                 face: t(`feedback.sheet.faces.${face}`),
               })}
