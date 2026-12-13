@@ -39,8 +39,9 @@ import type {
 } from '@/services/api/feedback'
 import { useAuthStore } from '@/stores/authStore'
 import {
-  clearDraft,
+  clearDraftIfUnchanged,
   currentSnapshot,
+  draftMark,
   loadDraft,
   saveDraft,
   useFeedbackStore,
@@ -80,10 +81,25 @@ export function FeedbackSheet() {
   const closeSheet = useFeedbackStore((s) => s.closeSheet)
   const send = useSendFeedback()
 
-  const submit = (userId: string, input: NewFeedback) =>
+  const submit = (userId: string, input: NewFeedback) => {
+    // The draft as sent: only that is cleared when the send succeeds.
+    const sent = draftMark(userId)
+    const store = useFeedbackStore.getState()
+    store.setSending(true)
     send.mutate(input, {
+      onSettled: () => {
+        const { queuedOpener } = useFeedbackStore.getState()
+        useFeedbackStore.setState({ sending: false, queuedOpener: null })
+        // An opener that waited for the send: after a success it starts the
+        // next message; after a failure it applies to this one.
+        if (queuedOpener) {
+          queueMicrotask(() =>
+            useFeedbackStore.getState().openSheet(queuedOpener),
+          )
+        }
+      },
       onSuccess: (created) => {
-        clearDraft(userId)
+        clearDraftIfUnchanged(userId, sent)
         closeSheet()
         toast.success(t('feedback.sheet.sent', { id: created.displayId }), {
           description: t('feedback.sheet.sentBody'),
@@ -98,6 +114,7 @@ export function FeedbackSheet() {
         })
       },
     })
+  }
 
   return (
     <Sheet
@@ -242,9 +259,13 @@ function FeedbackForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // The draft follows every change, uploads and switches included.
+  // The draft follows every change, uploads and switches included. Never
+  // while a send runs: the form is frozen then, so there is nothing of this
+  // tab's to save, and a save could only write over a draft another tab
+  // changed meanwhile.
   useEffect(() => {
     const save = () =>
+      !useFeedbackStore.getState().sending &&
       saveDraft(userId, {
         ...form.getValues(),
         switches,

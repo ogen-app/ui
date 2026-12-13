@@ -63,4 +63,54 @@ describe('AssistantThumbs', () => {
     )
     expect(screen.getByText('What went wrong?')).toBeInTheDocument()
   })
+
+  it('falls back to what was saved when every queued write fails', async () => {
+    const answers: (() => void)[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo) => {
+        if (String(input).endsWith('/api/feedback/config')) {
+          return Promise.resolve(
+            json(200, {
+              max_files: 5,
+              max_file_bytes: 1,
+              accepted_types: [],
+              assistant_thumbs: true,
+              prompts: false,
+            }),
+          )
+        }
+        return new Promise<Response>((resolve) =>
+          answers.push(() => resolve(json(500, { error: 'down' }))),
+        )
+      }),
+    )
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <QueryClientProvider client={client}>
+        <AssistantThumbs messageId="m2" />
+      </QueryClientProvider>,
+    )
+
+    // An up vote, then taking it back, and both fail: nothing was ever
+    // saved, so the reply shows unrated — not the unsaved up.
+    const up = await screen.findByRole('button', { name: 'Good answer' })
+    fireEvent.click(up)
+    fireEvent.click(up)
+    await waitFor(() => expect(answers).toHaveLength(1))
+    await act(async () => answers[0]())
+    await waitFor(() => expect(answers).toHaveLength(2))
+    await act(async () => answers[1]())
+
+    await waitFor(() =>
+      expect(screen.getByText('Couldn’t save that. Try again.')).toBeVisible(),
+    )
+    expect(up).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Bad answer' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
 })

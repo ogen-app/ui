@@ -132,7 +132,7 @@ export function FeedbackPromptCard() {
     <section
       aria-labelledby={`${id}-question`}
       className={cn(
-        'fixed bottom-20 flex w-80',
+        'fixed bottom-20 flex w-80 max-w-[calc(100vw-2rem)]',
         railOpen ? 'right-4 min-[56rem]:right-124' : 'right-4',
         'flex-col gap-3 rounded-xl border border-quaternary bg-popover p-4 shadow-lg animate-in fade-in-0 slide-in-from-bottom-2',
       )}

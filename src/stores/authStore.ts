@@ -6,6 +6,7 @@ import {
   invalidateSession,
 } from '@/services/api/sessions'
 import type { User } from '@/types/user'
+import { noteSignedIn } from '@/lib/feedbackContext'
 
 export interface AuthState {
   user: User | null
@@ -21,7 +22,10 @@ export const useAuthStore = create<AuthState>()(
       (set, get) => ({
         user: null,
         isAuthenticated: () => get().user !== null,
-        setUser: (user) => set({ user }),
+        setUser: (user) => {
+          noteSignedIn(user.id)
+          set({ user })
+        },
         clearUser: () => set({ user: null }),
         logout: async () => {
           await logoutRequest()

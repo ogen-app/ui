@@ -46,6 +46,8 @@ beforeEach(() => {
     opener: null,
     openCount: 0,
     openerSeq: 0,
+    sending: false,
+    queuedOpener: null,
   })
 })
 
@@ -92,6 +94,54 @@ function holdTheSend() {
 }
 
 describe('FeedbackSheet sending', () => {
+  it('lets an opener wait for a running send, then start the next message', async () => {
+    const release = holdTheSend()
+    await openSheet()
+    fireEvent.change(screen.getByLabelText('What happened?'), {
+      target: { value: 'The first one' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }))
+    await waitFor(() =>
+      expect(screen.getByLabelText('What happened?')).toBeDisabled(),
+    )
+
+    // "Send feedback" on an item while the send runs: what is being sent
+    // doesn't change.
+    act(() => useFeedbackStore.getState().openSheet({ prefill: 'Re: FB-3 · ' }))
+    expect(screen.getByLabelText('What happened?')).toHaveValue('The first one')
+
+    await release()
+    await waitFor(() =>
+      expect(screen.getByLabelText('What happened?')).toHaveValue(
+        'Re: FB-3 · ',
+      ),
+    )
+    expect(useFeedbackStore.getState().open).toBe(true)
+  })
+
+  it('keeps a draft another tab changed while the send ran', async () => {
+    const release = holdTheSend()
+    await openSheet()
+    fireEvent.change(screen.getByLabelText('What happened?'), {
+      target: { value: 'Sent from here' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }))
+    await waitFor(() =>
+      expect(screen.getByLabelText('What happened?')).toBeDisabled(),
+    )
+    const key = Object.keys(localStorage).find((k) =>
+      k.startsWith('ogen.feedbackDraft.'),
+    )!
+    localStorage.setItem(
+      key,
+      localStorage.getItem(key)!.replace('Sent from here', 'Typed elsewhere'),
+    )
+    await release()
+
+    await waitFor(() => expect(useFeedbackStore.getState().open).toBe(false))
+    expect(localStorage.getItem(key)).toContain('Typed elsewhere')
+  })
+
   it('finishes a send the tester closed the sheet on: the draft is gone', async () => {
     const release = holdTheSend()
     await openSheet()
