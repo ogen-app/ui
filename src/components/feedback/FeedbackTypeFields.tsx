@@ -37,14 +37,7 @@ export type FeedbackFields = Pick<
  * that type asks — a bug's expectation, an idea's impact, praise's faces and
  * the permission to quote it. Inside the sheet's `Form`.
  */
-export function FeedbackTypeFields({
-  type,
-  serverMessageError,
-}: {
-  type: FeedbackType
-  /** The server's refusal of the message, under it when the form has none. */
-  serverMessageError?: string
-}) {
+export function FeedbackTypeFields({ type }: { type: FeedbackType }) {
   const { t } = useTranslation()
   const id = useId()
   const { control } = useFormContext<FeedbackFields>()
@@ -66,7 +59,7 @@ export function FeedbackTypeFields({
                 autoFocus
               />
             </FormControl>
-            <FormMessage>{serverMessageError}</FormMessage>
+            <FormMessage />
           </FormItem>
         )}
       />

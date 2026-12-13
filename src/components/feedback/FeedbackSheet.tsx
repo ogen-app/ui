@@ -81,6 +81,15 @@ export function FeedbackSheet() {
   const closeSheet = useFeedbackStore((s) => s.closeSheet)
   const send = useSendFeedback()
 
+  // Leaving the signed-in layout mid-send drops the send's callbacks with
+  // this component: nothing is left saying a send runs, and an opener that
+  // waited for it is not replayed for whoever signs in next.
+  useEffect(
+    () => () =>
+      useFeedbackStore.setState({ sending: false, queuedOpener: null }),
+    [],
+  )
+
   const submit = (userId: string, input: NewFeedback) => {
     // The draft as sent: only that is cleared when the send succeeds.
     const sent = draftMark(userId)
@@ -151,7 +160,7 @@ function failureOf(err: unknown, sentAt: number): SendFailure {
   if (err.status === 429) {
     return {
       kind: 'rateLimited',
-      until: sentAt + (err.retryAfter ?? 60) * 1000,
+      until: err.retryAt ?? sentAt + 60_000,
     }
   }
   if (err.code === 'attachment_invalid') return { kind: 'attachment' }
@@ -252,6 +261,16 @@ function FeedbackForm({
   const pending = send.isPending
   const failure = send.isError ? failureOf(send.error, send.submittedAt) : null
 
+  // The server's refusal of the message is the field's error, so the field
+  // says it is invalid and points at the text; the next edit revalidates it.
+  useEffect(() => {
+    if (failure?.kind !== 'message') return
+    form.setError('message', {
+      type: 'server',
+      message: t('feedback.sheet.error.message'),
+    })
+  }, [failure?.kind, form, t])
+
   // A new open starts clean of the last attempt's error.
   useEffect(() => {
     if (!send.isPending) send.reset()
@@ -315,7 +334,7 @@ function FeedbackForm({
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
-      void onSubmit()
+      if (view === 'form') void onSubmit()
     }
   }
 
@@ -409,14 +428,7 @@ function FeedbackForm({
                   />
                 )}
               />
-              <FeedbackTypeFields
-                type={type}
-                serverMessageError={
-                  failure?.kind === 'message'
-                    ? t('feedback.sheet.error.message')
-                    : undefined
-                }
-              />
+              <FeedbackTypeFields type={type} />
               {config && (
                 <FeedbackUploads
                   config={config}

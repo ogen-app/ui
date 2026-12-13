@@ -192,6 +192,65 @@ describe('FeedbackSheet sending', () => {
   })
 })
 
+describe('FeedbackSheet edges', () => {
+  it('sends nothing on ⌘Enter while What’s sent has uncommitted choices', async () => {
+    await openSheet()
+    fireEvent.change(screen.getByLabelText('What happened?'), {
+      target: { value: 'Private errors' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'See what’s sent' }))
+    const errors = await screen.findByRole('switch', { name: 'Recent errors' })
+    fireEvent.click(errors)
+    fireEvent.keyDown(errors, { key: 'Enter', metaKey: true })
+
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(
+      fetchMock.mock.calls.some(
+        (c) => (c[1] as RequestInit | undefined)?.method === 'POST',
+      ),
+    ).toBe(false)
+  })
+
+  it('marks the message invalid when the server refuses it', async () => {
+    fetchMock.mockImplementation((input: RequestInfo) =>
+      String(input).endsWith('/api/feedback/config')
+        ? Promise.resolve(json(200, CONFIG))
+        : Promise.resolve(
+            json(422, {
+              code: 'invalid_feedback',
+              error: 'message: is required',
+              field: 'message',
+            }),
+          ),
+    )
+    await openSheet()
+    const message = screen.getByLabelText('What happened?')
+    fireEvent.change(message, { target: { value: 'Looks fine to me' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }))
+
+    await waitFor(() => expect(message).toHaveAttribute('aria-invalid', 'true'))
+    const error = screen.getByText('Write a message before sending.')
+    expect(message.getAttribute('aria-describedby')).toContain(error.id)
+  })
+
+  it('leaves no send running when it goes away mid-send', async () => {
+    holdTheSend()
+    const { unmount } = await renderWithProviders(<FeedbackSheet />)
+    act(() => useFeedbackStore.getState().openSheet())
+    fireEvent.change(await screen.findByLabelText('What happened?'), {
+      target: { value: 'Left behind' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }))
+    await waitFor(() => expect(useFeedbackStore.getState().sending).toBe(true))
+    act(() => useFeedbackStore.getState().openSheet({ prefill: 'Re: FB-1 · ' }))
+    unmount()
+    expect(useFeedbackStore.getState()).toMatchObject({
+      sending: false,
+      queuedOpener: null,
+    })
+  })
+})
+
 describe('FeedbackSheet', () => {
   it('opens on Bug with a bug’s fields', async () => {
     await openSheet()
