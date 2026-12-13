@@ -60,6 +60,8 @@ export class ApiError extends Error {
    * try again ("send it after 14:05") rather than only that it failed.
    */
   retryAfter?: number
+  /** When `retryAfter` runs out, in epoch ms, counted from the response. */
+  retryAt?: number
 
   constructor(
     status: number,
@@ -367,6 +369,7 @@ export async function apiErrorFrom(
   )
   if (res.status === 429) {
     error.retryAfter = parseRetryAfter(res.headers.get('Retry-After'))
+    error.retryAt = Date.now() + error.retryAfter * 1000
   }
   return error
 }

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useRouterState } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { Icon } from '@phosphor-icons/react'
 import {
@@ -40,18 +41,20 @@ export function WhatsSent({
 }) {
   const { t } = useTranslation()
   const [choice, setChoice] = useState(switches)
-  // Read once when the panel opens: it describes the screen behind the sheet.
-  const [here] = useState(() => {
-    const pathname = window.location.pathname
-    return {
-      pathname,
-      campaignId: campaignIdOf(pathname),
-      postId: postIdOf(pathname),
-      errors: recentConsoleErrors().length,
-      browser: browserName(navigator.userAgent),
-      viewport: `${window.innerWidth} × ${window.innerHeight}`,
-    }
-  })
+  // The screen behind the sheet, followed as the tester moves: what is
+  // listed is what Send will read.
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const [env] = useState(() => ({
+    errors: recentConsoleErrors().length,
+    browser: browserName(navigator.userAgent),
+    viewport: `${window.innerWidth} × ${window.innerHeight}`,
+  }))
+  const here = {
+    ...env,
+    pathname,
+    campaignId: campaignIdOf(pathname),
+    postId: postIdOf(pathname),
+  }
   const workspace = useWorkspace()
   const version = import.meta.env.VITE_APP_RELEASE
 

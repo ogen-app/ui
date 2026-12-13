@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { XIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
@@ -64,7 +64,9 @@ export function FeedbackPromptCard() {
   // enough for both; narrower, the card stays on screen over the rail.
   const railOpen = useSettingsStore(selectActivePanel) !== null
   // The mobile menu sits below this layer: the card steps aside for it.
-  const { openMobile } = useSidebar()
+  const { isMobile, openMobile } = useSidebar()
+  const menuCovers = isMobile && openMobile
+  const recorded = useRef(false)
 
   useEffect(() => {
     if (!config?.prompts || askedThisSession) return
@@ -80,7 +82,6 @@ export function FeedbackPromptCard() {
         await noToast()
         if (cancelled) return
         setPrompt(due)
-        markFeedbackPromptShown(due.key).catch(() => undefined)
       })()
     }, ASK_AFTER_MS)
     return () => {
@@ -89,13 +90,22 @@ export function FeedbackPromptCard() {
     }
   }, [config?.prompts])
 
+  // Shown means seen: recorded once the card is first on screen, not when
+  // it arrives while the mobile menu covers it.
+  const visible = prompt !== null && phase !== 'gone' && !menuCovers
+  useEffect(() => {
+    if (!visible || !prompt || recorded.current) return
+    recorded.current = true
+    markFeedbackPromptShown(prompt.key).catch(() => undefined)
+  }, [visible, prompt])
+
   useEffect(() => {
     if (phase !== 'thanks') return
     const timer = setTimeout(() => setPhase('gone'), THANKS_MS)
     return () => clearTimeout(timer)
   }, [phase])
 
-  if (!prompt || phase === 'gone' || openMobile) return null
+  if (!prompt || !visible) return null
 
   const dismiss = () => {
     setPhase('gone')

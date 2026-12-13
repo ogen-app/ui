@@ -135,6 +135,10 @@ describe('createFeedback', () => {
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).status).toBe(429)
     expect((err as ApiError).retryAfter).toBe(900)
+    // Counted from the response, so a slow request doesn't shorten the wait.
+    expect((err as ApiError).retryAt).toBeGreaterThanOrEqual(
+      Date.now() + 899_000,
+    )
   })
 
   it('names the refused field of an invalid_feedback', async () => {
