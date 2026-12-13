@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react'
+import { useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { cva } from 'class-variance-authority'
 
 import { cn } from '@/lib'
@@ -54,7 +54,8 @@ export function Segmented<T extends string | number>({
 }: {
   value: T
   onChange: (value: T) => void
-  options: readonly { value: T; label: string }[]
+  /** `icon` sits before the label, at the label's size. */
+  options: readonly { value: T; label: string; icon?: ReactNode }[]
   size?: 'default' | 'sm'
   /** Stretch across the container, the segments sharing it equally. */
   fill?: boolean
@@ -97,8 +98,13 @@ export function Segmented<T extends string | number>({
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => move(e, index)}
-            className={segmentVariants({ size, on })}
+            className={cn(
+              segmentVariants({ size, on }),
+              o.icon &&
+                "inline-flex items-center justify-center gap-1.5 [&_svg:not([class*='size-'])]:size-4",
+            )}
           >
+            {o.icon}
             {o.label}
           </button>
         )

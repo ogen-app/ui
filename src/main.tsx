@@ -14,6 +14,7 @@ import { FLAG_IDS } from './config/featureFlags'
 import { DEV_TOOLS, bootstrapFlagOverrides } from './config/flagOverrides'
 import { bootstrapAnalyticsDemo } from './services/api/analytics.demo'
 import { initTelemetry } from './observability/sentry'
+import { installConsoleErrorBuffer } from './lib/feedbackContext'
 import { bootstrapLocale } from './stores/localeStore'
 import './i18n'
 import './index.css'
@@ -79,6 +80,9 @@ router.subscribe('onResolved', () =>
 // in place for the first paint. A no-op unless the deploy sets `SENTRY_DSN` —
 // dev is unaffected. See `observability/sentry.ts`.
 initTelemetry(router)
+// Before the first render, so an error at start-up can still be sent with
+// feedback (CON-602).
+installConsoleErrorBuffer()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -54,6 +54,7 @@ import { tables } from './es/tables'
 import { telegram } from './es/telegram'
 import { pinterest } from './es/pinterest'
 import { postTo } from './es/postTo'
+import { feedback } from './es/feedback'
 
 export const es: Translation = {
   common,
@@ -97,4 +98,5 @@ export const es: Translation = {
   telegram,
   pinterest,
   postTo,
+  feedback,
 }

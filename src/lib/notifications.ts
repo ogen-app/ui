@@ -333,6 +333,12 @@ export function notificationTarget(
       // Every billing notice is answered on the plans screen (CON-324): a
       // trial that ended, a payment that failed, a plan that changed.
       return { to: '/plans' }
+    case 'feedback':
+      // A reply or a status change on the tester's own feedback (CON-602):
+      // the item, where the timeline shows it.
+      return id
+        ? { to: '/feedback/$feedbackId', params: { feedbackId: id } }
+        : null
     default:
       return null
   }

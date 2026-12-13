@@ -54,6 +54,7 @@ import { tables } from './uk/tables'
 import { telegram } from './uk/telegram'
 import { pinterest } from './uk/pinterest'
 import { postTo } from './uk/postTo'
+import { feedback } from './uk/feedback'
 
 export const uk: UkrainianTranslation = {
   common,
@@ -97,6 +98,7 @@ export const uk: UkrainianTranslation = {
   telegram,
   pinterest,
   postTo,
+  feedback,
 }
 
 export type UkrainianTranslation = WithPluralForms<Translation, 'few' | 'many'>

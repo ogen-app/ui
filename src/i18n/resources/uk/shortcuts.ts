@@ -45,6 +45,7 @@ export const shortcuts: UkrainianTranslation['shortcuts'] = {
     toggleRight: 'Показати або сховати праву панель',
     openAssistant: 'Відкрити асистента',
     openSheet: 'Показати ці скорочення',
+    sendFeedback: 'Надіслати відгук',
     step: 'Попередній або наступний період чи допис',
     filterDetail: 'Додати умову фільтра',
     next: 'Наступний рядок',

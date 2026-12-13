@@ -6,6 +6,8 @@ import { UploadTracker } from '@/components/uploads/UploadTracker'
 import { RightSidebar } from '@/components/layout/RightSidebar'
 import { TopBar } from '@/components/layout/TopBar'
 import { ShortcutsSheet } from '@/components/layout/ShortcutsSheet'
+import { FeedbackSheet } from '@/components/feedback/FeedbackSheet'
+import { FeedbackPromptCard } from '@/components/feedback/FeedbackPromptCard'
 import { useShortcuts } from '@/hooks/useShortcuts'
 import { useBillingGateWatch } from '@/hooks/useBillingGateWatch'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -67,6 +69,8 @@ function AuthenticatedLayout() {
         <RightSidebar />
         <UploadTracker />
         <ShortcutsSheet />
+        <FeedbackSheet />
+        <FeedbackPromptCard />
       </SidebarProvider>
     </AnnouncementFrame>
   )

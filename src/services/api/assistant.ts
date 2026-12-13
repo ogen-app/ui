@@ -176,6 +176,8 @@ export type AssistantTurnResult = {
   touched: Touched[]
   /** The turn ran but could not be stored, so it won't survive a reload. */
   unsaved: boolean
+  /** The stored reply's id, for its rating (CON-602); absent when unsaved. */
+  messageId?: string
   /** Offers the turn made, waiting for the user's yes (CON-446). */
   proposals: AssistantProposal[]
   /** Changes to the screen, in order (CON-450, D5). */
@@ -475,6 +477,7 @@ function turnResult(parsed: Record<string, unknown>): AssistantTurnResult {
 
   result.touched = touched(parsed.touched)
   result.unsaved = parsed.unsaved === true
+  result.messageId = optStr(parsed.messageId)
   result.proposals = Array.isArray(parsed.proposals)
     ? parsed.proposals
         .filter(isRecord)

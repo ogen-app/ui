@@ -30,6 +30,8 @@ import { Route as AuthenticatedAssetsAssetIdRouteImport } from './routes/_authen
 import { Route as AuthenticatedCalendarIndexRouteImport } from './routes/_authenticated/calendar/index'
 import { Route as AuthenticatedCampaignsIndexRouteImport } from './routes/_authenticated/campaigns/index'
 import { Route as AuthenticatedCampaignsCampaignIdRouteImport } from './routes/_authenticated/campaigns/$campaignId'
+import { Route as AuthenticatedFeedbackIndexRouteImport } from './routes/_authenticated/feedback/index'
+import { Route as AuthenticatedFeedbackFeedbackIdRouteImport } from './routes/_authenticated/feedback/$feedbackId'
 import { Route as AuthenticatedFoundationIndexRouteImport } from './routes/_authenticated/foundation/index'
 import { Route as AuthenticatedFoundationAudiencesRouteImport } from './routes/_authenticated/foundation/audiences'
 import { Route as AuthenticatedFoundationFactsRouteImport } from './routes/_authenticated/foundation/facts'
@@ -181,6 +183,18 @@ const AuthenticatedCampaignsCampaignIdRoute =
   AuthenticatedCampaignsCampaignIdRouteImport.update({
     id: '/campaigns/$campaignId',
     path: '/campaigns/$campaignId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedFeedbackIndexRoute =
+  AuthenticatedFeedbackIndexRouteImport.update({
+    id: '/feedback/',
+    path: '/feedback/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedFeedbackFeedbackIdRoute =
+  AuthenticatedFeedbackFeedbackIdRouteImport.update({
+    id: '/feedback/$feedbackId',
+    path: '/feedback/$feedbackId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedFoundationIndexRoute =
@@ -431,6 +445,7 @@ export interface FileRoutesByFullPath {
   '/activity/$date': typeof AuthenticatedActivityDateRoute
   '/assets/$assetId': typeof AuthenticatedAssetsAssetIdRoute
   '/campaigns/$campaignId': typeof AuthenticatedCampaignsCampaignIdRouteWithChildren
+  '/feedback/$feedbackId': typeof AuthenticatedFeedbackFeedbackIdRoute
   '/foundation/audiences': typeof AuthenticatedFoundationAudiencesRoute
   '/foundation/facts': typeof AuthenticatedFoundationFactsRoute
   '/foundation/guardrails': typeof AuthenticatedFoundationGuardrailsRoute
@@ -444,6 +459,7 @@ export interface FileRoutesByFullPath {
   '/assets/': typeof AuthenticatedAssetsIndexRoute
   '/calendar/': typeof AuthenticatedCalendarIndexRoute
   '/campaigns/': typeof AuthenticatedCampaignsIndexRoute
+  '/feedback/': typeof AuthenticatedFeedbackIndexRoute
   '/foundation/': typeof AuthenticatedFoundationIndexRoute
   '/ideas/': typeof AuthenticatedIdeasIndexRoute
   '/posts/': typeof AuthenticatedPostsIndexRoute
@@ -490,6 +506,7 @@ export interface FileRoutesByTo {
   '/workspaces': typeof WorkspacesIndexRoute
   '/activity/$date': typeof AuthenticatedActivityDateRoute
   '/assets/$assetId': typeof AuthenticatedAssetsAssetIdRoute
+  '/feedback/$feedbackId': typeof AuthenticatedFeedbackFeedbackIdRoute
   '/foundation/audiences': typeof AuthenticatedFoundationAudiencesRoute
   '/foundation/facts': typeof AuthenticatedFoundationFactsRoute
   '/foundation/guardrails': typeof AuthenticatedFoundationGuardrailsRoute
@@ -503,6 +520,7 @@ export interface FileRoutesByTo {
   '/assets': typeof AuthenticatedAssetsIndexRoute
   '/calendar': typeof AuthenticatedCalendarIndexRoute
   '/campaigns': typeof AuthenticatedCampaignsIndexRoute
+  '/feedback': typeof AuthenticatedFeedbackIndexRoute
   '/foundation': typeof AuthenticatedFoundationIndexRoute
   '/ideas': typeof AuthenticatedIdeasIndexRoute
   '/posts': typeof AuthenticatedPostsIndexRoute
@@ -554,6 +572,7 @@ export interface FileRoutesById {
   '/_authenticated/activity/$date': typeof AuthenticatedActivityDateRoute
   '/_authenticated/assets/$assetId': typeof AuthenticatedAssetsAssetIdRoute
   '/_authenticated/campaigns/$campaignId': typeof AuthenticatedCampaignsCampaignIdRouteWithChildren
+  '/_authenticated/feedback/$feedbackId': typeof AuthenticatedFeedbackFeedbackIdRoute
   '/_authenticated/foundation/audiences': typeof AuthenticatedFoundationAudiencesRoute
   '/_authenticated/foundation/facts': typeof AuthenticatedFoundationFactsRoute
   '/_authenticated/foundation/guardrails': typeof AuthenticatedFoundationGuardrailsRoute
@@ -567,6 +586,7 @@ export interface FileRoutesById {
   '/_authenticated/assets/': typeof AuthenticatedAssetsIndexRoute
   '/_authenticated/calendar/': typeof AuthenticatedCalendarIndexRoute
   '/_authenticated/campaigns/': typeof AuthenticatedCampaignsIndexRoute
+  '/_authenticated/feedback/': typeof AuthenticatedFeedbackIndexRoute
   '/_authenticated/foundation/': typeof AuthenticatedFoundationIndexRoute
   '/_authenticated/ideas/': typeof AuthenticatedIdeasIndexRoute
   '/_authenticated/posts/': typeof AuthenticatedPostsIndexRoute
@@ -618,6 +638,7 @@ export interface FileRouteTypes {
     | '/activity/$date'
     | '/assets/$assetId'
     | '/campaigns/$campaignId'
+    | '/feedback/$feedbackId'
     | '/foundation/audiences'
     | '/foundation/facts'
     | '/foundation/guardrails'
@@ -631,6 +652,7 @@ export interface FileRouteTypes {
     | '/assets/'
     | '/calendar/'
     | '/campaigns/'
+    | '/feedback/'
     | '/foundation/'
     | '/ideas/'
     | '/posts/'
@@ -677,6 +699,7 @@ export interface FileRouteTypes {
     | '/workspaces'
     | '/activity/$date'
     | '/assets/$assetId'
+    | '/feedback/$feedbackId'
     | '/foundation/audiences'
     | '/foundation/facts'
     | '/foundation/guardrails'
@@ -690,6 +713,7 @@ export interface FileRouteTypes {
     | '/assets'
     | '/calendar'
     | '/campaigns'
+    | '/feedback'
     | '/foundation'
     | '/ideas'
     | '/posts'
@@ -740,6 +764,7 @@ export interface FileRouteTypes {
     | '/_authenticated/activity/$date'
     | '/_authenticated/assets/$assetId'
     | '/_authenticated/campaigns/$campaignId'
+    | '/_authenticated/feedback/$feedbackId'
     | '/_authenticated/foundation/audiences'
     | '/_authenticated/foundation/facts'
     | '/_authenticated/foundation/guardrails'
@@ -753,6 +778,7 @@ export interface FileRouteTypes {
     | '/_authenticated/assets/'
     | '/_authenticated/calendar/'
     | '/_authenticated/campaigns/'
+    | '/_authenticated/feedback/'
     | '/_authenticated/foundation/'
     | '/_authenticated/ideas/'
     | '/_authenticated/posts/'
@@ -954,6 +980,20 @@ declare module '@tanstack/react-router' {
       path: '/campaigns/$campaignId'
       fullPath: '/campaigns/$campaignId'
       preLoaderRoute: typeof AuthenticatedCampaignsCampaignIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/feedback/': {
+      id: '/_authenticated/feedback/'
+      path: '/feedback'
+      fullPath: '/feedback/'
+      preLoaderRoute: typeof AuthenticatedFeedbackIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/feedback/$feedbackId': {
+      id: '/_authenticated/feedback/$feedbackId'
+      path: '/feedback/$feedbackId'
+      fullPath: '/feedback/$feedbackId'
+      preLoaderRoute: typeof AuthenticatedFeedbackFeedbackIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/foundation/': {
@@ -1343,10 +1383,12 @@ interface AuthenticatedRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedAssetsAssetIdRoute: typeof AuthenticatedAssetsAssetIdRoute
   AuthenticatedCampaignsCampaignIdRoute: typeof AuthenticatedCampaignsCampaignIdRouteWithChildren
+  AuthenticatedFeedbackFeedbackIdRoute: typeof AuthenticatedFeedbackFeedbackIdRoute
   AuthenticatedAnalyticsIndexRoute: typeof AuthenticatedAnalyticsIndexRoute
   AuthenticatedAssetsIndexRoute: typeof AuthenticatedAssetsIndexRoute
   AuthenticatedCalendarIndexRoute: typeof AuthenticatedCalendarIndexRoute
   AuthenticatedCampaignsIndexRoute: typeof AuthenticatedCampaignsIndexRoute
+  AuthenticatedFeedbackIndexRoute: typeof AuthenticatedFeedbackIndexRoute
   AuthenticatedIdeasIndexRoute: typeof AuthenticatedIdeasIndexRoute
   AuthenticatedPostsIndexRoute: typeof AuthenticatedPostsIndexRoute
   AuthenticatedProfileIndexRoute: typeof AuthenticatedProfileIndexRoute
@@ -1368,10 +1410,12 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAssetsAssetIdRoute: AuthenticatedAssetsAssetIdRoute,
   AuthenticatedCampaignsCampaignIdRoute:
     AuthenticatedCampaignsCampaignIdRouteWithChildren,
+  AuthenticatedFeedbackFeedbackIdRoute: AuthenticatedFeedbackFeedbackIdRoute,
   AuthenticatedAnalyticsIndexRoute: AuthenticatedAnalyticsIndexRoute,
   AuthenticatedAssetsIndexRoute: AuthenticatedAssetsIndexRoute,
   AuthenticatedCalendarIndexRoute: AuthenticatedCalendarIndexRoute,
   AuthenticatedCampaignsIndexRoute: AuthenticatedCampaignsIndexRoute,
+  AuthenticatedFeedbackIndexRoute: AuthenticatedFeedbackIndexRoute,
   AuthenticatedIdeasIndexRoute: AuthenticatedIdeasIndexRoute,
   AuthenticatedPostsIndexRoute: AuthenticatedPostsIndexRoute,
   AuthenticatedProfileIndexRoute: AuthenticatedProfileIndexRoute,

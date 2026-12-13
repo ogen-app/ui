@@ -15,6 +15,8 @@ import {
 import { cn } from '@/lib'
 import { useAuthStore } from '@/stores/authStore'
 import { useShortcutsStore } from '@/stores/shortcutsStore'
+import { useFeedbackStore } from '@/stores/feedbackStore'
+import { useFeedbackUnread } from '@/hooks/useFeedback'
 
 /** TODO: placeholder — no help site exists yet. Point at the real one when it does. */
 const HELP_URL = 'https://getogen.com/help'
@@ -32,6 +34,7 @@ export function NavAccount() {
   // Closing the menu hands focus back to its trigger, which would pull it out
   // of the shortcuts sheet the row has just opened. One-shot.
   const keepFocus = useRef(false)
+  const unreadFeedback = useFeedbackUnread()
 
   const initials =
     `${user?.firstName[0] ?? ''}${user?.lastName[0] ?? ''}`.toUpperCase() || '?'
@@ -78,6 +81,33 @@ export function NavAccount() {
           }}
         >
           {t('shortcuts.menuItem')}
+        </ChromeMenuItem>
+        <ChromeMenuItem
+          note="f"
+          onSelect={() => {
+            // The sheet takes the focus; the menu must not pull it back.
+            keepFocus.current = true
+            useFeedbackStore.getState().openSheet()
+          }}
+        >
+          {t('feedback.menu.send')}
+        </ChromeMenuItem>
+        <ChromeMenuItem
+          note={
+            unreadFeedback > 0 && (
+              <span
+                aria-label={t('feedback.menu.unread', {
+                  count: unreadFeedback,
+                })}
+                className="tabular-nums font-medium text-notification"
+              >
+                {unreadFeedback > 99 ? '99+' : unreadFeedback}
+              </span>
+            )
+          }
+          onSelect={() => navigate({ to: '/feedback' })}
+        >
+          {t('feedback.menu.mine')}
         </ChromeMenuItem>
         <ChromeMenuItem
           note={

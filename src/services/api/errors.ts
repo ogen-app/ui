@@ -1,4 +1,5 @@
 import { apiUrl } from './base'
+import { parseRetryAfter } from './loginAlerts'
 
 /**
  * Thrown when a request never reached the backend — the `fetch` promise itself
@@ -54,6 +55,11 @@ export class ApiError extends Error {
    * undo's `changed` of `of` (CON-482).
    */
   readonly body?: Record<string, unknown>
+  /**
+   * A 429's `Retry-After`, in seconds — for a refusal that can say when to
+   * try again ("send it after 14:05") rather than only that it failed.
+   */
+  retryAfter?: number
 
   constructor(
     status: number,
@@ -353,10 +359,14 @@ export async function apiErrorFrom(
       : typeof body?.reason === 'string' && body.reason
         ? body.reason
         : undefined
-  return new ApiError(
+  const error = new ApiError(
     res.status,
     message,
     code,
     (body as Record<string, unknown> | null) ?? undefined,
   )
+  if (res.status === 429) {
+    error.retryAfter = parseRetryAfter(res.headers.get('Retry-After'))
+  }
+  return error
 }

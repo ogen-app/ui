@@ -21,6 +21,7 @@ import { IdeaReadOnly, IdeasResults, LiveDrafts } from './IdeasResults'
 import { FoundationResults } from './FoundationResults'
 import { RepairResults } from './RepairResults'
 import { LineDiff } from './LineDiff'
+import { AssistantThumbs } from '@/components/feedback/AssistantThumbs'
 import { useAssistantStore } from '@/stores/assistantStore'
 import { postKey } from '@/hooks/usePost'
 import { SEQUENCE_SLUG } from '@/lib/threadSequence'
@@ -332,6 +333,12 @@ export function AssistantReply({
             </>
           )}
         </p>
+      )}
+
+      {/* Was it a good answer? Model replies that were stored only — a
+          rating targets the stored message (CON-602). */}
+      {settled && turn.messageId && (
+        <AssistantThumbs messageId={turn.messageId} />
       )}
     </div>
   )

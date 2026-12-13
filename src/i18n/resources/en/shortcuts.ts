@@ -56,6 +56,7 @@ export const shortcuts = {
     toggleRight: 'Toggle the right panel',
     openAssistant: 'Open the assistant',
     openSheet: 'Show these shortcuts',
+    sendFeedback: 'Send feedback',
     step: 'Previous or next period, or post',
     filterDetail: 'Add a filter detail',
     next: 'Next row',
