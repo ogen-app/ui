@@ -771,6 +771,7 @@ export const useAssistantStore = create<AssistantState>()(
                   steps: closeSteps(t.steps ?? [], now),
                   endedAt: now,
                   streaming: false,
+                  messageId: event.result.messageId ?? t.messageId,
                 }
               })
               break
@@ -1032,6 +1033,7 @@ export const useAssistantStore = create<AssistantState>()(
               return {
                 id: row.id,
                 role: 'assistant',
+                messageId: row.id,
                 ...turnFields(
                   subject,
                   parseHistoryResult(row.content, subject.kind),

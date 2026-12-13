@@ -1720,6 +1720,12 @@ export type AssistantTurn = {
   /** The turn ended in an error; `content` holds the message. */
   failed?: boolean
   /**
+   * Assistant turns: the stored message's id, which a rating targets
+   * (CON-602). A history turn's own id; a live one's arrives with
+   * `complete`, and is absent when the turn couldn't be stored.
+   */
+  messageId?: string
+  /**
    * The turn was stopped by the user. Campaign flows persist as they go, so a
    * stop is not a rollback — the reply says so.
    */

@@ -13,6 +13,12 @@ type Props = {
    * (CON-400) has no room for those and names the formats instead.
    */
   hint?: string
+  /** The file input's `accept`; the bank's types when absent. */
+  accept?: string
+  /** The invitation, when it says more than "browse" (feedback's paste). */
+  label?: string
+  /** What the zone says while files are dragged over it, by their count. */
+  draggingLabel?: (count: number) => string
 }
 
 /**
@@ -27,10 +33,18 @@ type Props = {
  * It no longer repeats the limits — the modal states them directly above, and
  * saying them twice in one dialog made the zone itself hard to find.
  */
-export function Dropzone({ onFiles, className, hint }: Props) {
+export function Dropzone({
+  onFiles,
+  className,
+  hint,
+  accept,
+  label,
+  draggingLabel,
+}: Props) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [dragging, setDragging] = useState(false)
+  // How many files are over the zone; 0 when none are.
+  const [dragging, setDragging] = useState(0)
 
   const open = () => inputRef.current?.click()
 
@@ -47,12 +61,12 @@ export function Dropzone({ onFiles, className, hint }: Props) {
       }}
       onDragOver={(e) => {
         e.preventDefault()
-        setDragging(true)
+        setDragging(Math.max(1, e.dataTransfer.items?.length ?? 1))
       }}
-      onDragLeave={() => setDragging(false)}
+      onDragLeave={() => setDragging(0)}
       onDrop={(e) => {
         e.preventDefault()
-        setDragging(false)
+        setDragging(0)
         const files = Array.from(e.dataTransfer.files)
         if (files.length) onFiles(files)
       }}
@@ -61,19 +75,23 @@ export function Dropzone({ onFiles, className, hint }: Props) {
         'border border-dashed',
         // The drag state deepens the outline rather than filling the box: a
         // fill appearing under the cursor mid-drag reads as "dropped already".
-        dragging
+        dragging > 0
           ? 'border-foreground'
           : 'border-quaternary hover:border-tertiary-foreground',
         className,
       )}
     >
       <UploadSimpleIcon className="size-6 text-tertiary-foreground" />
-      <p className="text-sm text-foreground">{t('uploads.browse')}</p>
+      <p className="text-sm text-foreground">
+        {dragging > 0 && draggingLabel
+          ? draggingLabel(dragging)
+          : (label ?? t('uploads.browse'))}
+      </p>
       {hint && <p className="text-xs text-tertiary-foreground">{hint}</p>}
       <input
         ref={inputRef}
         type="file"
-        accept={uploadAccept()}
+        accept={accept ?? uploadAccept()}
         multiple
         hidden
         onChange={(e) => {

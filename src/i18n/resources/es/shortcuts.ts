@@ -45,6 +45,7 @@ export const shortcuts: Translation['shortcuts'] = {
     toggleRight: 'Mostrar u ocultar el panel derecho',
     openAssistant: 'Abrir el asistente',
     openSheet: 'Ver estos atajos',
+    sendFeedback: 'Enviar comentarios',
     step: 'Periodo o publicación anterior o siguiente',
     filterDetail: 'Añadir un detalle al filtro',
     next: 'Fila siguiente',

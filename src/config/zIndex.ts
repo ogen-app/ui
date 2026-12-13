@@ -127,6 +127,14 @@ export const ZIndex = {
    */
   uploadTracker: 190,
 
+  /**
+   * Feedback prompt card
+   * Used for: FeedbackPromptCard — the one-tap question after a milestone,
+   * docked above the assistant trigger. Above the upload tracker, below any
+   * sheet or modal the user opens over it.
+   */
+  feedbackPrompt: 195,
+
   // ============================================================================
   // OVERLAY LAYER (200-299)
   // Temporary full-screen or panel overlays: sheets, modals, dialogs

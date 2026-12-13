@@ -9,6 +9,7 @@ import {
   type ShortcutScope,
 } from '@/lib/shortcuts'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { useFeedbackStore } from '@/stores/feedbackStore'
 import {
   useShortcutsStore,
   type ShortcutHandlers,
@@ -172,7 +173,7 @@ function installListener() {
  *
  * - `[` toggles the left menu; `]` toggles the right rail, which is the
  *   assistant; `o` opens the assistant with the cursor in its composer; `?`
- *   opens the cheat sheet.
+ *   opens the cheat sheet; `f` opens Send feedback.
  * - `g` then a letter goes to a place — inside a campaign, to its own
  *   (`lib/shortcuts`). The letter has a second; anything else, or the pause,
  *   cancels, and only a letter with somewhere to go is taken.
@@ -204,5 +205,6 @@ export function useShortcuts() {
       focusComposer()
     },
     'panel.sheet': () => useShortcutsStore.getState().setOpen(true),
+    'panel.feedback': () => useFeedbackStore.getState().openSheet(),
   })
 }

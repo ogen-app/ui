@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 import { postKey } from '@/hooks/usePost'
+import { FEEDBACK_KEY } from '@/hooks/useFeedback'
 import { queryClient } from '@/lib/queryClient'
 import {
   cachedNotifications,
@@ -67,6 +68,11 @@ const connection = createStreamConnection({
             void queryClient.invalidateQueries({
               queryKey: postKey(notification.entity_id),
             })
+          }
+          // A reply or a status change on the tester's feedback (CON-602):
+          // the menu's count, the list's dots and an open item follow it.
+          if (notification.type.startsWith('feedback.')) {
+            void queryClient.invalidateQueries({ queryKey: FEEDBACK_KEY })
           }
         },
         onActivity: hooks.activity,

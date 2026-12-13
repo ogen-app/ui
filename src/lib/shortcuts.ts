@@ -57,6 +57,7 @@ export type ShortcutLabel =
       | 'toggleRight'
       | 'openAssistant'
       | 'openSheet'
+      | 'sendFeedback'
       | 'step'
       | 'filterDetail'
       | 'next'
@@ -326,6 +327,14 @@ export const SHORTCUTS: readonly Shortcut[] = [
     group: 'panels',
     label: 'action.openSheet',
     ...LAYOUT_KEY,
+  },
+  // Send feedback (CON-602), from anywhere a plain key reaches.
+  {
+    id: 'panel.feedback',
+    keys: [{ key: 'f' }],
+    scope: 'app',
+    group: 'panels',
+    label: 'action.sendFeedback',
   },
   // `?` again closes the sheet — its own, as an open dialog.
   {

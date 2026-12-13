@@ -1,4 +1,4 @@
-import { QuestionIcon } from '@phosphor-icons/react'
+import { MegaphoneIcon, QuestionIcon } from '@phosphor-icons/react'
 import { useTranslation } from 'react-i18next'
 import { CampaignSwitcher } from '@/components/layout/CampaignSwitcher'
 import { Logo } from '@/components/Logo'
@@ -14,6 +14,7 @@ import { usePageCrumbStore } from '@/stores/pageCrumbStore'
 import { useFeatureFlag } from '@/config/featureFlags'
 import { useHelpStore } from '@/stores/helpStore'
 import { usePageHelpArticle } from '@/hooks/useHelp'
+import { useFeedbackStore } from '@/stores/feedbackStore'
 
 /**
  * The bar over the page: which part of the work — the campaign — on the left,
@@ -29,6 +30,7 @@ export function TopBar() {
       <CampaignSwitcher />
       <PageCrumbTrail />
       <div className="ml-auto flex shrink-0 items-center gap-2">
+        <SendFeedback />
         <Help />
         <WorkWithOgen />
       </div>
@@ -53,6 +55,36 @@ function PageCrumbTrail() {
     >
       {crumb.title}
     </button>
+  )
+}
+
+/**
+ * Send feedback (CON-602), from whichever screen this is: white like Help,
+ * with a Beta tag, pressed while the sheet is open. Pressing it again closes
+ * the sheet, the way Help and Work with Ogen toggle theirs.
+ */
+function SendFeedback() {
+  const { t } = useTranslation()
+  const open = useFeedbackStore((s) => s.open)
+
+  return (
+    <Button
+      variant="outline"
+      size="bar"
+      active={open}
+      aria-pressed={open}
+      onClick={() => {
+        const store = useFeedbackStore.getState()
+        if (open) store.closeSheet()
+        else store.openSheet()
+      }}
+    >
+      <MegaphoneIcon className="size-5" />
+      {t('feedback.open')}
+      <span className="rounded-sm bg-tertiary px-1 py-px text-[10px] font-medium uppercase leading-3 tracking-wide text-secondary-foreground">
+        {t('feedback.beta')}
+      </span>
+    </Button>
   )
 }
 
