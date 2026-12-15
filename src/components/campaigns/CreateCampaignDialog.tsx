@@ -118,7 +118,7 @@ export function CreateCampaignDialog({
     <ModalContainer
       isOpen={open}
       onClose={onClose}
-      title="New campaign"
+      title={t('campaigns.create.title')}
       size="xlarge"
       height="large"
     >
@@ -135,13 +135,15 @@ export function CreateCampaignDialog({
             below keeps its height. On a narrow screen the row stacks. */}
         <div className="flex flex-col gap-6 sm:flex-row">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <Label htmlFor="new-campaign-name">Campaign name</Label>
+            <Label htmlFor="new-campaign-name">
+              {t('campaigns.create.name')}
+            </Label>
             <Input
               id="new-campaign-name"
               name="new-campaign-name"
               autoFocus
               autoComplete="off"
-              placeholder="e.g. Spring product launch"
+              placeholder={t('campaigns.create.namePlaceholder')}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -171,13 +173,11 @@ export function CreateCampaignDialog({
         {/* The only part that grows: the name field above and the buttons
             below keep their place while the list of types takes the rest. */}
         <div className="flex min-h-0 flex-1 flex-col gap-2">
-          <Label>Campaign type</Label>
+          <Label>{t('campaigns.create.type')}</Label>
           {/* Teaching only — every card below states what its own type does,
               so closing this costs nothing. */}
           <Explainer id="campaign-type">
-            The type sets the phases your content is planned and written
-            against, so it shapes every post the campaign produces. Pick the
-            outcome you're after — you can't easily change it later.
+            {t('campaigns.create.typeExplainer')}
           </Explainer>
           {typesLoading ? (
             <div className="flex h-24 items-center justify-center">
@@ -199,7 +199,7 @@ export function CreateCampaignDialog({
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             type="submit"

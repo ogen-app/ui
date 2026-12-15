@@ -46,6 +46,8 @@ const LANGS = [
 ]
 let preview: LanguageChangePreview
 let previewFails = false
+// Holds the preview request open until the test lets it go.
+let previewGate: Promise<void> | null = null
 const retryPreview = vi.fn()
 vi.mock('@/hooks/useLanguages', () => ({
   LANGUAGES_KEY: ['languages'],
@@ -60,6 +62,7 @@ vi.mock('@/hooks/useLanguages', () => ({
 }))
 vi.mock('@/services/api/languages', () => ({
   getLanguageChangePreview: vi.fn(async () => {
+    if (previewGate) await previewGate
     if (previewFails) throw new Error('down')
     return preview
   }),
@@ -184,6 +187,7 @@ function renderForm(c: Campaign = campaign) {
 beforeEach(() => {
   languageFlag = true
   previewFails = false
+  previewGate = null
   toastError.mockReset()
   retryPreview.mockReset()
   updateCampaign.mockReset()
@@ -297,6 +301,81 @@ describe('Saving a new language', () => {
       id: 'c1',
       payload: expect.objectContaining({ language: 'fr' }),
     })
+  })
+})
+
+describe('The confirmation belongs to one language', () => {
+  function gate() {
+    let open!: () => void
+    previewGate = new Promise<void>((resolve) => (open = resolve))
+    return () => open()
+  }
+
+  it('picking another language while the preview loads saves nothing', async () => {
+    const release = gate()
+    renderForm()
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'fr')
+    let done = false
+    act(() => {
+      void save().then(() => (done = true))
+    })
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'en')
+    await act(async () => release())
+    await waitFor(() => expect(done).toBe(true))
+    expect(screen.queryByText(/Write this campaign in/)).toBeNull()
+    expect(updateCampaign).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Language')).toHaveValue('en')
+  })
+
+  it('picking another language while the dialog is open cancels it', async () => {
+    renderForm()
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'fr')
+    let done = false
+    act(() => {
+      void save().then(() => (done = true))
+    })
+    expect(
+      await screen.findByText('Write this campaign in Français?'),
+    ).toBeInTheDocument()
+    act(() => {
+      const select = screen.getByLabelText('Language', {
+        selector: 'select',
+      }) as HTMLSelectElement
+      select.value = 'en'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await waitFor(() => expect(done).toBe(true))
+    expect(screen.queryByText('Write this campaign in Français?')).toBeNull()
+    expect(updateCampaign).not.toHaveBeenCalled()
+  })
+
+  it('leaving the page answers an open confirmation', async () => {
+    const view = renderForm()
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'fr')
+    let done = false
+    act(() => {
+      void save().then(() => (done = true))
+    })
+    expect(
+      await screen.findByText('Write this campaign in Français?'),
+    ).toBeInTheDocument()
+    view.unmount()
+    await waitFor(() => expect(done).toBe(true))
+    expect(updateCampaign).not.toHaveBeenCalled()
+  })
+
+  it('a preview that answers after the page was left opens nothing', async () => {
+    const release = gate()
+    const view = renderForm()
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'fr')
+    let done = false
+    act(() => {
+      void save().then(() => (done = true))
+    })
+    view.unmount()
+    await act(async () => release())
+    await waitFor(() => expect(done).toBe(true))
+    expect(updateCampaign).not.toHaveBeenCalled()
   })
 })
 

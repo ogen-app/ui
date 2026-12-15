@@ -22,6 +22,7 @@ import {
   updateAsset,
   bulkTagAssets,
   deleteAsset,
+  type AssetsState,
 } from '@/services/api/content'
 import { i18next } from '@/i18n'
 import { retrievability } from '@/lib/campaignSources'
@@ -57,12 +58,20 @@ export const ASSET_LIST_KEY = ['assets', 'list'] as const
  * suggestions on the Assets screens, which offer only what is waiting. Under
  * `ASSETS_KEY`, so an upload, an analysis or a delete refreshes it.
  */
-export function useAssetsState(campaignId: string | null, enabled = true) {
+export function useAssetsState(
+  campaignId: string | null,
+  enabled = true,
+  /** Polls while this answers true for the latest counts. */
+  pollWhile?: (state: AssetsState | undefined) => boolean,
+) {
   return useQuery({
     queryKey: [...ASSETS_KEY, 'state', campaignId ?? 'workspace'],
     queryFn: () => getAssetsState(campaignId),
     enabled,
     staleTime: 30_000,
+    refetchInterval: pollWhile
+      ? (q) => (pollWhile(q.state.data) ? PROCESSING_POLL_MS : false)
+      : undefined,
   })
 }
 

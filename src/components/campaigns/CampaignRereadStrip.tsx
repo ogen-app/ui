@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
 import { useFeatureFlag } from '@/config/featureFlags'
-import { useAssetList } from '@/hooks/useContent'
+import { useAssetsState } from '@/hooks/useContent'
 import { useLanguages } from '@/hooks/useLanguages'
 import {
   clearReread,
@@ -18,12 +18,13 @@ import { cn } from '@/lib'
  * "Re-reading assets in Français · 4 of 12 done" (CON-613, board 3 C), on the
  * campaign's Assets page and Overview after its language changed in this
  * session, until every campaign lens has landed. Renders nothing otherwise,
- * and reads nothing: the asset list it counts is only asked for while a
- * re-read is on.
+ * and reads nothing: the counts are only asked for while a re-read is on.
  *
- * It counts the whole campaign, not the first page: while a re-read is on it
- * loads every page, and it ends only on rows read after the change was saved
- * (see `rereadFinished`).
+ * The counts are the server's, for the whole campaign — the assets state the
+ * assistant reads — never a tally of loaded asset rows. The strip reads them
+ * afresh when the re-read starts (cached counts describe the old language),
+ * polls while lenses are pending or running, and ends only on counts read
+ * after the change was saved (see `rereadFinished`).
  */
 export function CampaignRereadStrip({
   campaignId,
@@ -32,39 +33,39 @@ export function CampaignRereadStrip({
   campaignId: string
   className?: string
 }) {
+  const { t } = useTranslation()
   const enabled = useFeatureFlag('campaign-language')
   const reread = useReread(campaignId)
   const languages = useLanguages()
-  const list = useAssetList(
-    { scope_campaign: campaignId, sort: '-created_at' },
-    { enabled: enabled && reread !== null },
+  const active = enabled && reread !== null
+  const state = useAssetsState(
+    campaignId,
+    active,
+    (data) => active && (!data || rereadProgress(data).inFlight > 0),
   )
-  const { query } = list
-  const { inFlight, total } = rereadProgress(list.rows)
-  const hasMore = query.hasNextPage === true
-  const loaded = query.data !== undefined
+  const { refetch } = state
 
-  // Every page, so the oldest asset still being read keeps the strip up.
+  // A fresh read for this change, even when cached counts look current — an
+  // empty campaign's would otherwise never be fetched again.
+  const since = reread?.since
   useEffect(() => {
-    if (reread && hasMore && !query.isFetchingNextPage)
-      void query.fetchNextPage()
-  }, [reread, hasMore, query])
+    if (active && since !== undefined) void refetch()
+  }, [active, since, refetch])
 
+  const progress = state.data ? rereadProgress(state.data) : null
   const done =
     reread !== null &&
-    loaded &&
-    !query.isFetching &&
+    progress !== null &&
+    !state.isFetching &&
     rereadFinished(reread, {
-      updatedAt: query.dataUpdatedAt,
-      hasMore,
-      inFlight,
+      updatedAt: state.dataUpdatedAt,
+      inFlight: progress.inFlight,
     })
   useEffect(() => {
     if (done) clearReread(campaignId)
   }, [campaignId, done])
 
-  const { t } = useTranslation()
-  if (!enabled || !reread || !loaded || done) return null
+  if (!active || !progress || done) return null
   const name =
     findLanguage(languages.data?.languages, reread.language)?.native_name ??
     reread.language
@@ -81,8 +82,8 @@ export function CampaignRereadStrip({
         aria-hidden
       />
       {t('campaigns.language.reread', {
-        ...counted(total),
-        done: counted(total - inFlight).formatted,
+        ...counted(progress.total),
+        done: counted(progress.total - progress.inFlight).formatted,
         language: name,
       })}
     </p>

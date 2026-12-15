@@ -8,50 +8,49 @@ import {
   useReread,
 } from './campaignReread'
 
+const counts = (over: Partial<Record<string, number>> = {}) => ({
+  analysed: 0,
+  waiting: 0,
+  analysing: 0,
+  analysisFailed: 0,
+  skipped: 0,
+  ...over,
+})
+
 describe('rereadProgress', () => {
-  it('counts the rows with a lens and those still on their way', () => {
+  it('counts every campaign lens and those pending or running', () => {
     expect(
-      rereadProgress([
-        { status: 'ready', analysis_status: 'ready' },
-        { status: 'ready', analysis_status: 'running' },
-        { status: 'ready', analysis_status: 'pending' },
-        { status: 'processing', analysis_status: 'ready' },
-        { status: 'ready', analysis_status: 'failed' },
-        { status: 'ready', analysis_status: null },
-      ]),
-    ).toEqual({ inFlight: 3, total: 5 })
+      rereadProgress(
+        counts({
+          analysed: 4,
+          waiting: 2,
+          analysing: 1,
+          analysisFailed: 1,
+          skipped: 1,
+        }),
+      ),
+    ).toEqual({ inFlight: 3, total: 9 })
   })
 
-  it('is nothing for no rows', () => {
-    expect(rereadProgress([])).toEqual({ inFlight: 0, total: 0 })
+  it('is nothing for a campaign without lenses', () => {
+    expect(rereadProgress(counts())).toEqual({ inFlight: 0, total: 0 })
   })
 })
 
 describe('rereadFinished', () => {
   const reread = { language: 'de', since: 1000 }
 
-  it('ends on fresh, complete, settled rows', () => {
-    expect(
-      rereadFinished(reread, { updatedAt: 2000, hasMore: false, inFlight: 0 }),
-    ).toBe(true)
+  it('ends on counts read after the change with nothing in flight', () => {
+    expect(rereadFinished(reread, { updatedAt: 2000, inFlight: 0 })).toBe(true)
   })
 
-  it('ignores rows cached from before the change', () => {
-    expect(
-      rereadFinished(reread, { updatedAt: 900, hasMore: false, inFlight: 0 }),
-    ).toBe(false)
-  })
-
-  it('never ends while pages are still to load', () => {
-    expect(
-      rereadFinished(reread, { updatedAt: 2000, hasMore: true, inFlight: 0 }),
-    ).toBe(false)
+  it('ignores counts cached from before the change, even settled ones', () => {
+    expect(rereadFinished(reread, { updatedAt: 900, inFlight: 0 })).toBe(false)
+    expect(rereadFinished(reread, { updatedAt: 999, inFlight: 0 })).toBe(false)
   })
 
   it('waits for lenses still in flight', () => {
-    expect(
-      rereadFinished(reread, { updatedAt: 2000, hasMore: false, inFlight: 2 }),
-    ).toBe(false)
+    expect(rereadFinished(reread, { updatedAt: 2000, inFlight: 2 })).toBe(false)
   })
 })
 

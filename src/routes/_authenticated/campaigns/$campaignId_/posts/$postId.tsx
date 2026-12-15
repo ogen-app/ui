@@ -1499,7 +1499,9 @@ function PostEditorSurface({
             back={back}
             duplicate={duplicateAction}
             publishStatus={publishStatus}
-            pending={statusBusy}
+            // A translation lands the post as it was when it started, so a
+            // status changed meanwhile would be put back: wait for it.
+            pending={statusBusy || postLanguage.translating}
             onBlocked={flashBlockers}
             onDownloadMarkdown={handleDownloadMarkdown}
             onDeletePost={() => setDeleteOpen(true)}
@@ -1981,7 +1983,15 @@ function PostEditorSurface({
                   postLanguage.translate(language)
                 },
                 onKeep: postLanguage.keep,
-                busy: postLanguage.busy,
+                // Not while another write to the body or the status is out:
+                // the translation would start from, or land over, a post that
+                // is about to change — and a split in flight would drop it.
+                busy:
+                  postLanguage.busy ||
+                  splitter.busy ||
+                  statusBusy ||
+                  assistantRunning ||
+                  liveEdit.isPending,
               }}
               highlight={
                 highlights.active
