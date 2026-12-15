@@ -234,6 +234,23 @@ const FEATURE_FLAGS = {
    * tried both ways against it.
    */
   'asset-ideas-switch': false,
+
+  /**
+   * Campaign language (CON-613, the UI of CON-612): the Campaign language
+   * card on Strategy in place of Spend & language, the searchable language
+   * picker, the language field in the New campaign dialog, the preview and
+   * confirm step when the language changes, re-read progress, the language
+   * tag on posts and ideas, and Post quality's mismatch notice with
+   * Translate and Keep.
+   *
+   * **Off — waiting on the back end.** Needs `GET /api/languages`, the
+   * validated and defaulted `language` on the campaign, the change preview,
+   * `posts.language`, the quality result's `language` block and the keep and
+   * translate endpoints: ogen#390. Switch this on once that is deployed and a
+   * switch from one language to another has been tried end to end against
+   * it. Off, Strategy and the New campaign dialog are exactly as before.
+   */
+  'campaign-language': false,
 } as const satisfies Record<string, boolean>
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS

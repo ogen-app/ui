@@ -14,6 +14,15 @@ export const campaigns = {
   },
   create: {
     submit: 'Create campaign',
+    /** The New campaign dialog's language field (CON-613), by where its default came from. */
+    language: {
+      workspace:
+        'Same as your workspace’s other campaigns. Ogen writes this campaign’s ideas, drafts and posts in it.',
+      mixed:
+        'Same as most of your campaigns. Ogen writes this campaign’s ideas, drafts and posts in it.',
+      other:
+        'Ogen writes this campaign’s ideas, drafts and posts in {{language}}. Pick another if your audience reads a different one.',
+    },
   },
   /** The posts list's and calendar's selection bar (CON-482). */
   bulk: {
@@ -109,6 +118,54 @@ export const campaigns = {
     'Nothing is archived. Archiving a campaign takes it off the list without deleting anything: its posts, schedule and content stay exactly as they are.',
   // The two campaign section pages the drill-down left behind Strategy and
   // Settings — card headings, so they name what the card is a group of.
+  /**
+   * The Campaign language card on Strategy (CON-613): the field, what changing
+   * it redoes, the confirm step on Save and the re-read that follows.
+   * `{{language}}` is a language's own name ("Deutsch").
+   */
+  language: {
+    title: 'Campaign language',
+    hint: 'Ogen writes this campaign’s asset summaries, ideas, brief, drafts and posts in {{language}}. To get one piece in another language, name it in your request, like “write this in English”. Only that piece changes.',
+    unset:
+      'Pick the language Ogen should write in. Until you do, it writes in English.',
+    previewLoading: 'Working out what changes…',
+    previewAssets_one:
+      'When you save, Ogen re-reads this campaign’s {{count}} asset in {{language}} and rewrites its summary.',
+    previewAssets_other:
+      'When you save, Ogen re-reads this campaign’s {{count}} assets in {{language}} and rewrites their summaries.',
+    previewIdeas_one:
+      '{{count}} idea nobody has decided on is replaced with a new one.',
+    previewIdeas_other:
+      '{{count}} ideas nobody has decided on are replaced with new ones.',
+    previewStays:
+      'Staying in {{old}}: kept ideas {{kept}} · drafts {{drafts}} · scheduled or published posts {{scheduled}}.',
+    previewNothing:
+      'Nothing to redo: this campaign has no asset summaries or open ideas yet. What Ogen writes from now on is in {{language}}.',
+    dialog: {
+      title: 'Write this campaign in {{language}}?',
+      body: 'From now on, Ogen writes ideas, the brief, plans, drafts and Assistant edits for {{campaign}} in {{language}}.',
+      assets_one: '{{count}} asset summary is rewritten.',
+      assets_other: '{{count}} asset summaries are rewritten.',
+      allowance_one:
+        'This uses {{count}} of the {{left}} asset analyses left this month.',
+      allowance_other:
+        'This uses {{count}} of the {{left}} asset analyses left this month.',
+      ideas_one:
+        '{{count}} idea nobody has decided on is replaced with a new one in {{language}}.',
+      ideas_other:
+        '{{count}} ideas nobody has decided on are replaced with new ones in {{language}}.',
+      stays:
+        'Kept ideas ({{kept}}), drafts ({{drafts}}) and scheduled or published posts ({{scheduled}}) stay in {{old}}.',
+      cancel: 'Cancel',
+      confirm: 'Switch to {{language}}',
+    },
+    unsupportedTitle: 'Ogen doesn’t write in that language',
+    unsupportedBody: 'The campaign stays in {{language}}.',
+    reread_one:
+      'Re-reading assets in {{language}} · {{done}} of {{count}} done',
+    reread_other:
+      'Re-reading assets in {{language}} · {{done}} of {{count}} done',
+  },
   strategy: {
     commitment: 'The commitment',
     spend: 'Spend & language',

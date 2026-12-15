@@ -46,6 +46,7 @@ import { formatNumber } from '@/lib/intl'
 import { cn } from '@/lib'
 import type { PostStatus } from '@/types/posts'
 import { DeletedFromTelegramTag } from '@/components/telegram/PostTelegram'
+import { LanguageTag } from '@/components/language/LanguageTag'
 import { untilLabel } from '@/lib/telegramPost'
 
 /**
@@ -105,6 +106,12 @@ type Props = {
   onDeletePost: () => void
   /** A published Telegram post's live actions; absent everywhere else. */
   telegram?: TelegramBarActions
+  /**
+   * The post's language and its campaign's (CON-613), for the tag that marks
+   * a post written in another one. Either absent, no tag.
+   */
+  language?: string
+  campaignLanguage?: string
 }
 
 /**
@@ -137,6 +144,8 @@ export function PostBar({
   onDownloadMarkdown,
   onDeletePost,
   telegram,
+  language,
+  campaignLanguage,
 }: Props) {
   const { t } = useTranslation()
   // Primary last — `usePostStatusActions` orders `buttons` so the most
@@ -168,6 +177,10 @@ export function PostBar({
                 <PostPublishStatus text={publishStatus.full} />
               </span>
             )}
+            <LanguageTag
+              language={language}
+              campaignLanguage={campaignLanguage}
+            />
             <PostStatusBadge
               status={status}
               className="text-sm text-primary-foreground"

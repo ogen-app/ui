@@ -20,6 +20,8 @@ import { postStatusLabel } from '@/lib/postStatusLabel'
 import { contentFormat, contentFormatLabel } from '@/lib/contentFormats'
 import { useFeatureFlag } from '@/config/featureFlags'
 import { SeriesMark } from '@/components/series/SeriesMark'
+import { LanguageTag } from '@/components/language/LanguageTag'
+import { useCampaign } from '@/hooks/useCampaigns'
 import { PostWarningsMark } from '@/components/campaigns/postsList/PostWarningsMark'
 import { usePostWarnings } from '@/hooks/usePostWarnings'
 import { counted } from '@/lib/intl'
@@ -183,6 +185,9 @@ function PostsTableComponent({
   const locale = i18n.language
   const formats = useFeatureFlag('content-formats')
   const warningsOf = usePostWarnings(campaignId)
+  // The language a row is tagged against: its own campaign's where the row
+  // carries it, else the list's campaign — read once, from the cache.
+  const listCampaignLanguage = useCampaign(campaignId ?? '').data?.language
 
   const selectable = !!selectedIds && !!onToggleRow && !!onToggleAll
   // Against the rows on screen, not against the whole selection: the header
@@ -253,9 +258,17 @@ function PostsTableComponent({
               {...LIST_OPEN}
               to="/campaigns/$campaignId/posts/$postId"
               params={{ campaignId: row.campaign_id, postId: row.id }}
-              className="block h-[34px] border-b-2 border-background px-3 leading-8 hover:underline"
+              className="flex h-[34px] items-center gap-2 border-b-2 border-background px-3 leading-8 hover:underline"
             >
-              <TextCell value={displayTitle} />
+              <span className="min-w-0 flex-1">
+                <TextCell value={displayTitle} />
+              </span>
+              <LanguageTag
+                language={row.language}
+                campaignLanguage={
+                  row.campaign?.language ?? listCampaignLanguage
+                }
+              />
             </Link>
           )
         },
@@ -449,6 +462,7 @@ function PostsTableComponent({
       posts,
       visibleSelected,
       locale,
+      listCampaignLanguage,
       t,
     ],
   )

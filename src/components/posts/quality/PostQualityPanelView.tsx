@@ -36,6 +36,10 @@ import type {
 import { AssessProgress } from './AssessProgress.tsx'
 import { BandTag } from './BandTag.tsx'
 import { FixFirstList, type FixFirstHighlight } from './FixFirstList.tsx'
+import {
+  LanguageMismatchNotice,
+  type LanguageMismatchActions,
+} from './LanguageMismatchNotice.tsx'
 import { QualityRadar } from './QualityRadar.tsx'
 import { ScoreReasons } from './ScoreReasons.tsx'
 
@@ -77,6 +81,12 @@ export type PostQualityPanelViewProps = {
    * plain text — the harness and anything else without an editor beside it.
    */
   highlight?: FixFirstHighlight
+  /**
+   * Translate and Keep for the language notice (CON-613). Absent, the notice
+   * still says the post isn't in the campaign's language but offers nothing —
+   * the harness, or a post locked against both.
+   */
+  language?: LanguageMismatchActions
   onClose?: () => void
 }
 
@@ -116,6 +126,7 @@ export function PostQualityPanelView({
   exhausted = false,
   locked = false,
   highlight,
+  language,
   onClose,
 }: PostQualityPanelViewProps) {
   const { t } = useTranslation()
@@ -275,6 +286,7 @@ export function PostQualityPanelView({
             cached={cached}
             onReassess={!locked && canRun ? onAssess : undefined}
             highlight={highlight}
+            language={locked ? undefined : language}
           />
         </>
       )}
@@ -354,6 +366,7 @@ function Result({
   cached,
   onReassess,
   highlight,
+  language,
 }: {
   evaluation: PostEvaluation
   previous: PostEvaluation | null
@@ -362,6 +375,7 @@ function Result({
   cached: boolean
   onReassess?: () => void
   highlight?: FixFirstHighlight
+  language?: LanguageMismatchActions
 }) {
   // A radar corner brings its dimension's verdict into view and hands it
   // focus, so a screen reader lands on the answer it asked for.
@@ -373,6 +387,10 @@ function Result({
 
   return (
     <div className="flex flex-col gap-6">
+      <LanguageMismatchNotice
+        language={evaluation.result.language}
+        actions={language}
+      />
       <Summary
         evaluation={evaluation}
         previous={previous}

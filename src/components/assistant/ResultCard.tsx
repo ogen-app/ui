@@ -13,6 +13,10 @@ import {
 import type { AssistantResultDetails, UndoState } from '@/types/assistant'
 import { counted, formatDate, formatDateRange, formatList } from '@/lib/intl'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
+import { useCampaign } from '@/hooks/useCampaigns'
+import { useFeatureFlag } from '@/config/featureFlags'
+import { LanguageTag } from '@/components/language/LanguageTag'
+import { differsFromCampaign } from '@/lib/postLanguage'
 import { startOfDay } from '@/lib/assetFilter'
 
 /**
@@ -62,10 +66,13 @@ export function ResultCard({
   campaignId?: string
 }) {
   const { t } = useTranslation()
+  // A plan written in another language than the campaign's — asked for in
+  // the request — says so beside its count (CON-613).
+  const languageOn = useFeatureFlag('campaign-language')
   const blocks = [
     dates(t, details, undo),
     redistribute(t, details),
-    ideas(t, details, undo, campaignId),
+    ideas(t, details, undo, campaignId, languageOn),
     details.draftedPosts && (
       <DraftsCard
         t={t}
@@ -144,6 +151,7 @@ function ideas(
   details: AssistantResultDetails,
   undo?: ResultUndo,
   campaignId?: string,
+  languageOn = false,
 ) {
   const planned = details.contentPlan ?? details.generatedPosts
   if (!planned) return null
@@ -178,7 +186,17 @@ function ideas(
           ? t('assistant.result.ideasNone')
           : t('assistant.result.ideas', counted(planned.ideaCount))
       }
-      meta={window}
+      meta={
+        languageOn && planned.language && campaignId ? (
+          <PlanMeta
+            window={window}
+            language={planned.language}
+            campaignId={campaignId}
+          />
+        ) : (
+          window
+        )
+      }
       action={
         open || undoId ? (
           <span className="flex items-center gap-4">
@@ -192,6 +210,30 @@ function ideas(
       <Warnings warnings={planned.warnings} />
       {planned.grounding && <SourcesLine grounding={planned.grounding} />}
     </ResultBlock>
+  )
+}
+
+/**
+ * A plan's meta with its language beside the days, when it was written in
+ * another language than its campaign's. Its own component so the campaign is
+ * read only for a plan that reports a language.
+ */
+function PlanMeta({
+  window,
+  language,
+  campaignId,
+}: {
+  window?: string
+  language: string
+  campaignId: string
+}) {
+  const campaignLanguage = useCampaign(campaignId).data?.language
+  if (!differsFromCampaign(language, campaignLanguage)) return window
+  return (
+    <span className="inline-flex items-center gap-2">
+      {window}
+      <LanguageTag language={language} campaignLanguage={campaignLanguage} />
+    </span>
   )
 }
 

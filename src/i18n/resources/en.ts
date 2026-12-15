@@ -73,6 +73,8 @@ import { telegram } from './en/telegram'
 import { pinterest } from './en/pinterest'
 import { postTo } from './en/postTo'
 import { feedback } from './en/feedback'
+import { languagePicker } from './en/languagePicker'
+import { postLanguage } from './en/postLanguage'
 
 export const en = {
   common,
@@ -117,6 +119,8 @@ export const en = {
   pinterest,
   postTo,
   feedback,
+  languagePicker,
+  postLanguage,
 }
 
 export type Translation = typeof en

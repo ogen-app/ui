@@ -28,6 +28,7 @@ import type {
 import type { MutationErrorMeta } from '@/lib/queryClient'
 import { CAMPAIGN_SUMMARIES_KEY } from '@/lib/queryKeys'
 import { invalidateEntitlements } from './useEntitlements'
+import { LANGUAGES_KEY } from './useLanguages'
 
 const CAMPAIGNS_KEY = ['campaigns'] as const
 // Exported so the assistant store can invalidate it from outside React. The
@@ -121,6 +122,8 @@ export function useCreateCampaign() {
     mutationFn: (payload: CreateCampaignPayload) => createCampaign(payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: CAMPAIGNS_KEY })
+      // The workspace's languages are counted over its campaigns.
+      qc.invalidateQueries({ queryKey: LANGUAGES_KEY })
       // One more against `active_campaigns`, which the server counts.
       invalidateEntitlements(qc)
     },
@@ -150,6 +153,7 @@ export function useUpdateCampaign(meta?: MutationErrorMeta) {
     onSuccess: (_data, { id }) => {
       qc.invalidateQueries({ queryKey: CAMPAIGNS_KEY })
       qc.invalidateQueries({ queryKey: campaignKey(id) })
+      qc.invalidateQueries({ queryKey: LANGUAGES_KEY })
     },
   })
 }

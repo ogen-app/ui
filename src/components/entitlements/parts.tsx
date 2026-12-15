@@ -76,7 +76,13 @@ type NoticeShellProps = {
    * send anyone there — `SuspendedNotice` states a fact, and the sold denials
    * carry their buttons on the dialog's own bottom edge rather than up here.
    */
-  action?: { label: string; onClick: () => void }
+  action?: { label: string; onClick: () => void; disabled?: boolean }
+  /**
+   * A quieter second answer beside `action`, for a notice that offers a
+   * choice rather than a way out — Post quality's language notice: translate,
+   * or keep it as it is. Drawn as a ghost button so the two never compete.
+   */
+  secondaryAction?: { label: string; onClick: () => void; disabled?: boolean }
   className?: string
 }
 
@@ -86,19 +92,22 @@ export function NoticeShell({
   title,
   children,
   action,
+  secondaryAction,
   className,
 }: NoticeShellProps) {
   return (
     <div
       className={cn(
-        'flex items-start gap-3 rounded-md bg-secondary px-4 py-3',
+        // Wraps so a narrow rail puts the answers under the words instead of
+        // squeezing the words beside them.
+        'flex flex-wrap items-start gap-3 rounded-md bg-secondary px-4 py-3',
         className,
       )}
     >
       <span className="mt-0.5 shrink-0 text-tertiary-foreground" aria-hidden>
         {icon}
       </span>
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex min-w-48 flex-1 flex-col gap-1">
         <span className="text-sm font-medium">{title}</span>
         {/* Capped for readability, like the Explainer: this is a block meant to
             be read rather than scanned, and it can sit in a full-width panel. */}
@@ -108,15 +117,29 @@ export function NoticeShell({
           </div>
         )}
       </div>
-      {action && (
-        <Button
-          variant="default"
-          size="default"
-          className="ml-auto shrink-0"
-          onClick={action.onClick}
-        >
-          {action.label}
-        </Button>
+      {(action || secondaryAction) && (
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {secondaryAction && (
+            <Button
+              variant="ghost"
+              size="default"
+              disabled={secondaryAction.disabled}
+              onClick={secondaryAction.onClick}
+            >
+              {secondaryAction.label}
+            </Button>
+          )}
+          {action && (
+            <Button
+              variant="default"
+              size="default"
+              disabled={action.disabled}
+              onClick={action.onClick}
+            >
+              {action.label}
+            </Button>
+          )}
+        </div>
       )}
     </div>
   )
