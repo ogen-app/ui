@@ -1,5 +1,7 @@
 import { useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
+import { counted, formatNumber } from '@/lib/intl'
 import { InfoIcon } from '@phosphor-icons/react'
 import { Card } from '@/components/ui/card'
 import {
@@ -96,10 +98,23 @@ function LanguageChangeNotice({
   return (
     <div
       role="status"
-      className="flex items-start gap-2.5 rounded-md bg-secondary px-4 py-3 text-sm"
+      className="flex items-start gap-2.5 rounded-md bg-secondary px-4 py-3 text-sm text-foreground"
     >
       <InfoIcon className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
-      {!p ? (
+      {!p && preview.isError ? (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>{t('campaigns.language.previewFailed')}</span>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto p-0"
+            onClick={() => void preview.refetch()}
+          >
+            {t('campaigns.language.previewRetry')}
+          </Button>
+        </p>
+      ) : !p ? (
         <p className="text-secondary-foreground">
           {t('campaigns.language.previewLoading')}
         </p>
@@ -110,24 +125,25 @@ function LanguageChangeNotice({
           {p.assets_to_reread > 0 && (
             <p>
               {t('campaigns.language.previewAssets', {
-                count: p.assets_to_reread,
+                ...counted(p.assets_to_reread),
                 language: name,
               })}
             </p>
           )}
           {p.ideas_to_replace > 0 && (
             <p>
-              {t('campaigns.language.previewIdeas', {
-                count: p.ideas_to_replace,
-              })}
+              {t(
+                'campaigns.language.previewIdeas',
+                counted(p.ideas_to_replace),
+              )}
             </p>
           )}
-          <p className="text-secondary-foreground">
+          <p>
             {t('campaigns.language.previewStays', {
               old,
-              kept: p.ideas_kept,
-              drafts: p.drafts,
-              scheduled: p.scheduled_or_published,
+              kept: formatNumber(p.ideas_kept),
+              drafts: formatNumber(p.drafts),
+              scheduled: formatNumber(p.scheduled_or_published),
             })}
           </p>
         </div>

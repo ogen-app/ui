@@ -1713,8 +1713,12 @@ function PostEditorSurface({
                     // A split lands a new body; one typed meanwhile is lost.
                     // Frozen while a live edit is out, too: its success clears
                     // the draft, and anything typed meanwhile would go with it.
+                    // A translation lands a new body the same way.
                     busy={
-                      assistantRunning || splitter.busy || liveEdit.isPending
+                      assistantRunning ||
+                      splitter.busy ||
+                      liveEdit.isPending ||
+                      postLanguage.translating
                     }
                     highlights={highlights.bodySpans}
                     chosenHighlight={highlights.chosen}
@@ -1970,7 +1974,12 @@ function PostEditorSurface({
               exhausted={quality.exhausted}
               locked={locked}
               language={{
-                onTranslate: postLanguage.translate,
+                onTranslate: (language: string) => {
+                  // The editor holds the last keystrokes for half a second;
+                  // hand them over so the translation starts from them.
+                  liveFlush.current?.()
+                  postLanguage.translate(language)
+                },
                 onKeep: postLanguage.keep,
                 busy: postLanguage.busy,
               }}

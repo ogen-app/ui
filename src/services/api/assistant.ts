@@ -1945,6 +1945,8 @@ function resultDetails(
       ideaCount: num(contentPlan.ideaCount ?? contentPlan.postCount),
       warnings: strings(contentPlan.warnings),
       grounding: parseGrounding(contentPlan.grounding),
+      // The language the plan was written in (CON-612), for its tag.
+      language: optStr(contentPlan.language),
     }
   }
 
@@ -1957,6 +1959,7 @@ function resultDetails(
       windowStart: optStr(generated.windowStart),
       windowEnd: optStr(generated.windowEnd),
       undoId: optStr(generated.undoId),
+      language: optStr(generated.language),
     }
   }
 

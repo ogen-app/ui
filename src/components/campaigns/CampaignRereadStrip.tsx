@@ -4,7 +4,13 @@ import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
 import { useFeatureFlag } from '@/config/featureFlags'
 import { useAssetList } from '@/hooks/useContent'
 import { useLanguages } from '@/hooks/useLanguages'
-import { clearReread, rereadProgress, useReread } from '@/lib/campaignReread'
+import {
+  clearReread,
+  rereadFinished,
+  rereadProgress,
+  useReread,
+} from '@/lib/campaignReread'
+import { counted } from '@/lib/intl'
 import { findLanguage } from '@/lib/languages'
 import { cn } from '@/lib'
 
@@ -14,6 +20,10 @@ import { cn } from '@/lib'
  * session, until every campaign lens has landed. Renders nothing otherwise,
  * and reads nothing: the asset list it counts is only asked for while a
  * re-read is on.
+ *
+ * It counts the whole campaign, not the first page: while a re-read is on it
+ * loads every page, and it ends only on rows read after the change was saved
+ * (see `rereadFinished`).
  */
 export function CampaignRereadStrip({
   campaignId,
@@ -23,23 +33,41 @@ export function CampaignRereadStrip({
   className?: string
 }) {
   const enabled = useFeatureFlag('campaign-language')
-  const language = useReread(campaignId)
+  const reread = useReread(campaignId)
   const languages = useLanguages()
   const list = useAssetList(
     { scope_campaign: campaignId, sort: '-created_at' },
-    { enabled: enabled && language !== null },
+    { enabled: enabled && reread !== null },
   )
+  const { query } = list
   const { inFlight, total } = rereadProgress(list.rows)
-  const loaded = list.query.data !== undefined
-  const done = loaded && inFlight === 0
+  const hasMore = query.hasNextPage === true
+  const loaded = query.data !== undefined
+
+  // Every page, so the oldest asset still being read keeps the strip up.
+  useEffect(() => {
+    if (reread && hasMore && !query.isFetchingNextPage)
+      void query.fetchNextPage()
+  }, [reread, hasMore, query])
+
+  const done =
+    reread !== null &&
+    loaded &&
+    !query.isFetching &&
+    rereadFinished(reread, {
+      updatedAt: query.dataUpdatedAt,
+      hasMore,
+      inFlight,
+    })
   useEffect(() => {
     if (done) clearReread(campaignId)
   }, [campaignId, done])
 
   const { t } = useTranslation()
-  if (!enabled || !language || !loaded || done) return null
+  if (!enabled || !reread || !loaded || done) return null
   const name =
-    findLanguage(languages.data?.languages, language)?.native_name ?? language
+    findLanguage(languages.data?.languages, reread.language)?.native_name ??
+    reread.language
   return (
     <p
       role="status"
@@ -53,8 +81,8 @@ export function CampaignRereadStrip({
         aria-hidden
       />
       {t('campaigns.language.reread', {
-        count: total,
-        done: total - inFlight,
+        ...counted(total),
+        done: counted(total - inFlight).formatted,
         language: name,
       })}
     </p>

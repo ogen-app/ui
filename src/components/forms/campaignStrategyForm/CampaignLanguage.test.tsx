@@ -45,17 +45,33 @@ const LANGS = [
   { code: 'fr', name: 'French', native_name: 'Français' },
 ]
 let preview: LanguageChangePreview
+let previewFails = false
+const retryPreview = vi.fn()
 vi.mock('@/hooks/useLanguages', () => ({
   LANGUAGES_KEY: ['languages'],
   useLanguages: () => ({
     data: { languages: LANGS, used_in_workspace: ['de'] },
     isPending: false,
   }),
-  useLanguageChangePreview: () => ({ data: preview }),
+  useLanguageChangePreview: () =>
+    previewFails
+      ? { data: undefined, isError: true, refetch: retryPreview }
+      : { data: preview, isError: false, refetch: retryPreview },
 }))
 vi.mock('@/services/api/languages', () => ({
-  getLanguageChangePreview: vi.fn(async () => preview),
+  getLanguageChangePreview: vi.fn(async () => {
+    if (previewFails) throw new Error('down')
+    return preview
+  }),
 }))
+const toastError = vi.fn()
+vi.mock('@/stores/toastStore', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/stores/toastStore')>()
+  return {
+    ...actual,
+    toast: { ...actual.toast, error: (...a: unknown[]) => toastError(...a) },
+  }
+})
 
 vi.mock('@/components/language/LanguagePicker', () => ({
   LanguagePicker: ({
@@ -148,16 +164,28 @@ const campaign = {
   target_platforms: [],
 } as unknown as Campaign
 
-function renderForm() {
-  return render(
+function renderForm(c: Campaign = campaign) {
+  const view = render(
     <QueryWrapper>
-      <CampaignStrategyForm campaign={campaign} />
+      <CampaignStrategyForm campaign={c} />
     </QueryWrapper>,
   )
+  return {
+    ...view,
+    refresh: (next: Campaign) =>
+      view.rerender(
+        <QueryWrapper>
+          <CampaignStrategyForm campaign={next} />
+        </QueryWrapper>,
+      ),
+  }
 }
 
 beforeEach(() => {
   languageFlag = true
+  previewFails = false
+  toastError.mockReset()
+  retryPreview.mockReset()
   updateCampaign.mockReset()
   updateCampaign.mockResolvedValue({ ...campaign })
   preview = {
@@ -250,9 +278,9 @@ describe('Saving a new language', () => {
         payload: expect.objectContaining({ language: 'fr' }),
       }),
     )
-    let reread: string | null = null
+    let reread: string | undefined
     function Probe() {
-      reread = useReread('c1')
+      reread = useReread('c1')?.language
       return null
     }
     render(<Probe />)
@@ -294,5 +322,93 @@ describe('The assistant’s pre-turn flush', () => {
     await userEvent.selectOptions(screen.getByLabelText('Language'), 'fr')
     await act(() => flush())
     expect(updateCampaign).not.toHaveBeenCalled()
+  })
+})
+
+describe('A preview that can’t be read', () => {
+  it('says so on the card and offers to try again', async () => {
+    previewFails = true
+    renderForm()
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'fr')
+    expect(
+      screen.getByText('Couldn’t work out what changes.'),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(retryPreview).toHaveBeenCalled()
+  })
+
+  it('is no approval: Save sends nothing and the change stays pending', async () => {
+    previewFails = true
+    renderForm()
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'fr')
+    await act(() => save())
+    expect(updateCampaign).not.toHaveBeenCalled()
+    expect(toastError).toHaveBeenCalledWith(
+      'The language isn’t saved yet',
+      expect.anything(),
+    )
+    expect(screen.getByLabelText('Language')).toHaveValue('fr')
+  })
+})
+
+describe('A refresh while a language waits for Save', () => {
+  it('takes the assistant’s edits and keeps the language pending', async () => {
+    preview = { ...preview, assets_to_reread: 0, ideas_to_replace: 0 }
+    const { refresh } = renderForm()
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'fr')
+    refresh({ ...campaign, description: 'Rewritten by the assistant' })
+    await waitFor(() =>
+      expect(screen.getByLabelText('Description')).toHaveValue(
+        'Rewritten by the assistant',
+      ),
+    )
+    expect(screen.getByLabelText('Language')).toHaveValue('fr')
+    await act(() => save())
+    expect(updateCampaign).toHaveBeenCalledWith({
+      id: 'c1',
+      payload: expect.objectContaining({
+        language: 'fr',
+        description: 'Rewritten by the assistant',
+      }),
+    })
+  })
+
+  it('after the pre-turn flush held the language, too', async () => {
+    preview = { ...preview, assets_to_reread: 0, ideas_to_replace: 0 }
+    const { refresh } = renderForm()
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'fr')
+    await userEvent.type(screen.getByLabelText('Description'), ' and summer')
+    await act(() => flush())
+    updateCampaign.mockClear()
+    // The turn then rewrites the brief, and the campaign is read again.
+    refresh({ ...campaign, description: 'Rewritten by the assistant' })
+    await waitFor(() =>
+      expect(screen.getByLabelText('Description')).toHaveValue(
+        'Rewritten by the assistant',
+      ),
+    )
+    await act(() => save())
+    expect(updateCampaign).toHaveBeenCalledWith({
+      id: 'c1',
+      payload: expect.objectContaining({
+        language: 'fr',
+        description: 'Rewritten by the assistant',
+      }),
+    })
+  })
+})
+
+describe('The pre-turn flush with the flag off', () => {
+  it('lands a language typed into the old field like any other edit', async () => {
+    languageFlag = false
+    renderForm()
+    const field = screen.getByLabelText('Language')
+    await userEvent.clear(field)
+    await userEvent.type(field, 'fr')
+    await act(() => flush())
+    expect(updateCampaign).toHaveBeenCalledWith({
+      id: 'c1',
+      payload: expect.objectContaining({ language: 'fr' }),
+    })
   })
 })

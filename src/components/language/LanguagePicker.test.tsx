@@ -17,12 +17,24 @@ const LANGS = [
   { code: 'sl', name: 'Slovenian', native_name: 'Slovenščina' },
   { code: 'uk', name: 'Ukrainian', native_name: 'Українська' },
 ]
+let catalogFails = false
+const refetchCatalog = vi.fn()
 vi.mock('@/hooks/useLanguages', () => ({
   LANGUAGES_KEY: ['languages'],
-  useLanguages: () => ({
-    data: { languages: LANGS, used_in_workspace: ['de'] },
-    isPending: false,
-  }),
+  useLanguages: () =>
+    catalogFails
+      ? {
+          data: undefined,
+          isPending: false,
+          isError: true,
+          refetch: refetchCatalog,
+        }
+      : {
+          data: { languages: LANGS, used_in_workspace: ['de'] },
+          isPending: false,
+          isError: false,
+          refetch: refetchCatalog,
+        },
 }))
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => false }))
 
@@ -143,5 +155,42 @@ describe('LanguagePicker', () => {
     await userEvent.keyboard('{ArrowDown}')
     expect(document.activeElement).toHaveAttribute('role', 'option')
     expect(document.activeElement).toHaveTextContent('Deutsch')
+  })
+})
+
+describe('LanguagePicker edge cases', () => {
+  it('says when the catalog can’t be read and offers to try again', async () => {
+    catalogFails = true
+    try {
+      render(<Harness initial="" />)
+      await userEvent.click(
+        screen.getByRole('button', { name: /Choose a language/ }),
+      )
+      expect(
+        screen.getByText('Couldn’t load the languages.'),
+      ).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(refetchCatalog).toHaveBeenCalled()
+    } finally {
+      catalogFails = false
+    }
+  })
+
+  it('keeps the whole list for a query that folds to nothing', async () => {
+    render(<Harness initial="de" />)
+    const list = await open()
+    await userEvent.type(screen.getByRole('textbox'), '\u0301')
+    expect(within(list).queryByText(/No language matches/)).toBeNull()
+    expect(within(list).getAllByRole('option').length).toBeGreaterThan(0)
+  })
+
+  it('picks the focused row with Space', async () => {
+    const onChange = vi.fn()
+    render(<Harness initial="de" onChange={onChange} />)
+    const list = await open()
+    const english = within(list).getByRole('option', { name: /English/ })
+    english.focus()
+    await userEvent.keyboard(' ')
+    expect(onChange).toHaveBeenCalledWith('en')
   })
 })

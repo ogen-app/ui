@@ -12,6 +12,7 @@ import {
   MagnifyingGlassIcon,
   TranslateIcon,
 } from '@phosphor-icons/react'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { GroupLabel, OptionButton } from '@/components/ui/listbox-parts'
 import {
@@ -24,11 +25,13 @@ import { selectTriggerVariants } from '@/components/ui/text-select'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useLanguages } from '@/hooks/useLanguages'
 import { cn } from '@/lib'
+import { counted } from '@/lib/intl'
 import {
   findLanguage,
   languageSubName,
   orderForPicker,
   type LanguageMatch,
+  foldText,
 } from '@/lib/languages'
 import type { Language } from '@/types/languages'
 
@@ -117,6 +120,8 @@ export function LanguagePicker({
       languages={all}
       used={languages.data?.used_in_workspace ?? []}
       loading={languages.isPending}
+      failed={languages.isError && all === undefined}
+      onRetry={() => void languages.refetch()}
       value={value}
       onPick={pick}
       locale={i18n.language}
@@ -159,6 +164,8 @@ function LanguageList({
   languages,
   used,
   loading,
+  failed,
+  onRetry,
   value,
   onPick,
   locale,
@@ -166,6 +173,9 @@ function LanguageList({
   languages: Language[] | undefined
   used: string[]
   loading: boolean
+  /** The catalog couldn't be read and none is cached: say so, offer Retry. */
+  failed: boolean
+  onRetry: () => void
   value: string
   onPick: (code: string) => void
   locale: string
@@ -180,7 +190,9 @@ function LanguageList({
     () => orderForPicker(languages ?? [], used, query),
     [languages, used, query],
   )
-  const filtering = query.trim() !== ''
+  // The same folding the matching uses, so a query that folds to nothing (a
+  // lone combining mark) shows the whole list rather than "no matches".
+  const filtering = foldText(query) !== ''
 
   // Arrows move between the rows, as a listbox's do; typing from a row goes
   // back to the search.
@@ -195,7 +207,14 @@ function LanguageList({
       const next = e.key === 'ArrowDown' ? at + 1 : at - 1
       if (next < 0) searchRef.current?.focus()
       else rows[Math.min(next, rows.length - 1)]?.focus()
-    } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
+    } else if (
+      e.key.length === 1 &&
+      e.key !== ' ' &&
+      !e.metaKey &&
+      !e.ctrlKey
+    ) {
+      // Space stays with the row: it presses the focused option, as on any
+      // button.
       searchRef.current?.focus()
     }
   }
@@ -241,8 +260,8 @@ function LanguageList({
           inputSize="sm"
           className="px-0"
           value={query}
-          placeholder={t('languagePicker.search', { count: total })}
-          aria-label={t('languagePicker.search', { count: total })}
+          placeholder={t('languagePicker.search', counted(total))}
+          aria-label={t('languagePicker.search', counted(total))}
           aria-controls={listId}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -266,7 +285,20 @@ function LanguageList({
         onKeyDown={onListKey}
         className="flex max-h-[min(26rem,50vh)] flex-col overflow-y-auto p-1"
       >
-        {loading ? (
+        {failed ? (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 py-3">
+            <span>{t('languagePicker.loadFailed')}</span>
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="h-auto p-0"
+              onClick={onRetry}
+            >
+              {t('languagePicker.retry')}
+            </Button>
+          </p>
+        ) : loading ? (
           <p className="px-2 py-3 text-tertiary-foreground">
             {t('languagePicker.loading')}
           </p>
@@ -274,12 +306,13 @@ function LanguageList({
           groups.matches.length > 0 ? (
             <div
               role="group"
-              aria-label={t('languagePicker.matches', {
-                count: groups.matches.length,
-              })}
+              aria-label={t(
+                'languagePicker.matches',
+                counted(groups.matches.length),
+              )}
             >
               <GroupLabel>
-                {t('languagePicker.matches', { count: groups.matches.length })}
+                {t('languagePicker.matches', counted(groups.matches.length))}
               </GroupLabel>
               {groups.matches.map(({ lang, match }) => row(lang, match))}
             </div>
@@ -307,7 +340,7 @@ function LanguageList({
         )}
       </div>
       <p className="border-t border-border px-3 py-2 text-xs text-tertiary-foreground">
-        {t('languagePicker.footer', { count: total })}
+        {t('languagePicker.footer', counted(total))}
       </p>
     </div>
   )

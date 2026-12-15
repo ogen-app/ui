@@ -130,30 +130,35 @@ export const campaigns = {
       'Pick the language Ogen should write in. Until you do, it writes in English.',
     previewLoading: 'Working out what changes…',
     previewAssets_one:
-      'When you save, Ogen re-reads this campaign’s {{count}} asset in {{language}} and rewrites its summary.',
+      'When you save, Ogen re-reads this campaign’s {{formatted}} asset in {{language}} and rewrites its summary.',
     previewAssets_other:
-      'When you save, Ogen re-reads this campaign’s {{count}} assets in {{language}} and rewrites their summaries.',
+      'When you save, Ogen re-reads this campaign’s {{formatted}} assets in {{language}} and rewrites their summaries.',
     previewIdeas_one:
-      '{{count}} idea nobody has decided on is replaced with a new one.',
+      '{{formatted}} idea nobody has decided on is replaced with a new one.',
     previewIdeas_other:
-      '{{count}} ideas nobody has decided on are replaced with new ones.',
+      '{{formatted}} ideas nobody has decided on are replaced with new ones.',
     previewStays:
       'Staying in {{old}}: kept ideas {{kept}} · drafts {{drafts}} · scheduled or published posts {{scheduled}}.',
     previewNothing:
       'Nothing to redo: this campaign has no asset summaries or open ideas yet. What Ogen writes from now on is in {{language}}.',
+    previewFailed: 'Couldn’t work out what changes.',
+    previewRetry: 'Try again',
+    previewFailedTitle: 'The language isn’t saved yet',
+    previewFailedBody:
+      'Ogen couldn’t work out what switching language redoes, so nothing was changed. Try saving again in a moment.',
     dialog: {
       title: 'Write this campaign in {{language}}?',
       body: 'From now on, Ogen writes ideas, the brief, plans, drafts and Assistant edits for {{campaign}} in {{language}}.',
-      assets_one: '{{count}} asset summary is rewritten.',
-      assets_other: '{{count}} asset summaries are rewritten.',
+      assets_one: '{{formatted}} asset summary is rewritten.',
+      assets_other: '{{formatted}} asset summaries are rewritten.',
       allowance_one:
-        'This uses {{count}} of the {{left}} asset analyses left this month.',
+        'This uses {{formatted}} of the {{left}} asset analyses left this month.',
       allowance_other:
-        'This uses {{count}} of the {{left}} asset analyses left this month.',
+        'This uses {{formatted}} of the {{left}} asset analyses left this month.',
       ideas_one:
-        '{{count}} idea nobody has decided on is replaced with a new one in {{language}}.',
+        '{{formatted}} idea nobody has decided on is replaced with a new one in {{language}}.',
       ideas_other:
-        '{{count}} ideas nobody has decided on are replaced with new ones in {{language}}.',
+        '{{formatted}} ideas nobody has decided on are replaced with new ones in {{language}}.',
       stays:
         'Kept ideas ({{kept}}), drafts ({{drafts}}) and scheduled or published posts ({{scheduled}}) stay in {{old}}.',
       cancel: 'Cancel',
@@ -162,9 +167,9 @@ export const campaigns = {
     unsupportedTitle: 'Ogen doesn’t write in that language',
     unsupportedBody: 'The campaign stays in {{language}}.',
     reread_one:
-      'Re-reading assets in {{language}} · {{done}} of {{count}} done',
+      'Re-reading assets in {{language}} · {{done}} of {{formatted}} done',
     reread_other:
-      'Re-reading assets in {{language}} · {{done}} of {{count}} done',
+      'Re-reading assets in {{language}} · {{done}} of {{formatted}} done',
   },
   strategy: {
     commitment: 'The commitment',

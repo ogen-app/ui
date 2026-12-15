@@ -15,7 +15,14 @@ import { retrievability } from './campaignSources'
  * needed — `asset.analysis.updated` already refreshes the asset lists.
  */
 
-const rereads = new Map<string, string>()
+/** A re-read under way: its language, and when the change was saved. */
+export interface Reread {
+  language: string
+  /** `Date.now()` at the save; only asset rows read after it can end it. */
+  since: number
+}
+
+const rereads = new Map<string, Reread>()
 const listeners = new Set<() => void>()
 
 function emit() {
@@ -23,8 +30,12 @@ function emit() {
 }
 
 /** Records that the campaign's assets are being re-read in `language`. */
-export function markReread(campaignId: string, language: string) {
-  rereads.set(campaignId, language)
+export function markReread(
+  campaignId: string,
+  language: string,
+  now = Date.now(),
+) {
+  rereads.set(campaignId, { language, since: now })
   emit()
 }
 
@@ -33,8 +44,8 @@ export function clearReread(campaignId: string) {
   if (rereads.delete(campaignId)) emit()
 }
 
-/** The language the campaign's assets are being re-read in, or null. */
-export function useReread(campaignId: string): string | null {
+/** The campaign's re-read under way, or null. */
+export function useReread(campaignId: string): Reread | null {
   return useSyncExternalStore(
     (listener) => {
       listeners.add(listener)
@@ -42,6 +53,19 @@ export function useReread(campaignId: string): string | null {
     },
     () => rereads.get(campaignId) ?? null,
   )
+}
+
+/**
+ * Whether the asset list proves the re-read finished: rows read after the
+ * change was saved, every page of them, and none still in flight. A list
+ * cached from before the change, or one with pages still to load, proves
+ * nothing — a campaign's oldest asset can be the last one still being read.
+ */
+export function rereadFinished(
+  reread: Reread,
+  list: { updatedAt: number; hasMore: boolean; inFlight: number },
+): boolean {
+  return list.updatedAt > reread.since && !list.hasMore && list.inFlight === 0
 }
 
 /**
