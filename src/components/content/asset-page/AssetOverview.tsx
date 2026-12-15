@@ -44,6 +44,7 @@ import type { SheetSummary } from '@/lib/sheetChunks'
 import { pageUrlLabel } from '@/lib/webPageUrl'
 import type { AssetAnalysis } from '@/types/assetAnalysis'
 import type { Asset, AudioStatus, FigmaOriginRef } from '@/types/content'
+import { languageName } from '@/lib/languages'
 import { MetaCampaigns } from './MetaCampaigns'
 import { ValueLine, ValueLines } from './ValueLines'
 import { WhatItCovers } from './WhatItCovers'
@@ -443,16 +444,4 @@ function sheetNames(
   const names = sheets.slice(0, 4).map((s) => s.name)
   if (sheets.length > 4) names.push(more(sheets.length - 4))
   return names.join(', ')
-}
-
-/** "English" for `en`, in the reader's language; null when unknown. */
-function languageName(code: string | undefined, locale: string): string | null {
-  if (!code) return null
-  try {
-    return (
-      new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? null
-    )
-  } catch {
-    return null
-  }
 }

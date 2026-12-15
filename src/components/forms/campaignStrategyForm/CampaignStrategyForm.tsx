@@ -68,6 +68,13 @@ import {
   type StrategyFormValues,
 } from './schema'
 import { awaiting } from '@/lib/fetched'
+import { useLanguages } from '@/hooks/useLanguages'
+import { getLanguageChangePreview } from '@/services/api/languages'
+import { markReread } from '@/lib/campaignReread'
+import type { LanguageChangePreview } from '@/types/languages'
+import { CampaignLanguageCard } from './CampaignLanguageCard'
+import { nativeLanguageName } from './nativeLanguageName'
+import { LanguageChangeDialog } from './LanguageChangeDialog'
 
 /**
  * The chosen type out of the fetched list. Falls back to the campaign's own
@@ -150,59 +157,144 @@ export function CampaignStrategyForm({ campaign }: Props) {
       ? 'dates'
       : null
 
-  const save = useCallback(async () => {
-    const v = form.getValues()
-    const payload = campaignToPayload(campaign, {
-      description: v.description,
-      target_persona: v.target_persona,
-      key_messages: v.key_messages,
-      tone_guidelines: v.tone_guidelines,
-      campaign_type_id: v.campaign_type_id,
-      start_date: toISODateTime(v.start_date),
-      end_date: toISODateTime(v.end_date),
-      estimated_post_count: toNumberOrNull(v.estimated_post_count),
-      goal_cadence: v.goal_cadence,
-      publishing_time: v.publishing_time,
-      timezone: v.timezone,
-      publishing_days: v.publishing_days,
-      spread_minutes: v.spread_minutes,
-      budget: toNumberOrNull(v.budget),
-      currency: v.currency,
-      language: v.language,
-      target_platforms: v.target_platforms,
-    })
-    let saved
-    try {
-      saved = await updateCampaign({ id: campaign.id, payload })
-    } catch (err) {
-      if (err instanceof ApiError && err.code === 'campaign_type_locked') {
-        // A post was planned against the phases since this page loaded. Put
-        // the type back and leave everything else dirty for the next Save;
-        // the refetch brings `type_locked` with it.
-        form.resetField('campaign_type_id', {
-          defaultValue: campaign.campaign_type_id,
+  // The Campaign language card replaces Spend & language; off, the page is
+  // as it was and Save round-trips the language like any other field.
+  const languageEnabled = useFeatureFlag('campaign-language')
+  const languages = useLanguages()
+  // The confirm step on Save while a new language waits for an answer.
+  const [confirming, setConfirming] = useState<{
+    preview: LanguageChangePreview
+    resolve: (ok: boolean) => void
+  } | null>(null)
+
+  /**
+   * A new language asks once more before it is saved, when it has something
+   * to redo: re-reading the assets uses the monthly allowance. Cancel answers
+   * false and the change stays pending on the page. A preview that can't be
+   * read doesn't block the save.
+   */
+  const confirmLanguage = useCallback(
+    async (language: string): Promise<boolean> => {
+      const preview = await qc
+        .fetchQuery({
+          queryKey: ['campaigns', campaign.id, 'language-change', language],
+          queryFn: () => getLanguageChangePreview(campaign.id, language),
         })
-        setChangingType(false)
-        qc.invalidateQueries({ queryKey: campaignKey(campaign.id) })
-        toast.error(t('campaigns.type.lockedToastTitle'), {
-          description: t('campaigns.type.lockedToastBody'),
-        })
-      } else {
-        // What the mutation cache would have said (CON-164).
-        // `apiJson` always throws with a message written for the user.
-        toast.error(err instanceof Error ? err.message : String(err))
+        .catch(() => null)
+      if (!preview || preview.assets_to_reread + preview.ideas_to_replace === 0)
+        return true
+      const ok = await new Promise<boolean>((resolve) =>
+        setConfirming({ preview, resolve }),
+      )
+      setConfirming(null)
+      return ok
+    },
+    [campaign.id, qc],
+  )
+
+  /**
+   * Saves the page. `holdLanguage` keeps a changed language out of the save
+   * and pending on the page: the assistant's pre-turn flush lands every other
+   * edit without a dialog in the middle of a turn.
+   */
+  const saveWith = useCallback(
+    async ({ holdLanguage = false } = {}) => {
+      const v = form.getValues()
+      const languageChanged =
+        languageEnabled && v.language !== campaign.language
+      if (
+        languageChanged &&
+        !holdLanguage &&
+        !(await confirmLanguage(v.language))
+      )
+        return
+      const language =
+        languageChanged && holdLanguage ? campaign.language : v.language
+      const payload = campaignToPayload(campaign, {
+        description: v.description,
+        target_persona: v.target_persona,
+        key_messages: v.key_messages,
+        tone_guidelines: v.tone_guidelines,
+        campaign_type_id: v.campaign_type_id,
+        start_date: toISODateTime(v.start_date),
+        end_date: toISODateTime(v.end_date),
+        estimated_post_count: toNumberOrNull(v.estimated_post_count),
+        goal_cadence: v.goal_cadence,
+        publishing_time: v.publishing_time,
+        timezone: v.timezone,
+        publishing_days: v.publishing_days,
+        spread_minutes: v.spread_minutes,
+        budget: toNumberOrNull(v.budget),
+        currency: v.currency,
+        language,
+        target_platforms: v.target_platforms,
+      })
+      let saved
+      try {
+        saved = await updateCampaign({ id: campaign.id, payload })
+      } catch (err) {
+        if (err instanceof ApiError && err.code === 'campaign_type_locked') {
+          // A post was planned against the phases since this page loaded. Put
+          // the type back and leave everything else dirty for the next Save;
+          // the refetch brings `type_locked` with it.
+          form.resetField('campaign_type_id', {
+            defaultValue: campaign.campaign_type_id,
+          })
+          setChangingType(false)
+          qc.invalidateQueries({ queryKey: campaignKey(campaign.id) })
+          toast.error(t('campaigns.type.lockedToastTitle'), {
+            description: t('campaigns.type.lockedToastBody'),
+          })
+        } else if (
+          err instanceof ApiError &&
+          err.code === 'unsupported_language'
+        ) {
+          // The catalog moved under the page. Put the saved language back and
+          // leave everything else dirty for the next Save.
+          form.resetField('language', { defaultValue: campaign.language })
+          toast.error(t('campaigns.language.unsupportedTitle'), {
+            description: t('campaigns.language.unsupportedBody', {
+              language: nativeLanguageName(
+                languages.data?.languages,
+                campaign.language,
+              ),
+            }),
+          })
+        } else {
+          // What the mutation cache would have said (CON-164).
+          // `apiJson` always throws with a message written for the user.
+          toast.error(err instanceof Error ? err.message : String(err))
+        }
+        throw err
       }
-      throw err
-    }
-    // Re-baseline so the form is pristine against what was just saved.
-    form.reset(v)
-    // A type change, or dates that left a phase no days, drop a hand-edited
-    // plan back to the even split. The campaign's invalidation re-reads it;
-    // this says why the dates below just moved.
-    if (saved.phase_plan_reset) {
-      toast.info(t('campaigns.phases.resetBySave'))
-    }
-  }, [campaign, form, qc, t, updateCampaign])
+      // Re-baseline so the form is pristine against what was just saved — all
+      // but a held language, which stays pending for the page's own Save.
+      if (languageChanged && holdLanguage) {
+        form.reset({ ...v, language: campaign.language })
+        form.setValue('language', v.language, { shouldDirty: true })
+      } else {
+        form.reset(v)
+      }
+      if (languageChanged && !holdLanguage) markReread(campaign.id, v.language)
+      // A type change, or dates that left a phase no days, drop a hand-edited
+      // plan back to the even split. The campaign's invalidation re-reads it;
+      // this says why the dates below just moved.
+      if (saved.phase_plan_reset) {
+        toast.info(t('campaigns.phases.resetBySave'))
+      }
+    },
+    [
+      campaign,
+      confirmLanguage,
+      form,
+      languageEnabled,
+      languages.data,
+      qc,
+      t,
+      updateCampaign,
+    ],
+  )
+  const save = useCallback(() => saveWith(), [saveWith])
   useRegisterSettingsSave('campaign-strategy', isDirty, save)
 
   /**
@@ -269,13 +361,17 @@ export function CampaignStrategyForm({ campaign }: Props) {
   // rewrite the user did not see happen.
   const flushIfDirty = useCallback(async () => {
     if (!form.formState.isDirty) return
+    // A new language alone has nothing to land before the turn: it waits for
+    // the page's Save and its confirm step.
+    const dirty = Object.keys(form.formState.dirtyFields)
+    if (dirty.length === 1 && dirty[0] === 'language') return
     try {
-      await save()
+      await saveWith({ holdLanguage: true })
     } catch {
       // Toasted by the mutation-cache default (CON-164); swallowed here so a
       // rejection can't escape into the assistant turn awaiting this flush.
     }
-  }, [form, save])
+  }, [form, saveWith])
   useEffect(
     () => registerPendingSave(campaign.id, flushIfDirty),
     [campaign.id, flushIfDirty],
@@ -317,6 +413,10 @@ export function CampaignStrategyForm({ campaign }: Props) {
               constraint on how much of it goes out and where, and reads as
               bookkeeping without the claim it is serving. */}
             <MessagingCard campaign={campaign} />
+
+            {/* Second, under what the campaign says: the language decides
+              every word Ogen writes for it. */}
+            {languageEnabled && <CampaignLanguageCard campaign={campaign} />}
 
             <Card title={t('campaigns.strategy.commitment')} capped>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">
@@ -476,55 +576,57 @@ export function CampaignStrategyForm({ campaign }: Props) {
               the reason they are last rather than on the settings page —
               budget is a spend the campaign is planned against, not a property
               of the record like its name. */}
-            <Card title={t('campaigns.strategy.spend')} capped>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">
-                <FormField
-                  control={form.control}
-                  name="budget"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Budget</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          placeholder="e.g. 5000"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="currency"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Currency</FormLabel>
-                      <FormControl>
-                        <Input placeholder="USD" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="language"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Language</FormLabel>
-                      <FormControl>
-                        <Input placeholder="en" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </Card>
+            {!languageEnabled && (
+              <Card title={t('campaigns.strategy.spend')} capped>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">
+                  <FormField
+                    control={form.control}
+                    name="budget"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Budget</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            placeholder="e.g. 5000"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="currency"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Currency</FormLabel>
+                        <FormControl>
+                          <Input placeholder="USD" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="language"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Language</FormLabel>
+                        <FormControl>
+                          <Input placeholder="en" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </Card>
+            )}
 
             {/* Last, because it is the half of Strategy this campaign shares
               with every other: the Foundation, which Strategy is for all
@@ -544,6 +646,23 @@ export function CampaignStrategyForm({ campaign }: Props) {
           </PageColumns>
         </fieldset>
       </form>
+      {languageEnabled && (
+        <LanguageChangeDialog
+          open={confirming !== null}
+          campaignName={campaign.name}
+          language={nativeLanguageName(
+            languages.data?.languages,
+            form.getValues('language'),
+          )}
+          oldLanguage={nativeLanguageName(
+            languages.data?.languages,
+            campaign.language,
+          )}
+          preview={confirming?.preview ?? null}
+          onConfirm={() => confirming?.resolve(true)}
+          onCancel={() => confirming?.resolve(false)}
+        />
+      )}
     </Form>
   )
 }

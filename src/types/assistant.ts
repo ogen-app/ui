@@ -104,11 +104,22 @@ export type Touched = { kind: string; id?: string }
  */
 export type AssistantResultDetails = {
   /** Planning writes ideas, not posts (CON-449). */
-  contentPlan?: { ideaCount: number; warnings: string[]; grounding?: Grounding }
+  contentPlan?: {
+    ideaCount: number
+    warnings: string[]
+    grounding?: Grounding
+    /**
+     * The ISO 639-1 language the plan was written in (CON-612): the
+     * campaign's, or the one the request asked for.
+     */
+    language?: string
+  }
   generatedPosts?: {
     ideaCount: number
     warnings: string[]
     grounding?: Grounding
+    /** The language the ideas were written in; see `contentPlan.language`. */
+    language?: string
     /** The days the ideas target, YYYY-MM-DD (CON-483). */
     windowStart?: string
     windowEnd?: string

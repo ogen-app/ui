@@ -55,6 +55,8 @@ import { telegram } from './es/telegram'
 import { pinterest } from './es/pinterest'
 import { postTo } from './es/postTo'
 import { feedback } from './es/feedback'
+import { languagePicker } from './es/languagePicker'
+import { postLanguage } from './es/postLanguage'
 
 export const es: Translation = {
   common,
@@ -99,4 +101,6 @@ export const es: Translation = {
   pinterest,
   postTo,
   feedback,
+  languagePicker,
+  postLanguage,
 }

@@ -318,6 +318,18 @@ export type Post = {
    */
   content_format: ContentFormatId | null
   /**
+   * The ISO 639-1 language the body is written in (CON-612): set when a flow
+   * writes the post, then what Post quality detects. Server-owned; empty when
+   * unknown. Optional because a client-built post has none yet.
+   */
+  language?: string
+  /**
+   * The language the owner chose to keep although it isn't the campaign's;
+   * empty when none. Quiets the mismatch notice until the body changes to yet
+   * another language.
+   */
+  language_kept?: string
+  /**
    * The series it was made for (CON-496) — set when it is compiled or drafted
    * from a series idea, `null` otherwise. Server-owned here: presence-aware on
    * the PUT, so `postToPayload` leaves it out and an autosave can't clear it.

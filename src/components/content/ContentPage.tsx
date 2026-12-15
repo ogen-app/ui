@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CampaignRereadStrip } from '@/components/campaigns/CampaignRereadStrip'
 import { TextAction } from '@/components/assistant/blocks'
 import { useAddSourceRequestStore } from '@/stores/addSourceRequestStore'
 import { useAssistantStore } from '@/stores/assistantStore'
@@ -654,6 +655,11 @@ export function ContentPage({
                   {t('content.page.back')}
                 </TextAction>
               </p>
+            )}
+            {/* Only while a new language is re-reading this campaign's
+                assets. */}
+            {campaignId && (
+              <CampaignRereadStrip campaignId={campaignId} className="mt-3" />
             )}
             {/* `awaiting`, not `isLoading` — see `lib/fetched`. This is the
                 branch the bug was in: a read that failed while the tab was in the

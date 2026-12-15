@@ -45,7 +45,22 @@ export type QualityDimension = {
   contribution: number
 }
 
-export type QualityResult = Record<QualityDimensionKey, QualityDimension>
+/**
+ * The body's language against the campaign's (CON-612/613). `detected` is the
+ * ISO 639-1 code the assessment read; `mismatch` is recomputed on every read
+ * against the campaign's language and the language the owner kept, so keeping
+ * it clears the flag without a new run. Absent on rows assessed before
+ * detection, and when the code was outside the catalog.
+ */
+export type QualityLanguage = {
+  detected: string
+  campaign: string
+  mismatch: boolean
+}
+
+export type QualityResult = Record<QualityDimensionKey, QualityDimension> & {
+  language?: QualityLanguage
+}
 
 /**
  * What started the run that produced the stored score: the author asking, or

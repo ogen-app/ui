@@ -11,6 +11,7 @@ import {
   type OverviewHandlers,
 } from '@/components/campaigns/overview/CampaignOverview.tsx'
 import { CampaignAnalytics } from '@/components/campaigns/overview/CampaignAnalytics'
+import { CampaignRereadStrip } from '@/components/campaigns/CampaignRereadStrip'
 import { GridCell, PageGrid } from '@/components/page-primitives/PageGrid'
 import { Skeleton } from '@/components/ui/skeleton.tsx'
 import {
@@ -118,6 +119,8 @@ function CampaignOverviewScreen() {
 
   return (
     <>
+      {/* Only while a new language is re-reading the campaign's assets. */}
+      <CampaignRereadStrip campaignId={campaignId} className="mb-4" />
       <CampaignOverview
         model={model}
         campaignId={campaignId}

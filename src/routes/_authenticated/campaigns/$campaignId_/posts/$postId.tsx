@@ -51,6 +51,7 @@ import {
 import { PostFirstCommentCard } from '@/components/posts/firstComment/PostFirstCommentCard'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useSplitThread } from '@/hooks/useSplitThread'
+import { usePostLanguage } from '@/hooks/usePostLanguage'
 import { duplicateTargets, splitOffer } from '@/lib/threadSplit'
 import { contentLimitFor } from '@/lib/platformLimits'
 import type { PostTab } from '@/lib/postTabs'
@@ -1034,6 +1035,8 @@ function PostEditorSurface({
   // is the server's; the rewrite is the assistant's, asked in this post's own
   // thread like anything else typed there.
   const splitter = useSplitThread({ post: doc, serverWrite })
+  // Post quality's answers to a post in another language than its campaign's.
+  const postLanguage = usePostLanguage({ post: doc, serverWrite })
   const offer = splitOffer({
     locked,
     sequence: isSequence,
@@ -1501,6 +1504,8 @@ function PostEditorSurface({
             onDownloadMarkdown={handleDownloadMarkdown}
             onDeletePost={() => setDeleteOpen(true)}
             telegram={telegramBar}
+            language={doc.language}
+            campaignLanguage={campaignQuery.data?.language}
           />
           <ScrollArea
             className="min-h-0 flex-1"
@@ -1964,6 +1969,11 @@ function PostEditorSurface({
               assessError={quality.assessError}
               exhausted={quality.exhausted}
               locked={locked}
+              language={{
+                onTranslate: postLanguage.translate,
+                onKeep: postLanguage.keep,
+                busy: postLanguage.busy,
+              }}
               highlight={
                 highlights.active
                   ? {
