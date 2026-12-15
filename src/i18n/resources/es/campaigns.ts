@@ -15,6 +15,12 @@ export const campaigns: Translation['campaigns'] = {
     deactivateAll: 'Desactivar todas',
   },
   create: {
+    title: 'Nueva campaña',
+    name: 'Nombre de la campaña',
+    namePlaceholder: 'p. ej., Lanzamiento de primavera',
+    type: 'Tipo de campaña',
+    typeExplainer:
+      'El tipo fija las fases con las que se planifica y escribe tu contenido, así que da forma a cada publicación de la campaña. Elige el resultado que buscas: después no es fácil cambiarlo.',
     submit: 'Crear campaña',
     language: {
       workspace:

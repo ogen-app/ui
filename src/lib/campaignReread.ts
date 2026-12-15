@@ -1,7 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { AssetListItem } from '@/types/assetList'
-import { isLensWaiting } from './assetAnalysis'
-import { retrievability } from './campaignSources'
+import type { AssetsState } from '@/services/api/content'
 
 /**
  * Re-reading a campaign's assets after its language changed (CON-613, board
@@ -11,14 +9,14 @@ import { retrievability } from './campaignSources'
  * Which campaigns are being re-read is remembered for this session only, set
  * by the Strategy save that changed the language. A reload during a re-run
  * loses it: the strip is gone, and the per-asset "Analysing" states on the
- * Assets page are what still show the work going on. No event of its own is
- * needed — `asset.analysis.updated` already refreshes the asset lists.
+ * Assets page are what still show the work going on. The counts come from the
+ * server's assets state for the campaign, never from loading the asset list.
  */
 
 /** A re-read under way: its language, and when the change was saved. */
 export interface Reread {
   language: string
-  /** `Date.now()` at the save; only asset rows read after it can end it. */
+  /** `Date.now()` at the save; only counts read from then on can end it. */
   since: number
 }
 
@@ -56,37 +54,31 @@ export function useReread(campaignId: string): Reread | null {
 }
 
 /**
- * Whether the asset list proves the re-read finished: rows read after the
- * change was saved, every page of them, and none still in flight. A list
- * cached from before the change, or one with pages still to load, proves
- * nothing — a campaign's oldest asset can be the last one still being read.
+ * How far the re-read has got, from the server's counts of the campaign's
+ * lenses (`GET /api/content-bank/assets-state?campaign_id=…`): every lens the
+ * campaign has, and those still pending or running.
  */
-export function rereadFinished(
-  reread: Reread,
-  list: { updatedAt: number; hasMore: boolean; inFlight: number },
-): boolean {
-  return list.updatedAt > reread.since && !list.hasMore && list.inFlight === 0
+export function rereadProgress(
+  state: Pick<
+    AssetsState,
+    'analysed' | 'waiting' | 'analysing' | 'analysisFailed' | 'skipped'
+  >,
+): { inFlight: number; total: number } {
+  const inFlight = state.waiting + state.analysing
+  return {
+    inFlight,
+    total: inFlight + state.analysed + state.analysisFailed + state.skipped,
+  }
 }
 
 /**
- * How far the re-read has got over the campaign's asset rows: the rows with a
- * campaign lens, and those still on their way — an asset still being read, or
- * a lens pending or running.
+ * Whether the counts prove the re-read finished: read after the change was
+ * saved, and nothing still pending or running. Counts cached from before the
+ * change prove nothing — they describe the lenses in the old language.
  */
-export function rereadProgress(
-  rows: Pick<AssetListItem, 'status' | 'analysis_status'>[],
-): { inFlight: number; total: number } {
-  let inFlight = 0
-  let total = 0
-  for (const row of rows) {
-    if (row.analysis_status == null) continue
-    total++
-    if (
-      retrievability(row.status) === 'waiting' ||
-      isLensWaiting({ status: row.analysis_status })
-    ) {
-      inFlight++
-    }
-  }
-  return { inFlight, total }
+export function rereadFinished(
+  reread: Reread,
+  counts: { updatedAt: number; inFlight: number },
+): boolean {
+  return counts.updatedAt >= reread.since && counts.inFlight === 0
 }

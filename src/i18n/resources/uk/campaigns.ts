@@ -17,6 +17,12 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
     deactivateAll: 'Вимкнути всі',
   },
   create: {
+    title: 'Нова кампанія',
+    name: 'Назва кампанії',
+    namePlaceholder: 'напр., Весняний запуск продукту',
+    type: 'Тип кампанії',
+    typeExplainer:
+      'Тип задає фази, за якими планується й пишеться ваш контент, тож він визначає кожен допис кампанії. Оберіть результат, якого прагнете, — згодом змінити його непросто.',
     submit: 'Створити кампанію',
     language: {
       workspace:

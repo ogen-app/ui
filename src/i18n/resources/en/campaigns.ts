@@ -13,6 +13,12 @@ export const campaigns = {
     deactivateAll: 'Deactivate all',
   },
   create: {
+    title: 'New campaign',
+    name: 'Campaign name',
+    namePlaceholder: 'e.g. Spring product launch',
+    type: 'Campaign type',
+    typeExplainer:
+      'The type sets the phases your content is planned and written against, so it shapes every post the campaign produces. Pick the outcome you’re after — you can’t easily change it later.',
     submit: 'Create campaign',
     /** The New campaign dialog's language field (CON-613), by where its default came from. */
     language: {

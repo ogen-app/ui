@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { formatList } from '@/lib/intl'
 import {
   targetedBefore,
   useAssistantRemovalStore,
 } from '@/stores/assistantRemovalStore'
 import { useTranslation } from 'react-i18next'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
 import { Input } from '@/components/ui/input'
@@ -161,11 +161,26 @@ export function CampaignStrategyForm({ campaign }: Props) {
   // as it was and Save round-trips the language like any other field.
   const languageEnabled = useFeatureFlag('campaign-language')
   const languages = useLanguages()
-  // The confirm step on Save while a new language waits for an answer.
+  // The confirm step on Save while a new language waits for an answer, bound
+  // to the language it was opened for.
   const [confirming, setConfirming] = useState<{
+    language: string
     preview: LanguageChangePreview
     resolve: (ok: boolean) => void
   } | null>(null)
+  // The open confirmation's answer, so leaving the page can answer it: the
+  // campaign's Save waits on every card, and an unanswered one would leave
+  // it spinning for good.
+  const pendingAnswer = useRef<((ok: boolean) => void) | null>(null)
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      pendingAnswer.current?.(false)
+      pendingAnswer.current = null
+    }
+  }, [])
 
   /**
    * A new language asks once more before it is saved, when it has something
@@ -188,15 +203,29 @@ export function CampaignStrategyForm({ campaign }: Props) {
         })
         return false
       }
+      // The page was left, or another language was picked, while the preview
+      // loaded: this one is no longer the change being saved.
+      if (!mounted.current || form.getValues('language') !== language)
+        return false
       if (preview.assets_to_reread + preview.ideas_to_replace === 0) return true
-      const ok = await new Promise<boolean>((resolve) =>
-        setConfirming({ preview, resolve }),
-      )
-      setConfirming(null)
+      const ok = await new Promise<boolean>((resolve) => {
+        pendingAnswer.current = resolve
+        setConfirming({ language, preview, resolve })
+      })
+      pendingAnswer.current = null
+      if (mounted.current) setConfirming(null)
       return ok
     },
-    [campaign.id, qc, t],
+    [campaign.id, form, qc, t],
   )
+
+  // Picking another language while the confirmation is open cancels it; the
+  // newer pick stays pending for the next Save.
+  const pickedLanguage = useWatch({ control: form.control, name: 'language' })
+  useEffect(() => {
+    if (confirming && pickedLanguage !== confirming.language)
+      confirming.resolve(false)
+  }, [confirming, pickedLanguage])
 
   /**
    * Saves the page. `holdLanguage` keeps a changed language out of the save
@@ -205,15 +234,17 @@ export function CampaignStrategyForm({ campaign }: Props) {
    */
   const saveWith = useCallback(
     async ({ holdLanguage = false } = {}) => {
-      const v = form.getValues()
+      let v = form.getValues()
       const languageChanged =
         languageEnabled && v.language !== campaign.language
-      if (
-        languageChanged &&
-        !holdLanguage &&
-        !(await confirmLanguage(v.language))
-      )
-        return
+      if (languageChanged && !holdLanguage) {
+        if (!(await confirmLanguage(v.language))) return
+        // Saves what was confirmed: the language the dialog named, and every
+        // other field as it is now.
+        const confirmed = v.language
+        v = form.getValues()
+        if (v.language !== confirmed) return
+      }
       const language =
         languageChanged && holdLanguage ? campaign.language : v.language
       const payload = campaignToPayload(campaign, {
@@ -674,7 +705,7 @@ export function CampaignStrategyForm({ campaign }: Props) {
           campaignName={campaign.name}
           language={nativeLanguageName(
             languages.data?.languages,
-            form.getValues('language'),
+            confirming?.language ?? form.getValues('language'),
           )}
           oldLanguage={nativeLanguageName(
             languages.data?.languages,
