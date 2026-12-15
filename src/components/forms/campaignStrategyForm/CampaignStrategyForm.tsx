@@ -181,6 +181,16 @@ export function CampaignStrategyForm({ campaign }: Props) {
       pendingAnswer.current = null
     }
   }, [])
+  // The campaign this form is showing now. The route keys the form by the
+  // campaign, so this only moves if a caller reuses one instance; a save that
+  // started on another campaign is answered no and goes nowhere.
+  const campaignNow = useRef(campaign.id)
+  useEffect(() => {
+    if (campaignNow.current === campaign.id) return
+    campaignNow.current = campaign.id
+    pendingAnswer.current?.(false)
+    pendingAnswer.current = null
+  }, [campaign.id])
 
   /**
    * A new language asks once more before it is saved, when it has something
@@ -205,7 +215,11 @@ export function CampaignStrategyForm({ campaign }: Props) {
       }
       // The page was left, or another language was picked, while the preview
       // loaded: this one is no longer the change being saved.
-      if (!mounted.current || form.getValues('language') !== language)
+      if (
+        !mounted.current ||
+        campaignNow.current !== campaign.id ||
+        form.getValues('language') !== language
+      )
         return false
       if (preview.assets_to_reread + preview.ideas_to_replace === 0) return true
       const ok = await new Promise<boolean>((resolve) => {
@@ -243,7 +257,8 @@ export function CampaignStrategyForm({ campaign }: Props) {
         // other field as it is now.
         const confirmed = v.language
         v = form.getValues()
-        if (v.language !== confirmed) return
+        if (v.language !== confirmed || campaignNow.current !== campaign.id)
+          return
       }
       const language =
         languageChanged && holdLanguage ? campaign.language : v.language

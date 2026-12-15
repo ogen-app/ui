@@ -221,10 +221,13 @@ export function TelegramFailureNotice({
   chat,
   bot,
   onRetry,
+  retryDisabled = false,
 }: {
   chat: string
   bot: string
   onRetry?: () => void
+  /** Holds Retry while something else is about to rewrite the post. */
+  retryDisabled?: boolean
 }) {
   const { t } = useTranslation()
   return (
@@ -249,7 +252,13 @@ export function TelegramFailureNotice({
         </ol>
         {onRetry && (
           <div>
-            <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={retryDisabled}
+              onClick={onRetry}
+            >
               <ArrowsClockwiseIcon />
               <span>{t('telegram.failure.retry')}</span>
             </Button>

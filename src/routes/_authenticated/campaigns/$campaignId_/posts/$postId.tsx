@@ -1543,6 +1543,7 @@ function PostEditorSurface({
                           }
                         : undefined
                     }
+                    retryDisabled={statusBusy || postLanguage.translating}
                   />
                 ) : isPinterest && pinFailureCode(doc) ? (
                   <PinOutcomeNotice
@@ -1560,6 +1561,9 @@ function PostEditorSurface({
                               else void retry.run()
                             }
                           : undefined,
+                      // A retry is a status change: a translation landing
+                      // later would put the post back as it was.
+                      retryDisabled: statusBusy || postLanguage.translating,
                       onPickBoard: () => {
                         setTab('overview')
                         setBoardPickerOpen(true)

@@ -237,6 +237,9 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
       'Перечитуємо матеріали мовою {{language}} · готово {{done}} з {{formatted}}',
     reread_other:
       'Перечитуємо матеріали мовою {{language}} · готово {{done}} з {{formatted}}',
+    rereadFailed:
+      'Не вдалося перевірити, як просувається перечитування мовою {{language}}.',
+    rereadRetry: 'Спробувати ще раз',
   },
   strategy: {
     commitment: 'Зобовʼязання',

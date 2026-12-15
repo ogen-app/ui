@@ -14,6 +14,8 @@ import { pinFailureCode } from './pinRules'
 export type PinOutcomeActions = {
   onEditLink: () => void
   onRetry?: () => void
+  /** Holds Retry while something else is about to rewrite the post. */
+  retryDisabled?: boolean
   onPickBoard: () => void
   onAnotherTime: () => void
   onRewriteTitle?: () => void
@@ -62,6 +64,7 @@ export function PinOutcomeNotice({
               type="button"
               size="sm"
               variant="outline"
+              disabled={actions.retryDisabled}
               onClick={actions.onRetry}
             >
               <ArrowsClockwiseIcon />

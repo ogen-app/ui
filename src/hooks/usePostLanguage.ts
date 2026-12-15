@@ -1,9 +1,10 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { postKey, type ServerWrite } from '@/hooks/usePost'
 import { postAssessmentKey } from '@/hooks/usePostAssessment'
 import { languageName } from '@/lib/languages'
+import { registerPendingSave } from '@/lib/pendingSaves'
 import { landSavedPost } from '@/lib/postCache'
 import { localWriteKey, postVersionsKey } from '@/lib/queryKeys'
 import { ApiError } from '@/services/api/errors'
@@ -119,7 +120,20 @@ export function usePostLanguage({
     onError: (error) => refused(error, t('postLanguage.errors.keep')),
   })
 
-  const { mutate: runTranslate } = translateMutation
+  // The translation in flight, for the pre-turn barrier: an assistant turn
+  // (or a version restore) flushes this post's pending saves before it writes,
+  // and a translation landing after it would replace that newer body with the
+  // translated one. Awaiting it there makes the turn wait until it settles.
+  const inFlight = useRef<Promise<unknown> | null>(null)
+  useEffect(
+    () =>
+      registerPendingSave(post.id, async () => {
+        await inFlight.current
+      }),
+    [post.id],
+  )
+
+  const { mutateAsync: runTranslate } = translateMutation
   const { mutate: runKeep } = keepMutation
   return {
     /** Rewrites the post in `language` as a new version. */
@@ -130,7 +144,14 @@ export function usePostLanguage({
           mutationKey: localWriteKey(postKey(post.id)),
           exact: true,
         })
-        if (writing === 0) runTranslate(language)
+        if (writing !== 0) return
+        // Failures are toasted by the mutation's `onError`; the barrier only
+        // needs to know when it settled.
+        const running = runTranslate(language).catch(() => undefined)
+        inFlight.current = running
+        void running.finally(() => {
+          if (inFlight.current === running) inFlight.current = null
+        })
       },
       [runTranslate, qc, post.id],
     ),
