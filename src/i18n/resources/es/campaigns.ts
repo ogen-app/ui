@@ -117,29 +117,35 @@ export const campaigns: Translation['campaigns'] = {
       'Elige el idioma en el que debe escribir Ogen. Hasta entonces, escribe en inglés.',
     previewLoading: 'Calculando qué cambia…',
     previewAssets_one:
-      'Al guardar, Ogen vuelve a leer en {{language}} {{count}} recurso de esta campaña y reescribe su resumen.',
+      'Al guardar, Ogen vuelve a leer en {{language}} {{formatted}} recurso de esta campaña y reescribe su resumen.',
     previewAssets_other:
-      'Al guardar, Ogen vuelve a leer en {{language}} los {{count}} recursos de esta campaña y reescribe sus resúmenes.',
-    previewIdeas_one: '{{count}} idea sin decidir se sustituye por una nueva.',
+      'Al guardar, Ogen vuelve a leer en {{language}} los {{formatted}} recursos de esta campaña y reescribe sus resúmenes.',
+    previewIdeas_one:
+      '{{formatted}} idea sin decidir se sustituye por una nueva.',
     previewIdeas_other:
-      '{{count}} ideas sin decidir se sustituyen por otras nuevas.',
+      '{{formatted}} ideas sin decidir se sustituyen por otras nuevas.',
     previewStays:
       'Se quedan en {{old}}: ideas guardadas {{kept}} · borradores {{drafts}} · publicaciones programadas o publicadas {{scheduled}}.',
     previewNothing:
       'No hay nada que rehacer: esta campaña aún no tiene resúmenes de recursos ni ideas abiertas. Lo que Ogen escriba a partir de ahora será en {{language}}.',
+    previewFailed: 'No se pudo calcular qué cambia.',
+    previewRetry: 'Reintentar',
+    previewFailedTitle: 'El idioma aún no se ha guardado',
+    previewFailedBody:
+      'Ogen no pudo calcular qué rehace el cambio de idioma, así que no se cambió nada. Vuelve a guardar en un momento.',
     dialog: {
       title: '¿Escribir esta campaña en {{language}}?',
       body: 'A partir de ahora, Ogen escribe en {{language}} las ideas, el brief, los planes, los borradores y las ediciones del Asistente de {{campaign}}.',
-      assets_one: 'Se reescribe {{count}} resumen de recurso.',
-      assets_other: 'Se reescriben {{count}} resúmenes de recursos.',
+      assets_one: 'Se reescribe {{formatted}} resumen de recurso.',
+      assets_other: 'Se reescriben {{formatted}} resúmenes de recursos.',
       allowance_one:
-        'Esto usa {{count}} de los {{left}} análisis de recursos que te quedan este mes.',
+        'Esto usa {{formatted}} de los {{left}} análisis de recursos que te quedan este mes.',
       allowance_other:
-        'Esto usa {{count}} de los {{left}} análisis de recursos que te quedan este mes.',
+        'Esto usa {{formatted}} de los {{left}} análisis de recursos que te quedan este mes.',
       ideas_one:
-        '{{count}} idea sin decidir se sustituye por una nueva en {{language}}.',
+        '{{formatted}} idea sin decidir se sustituye por una nueva en {{language}}.',
       ideas_other:
-        '{{count}} ideas sin decidir se sustituyen por otras nuevas en {{language}}.',
+        '{{formatted}} ideas sin decidir se sustituyen por otras nuevas en {{language}}.',
       stays:
         'Las ideas guardadas ({{kept}}), los borradores ({{drafts}}) y las publicaciones programadas o publicadas ({{scheduled}}) se quedan en {{old}}.',
       cancel: 'Cancelar',
@@ -148,9 +154,9 @@ export const campaigns: Translation['campaigns'] = {
     unsupportedTitle: 'Ogen no escribe en ese idioma',
     unsupportedBody: 'La campaña sigue en {{language}}.',
     reread_one:
-      'Releyendo recursos en {{language}} · {{done}} de {{count}} listo',
+      'Releyendo recursos en {{language}} · {{done}} de {{formatted}} listo',
     reread_other:
-      'Releyendo recursos en {{language}} · {{done}} de {{count}} listos',
+      'Releyendo recursos en {{language}} · {{done}} de {{formatted}} listos',
   },
   strategy: {
     commitment: 'El compromiso',

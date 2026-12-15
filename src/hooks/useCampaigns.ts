@@ -179,6 +179,8 @@ function useArchiveMutation(
       qc.invalidateQueries({ queryKey: ARCHIVED_CAMPAIGNS_KEY })
       qc.invalidateQueries({ queryKey: CAMPAIGN_SUMMARIES_KEY })
       qc.invalidateQueries({ queryKey: campaignKey(id) })
+      // The workspace's languages are counted over its live campaigns.
+      qc.invalidateQueries({ queryKey: LANGUAGES_KEY })
       // The cap is on *active* campaigns, so archiving frees one and bringing
       // it back spends one.
       invalidateEntitlements(qc)
@@ -205,6 +207,7 @@ export function useDeleteCampaign() {
       qc.invalidateQueries({ queryKey: CAMPAIGNS_KEY })
       qc.invalidateQueries({ queryKey: ARCHIVED_CAMPAIGNS_KEY })
       qc.invalidateQueries({ queryKey: CAMPAIGN_SUMMARIES_KEY })
+      qc.invalidateQueries({ queryKey: LANGUAGES_KEY })
       invalidateEntitlements(qc)
     },
   })

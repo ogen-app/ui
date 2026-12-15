@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { ModalContainer } from '@/components/ui/modal'
+import { counted, formatNumber } from '@/lib/intl'
 import type { LanguageChangePreview } from '@/types/languages'
 
 /**
@@ -38,7 +39,7 @@ export function LanguageChangeDialog({
       title={t('campaigns.language.dialog.title', { language })}
       size="small"
     >
-      <div className="flex flex-col gap-4 text-sm">
+      <div className="flex flex-col gap-4 text-sm text-foreground">
         <p>
           {t('campaigns.language.dialog.body', {
             campaign: campaignName,
@@ -49,15 +50,16 @@ export function LanguageChangeDialog({
           <ul className="flex list-disc flex-col gap-1 pl-5">
             {preview.assets_to_reread > 0 && (
               <li>
-                {t('campaigns.language.dialog.assets', {
-                  count: preview.assets_to_reread,
-                })}
+                {t(
+                  'campaigns.language.dialog.assets',
+                  counted(preview.assets_to_reread),
+                )}
                 {preview.analyses_left_this_month != null && (
                   <>
                     {' '}
                     {t('campaigns.language.dialog.allowance', {
-                      count: preview.assets_to_reread,
-                      left: preview.analyses_left_this_month,
+                      ...counted(preview.assets_to_reread),
+                      left: formatNumber(preview.analyses_left_this_month),
                     })}
                   </>
                 )}
@@ -66,17 +68,17 @@ export function LanguageChangeDialog({
             {preview.ideas_to_replace > 0 && (
               <li>
                 {t('campaigns.language.dialog.ideas', {
-                  count: preview.ideas_to_replace,
+                  ...counted(preview.ideas_to_replace),
                   language,
                 })}
               </li>
             )}
-            <li className="text-secondary-foreground">
+            <li>
               {t('campaigns.language.dialog.stays', {
                 old: oldLanguage,
-                kept: preview.ideas_kept,
-                drafts: preview.drafts,
-                scheduled: preview.scheduled_or_published,
+                kept: formatNumber(preview.ideas_kept),
+                drafts: formatNumber(preview.drafts),
+                scheduled: formatNumber(preview.scheduled_or_published),
               })}
             </li>
           </ul>

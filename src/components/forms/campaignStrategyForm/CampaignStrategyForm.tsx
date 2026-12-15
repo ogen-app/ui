@@ -171,7 +171,8 @@ export function CampaignStrategyForm({ campaign }: Props) {
    * A new language asks once more before it is saved, when it has something
    * to redo: re-reading the assets uses the monthly allowance. Cancel answers
    * false and the change stays pending on the page. A preview that can't be
-   * read doesn't block the save.
+   * read is no answer either: the change stays pending and the toast says
+   * why, rather than redoing work nobody was shown.
    */
   const confirmLanguage = useCallback(
     async (language: string): Promise<boolean> => {
@@ -181,15 +182,20 @@ export function CampaignStrategyForm({ campaign }: Props) {
           queryFn: () => getLanguageChangePreview(campaign.id, language),
         })
         .catch(() => null)
-      if (!preview || preview.assets_to_reread + preview.ideas_to_replace === 0)
-        return true
+      if (!preview) {
+        toast.error(t('campaigns.language.previewFailedTitle'), {
+          description: t('campaigns.language.previewFailedBody'),
+        })
+        return false
+      }
+      if (preview.assets_to_reread + preview.ideas_to_replace === 0) return true
       const ok = await new Promise<boolean>((resolve) =>
         setConfirming({ preview, resolve }),
       )
       setConfirming(null)
       return ok
     },
-    [campaign.id, qc],
+    [campaign.id, qc, t],
   )
 
   /**
@@ -362,16 +368,17 @@ export function CampaignStrategyForm({ campaign }: Props) {
   const flushIfDirty = useCallback(async () => {
     if (!form.formState.isDirty) return
     // A new language alone has nothing to land before the turn: it waits for
-    // the page's Save and its confirm step.
+    // the page's Save and its confirm step. With the flag off the language is
+    // an ordinary field and lands like the rest.
     const dirty = Object.keys(form.formState.dirtyFields)
-    if (dirty.length === 1 && dirty[0] === 'language') return
+    if (languageEnabled && dirty.length === 1 && dirty[0] === 'language') return
     try {
       await saveWith({ holdLanguage: true })
     } catch {
       // Toasted by the mutation-cache default (CON-164); swallowed here so a
       // rejection can't escape into the assistant turn awaiting this flush.
     }
-  }, [form, saveWith])
+  }, [form, languageEnabled, saveWith])
   useEffect(
     () => registerPendingSave(campaign.id, flushIfDirty),
     [campaign.id, flushIfDirty],
@@ -382,9 +389,24 @@ export function CampaignStrategyForm({ campaign }: Props) {
   // status flip and the refetch are separate renders in either order, so a
   // one-shot transition can fire before the new values have arrived and reset
   // the form to the ones the assistant just replaced.
+  //
+  // A language change waiting for Save is no edit of the other fields, so it
+  // doesn't stop them following the server: they are rebased on the refreshed
+  // campaign and the picked language is put back, still pending. Otherwise a
+  // Save after an assistant turn would send the old brief over its rewrite.
   useEffect(() => {
-    if (!form.formState.isDirty) form.reset(strategyDefaultValues(campaign))
-  }, [campaign, form])
+    if (!form.formState.isDirty) {
+      form.reset(strategyDefaultValues(campaign))
+      return
+    }
+    const dirty = Object.keys(form.formState.dirtyFields)
+    if (languageEnabled && dirty.length === 1 && dirty[0] === 'language') {
+      const picked = form.getValues('language')
+      form.reset(strategyDefaultValues(campaign))
+      if (picked !== campaign.language)
+        form.setValue('language', picked, { shouldDirty: true })
+    }
+  }, [campaign, form, languageEnabled])
 
   return (
     <Form {...form}>
