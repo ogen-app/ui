@@ -113,6 +113,35 @@ describe('CampaignRereadStrip', () => {
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
   })
 
+  it('stops polling when the counts read fails, and Try again recovers', async () => {
+    const fetchMock = vi.fn()
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: 'down' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify(stateBody({ analysed: 1, waiting: 1 })), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    setup()
+    act(() => markReread('c1', 'fr'))
+    const retry = await screen.findByRole('button', { name: 'Try again' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    // The failure stops the poll: nothing asks again on its own.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    act(() => retry.click())
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(await screen.findByRole('status')).toHaveTextContent('1 of 2')
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
   it('stays up while lenses are still pending or running', async () => {
     respondWith(stateBody({ waiting: 1 }), stateBody({ waiting: 1 }))
     setup()

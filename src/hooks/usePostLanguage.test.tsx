@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPendingSave } from '@/lib/pendingSaves'
 import { ApiError } from '@/services/api/errors'
 import { keepPostLanguage, translatePost } from '@/services/api/languages'
 import { useToastStore } from '@/stores/toastStore'
@@ -82,6 +83,29 @@ describe('usePostLanguage', () => {
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: postAssessmentKey('p1'),
     })
+  })
+
+  it('holds the pre-turn barrier until a running translation settles', async () => {
+    let answer!: (p: Post) => void
+    vi.mocked(translatePost).mockReturnValue(
+      new Promise<Post>((resolve) => (answer = resolve)),
+    )
+    const { hook } = harness()
+    act(() => hook.result.current.translate('de'))
+    await waitFor(() => expect(translatePost).toHaveBeenCalled())
+
+    let flushed = false
+    void flushPendingSave('p1').then(() => (flushed = true))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(flushed).toBe(false)
+
+    await act(async () => answer(post({ content: 'Hallo', language: 'de' })))
+    await waitFor(() => expect(flushed).toBe(true))
+  })
+
+  it('lets the barrier through when nothing is being translated', async () => {
+    harness()
+    await expect(flushPendingSave('p1')).resolves.toBeUndefined()
   })
 
   it('stops when the save before it failed, saying nothing more', async () => {

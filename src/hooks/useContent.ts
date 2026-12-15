@@ -61,7 +61,11 @@ export const ASSET_LIST_KEY = ['assets', 'list'] as const
 export function useAssetsState(
   campaignId: string | null,
   enabled = true,
-  /** Polls while this answers true for the latest counts. */
+  /**
+   * Polls while this answers true for the latest counts. A read that failed
+   * (its retries spent) stops the poll: the caller offers a retry instead of
+   * the interval starting the same failing request again and again.
+   */
   pollWhile?: (state: AssetsState | undefined) => boolean,
 ) {
   return useQuery({
@@ -70,7 +74,10 @@ export function useAssetsState(
     enabled,
     staleTime: 30_000,
     refetchInterval: pollWhile
-      ? (q) => (pollWhile(q.state.data) ? PROCESSING_POLL_MS : false)
+      ? (q) =>
+          q.state.status !== 'error' && pollWhile(q.state.data)
+            ? PROCESSING_POLL_MS
+            : false
       : undefined,
   })
 }

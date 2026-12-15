@@ -377,6 +377,38 @@ describe('The confirmation belongs to one language', () => {
     await waitFor(() => expect(done).toBe(true))
     expect(updateCampaign).not.toHaveBeenCalled()
   })
+
+  const other = { ...campaign, id: 'c2', name: 'Autumn' } as Campaign
+
+  it('moving to another campaign answers an open confirmation', async () => {
+    const view = renderForm()
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'fr')
+    let done = false
+    act(() => {
+      void save().then(() => (done = true))
+    })
+    expect(
+      await screen.findByText('Write this campaign in Français?'),
+    ).toBeInTheDocument()
+    view.refresh(other)
+    await waitFor(() => expect(done).toBe(true))
+    expect(updateCampaign).not.toHaveBeenCalled()
+  })
+
+  it('a preview that answers after moving to another campaign saves nothing', async () => {
+    preview = { ...preview, assets_to_reread: 0, ideas_to_replace: 0 }
+    const release = gate()
+    const view = renderForm()
+    await userEvent.selectOptions(screen.getByLabelText('Language'), 'fr')
+    let done = false
+    act(() => {
+      void save().then(() => (done = true))
+    })
+    view.refresh(other)
+    await act(async () => release())
+    await waitFor(() => expect(done).toBe(true))
+    expect(updateCampaign).not.toHaveBeenCalled()
+  })
 })
 
 describe('The assistant’s pre-turn flush', () => {

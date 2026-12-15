@@ -176,6 +176,8 @@ export const campaigns = {
       'Re-reading assets in {{language}} · {{done}} of {{formatted}} done',
     reread_other:
       'Re-reading assets in {{language}} · {{done}} of {{formatted}} done',
+    rereadFailed: 'Couldn’t check how the re-read in {{language}} is going.',
+    rereadRetry: 'Try again',
   },
   strategy: {
     commitment: 'The commitment',

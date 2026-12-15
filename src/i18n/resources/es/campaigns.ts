@@ -163,6 +163,8 @@ export const campaigns: Translation['campaigns'] = {
       'Releyendo recursos en {{language}} · {{done}} de {{formatted}} listo',
     reread_other:
       'Releyendo recursos en {{language}} · {{done}} de {{formatted}} listos',
+    rereadFailed: 'No se pudo comprobar cómo va la relectura en {{language}}.',
+    rereadRetry: 'Reintentar',
   },
   strategy: {
     commitment: 'El compromiso',

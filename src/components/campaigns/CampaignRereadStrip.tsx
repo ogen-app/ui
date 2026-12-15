@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
+import { ArrowsClockwiseIcon, WarningIcon } from '@phosphor-icons/react'
+import { Button } from '@/components/ui/button'
 import { useFeatureFlag } from '@/config/featureFlags'
 import { useAssetsState } from '@/hooks/useContent'
 import { useLanguages } from '@/hooks/useLanguages'
@@ -65,10 +66,37 @@ export function CampaignRereadStrip({
     if (done) clearReread(campaignId)
   }, [campaignId, done])
 
-  if (!active || !progress || done) return null
+  if (!active || done) return null
   const name =
     findLanguage(languages.data?.languages, reread.language)?.native_name ??
     reread.language
+  // The read for this change failed and its retries are spent: polling has
+  // stopped (see `useAssetsState`), so say so and let the reader ask again.
+  // A successful read resumes the strip and its poll.
+  if (state.isError && !state.isFetching) {
+    return (
+      <p
+        role="status"
+        className={cn(
+          'flex flex-wrap items-center gap-x-3 gap-y-1 border border-border bg-primary px-4 py-3 text-sm',
+          className,
+        )}
+      >
+        <WarningIcon className="size-4 shrink-0 text-warning-ink" aria-hidden />
+        <span>{t('campaigns.language.rereadFailed', { language: name })}</span>
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="h-auto p-0"
+          onClick={() => void refetch()}
+        >
+          {t('campaigns.language.rereadRetry')}
+        </Button>
+      </p>
+    )
+  }
+  if (!progress) return null
   return (
     <p
       role="status"
