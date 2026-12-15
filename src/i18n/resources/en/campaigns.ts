@@ -181,7 +181,6 @@ export const campaigns = {
   },
   strategy: {
     commitment: 'The commitment',
-    spend: 'Spend & language',
     startDate: 'Start date',
     endDate: 'End date',
     /**

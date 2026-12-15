@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowsClockwiseIcon, WarningIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { useFeatureFlag } from '@/config/featureFlags'
 import { useAssetsState } from '@/hooks/useContent'
 import { useLanguages } from '@/hooks/useLanguages'
 import {
@@ -35,10 +34,9 @@ export function CampaignRereadStrip({
   className?: string
 }) {
   const { t } = useTranslation()
-  const enabled = useFeatureFlag('campaign-language')
   const reread = useReread(campaignId)
   const languages = useLanguages()
-  const active = enabled && reread !== null
+  const active = reread !== null
   const state = useAssetsState(
     campaignId,
     active,

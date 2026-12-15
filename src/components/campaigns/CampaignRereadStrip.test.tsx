@@ -5,11 +5,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ASSETS_KEY } from '@/hooks/useContent'
 import { clearReread, markReread } from '@/lib/campaignReread'
 
-vi.mock('@/config/featureFlags', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/config/featureFlags')>()
-  return { ...actual, useFeatureFlag: vi.fn(() => true) }
-})
-
 vi.mock('@/hooks/useLanguages', () => ({
   useLanguages: () => ({
     data: {

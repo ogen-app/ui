@@ -46,8 +46,6 @@ export const strategySchema = z.object({
   timezone: z.string(),
   publishing_days: z.array(z.string()),
   spread_minutes: z.number().int().min(0).max(MAX_SPREAD_MINUTES),
-  budget: numericString,
-  currency: z.string(),
   language: z.string(),
   target_platforms: z.array(
     z.object({
@@ -94,8 +92,6 @@ export function strategyDefaultValues(campaign: Campaign): StrategyFormValues {
       ? campaign.publishing_days
       : defaultPublishingDays(),
     spread_minutes: campaign.spread_minutes ?? DEFAULT_SPREAD_MINUTES,
-    budget: campaign.budget == null ? '' : String(campaign.budget),
-    currency: campaign.currency,
     language: campaign.language,
     target_platforms: campaign.target_platforms ?? [],
   }

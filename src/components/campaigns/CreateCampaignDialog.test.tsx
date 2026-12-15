@@ -8,17 +8,6 @@ import { QueryWrapper } from '@/test/queryWrapper'
  * filled in from the workspace and said where from, and sent with the create.
  */
 
-let languageFlag = true
-vi.mock('@/config/featureFlags', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/config/featureFlags')>()
-  return {
-    ...actual,
-    useFeatureFlag: vi.fn((flag: string) =>
-      flag === 'campaign-language' ? languageFlag : false,
-    ),
-  }
-})
-
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
   return { ...actual, useNavigate: () => vi.fn() }
@@ -68,7 +57,6 @@ function renderDialog() {
 }
 
 beforeEach(() => {
-  languageFlag = true
   used = []
   create.mockReset()
 })
@@ -109,21 +97,6 @@ describe('CreateCampaignDialog language', () => {
     )
     expect(create).toHaveBeenCalledWith(
       { name: 'Autumn', campaign_type_id: 't1', language: 'fr' },
-      expect.anything(),
-    )
-  })
-
-  it('is as before with the flag off', async () => {
-    languageFlag = false
-    used = ['fr']
-    renderDialog()
-    expect(screen.queryByLabelText('Language')).not.toBeInTheDocument()
-    await userEvent.type(screen.getByLabelText('Campaign name'), 'Autumn')
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Create campaign' }),
-    )
-    expect(create).toHaveBeenCalledWith(
-      { name: 'Autumn', campaign_type_id: 't1' },
       expect.anything(),
     )
   })

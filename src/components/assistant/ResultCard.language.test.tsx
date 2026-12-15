@@ -7,11 +7,6 @@ import { renderWithProviders } from '@/test/renderWithProviders'
  * asked for — carries the language tag beside its count (CON-613).
  */
 
-vi.mock('@/config/featureFlags', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/config/featureFlags')>()
-  return { ...actual, useFeatureFlag: vi.fn(() => true) }
-})
-
 vi.mock('@/hooks/usePlatforms', () => ({
   usePlatformCatalog: () => ({ resolve: () => undefined }),
 }))

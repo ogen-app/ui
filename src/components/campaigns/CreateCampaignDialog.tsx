@@ -13,7 +13,6 @@ import {
 } from '@/components/campaigns/CampaignTypePicker'
 import { useCampaignTypes, useCreateCampaign } from '@/hooks/useCampaigns'
 import { useLanguages } from '@/hooks/useLanguages'
-import { useFeatureFlag } from '@/config/featureFlags'
 import { LanguagePicker } from '@/components/language/LanguagePicker'
 import { awaiting } from '@/lib/fetched'
 import { defaultCampaignLanguage, findLanguage } from '@/lib/languages'
@@ -35,7 +34,6 @@ export function CreateCampaignDialog({
   onClose: () => void
 }) {
   const { t, i18n } = useTranslation()
-  const languageEnabled = useFeatureFlag('campaign-language')
   const languagesQuery = useLanguages()
   const typesQuery = useCampaignTypes()
   const types = typesQuery.data
@@ -98,7 +96,7 @@ export function CreateCampaignDialog({
         name: trimmed,
         campaign_type_id: typeId,
         // An unanswered catalog leaves it to the server's own default.
-        ...(languageEnabled && language ? { language } : {}),
+        ...(language ? { language } : {}),
       },
       {
         onSuccess: (campaign) => {
@@ -148,26 +146,24 @@ export function CreateCampaignDialog({
               onChange={(e) => setName(e.target.value)}
             />
           </div>
-          {languageEnabled && (
-            <div className="flex flex-col gap-2 sm:w-[300px] sm:shrink-0">
-              <Label htmlFor="new-campaign-language">
-                {t('languagePicker.label')}
-              </Label>
-              <LanguagePicker
-                id="new-campaign-language"
-                value={language}
-                onChange={setLanguage}
-              />
-              {pickedLanguage && (
-                <p className="text-xs text-tertiary-foreground">
-                  {languageHint ??
-                    t('campaigns.create.language.other', {
-                      language: pickedLanguage.native_name,
-                    })}
-                </p>
-              )}
-            </div>
-          )}
+          <div className="flex flex-col gap-2 sm:w-[300px] sm:shrink-0">
+            <Label htmlFor="new-campaign-language">
+              {t('languagePicker.label')}
+            </Label>
+            <LanguagePicker
+              id="new-campaign-language"
+              value={language}
+              onChange={setLanguage}
+            />
+            {pickedLanguage && (
+              <p className="text-xs text-tertiary-foreground">
+                {languageHint ??
+                  t('campaigns.create.language.other', {
+                    language: pickedLanguage.native_name,
+                  })}
+              </p>
+            )}
+          </div>
         </div>
 
         {/* The only part that grows: the name field above and the buttons

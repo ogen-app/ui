@@ -1,24 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 /**
  * Post quality's language notice (CON-613, board 4 D): shown for a mismatch
  * only, with Translate into the campaign's language and Keep.
  */
 
-vi.mock('@/config/featureFlags', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/config/featureFlags')>()
-  return { ...actual, useFeatureFlag: vi.fn(() => true) }
-})
-
-const { useFeatureFlag } = await import('@/config/featureFlags')
-const { LanguageMismatchNotice } = await import('./LanguageMismatchNotice')
+import { LanguageMismatchNotice } from './LanguageMismatchNotice'
 
 const mismatch = { detected: 'en', campaign: 'de', mismatch: true }
 
 describe('LanguageMismatchNotice', () => {
-  beforeEach(() => vi.mocked(useFeatureFlag).mockReturnValue(true))
-
   it('says what the post is in and offers translating or keeping it', () => {
     const onTranslate = vi.fn()
     const onKeep = vi.fn()
@@ -56,15 +48,12 @@ describe('LanguageMismatchNotice', () => {
     }
   })
 
-  it('says nothing without a mismatch, or with the flag off', () => {
+  it('says nothing without a mismatch', () => {
     const { container, rerender } = render(
       <LanguageMismatchNotice language={{ ...mismatch, mismatch: false }} />,
     )
     expect(container.textContent).toBe('')
     rerender(<LanguageMismatchNotice language={undefined} />)
-    expect(container.textContent).toBe('')
-    vi.mocked(useFeatureFlag).mockReturnValue(false)
-    rerender(<LanguageMismatchNotice language={mismatch} />)
     expect(container.textContent).toBe('')
   })
 })
