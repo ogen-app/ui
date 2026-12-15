@@ -168,7 +168,6 @@ export const campaigns: Translation['campaigns'] = {
   },
   strategy: {
     commitment: 'El compromiso',
-    spend: 'Presupuesto e idioma',
     startDate: 'Fecha de inicio',
     endDate: 'Fecha de fin',
     noEndDate: 'Sin fecha de fin',

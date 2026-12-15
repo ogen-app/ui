@@ -7,11 +7,6 @@ import { renderWithProviders } from '@/test/renderWithProviders'
  * the post isn't in its campaign's language.
  */
 
-vi.mock('@/config/featureFlags', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/config/featureFlags')>()
-  return { ...actual, useFeatureFlag: vi.fn(() => true) }
-})
-
 const { PostBar } = await import('./PostBar')
 
 const bar = (language?: string, campaignLanguage?: string) => (

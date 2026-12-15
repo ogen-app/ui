@@ -243,7 +243,6 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
   },
   strategy: {
     commitment: 'Зобовʼязання',
-    spend: 'Бюджет і мова',
     startDate: 'Дата початку',
     endDate: 'Дата завершення',
     noEndDate: 'Без дати завершення',

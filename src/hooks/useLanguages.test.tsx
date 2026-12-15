@@ -1,25 +1,12 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryWrapper } from '@/test/queryWrapper'
+import { useLanguageChangePreview, useLanguages } from './useLanguages'
 
 /**
- * The language catalog sits behind `campaign-language`: with the flag off no
- * caller asks the API for an endpoint the flag says may not be deployed.
+ * The language catalog loads wherever a picker needs it; the preview of a
+ * language change waits until a different language is picked.
  */
-
-let flag = false
-vi.mock('@/config/featureFlags', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/config/featureFlags')>()
-  return {
-    ...actual,
-    useFeatureFlag: vi.fn((name: string) =>
-      name === 'campaign-language' ? flag : false,
-    ),
-  }
-})
-
-const { useLanguages, useLanguageChangePreview } =
-  await import('./useLanguages')
 
 const fetchMock = vi.fn()
 beforeEach(() => {
@@ -35,25 +22,34 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('useLanguages', () => {
-  it('asks for nothing with the flag off', async () => {
-    flag = false
-    const { result } = renderHook(() => useLanguages(), {
-      wrapper: QueryWrapper,
-    })
-    const preview = renderHook(
-      () => useLanguageChangePreview('c1', 'fr', true),
-      { wrapper: QueryWrapper },
-    )
-    await new Promise((r) => setTimeout(r, 20))
-    expect(fetchMock).not.toHaveBeenCalled()
-    expect(result.current.fetchStatus).toBe('idle')
-    expect(preview.result.current.fetchStatus).toBe('idle')
-  })
-
-  it('reads the catalog with the flag on', async () => {
-    flag = true
+  it('reads the catalog', async () => {
     renderHook(() => useLanguages(), { wrapper: QueryWrapper })
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
     expect(String(fetchMock.mock.calls[0][0])).toContain('/api/languages')
+  })
+})
+
+describe('useLanguageChangePreview', () => {
+  it('asks nothing until a different language is picked', async () => {
+    const off = renderHook(() => useLanguageChangePreview('c1', 'fr', false), {
+      wrapper: QueryWrapper,
+    })
+    const empty = renderHook(() => useLanguageChangePreview('c1', '', true), {
+      wrapper: QueryWrapper,
+    })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(off.result.current.fetchStatus).toBe('idle')
+    expect(empty.result.current.fetchStatus).toBe('idle')
+  })
+
+  it('reads the preview for the picked language', async () => {
+    renderHook(() => useLanguageChangePreview('c1', 'fr', true), {
+      wrapper: QueryWrapper,
+    })
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      '/api/campaigns/c1/language-change?language=fr',
+    )
   })
 })

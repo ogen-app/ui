@@ -14,15 +14,11 @@ import type { LanguageChangePreview } from '@/types/languages'
  * plain select, which its own suite covers.
  */
 
-let languageFlag = true
+// The page's other flags (series, campaign accounts) stay off: they draw
+// cards this suite doesn't look at.
 vi.mock('@/config/featureFlags', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/config/featureFlags')>()
-  return {
-    ...actual,
-    useFeatureFlag: vi.fn((flag: string) =>
-      flag === 'campaign-language' ? languageFlag : false,
-    ),
-  }
+  return { ...actual, useFeatureFlag: vi.fn(() => false) }
 })
 
 const updateCampaign = vi.fn()
@@ -185,7 +181,6 @@ function renderForm(c: Campaign = campaign) {
 }
 
 beforeEach(() => {
-  languageFlag = true
   previewFails = false
   previewGate = null
   toastError.mockReset()
@@ -204,7 +199,7 @@ beforeEach(() => {
 })
 
 describe('Campaign language card', () => {
-  it('replaces Spend & language when the flag is on', () => {
+  it('stands in for Spend & language', () => {
     renderForm()
     expect(screen.getByText('Campaign language')).toBeInTheDocument()
     expect(screen.queryByText('Spend & language')).not.toBeInTheDocument()
@@ -212,14 +207,6 @@ describe('Campaign language card', () => {
     expect(
       screen.getByText(/in Deutsch\. To get one piece/),
     ).toBeInTheDocument()
-  })
-
-  it('leaves the page as it was when the flag is off', () => {
-    languageFlag = false
-    renderForm()
-    expect(screen.getByText('Spend & language')).toBeInTheDocument()
-    expect(screen.getByText('Budget')).toBeInTheDocument()
-    expect(screen.queryByText('Campaign language')).not.toBeInTheDocument()
   })
 
   it('keeps restating the stored budget and currency on Save', async () => {
@@ -505,21 +492,6 @@ describe('A refresh while a language waits for Save', () => {
         language: 'fr',
         description: 'Rewritten by the assistant',
       }),
-    })
-  })
-})
-
-describe('The pre-turn flush with the flag off', () => {
-  it('lands a language typed into the old field like any other edit', async () => {
-    languageFlag = false
-    renderForm()
-    const field = screen.getByLabelText('Language')
-    await userEvent.clear(field)
-    await userEvent.type(field, 'fr')
-    await act(() => flush())
-    expect(updateCampaign).toHaveBeenCalledWith({
-      id: 'c1',
-      payload: expect.objectContaining({ language: 'fr' }),
     })
   })
 })

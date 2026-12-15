@@ -8,12 +8,10 @@ import { useTranslation } from 'react-i18next'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { Input } from '@/components/ui/input'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Button } from '@/components/ui/button'
 import {
   Form,
-  FormControl,
   FormField,
   FormItem,
   FormLabel,
@@ -157,9 +155,6 @@ export function CampaignStrategyForm({ campaign }: Props) {
       ? 'dates'
       : null
 
-  // The Campaign language card replaces Spend & language; off, the page is
-  // as it was and Save round-trips the language like any other field.
-  const languageEnabled = useFeatureFlag('campaign-language')
   const languages = useLanguages()
   // The confirm step on Save while a new language waits for an answer, bound
   // to the language it was opened for.
@@ -249,8 +244,7 @@ export function CampaignStrategyForm({ campaign }: Props) {
   const saveWith = useCallback(
     async ({ holdLanguage = false } = {}) => {
       let v = form.getValues()
-      const languageChanged =
-        languageEnabled && v.language !== campaign.language
+      const languageChanged = v.language !== campaign.language
       if (languageChanged && !holdLanguage) {
         if (!(await confirmLanguage(v.language))) return
         // Saves what was confirmed: the language the dialog named, and every
@@ -276,8 +270,6 @@ export function CampaignStrategyForm({ campaign }: Props) {
         timezone: v.timezone,
         publishing_days: v.publishing_days,
         spread_minutes: v.spread_minutes,
-        budget: toNumberOrNull(v.budget),
-        currency: v.currency,
         language,
         target_platforms: v.target_platforms,
       })
@@ -335,16 +327,7 @@ export function CampaignStrategyForm({ campaign }: Props) {
         toast.info(t('campaigns.phases.resetBySave'))
       }
     },
-    [
-      campaign,
-      confirmLanguage,
-      form,
-      languageEnabled,
-      languages.data,
-      qc,
-      t,
-      updateCampaign,
-    ],
+    [campaign, confirmLanguage, form, languages.data, qc, t, updateCampaign],
   )
   const save = useCallback(() => saveWith(), [saveWith])
   useRegisterSettingsSave('campaign-strategy', isDirty, save)
@@ -414,17 +397,16 @@ export function CampaignStrategyForm({ campaign }: Props) {
   const flushIfDirty = useCallback(async () => {
     if (!form.formState.isDirty) return
     // A new language alone has nothing to land before the turn: it waits for
-    // the page's Save and its confirm step. With the flag off the language is
-    // an ordinary field and lands like the rest.
+    // the page's Save and its confirm step.
     const dirty = Object.keys(form.formState.dirtyFields)
-    if (languageEnabled && dirty.length === 1 && dirty[0] === 'language') return
+    if (dirty.length === 1 && dirty[0] === 'language') return
     try {
       await saveWith({ holdLanguage: true })
     } catch {
       // Toasted by the mutation-cache default (CON-164); swallowed here so a
       // rejection can't escape into the assistant turn awaiting this flush.
     }
-  }, [form, languageEnabled, saveWith])
+  }, [form, saveWith])
   useEffect(
     () => registerPendingSave(campaign.id, flushIfDirty),
     [campaign.id, flushIfDirty],
@@ -446,13 +428,13 @@ export function CampaignStrategyForm({ campaign }: Props) {
       return
     }
     const dirty = Object.keys(form.formState.dirtyFields)
-    if (languageEnabled && dirty.length === 1 && dirty[0] === 'language') {
+    if (dirty.length === 1 && dirty[0] === 'language') {
       const picked = form.getValues('language')
       form.reset(strategyDefaultValues(campaign))
       if (picked !== campaign.language)
         form.setValue('language', picked, { shouldDirty: true })
     }
-  }, [campaign, form, languageEnabled])
+  }, [campaign, form])
 
   return (
     <Form {...form}>
@@ -484,7 +466,7 @@ export function CampaignStrategyForm({ campaign }: Props) {
 
             {/* Second, under what the campaign says: the language decides
               every word Ogen writes for it. */}
-            {languageEnabled && <CampaignLanguageCard campaign={campaign} />}
+            <CampaignLanguageCard campaign={campaign} />
 
             <Card title={t('campaigns.strategy.commitment')} capped>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">
@@ -640,62 +622,6 @@ export function CampaignStrategyForm({ campaign }: Props) {
               )}
             </Card>
 
-            {/* What it costs and what language it speaks: commitments too, and
-              the reason they are last rather than on the settings page —
-              budget is a spend the campaign is planned against, not a property
-              of the record like its name. */}
-            {!languageEnabled && (
-              <Card title={t('campaigns.strategy.spend')} capped>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">
-                  <FormField
-                    control={form.control}
-                    name="budget"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Budget</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            placeholder="e.g. 5000"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="currency"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Currency</FormLabel>
-                        <FormControl>
-                          <Input placeholder="USD" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="language"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Language</FormLabel>
-                        <FormControl>
-                          <Input placeholder="en" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </Card>
-            )}
-
             {/* Last, because it is the half of Strategy this campaign shares
               with every other: the Foundation, which Strategy is for all
               campaigns. What it chooses from it first, then what it reads.
@@ -714,23 +640,21 @@ export function CampaignStrategyForm({ campaign }: Props) {
           </PageColumns>
         </fieldset>
       </form>
-      {languageEnabled && (
-        <LanguageChangeDialog
-          open={confirming !== null}
-          campaignName={campaign.name}
-          language={nativeLanguageName(
-            languages.data?.languages,
-            confirming?.language ?? form.getValues('language'),
-          )}
-          oldLanguage={nativeLanguageName(
-            languages.data?.languages,
-            campaign.language,
-          )}
-          preview={confirming?.preview ?? null}
-          onConfirm={() => confirming?.resolve(true)}
-          onCancel={() => confirming?.resolve(false)}
-        />
-      )}
+      <LanguageChangeDialog
+        open={confirming !== null}
+        campaignName={campaign.name}
+        language={nativeLanguageName(
+          languages.data?.languages,
+          confirming?.language ?? form.getValues('language'),
+        )}
+        oldLanguage={nativeLanguageName(
+          languages.data?.languages,
+          campaign.language,
+        )}
+        preview={confirming?.preview ?? null}
+        onConfirm={() => confirming?.resolve(true)}
+        onCancel={() => confirming?.resolve(false)}
+      />
     </Form>
   )
 }

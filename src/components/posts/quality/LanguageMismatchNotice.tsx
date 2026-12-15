@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { TranslateIcon } from '@phosphor-icons/react'
 import { NoticeShell } from '@/components/entitlements/parts'
-import { useFeatureFlag } from '@/config/featureFlags'
 import { languageName } from '@/lib/languages'
 import type { QualityLanguage } from '@/types/quality'
 
@@ -29,8 +28,7 @@ export function LanguageMismatchNotice({
   actions?: LanguageMismatchActions
 }) {
   const { t, i18n } = useTranslation()
-  const on = useFeatureFlag('campaign-language')
-  if (!on || !language?.mismatch) return null
+  if (!language?.mismatch) return null
   const post =
     languageName(language.detected, i18n.language) ?? language.detected
   const campaign =
