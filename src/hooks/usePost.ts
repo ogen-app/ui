@@ -6,6 +6,7 @@ import {
   useState,
   type MutableRefObject,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   cancelPost,
@@ -170,6 +171,7 @@ export type ServerWrite = <T>(
 ) => Promise<T | null>
 
 export function usePost(postId: string): UsePostResult {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   // Opening a post the campaign list already holds costs no round trip and,
   // more visibly, no loading state: the route unmounts the whole editor while
@@ -244,7 +246,7 @@ export function usePost(postId: string): UsePostResult {
    * `saving` below tracks the debounce as well as the request.
    */
   const { mutateAsync: saveDoc } = useMutation({
-    meta: { errorTitle: 'Unable to save your changes' },
+    meta: { errorTitle: t('posts.editor.saveFailed') },
     // The id travels with the doc, not in the closure: `mutateAsync` resolves
     // `mutationFn` from the *latest* render's options, so after an arrow-key
     // post switch a flush of post A's pending edit would otherwise PUT it to
@@ -519,7 +521,8 @@ export function usePost(postId: string): UsePostResult {
         timerRef.current = null
       }
       const base = pendingRef.current ?? qc.getQueryData<Post>(postKey(postId))
-      if (!base) return { ok: false, error: 'Post not loaded' }
+      if (!base)
+        return { ok: false, error: t('posts.transition.failed.notLoaded') }
       pendingRef.current = null
       setSaving(false)
       // The payload, not a cache entry: `base` already carries the user's
@@ -565,13 +568,15 @@ export function usePost(postId: string): UsePostResult {
         }
         qc.invalidateQueries({ queryKey: postKey(postId) })
         const message =
-          err instanceof Error ? err.message : 'Unable to update post'
+          err instanceof Error
+            ? err.message
+            : t('posts.transition.failed.update')
         return { ok: false, error: message, rules: refusedRules(err) }
       } finally {
         transitionRef.current = null
       }
     },
-    [postId, qc, takeDraft],
+    [postId, qc, t, takeDraft],
   )
 
   // Scheduling goes through the dedicated endpoint so the server validates
@@ -594,9 +599,10 @@ export function usePost(postId: string): UsePostResult {
     pendingRef.current = null
     setSaving(false)
     const base = pending ?? qc.getQueryData<Post>(postKey(postId))
-    if (!base) return { ok: false, error: 'Post not loaded' }
+    if (!base)
+      return { ok: false, error: t('posts.transition.failed.notLoaded') }
     if (!base.scheduled_at)
-      return { ok: false, error: 'Set a publish date first' }
+      return { ok: false, error: t('posts.transition.blockers.date') }
     genRef.current += 1
     heldRef.current.add(postId)
     let landed: Post | null = null
@@ -620,23 +626,23 @@ export function usePost(postId: string): UsePostResult {
         return {
           ok: true,
           post: scheduled,
-          notice:
-            "This platform isn't set up for auto-publishing, so you'll need " +
-            'to publish it yourself when the reminder comes up.',
+          notice: t('posts.transition.scheduledManualBody'),
         }
       }
       return { ok: true, post: scheduled }
     } catch (err) {
       refetchUnlessHeld()
       const message =
-        err instanceof Error ? err.message : 'Unable to schedule post'
+        err instanceof Error
+          ? err.message
+          : t('posts.transition.failed.schedule')
       return { ok: false, error: message, rules: refusedRules(err) }
     } finally {
       heldRef.current.delete(postId)
       settleHeld(landed, SCHEDULE_OWNS, base.platform_id)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- settleHeld and refetchUnlessHeld read refs
-  }, [postId, qc, takeDraft])
+  }, [postId, qc, t, takeDraft])
 
   // Cancellation is asynchronous on the server: it enqueues a Zernio
   // cancel job and the post stays `scheduled` until the worker confirms,
@@ -665,11 +671,13 @@ export function usePost(postId: string): UsePostResult {
       } catch (err) {
         setCancelling(false)
         const message =
-          err instanceof Error ? err.message : 'Unable to unschedule post'
+          err instanceof Error
+            ? err.message
+            : t('posts.transition.failed.unschedule')
         return { ok: false, error: message }
       }
     },
-    [postId, qc],
+    [postId, qc, t],
   )
 
   // Completing a manual publish: the user published by hand and hands us the
@@ -714,7 +722,7 @@ export function usePost(postId: string): UsePostResult {
         const message =
           err instanceof Error
             ? err.message
-            : 'Unable to verify the published post'
+            : t('posts.transition.failed.verify')
         return { ok: false, reason: 'error', error: message }
       } finally {
         heldRef.current.delete(postId)
@@ -722,7 +730,7 @@ export function usePost(postId: string): UsePostResult {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- settleHeld and refetchUnlessHeld read refs
-    [postId, qc, takeDraft],
+    [postId, qc, t, takeDraft],
   )
 
   // This hook survives a post switch (arrow-key navigation swaps the route

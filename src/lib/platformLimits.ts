@@ -52,7 +52,8 @@ export function titleLimitFor(
 /**
  * The name a video actually publishes under. Mirrors Zernio's fallback chain
  * for platforms with a real title field (YouTube): the post's title, else the
- * first line of the description, else a literal "Untitled Video". The preview
+ * first line of the description, else a literal "Untitled Video" — English in
+ * every language, because those words are what the network receives. The preview
  * card renders this and the panel's notes describe it — one definition keeps
  * them telling the same story.
  */

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   ArrowBendUpLeftIcon,
   ChatCircleIcon,
@@ -32,7 +33,8 @@ export function FacebookPreview({
   author,
   timeLabel,
 }: PreviewProps) {
-  const name = author.name ?? 'Your page'
+  const { t } = useTranslation()
+  const name = author.name ?? t('posts.preview.placeholderPage')
 
   return (
     <PreviewSurface style={{ borderRadius: 8 }}>
@@ -70,7 +72,7 @@ export function FacebookPreview({
         <FoldedText
           text={text}
           fold={PLATFORM_FOLDS.facebook}
-          moreLabel="See more"
+          moreLabel={t('posts.preview.facebook.seeMore')}
           color={C.text}
           moreColor={C.muted}
           style={{ fontSize: 15, lineHeight: 1.3333 }}
@@ -88,15 +90,15 @@ export function FacebookPreview({
       <ActionRow color={C.action}>
         <Action
           icon={<ThumbsUpIcon className="size-5" aria-hidden />}
-          label="Like"
+          label={t('posts.preview.facebook.like')}
         />
         <Action
           icon={<ChatCircleIcon className="size-5" aria-hidden />}
-          label="Comment"
+          label={t('posts.preview.facebook.comment')}
         />
         <Action
           icon={<ArrowBendUpLeftIcon className="size-5" aria-hidden />}
-          label="Share"
+          label={t('posts.preview.facebook.share')}
         />
       </ActionRow>
     </PreviewSurface>

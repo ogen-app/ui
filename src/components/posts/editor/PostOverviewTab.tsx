@@ -49,7 +49,7 @@ type Props = Parameters<typeof PublishingSettings>[0] & {
  *
  *   - **Publishing** — where, when and how. The fields that can stop it going
  *     out, which is why this tab carries the warning mark and why a blocked
- *     SCHEDULE flashes this list.
+ *     Schedule flashes this list.
  *   - **Health** — the requirements' verdict and the first few that fail.
  *   - **Quality** — the score and its suggestions, or the offer to take one.
  *   - **Notes** — the first few, quoted; left out while there are none.

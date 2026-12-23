@@ -435,11 +435,12 @@ export function useDeletePost(
   { partOfSweep = false }: SweepOption = {},
 ) {
   const qc = useQueryClient()
+  const { t } = useTranslation()
   return useMutation({
     // Keeps the wording `DeletePostDialog` used to supply itself: the server's
     // reason for refusing lands in the description under a title that names
     // what the user was trying to do.
-    meta: { errorTitle: 'Unable to delete post' },
+    meta: { errorTitle: t('posts.delete.failed') },
     mutationFn: (id: string) => deletePost(id),
     onSuccess: () => {
       if (!partOfSweep) refreshAfterDelete(qc, campaignId)

@@ -193,7 +193,7 @@ export function usePostAssessment(
   // genuinely new failure raises a second toast.
   const loadFailure =
     query.error && !(query.error instanceof QualityUnavailableError)
-      ? query.error.message || 'Unable to load the assessment'
+      ? query.error.message || i18next.t('common.somethingWentWrong')
       : null
   useEffect(() => {
     if (loadFailure) {
@@ -279,7 +279,9 @@ export function usePostAssessment(
           return
         }
         const message =
-          error instanceof Error ? error.message : 'The assessment failed'
+          error instanceof Error
+            ? error.message
+            : i18next.t('common.somethingWentWrong')
         setAssessError(message)
         reportFailure(message)
       })

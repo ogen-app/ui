@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import {
   attachmentKind,
   type AttachmentKind,
@@ -188,18 +189,17 @@ export function widestPolicy(policies: MediaPolicy[]): MediaPolicy | null {
 }
 
 /**
- * What to call the thing this post type is missing. A YouTube video post
- * asking for "an image" is worse than vague — it points the user at the wrong
- * file. Mixed-kind types (the `story` image-or-video rule) stay generic.
+ * The one kind of file a post type takes, or `file` when it takes several —
+ * what the copy asks for when files are missing. A YouTube video post asking
+ * for "an image" is worse than vague — it points the user at the wrong file.
+ * Mixed-kind types (the `story` image-or-video rule) stay generic.
  */
-export function mediaNoun(policy: MediaPolicy, plural = false): string {
-  const onlyVideo =
-    policy.kinds.length > 0 && policy.kinds.every((k) => k === 'video')
-  const onlyImage =
-    policy.kinds.length > 0 && policy.kinds.every((k) => k === 'image')
-  if (onlyVideo) return plural ? 'videos' : 'a video'
-  if (onlyImage) return plural ? 'images' : 'an image'
-  return plural ? 'files' : 'a file'
+export function mediaKindOf(policy: MediaPolicy): 'video' | 'image' | 'file' {
+  if (policy.kinds.length > 0 && policy.kinds.every((k) => k === 'video'))
+    return 'video'
+  if (policy.kinds.length > 0 && policy.kinds.every((k) => k === 'image'))
+    return 'image'
+  return 'file'
 }
 
 /**
@@ -208,12 +208,15 @@ export function mediaNoun(policy: MediaPolicy, plural = false): string {
  * upload it won't accept. Mixed-kind types keep the image hint, the common
  * case for them.
  */
-export function describeConstraints(policy: MediaPolicy): string | undefined {
+export function describeConstraints(
+  t: TFunction,
+  policy: MediaPolicy,
+): string | undefined {
   const onlyVideo =
     policy.kinds.includes('video') && !policy.kinds.includes('image')
   const hint = onlyVideo
-    ? policy.video && describeVideoConstraints(policy.video)
-    : policy.image && describeImageConstraints(policy.image)
+    ? policy.video && describeVideoConstraints(t, policy.video)
+    : policy.image && describeImageConstraints(t, policy.image)
   return hint || undefined
 }
 
@@ -252,25 +255,22 @@ export function strandedAttachments(
 
 /** Client-side pre-check, mirroring what the server would warn about. */
 export function checkFile(
+  t: TFunction,
   file: File,
   policy: MediaPolicy,
 ): { ok: true } | { ok: false; reason: string } {
+  const { name } = file
   const kind = attachmentKind(file.type)
   if (kind === 'other') {
     return {
       ok: false,
-      reason: `${file.name}: only images, PDFs and video are supported`,
+      reason: t('posts.media.refused.unsupported', { name }),
     }
   }
   if (!policy.kinds.includes(kind)) {
     return {
       ok: false,
-      reason:
-        kind === 'pdf'
-          ? `${file.name}: this post type doesn't take PDFs`
-          : kind === 'video'
-            ? `${file.name}: this post type doesn't take video`
-            : `${file.name}: this post type doesn't take images`,
+      reason: t(`posts.media.refused.${kind}`, { name }),
     }
   }
 
@@ -281,23 +281,26 @@ export function checkFile(
     if (!policy.video) {
       return {
         ok: false,
-        reason: `${file.name}: this platform doesn't publish video`,
+        reason: t('posts.media.refused.platformVideo', { name }),
       }
     }
     if (file.size > policy.video.maxFileSizeBytes) {
-      const cap = formatBytes(policy.video.maxFileSizeBytes)
+      const size = formatBytes(policy.video.maxFileSizeBytes)
       return {
         ok: false,
         reason: policy.video.cappedByOgen
-          ? `${file.name} is over the ${cap} video limit`
-          : `${file.name} is larger than this platform allows (${cap})`,
+          ? t('posts.media.refused.videoTooBig', { name, size })
+          : t('posts.media.refused.tooBigFor', { name, size }),
       }
     }
     const format = videoFormatOf(file.type)
     if (file.type && !policy.video.allowedFormats.includes(format)) {
       return {
         ok: false,
-        reason: `${file.name}: this platform doesn't accept ${format.toUpperCase()} video`,
+        reason: t('posts.media.refused.videoFormat', {
+          name,
+          format: format.toUpperCase(),
+        }),
       }
     }
     return { ok: true }
@@ -311,13 +314,13 @@ export function checkFile(
   if (maxBytes !== undefined && file.size > maxBytes) {
     return {
       ok: false,
-      reason: `${file.name} is larger than this platform allows`,
+      reason: t('posts.media.refused.tooBig', { name }),
     }
   }
   if (limit && file.type && !limit.allowedMimes.includes(file.type)) {
     return {
       ok: false,
-      reason: `${file.name}: this platform doesn't accept that format`,
+      reason: t('posts.media.refused.format', { name }),
     }
   }
   return { ok: true }

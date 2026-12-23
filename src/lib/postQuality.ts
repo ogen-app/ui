@@ -326,18 +326,18 @@ export function automaticTrigger(
  * never arrive. That is not a stall: the run finishes with `complete`.
  */
 export const ASSESS_STEPS = [
-  { step: 'validateInput', label: 'Checking the post' },
-  { step: 'buildContext', label: 'Gathering campaign context' },
-  { step: 'evaluate', label: 'Scoring the four dimensions' },
-  { step: 'validateOutput', label: 'Validating the result' },
-  { step: 'composeScore', label: 'Composing the overall score' },
-  { step: 'persist', label: 'Saving' },
+  { step: 'validateInput', label: 'posts.quality.steps.validateInput' },
+  { step: 'buildContext', label: 'posts.quality.steps.buildContext' },
+  { step: 'evaluate', label: 'posts.quality.steps.evaluate' },
+  { step: 'validateOutput', label: 'posts.quality.steps.validateOutput' },
+  { step: 'composeScore', label: 'posts.quality.steps.composeScore' },
+  { step: 'persist', label: 'posts.quality.steps.persist' },
 ] as const
 
 /** Falls back to spacing out a camelCase stage name we don't have copy for. */
-export function stepLabel(step: string): string {
+export function stepLabel(t: TFunction, step: string): string {
   const known = ASSESS_STEPS.find((s) => s.step === step)
-  if (known) return known.label
+  if (known) return t(known.label)
   const spaced = step.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }

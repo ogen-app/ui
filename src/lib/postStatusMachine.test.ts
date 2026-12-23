@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { t } from '@/test/i18n'
 import {
   canEditPublishingAccount,
   canEditScheduledAt,
@@ -80,12 +81,13 @@ function fields(blockers: { field: string }[]): string[] {
 // Mirrors checkAccountSelection in src/post_actions/schedule/schedule.go.
 describe('getTransitionBlockers — account selection', () => {
   it('blocks auto-publish when the platform is ambiguous and none is chosen', () => {
-    const blockers = getTransitionBlockers(post(), 'scheduled', AMBIGUOUS)
+    const blockers = getTransitionBlockers(t, post(), 'scheduled', AMBIGUOUS)
     expect(fields(blockers)).toEqual(['social_account_id'])
   })
 
   it('blocks auto-publish when the chosen account is no longer connected', () => {
     const blockers = getTransitionBlockers(
+      t,
       post({ social_account_id: 'acc-gone' }),
       'scheduled',
       MISMATCHED,
@@ -97,19 +99,20 @@ describe('getTransitionBlockers — account selection', () => {
     const both: TransitionContext = {
       account: { ambiguous: true, mismatched: true },
     }
-    const blockers = getTransitionBlockers(post(), 'scheduled', both)
+    const blockers = getTransitionBlockers(t, post(), 'scheduled', both)
     expect(blockers).toHaveLength(1)
     expect(blockers[0].message).toMatch(/connected account/)
   })
 
   it('lets a resolved account through', () => {
-    expect(getTransitionBlockers(post(), 'scheduled', RESOLVED)).toEqual([])
+    expect(getTransitionBlockers(t, post(), 'scheduled', RESOLVED)).toEqual([])
   })
 
   it('leaves manual publishing alone', () => {
     // The server gates only auto-publish: a manual post never reaches the
     // submit worker, so which account it would go out as is moot.
     const blockers = getTransitionBlockers(
+      t,
       post(),
       'scheduled_for_manual_publishing',
       AMBIGUOUS,
@@ -120,6 +123,7 @@ describe('getTransitionBlockers — account selection', () => {
   it('leaves the earlier edges alone', () => {
     expect(
       getTransitionBlockers(
+        t,
         post({ status: 'draft' }),
         'ready_for_publish',
         AMBIGUOUS,
@@ -129,6 +133,7 @@ describe('getTransitionBlockers — account selection', () => {
 
   it('reports the account alongside the other missing fields', () => {
     const blockers = getTransitionBlockers(
+      t,
       post({ platform_post_type: '', scheduled_at: null }),
       'scheduled',
       AMBIGUOUS,
@@ -288,7 +293,7 @@ describe("an automatic post's type", () => {
     // Reading the record here would disable the very button that pins it.
     expect(
       fields(
-        getTransitionBlockers(automatic, 'ready_for_publish', {
+        getTransitionBlockers(t, automatic, 'ready_for_publish', {
           ...RESOLVED,
           postType: 'image-post',
         }),
@@ -301,7 +306,7 @@ describe("an automatic post's type", () => {
     // the unresolvable case needs no rule of its own here.
     expect(
       fields(
-        getTransitionBlockers(automatic, 'ready_for_publish', {
+        getTransitionBlockers(t, automatic, 'ready_for_publish', {
           ...RESOLVED,
           postType: '',
         }),
@@ -311,11 +316,12 @@ describe("an automatic post's type", () => {
 
   it('falls back to the record for every caller but the editor', () => {
     expect(
-      fields(getTransitionBlockers(post(), 'ready_for_publish', RESOLVED)),
+      fields(getTransitionBlockers(t, post(), 'ready_for_publish', RESOLVED)),
     ).not.toContain('platform_post_type')
     expect(
       fields(
         getTransitionBlockers(
+          t,
           post({ platform_post_type: '' }),
           'ready_for_publish',
           RESOLVED,
@@ -339,19 +345,20 @@ describe('getTransitionBlockers — first comment', () => {
       'scheduled',
       'scheduled_for_manual_publishing',
     ] as const) {
-      expect(fields(getTransitionBlockers(post(), next, OVER))).toContain(
+      expect(fields(getTransitionBlockers(t, post(), next, OVER))).toContain(
         'first_comment',
       )
     }
   })
 
   it('never blocks the way back into draft', () => {
-    expect(getTransitionBlockers(post(), 'draft', OVER)).toEqual([])
+    expect(getTransitionBlockers(t, post(), 'draft', OVER)).toEqual([])
   })
 
   /** Unscheduling is how a stale comment gets fixed — it must not wait on it. */
   it('never blocks leaving a submitted post', () => {
     const blockers = getTransitionBlockers(
+      t,
       post({ status: 'scheduled' }),
       'ready_for_publish',
       OVER,

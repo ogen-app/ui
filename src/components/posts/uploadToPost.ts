@@ -28,7 +28,7 @@ export async function uploadToPost(
 ) {
   const accepted: File[] = []
   for (const file of files) {
-    const verdict = checkFile(file, policy)
+    const verdict = checkFile(t, file, policy)
     if (verdict.ok) {
       accepted.push(file)
     } else {

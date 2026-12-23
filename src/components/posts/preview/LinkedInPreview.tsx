@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   ChatCircleIcon,
   DotsThreeIcon,
@@ -33,7 +34,8 @@ export function LinkedInPreview({
   author,
   timeLabel,
 }: PreviewProps) {
-  const name = author.name ?? 'Your page'
+  const { t } = useTranslation()
+  const name = author.name ?? t('posts.preview.placeholderPage')
 
   return (
     <PreviewSurface style={{ borderRadius: 8 }}>
@@ -79,7 +81,7 @@ export function LinkedInPreview({
         <FoldedText
           text={text}
           fold={PLATFORM_FOLDS.linkedin}
-          moreLabel="see more"
+          moreLabel={t('posts.preview.linkedin.seeMore')}
           color={C.text}
           moreColor={C.muted}
         />
@@ -97,19 +99,19 @@ export function LinkedInPreview({
       <ActionRow color={C.action}>
         <Action
           icon={<ThumbsUpIcon className="size-5" aria-hidden />}
-          label="Like"
+          label={t('posts.preview.linkedin.like')}
         />
         <Action
           icon={<ChatCircleIcon className="size-5" aria-hidden />}
-          label="Comment"
+          label={t('posts.preview.linkedin.comment')}
         />
         <Action
           icon={<RepeatIcon className="size-5" aria-hidden />}
-          label="Repost"
+          label={t('posts.preview.linkedin.repost')}
         />
         <Action
           icon={<PaperPlaneTiltIcon className="size-5" aria-hidden />}
-          label="Send"
+          label={t('posts.preview.linkedin.send')}
         />
       </ActionRow>
     </PreviewSurface>

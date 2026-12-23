@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useCampaignPostTypes } from '@/hooks/useCampaignPostTypes'
 import { usePlatformCatalog, usePlatforms } from '@/hooks/usePlatforms'
 import { usePostAttachments } from '@/hooks/usePostAttachments'
@@ -45,6 +46,7 @@ import { awaiting } from '@/lib/fetched'
  * and gets a concrete slug whether the author picked one or not.
  */
 export function usePostMedia(post: Post) {
+  const { t } = useTranslation()
   const media = usePostAttachments(post.id)
   const rulesQuery = usePostTypeRules(post.platform_id)
   const rules = rulesQuery.data
@@ -141,7 +143,7 @@ export function usePostMedia(post: Post) {
   // names a format names the one this post will publish as. When Auto has no
   // answer this is `''` again, and the post-type check fails exactly as it does
   // for a post nobody has chosen for — the route replaces that row with the
-  // reason (`lib/postTypeAuto` knows it; `evaluatePost` has no `t`).
+  // reason, which only `lib/postTypeAuto` knows.
   const evaluated = useMemo(
     () => ({ ...post, platform_post_type: postType }),
     [post, postType],
@@ -149,7 +151,7 @@ export function usePostMedia(post: Post) {
 
   const checks: PostCheck[] = useMemo(
     () =>
-      evaluatePost({
+      evaluatePost(t, {
         post: evaluated,
         platform: info,
         policy,
@@ -162,6 +164,7 @@ export function usePostMedia(post: Post) {
         sequence,
       }),
     [
+      t,
       evaluated,
       info,
       policy,

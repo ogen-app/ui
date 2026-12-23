@@ -153,7 +153,7 @@ export function usePostAttachments(postId: string) {
           errors.push(
             err instanceof Error
               ? err.message
-              : `Unable to upload ${file.name}`,
+              : t('posts.media.uploadFailed', { name: file.name }),
           )
           dropPending([key])
         }
@@ -162,7 +162,7 @@ export function usePostAttachments(postId: string) {
       dropPending(landed)
       return { uploaded: ids.length, errors, ids }
     },
-    [postId, invalidate, addPending, dropPending],
+    [postId, invalidate, addPending, dropPending, t],
   )
 
   /**
@@ -250,7 +250,7 @@ export function usePostAttachments(postId: string) {
     mutationKey: writeKey,
     // The user's word for it, and for the thing on screen — the API calls
     // this deleting an attachment.
-    meta: { errorTitle: 'Unable to remove file' },
+    meta: { errorTitle: t('posts.media.removeFailed') },
     mutationFn: (attachmentId: string) =>
       deleteAttachment(postId, attachmentId),
     // Settled, not success: a broadcast skipped while this was in flight is
@@ -279,7 +279,7 @@ export function usePostAttachments(postId: string) {
     mutationKey: writeKey,
     // "media" rather than the API's "attachment": this is the drag-and-drop
     // list, and the user is looking at their files.
-    meta: { errorTitle: 'Unable to reorder media' },
+    meta: { errorTitle: t('posts.media.reorderFailed') },
     mutationFn: async (ordered: PostAttachmentWithValidation[]) => {
       const base = Math.max(-1, ...ordered.map((a) => a.position)) + 1
       for (const [index, att] of ordered.entries()) {
@@ -363,7 +363,7 @@ export function usePostAttachments(postId: string) {
    */
   const describe = useMutation({
     mutationKey: writeKey,
-    meta: { errorTitle: 'Unable to save alt text' },
+    meta: { errorTitle: t('posts.media.altText.saveFailed') },
     mutationFn: ({
       attachmentId,
       altText,

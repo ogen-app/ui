@@ -11,6 +11,8 @@
 // Zernio. `MAX_VIDEO_UPLOAD_BYTES` is our own, much lower ingest budget, and
 // the effective limit is always the stricter of the two.
 
+import type { TFunction } from 'i18next'
+import { formatList, formatNumber } from '@/lib/intl'
 import { formatBytes } from '@/lib/platformMedia'
 import type { Platform, VideoConstraints } from '@/types/campaigns'
 
@@ -142,24 +144,43 @@ export function formatTimecode(ms: number): string {
 }
 
 /** A duration ceiling as prose: "up to 2:20", "up to 12 h". */
-function describeSeconds(seconds: number): string {
+function describeSeconds(t: TFunction, seconds: number): string {
   if (seconds >= 3600) {
-    const hours = seconds / 3600
-    return `${hours % 1 === 0 ? hours : hours.toFixed(1)} h`
+    return t('posts.media.limits.hours', {
+      n: formatNumber(seconds / 3600, { maximumFractionDigits: 1 }),
+    })
   }
   if (seconds >= 60) return formatTimecode(seconds * 1000)
-  return `${seconds}s`
+  return t('posts.media.limits.seconds', { n: formatNumber(seconds) })
 }
 
 /** "MP4, MOV · up to 500 MB · up to 2:20" — the hint under the dropzone. */
-export function describeVideoConstraints(c: VideoMediaConstraints): string {
-  const parts = [c.allowedFormats.map((f) => f.toUpperCase()).join(', ')]
-  parts.push(`up to ${formatBytes(c.maxFileSizeBytes)}`)
+export function describeVideoConstraints(
+  t: TFunction,
+  c: VideoMediaConstraints,
+): string {
+  const parts = [
+    formatList(
+      c.allowedFormats.map((f) => f.toUpperCase()),
+      'unit',
+    ),
+  ]
+  parts.push(
+    t('posts.media.limits.size', { size: formatBytes(c.maxFileSizeBytes) }),
+  )
   if (c.maxDurationSeconds !== null) {
-    parts.push(`up to ${describeSeconds(c.maxDurationSeconds)}`)
+    parts.push(
+      t('posts.media.limits.longest', {
+        duration: describeSeconds(t, c.maxDurationSeconds),
+      }),
+    )
   }
   if (c.minDurationSeconds !== null) {
-    parts.push(`at least ${describeSeconds(c.minDurationSeconds)}`)
+    parts.push(
+      t('posts.media.limits.shortest', {
+        duration: describeSeconds(t, c.minDurationSeconds),
+      }),
+    )
   }
   return parts.filter(Boolean).join(' · ')
 }

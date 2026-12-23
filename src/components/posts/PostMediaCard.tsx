@@ -26,7 +26,7 @@ import { formatTimecode } from '@/lib/platformVideo.ts'
 import {
   acceptAttribute,
   describeConstraints,
-  mediaNoun,
+  mediaKindOf,
   type MediaPolicy,
 } from '@/lib/postMedia.ts'
 import {
@@ -34,6 +34,7 @@ import {
   attachmentKind,
   type PostAttachmentWithValidation,
 } from '@/types/attachments.ts'
+import { counted } from '@/lib/intl'
 import { bankAttachErrorMessage } from '@/lib/bankAttachError.ts'
 import type {
   AttachResult,
@@ -197,7 +198,7 @@ export function PostMediaCard({
 
   return (
     <Card
-      title="Media"
+      title={t('posts.media.title')}
       qualifier={
         attachments.length > 0
           ? // Only against a cap the post type can actually reach — a text
@@ -225,15 +226,10 @@ export function PostMediaCard({
       }
     >
       {!policy.accepts && attachments.length > 0 && (
-        <Notice>
-          This post type publishes without media. These files stay attached —
-          remove them, or pick a post type that uses them.
-        </Notice>
+        <Notice>{t('posts.media.unwanted')}</Notice>
       )}
       {policy.videoUnsupported && (
-        <Notice>
-          This post type needs video, which this platform doesn&apos;t publish.
-        </Notice>
+        <Notice>{t('posts.media.videoUnsupported')}</Notice>
       )}
 
       <div
@@ -370,7 +366,9 @@ export function PostMediaCard({
             // limits matter at the moment a file is picked, and a refused one
             // is told why in its toast. With no platform there are none to
             // state — they would be the fallback policy's, not a platform's.
-            title={post.platform_id ? describeConstraints(policy) : undefined}
+            title={
+              post.platform_id ? describeConstraints(t, policy) : undefined
+            }
             className={NEW_TILE}
           >
             <HugeiconsIcon
@@ -413,8 +411,11 @@ export function PostMediaCard({
       {policy.accepts && policy.required && attachments.length < policy.min && (
         <p className="text-xs text-warning">
           {policy.min === 1
-            ? `This post type needs ${mediaNoun(policy)} before it can be published.`
-            : `This post type needs at least ${policy.min} ${mediaNoun(policy, true)} before it can be published.`}
+            ? t(`posts.media.need.${mediaKindOf(policy)}`)
+            : t(
+                `posts.media.needAtLeast.${mediaKindOf(policy)}`,
+                counted(policy.min),
+              )}
         </p>
       )}
 
@@ -603,7 +604,9 @@ function MediaTile({
 
       <span className="absolute inset-x-0 bottom-0 truncate bg-primary/90 px-1 py-0.5 text-xs text-tertiary-foreground">
         {kind === 'pdf'
-          ? `PDF · ${formatBytes(attachment.size_bytes)}`
+          ? t('posts.media.tile.pdf', {
+              size: formatBytes(attachment.size_bytes),
+            })
           : kind === 'video'
             ? videoTileLabel(attachment)
             : `${attachment.width}×${attachment.height} · ${formatBytes(attachment.size_bytes)}`}

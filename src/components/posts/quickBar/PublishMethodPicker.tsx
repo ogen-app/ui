@@ -9,9 +9,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
+import { postStatusLabel } from '@/lib/postStatusLabel'
 import {
-  PUBLISH_METHOD_HINTS,
-  PUBLISH_METHOD_LABELS,
+  PUBLISH_METHOD_TARGET,
   type PublishMethod,
 } from '@/lib/postStatusMachine'
 import { cn } from '@/lib'
@@ -25,7 +25,7 @@ const METHOD_ICON = { auto: LightningIcon, manual: BellSimpleIcon } as const
 /**
  * Auto-publish vs manual. This is the one scheduling decision the status
  * machine can't hold — there is no field for it, the choice *is* which
- * status SCHEDULE moves the post into — so it's made here, in the open,
+ * status Schedule moves the post into — so it's made here, in the open,
  * rather than by picking between two identically-named menu entries.
  */
 export function PublishMethodPicker({
@@ -50,7 +50,7 @@ export function PublishMethodPicker({
         <Mark>
           <Icon />
         </Mark>
-        <span>{PUBLISH_METHOD_LABELS[method]}</span>
+        <span>{postStatusLabel(t, PUBLISH_METHOD_TARGET[method])}</span>
         <CaretDownIcon className="size-3 text-tertiary-foreground" />
       </QuickBarTrigger>
       <DropdownMenuContent align="start" className="max-w-[300px]">
@@ -70,10 +70,10 @@ export function PublishMethodPicker({
               }}
             >
               <span className={cn(m === method && 'font-medium')}>
-                {PUBLISH_METHOD_LABELS[m]}
+                {postStatusLabel(t, PUBLISH_METHOD_TARGET[m])}
               </span>
               <span className="text-xs text-tertiary-foreground">
-                {PUBLISH_METHOD_HINTS[m]}
+                {t(`posts.editor.settings.methodHint.${m}`)}
               </span>
               {blocked && (
                 <span className="text-xs text-tertiary-foreground">

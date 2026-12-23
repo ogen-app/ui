@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createPostNote,
@@ -38,6 +39,7 @@ type UsePostNotesResult = {
  * so nothing it writes reads or overwrites the post body. The two never race.
  */
 export function usePostNotes(postId: string): UsePostNotesResult {
+  const { t } = useTranslation()
   const qc = useQueryClient()
 
   const query = useQuery({
@@ -52,7 +54,7 @@ export function usePostNotes(postId: string): UsePostNotesResult {
   )
 
   const addMutation = useMutation({
-    meta: { errorTitle: 'Unable to add the note' },
+    meta: { errorTitle: t('posts.notes.addFailed') },
     // Hand-written notes are always free-form. The API takes all three types
     // and the assistant uses the other two, but offering "draft thesis" in a
     // create menu would invite a second copy of a brief the content plan owns.
@@ -62,14 +64,14 @@ export function usePostNotes(postId: string): UsePostNotesResult {
   })
 
   const editMutation = useMutation({
-    meta: { errorTitle: 'Unable to save the note' },
+    meta: { errorTitle: t('posts.notes.saveFailed') },
     mutationFn: ({ noteId, patch }: { noteId: string; patch: NotePatch }) =>
       updatePostNote(postId, noteId, patch),
     onSuccess: invalidate,
   })
 
   const removeMutation = useMutation({
-    meta: { errorTitle: 'Unable to delete the note' },
+    meta: { errorTitle: t('posts.notes.deleteFailed') },
     mutationFn: (note: PostNote) => deletePostNote(postId, note.id),
     onSuccess: invalidate,
   })
@@ -78,10 +80,10 @@ export function usePostNotes(postId: string): UsePostNotesResult {
   const add = useCallback(
     async (note: { title: string; body: string }) => {
       const created = await addNote(note)
-      toast.success('Note added')
+      toast.success(t('posts.notes.added'))
       return created
     },
-    [addNote],
+    [addNote, t],
   )
 
   const { mutateAsync: editNote } = editMutation
@@ -96,9 +98,9 @@ export function usePostNotes(postId: string): UsePostNotesResult {
   const remove = useCallback(
     async (note: PostNote) => {
       await removeNote(note)
-      toast.success('Note deleted')
+      toast.success(t('posts.notes.deleted'))
     },
-    [removeNote],
+    [removeNote, t],
   )
 
   return {

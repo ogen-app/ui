@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { t } from '@/test/i18n'
 import {
   checksSummary,
   foldChecks,
@@ -46,7 +47,7 @@ describe('worstStatus', () => {
 
 describe('foldChecks', () => {
   it('reduces a healthy post to the one row that measures something', () => {
-    const { heading, rows } = foldChecks(HEALTHY_TEXT_POST)
+    const { heading, rows } = foldChecks(t, HEALTHY_TEXT_POST)
     expect(heading).toBe('LinkedIn Text post requirements')
     expect(rows.map((r) => r.id)).toEqual(['char-limit'])
   })
@@ -56,7 +57,7 @@ describe('foldChecks', () => {
     // platform" — so folding it away would hide the instruction. With no
     // platform there is nothing to name, and the post type alone would make a
     // heading that reads as if it were the platform.
-    const { heading, rows } = foldChecks([
+    const { heading, rows } = foldChecks(t, [
       {
         id: 'platform',
         label: 'Platform',
@@ -75,7 +76,7 @@ describe('foldChecks', () => {
   })
 
   it('names the platform alone when the post type is unpicked', () => {
-    const { heading } = foldChecks([
+    const { heading } = foldChecks(t, [
       { id: 'platform', label: 'Platform', status: 'pass', detail: 'LinkedIn' },
       {
         id: 'post-type',
@@ -88,7 +89,7 @@ describe('foldChecks', () => {
   })
 
   it('keeps a detail-less check that fails or warns', () => {
-    const rows = foldChecks([
+    const rows = foldChecks(t, [
       { id: 'content', label: 'Copy', status: 'fail' },
     ]).rows
     expect(rows.map((r) => r.id)).toEqual(['content'])
@@ -110,12 +111,12 @@ describe('foldChecks', () => {
       },
     ]
     expect(
-      foldChecks([...HEALTHY_TEXT_POST, ...warned]).rows.map((r) => r.id),
+      foldChecks(t, [...HEALTHY_TEXT_POST, ...warned]).rows.map((r) => r.id),
     ).toEqual(['char-limit', 'media-count', 'media-rule-0'])
   })
 
   it('keeps a pending check, which has a result still to report', () => {
-    const rows = foldChecks([
+    const rows = foldChecks(t, [
       { id: 'platform', label: 'Platform', status: 'pass', detail: 'LinkedIn' },
       {
         id: 'media-count',
@@ -129,7 +130,7 @@ describe('foldChecks', () => {
 
   it('falls back to the generic heading when neither setting is settled', () => {
     expect(
-      foldChecks([check('fail', 'platform'), check('fail', 'post-type')])
+      foldChecks(t, [check('fail', 'platform'), check('fail', 'post-type')])
         .heading,
     ).toBe('Platform requirements')
   })
@@ -137,7 +138,7 @@ describe('foldChecks', () => {
 
 describe('checksSummary', () => {
   it('states the requirements are met when everything passes', () => {
-    expect(checksSummary([check('pass', 'a'), check('pass', 'b')])).toBe(
+    expect(checksSummary(t, [check('pass', 'a'), check('pass', 'b')])).toBe(
       'Post meets platform requirements',
     )
   })
@@ -146,17 +147,17 @@ describe('checksSummary', () => {
     // The icon already carries "something is wrong". Repeating it in words
     // would push the count — the only part that says what to do — toward the
     // end of a line that truncates.
-    expect(checksSummary([check('pass', 'a'), check('warn', 'b')])).toBe(
+    expect(checksSummary(t, [check('pass', 'a'), check('warn', 'b')])).toBe(
       '1 issue to look at',
     )
-    expect(checksSummary([check('fail', 'a'), check('pass', 'b')])).toBe(
+    expect(checksSummary(t, [check('fail', 'a'), check('pass', 'b')])).toBe(
       '1 issue to fix',
     )
   })
 
   it('counts failures and warnings separately', () => {
     expect(
-      checksSummary([
+      checksSummary(t, [
         check('fail', 'a'),
         check('fail', 'b'),
         check('warn', 'c'),
@@ -165,7 +166,7 @@ describe('checksSummary', () => {
   })
 
   it('pluralises on the count, not on the status', () => {
-    expect(checksSummary([check('warn', 'a'), check('warn', 'b')])).toBe(
+    expect(checksSummary(t, [check('warn', 'a'), check('warn', 'b')])).toBe(
       '2 issues to look at',
     )
   })
@@ -175,7 +176,7 @@ describe('checksSummary', () => {
     // so a count here would be reporting some other platform's rules as this
     // post's — and it would change the moment one is chosen.
     expect(
-      checksSummary([
+      checksSummary(t, [
         {
           id: 'platform',
           label: 'Platform',
@@ -189,7 +190,7 @@ describe('checksSummary', () => {
   })
 
   it('withholds a verdict while a check is still loading', () => {
-    expect(checksSummary([check('pass', 'a'), check('pending', 'b')])).toBe(
+    expect(checksSummary(t, [check('pass', 'a'), check('pending', 'b')])).toBe(
       'Checking this post…',
     )
   })
@@ -198,7 +199,7 @@ describe('checksSummary', () => {
     // `worstStatus` ranks fail above pending, and the copy follows it: what is
     // already known to be broken is worth saying now, and the pending check
     // can only ever add to the count, never clear it.
-    expect(checksSummary([check('fail', 'a'), check('pending', 'b')])).toBe(
+    expect(checksSummary(t, [check('fail', 'a'), check('pending', 'b')])).toBe(
       '1 issue to fix',
     )
   })

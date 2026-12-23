@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import type { Post, PostStatus } from '@/types/posts'
 import {
   getActionMeta,
@@ -20,8 +22,7 @@ import { toast } from '@/stores/toastStore'
 
 export type PostStatusAction = {
   next: PostStatus
-  buttonLabel: string
-  menuLabel: string
+  label: string
   intent: PostStatusActionIntent
   kind: PostStatusActionKind
   mechanism: PostStatusActionMechanism
@@ -55,7 +56,7 @@ type UsePostStatusActionsOptions = {
   // Disables every action so a second cancel job can't be enqueued.
   cancelling?: boolean
   // Resolves the `ready_for_publish` fork: only the matching edge is
-  // offered, so SCHEDULE is a single action rather than two same-named ones.
+  // offered, so Schedule is a single action rather than two same-named ones.
   publishMethod: PublishMethod
   // Server state the blockers need but the post doesn't carry — currently
   // just which account it publishes as (CON-150).
@@ -100,6 +101,7 @@ export function usePostStatusActions({
   publishMethod,
   context,
 }: UsePostStatusActionsOptions): UsePostStatusActionsResult {
+  const { t } = useTranslation()
   // Which edge is in flight, rather than a bare boolean: the buttons need to
   // know *which* of them is waiting, and "none" is the idle state.
   const [running, setRunning] = useState<PostStatus | null>(null)
@@ -111,12 +113,11 @@ export function usePostStatusActions({
     const meta = getActionMeta(post.status, next)
     if (!meta) return []
     const mechanism: PostStatusActionMechanism = meta.mechanism ?? 'transition'
-    const blockers = getTransitionBlockers(post, next, context)
+    const blockers = getTransitionBlockers(t, post, next, context)
     return [
       {
         next,
-        buttonLabel: meta.buttonLabel,
-        menuLabel: meta.menuLabel,
+        label: t(meta.label),
         intent: meta.intent,
         kind: meta.kind,
         mechanism,
@@ -131,7 +132,9 @@ export function usePostStatusActions({
         run: async () => {
           if (blockers.length > 0) {
             const message = blockers.map((b) => b.message).join('; ')
-            toast.error('Not ready yet', { description: message })
+            toast.error(t('posts.transition.notReady'), {
+              description: message,
+            })
             return { ok: false, error: message }
           }
           // Verification asks a question before it moves anything, so
@@ -153,7 +156,7 @@ export function usePostStatusActions({
                 ? await schedule()
                 : await transitionStatus(next)
           setRunning(null)
-          reportActionResult(mechanism, result)
+          reportActionResult(t, mechanism, result)
           return result
         },
       },
@@ -180,7 +183,7 @@ export function usePostStatusActions({
     isTerminal: isTerminalStatus(post.status),
     actions,
     userActions,
-    // `scheduled` can only be retreated from, so UNSCHEDULE becomes the
+    // `scheduled` can only be retreated from, so Unschedule becomes the
     // labelled button there rather than a bare icon.
     // reverse() puts the primary last: the header lays buttons out left to
     // right and the most prominent one belongs nearest the icon cluster.
@@ -201,20 +204,21 @@ export function usePostStatusActions({
 // manual publishing). Other transitions flip the badge visibly, so a
 // success toast there would just be noise.
 function reportActionResult(
+  t: TFunction,
   mechanism: PostStatusActionMechanism,
   result: TransitionStatusResult,
 ) {
   if (!result.ok) {
     if (result.handled) return
-    toast.error('Something went wrong', { description: result.error })
+    toast.error(t('errors.generic.title'), { description: result.error })
     return
   }
   if (mechanism !== 'schedule') return
   if (result.notice) {
-    toast.info('Scheduled for manual publishing', {
+    toast.info(t('posts.transition.scheduledManual'), {
       description: result.notice,
     })
   } else {
-    toast.success('Post scheduled')
+    toast.success(t('posts.transition.scheduled'))
   }
 }

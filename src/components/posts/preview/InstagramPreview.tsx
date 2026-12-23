@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   BookmarkSimpleIcon,
   ChatCircleIcon,
@@ -42,7 +43,9 @@ export function InstagramPreview({
   author,
   timeLabel,
 }: PreviewProps) {
-  const handle = author.username ?? author.name ?? 'your.account'
+  const { t } = useTranslation()
+  const handle =
+    author.username ?? author.name ?? t('posts.preview.placeholderHandle')
   const carousel = useCarousel(media.length)
   // The feed keeps the first file's own shape between 4:5 and 1.91:1, and
   // every later slide takes it. Square only stands in until the file is
@@ -82,7 +85,7 @@ export function InstagramPreview({
         >
           <ImageIcon className="size-8" aria-hidden />
           <span style={{ fontSize: 13 }}>
-            Instagram posts need an image or video — this one has none.
+            {t('posts.preview.instagram.noMedia')}
           </span>
         </div>
       ) : (
@@ -124,7 +127,7 @@ export function InstagramPreview({
         <FoldedText
           text={text}
           fold={PLATFORM_FOLDS.instagram}
-          moreLabel="more"
+          moreLabel={t('posts.preview.more')}
           color={C.text}
           moreColor={C.muted}
           style={{ fontSize: 14, lineHeight: 1.2857 }}

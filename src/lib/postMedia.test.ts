@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { t } from '@/test/i18n'
 import type { Post } from '@/types/posts'
 import type { Platform, VideoConstraints } from '@/types/campaigns'
 import type { PostAttachmentWithValidation } from '@/types/attachments'
@@ -279,6 +280,7 @@ describe('checkFile', () => {
   // at publish. CON-123.
   it('rejects a still image over 1 MB on X', () => {
     const result = checkFile(
+      t,
       file('photo.jpg', 'image/jpeg', 3 * 1024 * 1024),
       mediaPolicy(X, imageRule),
     )
@@ -288,6 +290,7 @@ describe('checkFile', () => {
   it('accepts a still image under 1 MB on X', () => {
     expect(
       checkFile(
+        t,
         file('photo.jpg', 'image/jpeg', 900 * 1024),
         mediaPolicy(X, imageRule),
       ).ok,
@@ -299,10 +302,10 @@ describe('checkFile', () => {
   it('lets a GIF past the still-image limit, up to its own', () => {
     const policy = mediaPolicy(X, imageRule)
     expect(
-      checkFile(file('loop.gif', 'image/gif', 5 * 1024 * 1024), policy).ok,
+      checkFile(t, file('loop.gif', 'image/gif', 5 * 1024 * 1024), policy).ok,
     ).toBe(true)
     expect(
-      checkFile(file('loop.gif', 'image/gif', 20 * 1024 * 1024), policy).ok,
+      checkFile(t, file('loop.gif', 'image/gif', 20 * 1024 * 1024), policy).ok,
     ).toBe(false)
   })
 
@@ -310,10 +313,10 @@ describe('checkFile', () => {
     // Instagram is 8 MB for everything it takes.
     const policy = mediaPolicy(INSTAGRAM, imageRule)
     expect(
-      checkFile(file('photo.jpg', 'image/jpeg', 3 * 1024 * 1024), policy).ok,
+      checkFile(t, file('photo.jpg', 'image/jpeg', 3 * 1024 * 1024), policy).ok,
     ).toBe(true)
     expect(
-      checkFile(file('photo.jpg', 'image/jpeg', 9 * 1024 * 1024), policy).ok,
+      checkFile(t, file('photo.jpg', 'image/jpeg', 9 * 1024 * 1024), policy).ok,
     ).toBe(false)
   })
 
@@ -329,20 +332,21 @@ describe('checkFile', () => {
     // upload that finalize would answer 400 to.
     const tooBig = file('clip.mp4', 'video/mp4', 0)
     Object.defineProperty(tooBig, 'size', { value: MAX_VIDEO_UPLOAD_BYTES + 1 })
-    const result = checkFile(tooBig, videoPolicy())
+    const result = checkFile(t, tooBig, videoPolicy())
     expect(result.ok).toBe(false)
     expect(result.ok === false && result.reason).toContain('500 MB')
   })
 
   it('accepts video inside the budget', () => {
     expect(
-      checkFile(file('clip.mp4', 'video/mp4', 1024), videoPolicy()).ok,
+      checkFile(t, file('clip.mp4', 'video/mp4', 1024), videoPolicy()).ok,
     ).toBe(true)
   })
 
   it('rejects a container the platform does not list', () => {
     // LinkedIn is seeded mp4-only.
     const result = checkFile(
+      t,
       file('clip.mov', 'video/quicktime', 1024),
       videoPolicy(),
     )
@@ -352,6 +356,7 @@ describe('checkFile', () => {
 
   it('rejects video on a post type that takes none', () => {
     const result = checkFile(
+      t,
       file('clip.mp4', 'video/mp4', 1024),
       mediaPolicy(X, imageRule),
     )
@@ -381,7 +386,7 @@ describe('evaluatePost', () => {
 
   it('fails the media check below the minimum', () => {
     const policy = mediaPolicy(INSTAGRAM, rule({ min_attachments: 2 }))
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost(),
       policy,
@@ -394,7 +399,7 @@ describe('evaluatePost', () => {
 
   it('passes once the minimum is met', () => {
     const policy = mediaPolicy(INSTAGRAM, rule({ min_attachments: 2 }))
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost(),
       policy,
@@ -408,7 +413,7 @@ describe('evaluatePost', () => {
       INSTAGRAM,
       rule({ max_attachments: 0, allowed_kinds: [] }),
     )
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost({ platform_post_type: 'text-post' }),
       policy,
@@ -434,7 +439,7 @@ describe('evaluatePost', () => {
     })
 
   it('fails a video post with no title where the platform demands one', () => {
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost({
         platform_id: YOUTUBE,
@@ -448,7 +453,7 @@ describe('evaluatePost', () => {
   })
 
   it('passes once the video post has a title', () => {
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost({
         platform_id: YOUTUBE,
@@ -462,7 +467,7 @@ describe('evaluatePost', () => {
   })
 
   it('raises no title check on a platform that derives one from the caption', () => {
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost({
         platform_id: LINKEDIN,
@@ -480,7 +485,7 @@ describe('evaluatePost', () => {
   })
 
   it('fails a title over the platform’s cap', () => {
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost({ platform_id: YOUTUBE, title: 'x'.repeat(101) }),
       policy: youTubePolicy(),
@@ -495,7 +500,7 @@ describe('evaluatePost', () => {
   it('counts a title in code points, not UTF-16 units', () => {
     // Two-unit emoji: 50 of them are 50 characters to YouTube's counter, not
     // 100 — measuring in `.length` would fail a title that fits.
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost({ platform_id: YOUTUBE, title: '🎬'.repeat(50) }),
       policy: youTubePolicy(),
@@ -506,7 +511,7 @@ describe('evaluatePost', () => {
   })
 
   it('raises no title-length check where the platform publishes no title', () => {
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost({ title: 'x'.repeat(500) }),
       policy: mediaPolicy(INSTAGRAM, rule({ min_attachments: 0 })),
@@ -516,7 +521,7 @@ describe('evaluatePost', () => {
   })
 
   it('fails over the platform character limit', () => {
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost({ content: 'x'.repeat(2500) }),
       policy: mediaPolicy(INSTAGRAM, rule({ min_attachments: 0 })),
@@ -529,7 +534,7 @@ describe('evaluatePost', () => {
     // 2200 is Instagram's cap. The bold markers push the raw string over it
     // while the words the platform receives stay under.
     const words = 'x'.repeat(2190)
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost({ content: `**${words}**` }),
       policy: mediaPolicy(INSTAGRAM, rule({ min_attachments: 0 })),
@@ -541,7 +546,7 @@ describe('evaluatePost', () => {
   })
 
   it('counts code points, so an emoji is one character', () => {
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost({ content: '👍'.repeat(10) }),
       policy: mediaPolicy(INSTAGRAM, rule({ min_attachments: 0 })),
@@ -554,7 +559,7 @@ describe('evaluatePost', () => {
   })
 
   it('holds the length check pending until the limit has loaded', () => {
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       maxContentChars: undefined,
       post: makePost({ content: 'x'.repeat(5000) }),
@@ -565,7 +570,7 @@ describe('evaluatePost', () => {
   })
 
   it('still counts, without failing, on a platform with no limit', () => {
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       maxContentChars: null,
       post: makePost({ content: 'x'.repeat(100000) }),
@@ -578,7 +583,7 @@ describe('evaluatePost', () => {
   })
 
   it('treats copy that is only formatting as no copy at all', () => {
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost({ content: '---' }),
       policy: mediaPolicy(INSTAGRAM, rule({ min_attachments: 0 })),
@@ -588,7 +593,7 @@ describe('evaluatePost', () => {
   })
 
   it('surfaces the server soft warnings for a file', () => {
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       post: makePost(),
       policy: mediaPolicy(INSTAGRAM, rule({ min_attachments: 0 })),
@@ -613,7 +618,7 @@ describe('evaluatePost', () => {
   })
 
   it('reports pending while attachments and rules load', () => {
-    const checks = evaluatePost({
+    const checks = evaluatePost(t, {
       ...base,
       ready: false,
       post: makePost(),
@@ -737,7 +742,7 @@ describe('alt text', () => {
     attachments: PostAttachmentWithValidation[],
     cap: number | undefined,
   ) =>
-    evaluatePost({
+    evaluatePost(t, {
       platform: LINKEDIN_INFO,
       ready: true,
       postValidation: [],

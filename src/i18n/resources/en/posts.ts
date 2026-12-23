@@ -70,9 +70,110 @@ export const posts = {
       approximation:
         "Everything else is an approximation — the real post depends on the reader's device and on whatever {{platform}} changed this week.",
     },
+    /** The byline on the networks that post as a page. */
+    placeholderPage: 'Your page',
+    /** In a frame with nothing to draw: a video’s still, or an image that failed. */
+    noPoster: 'No poster frame',
+    imageUnavailable: 'Image unavailable',
+    /** The carousel’s arrows and dots, as a screen reader hears them. */
+    previousImage: 'Previous image',
+    nextImage: 'Next image',
+    imageNumber: 'Image {{n}}',
+    /** The networks’ own words on their cards, as each writes them. */
+    facebook: {
+      seeMore: 'See more',
+      like: 'Like',
+      comment: 'Comment',
+      share: 'Share',
+    },
+    linkedin: {
+      seeMore: 'see more',
+      like: 'Like',
+      comment: 'Comment',
+      repost: 'Repost',
+      send: 'Send',
+    },
+    instagram: {
+      noMedia: 'Instagram posts need an image or video — this one has none.',
+    },
+    story: {
+      noMedia:
+        'A story is one photo or video, full screen. This post has none.',
+      sendMessage: 'Send message',
+      reply: 'Reply to story',
+    },
+    youtube: {
+      placeholderName: 'Your channel',
+      placeholderHandle: 'yourchannel',
+      subscribe: 'Subscribe',
+      share: 'Share',
+      noVideo: 'No video attached yet.',
+      noDescription: 'No description yet.',
+      noShort:
+        'A Short is one vertical video, full screen. This post has none.',
+      originalAudio: 'original audio · {{when}}',
+    },
+  },
+  /**
+   * Moving a post from one status to the next: what the buttons say, what
+   * stands in the way, and how the move ended (`lib/postStatusMachine`).
+   */
+  transition: {
+    actions: {
+      backToDraft: 'Back to draft',
+      markReady: 'Mark as ready',
+      schedule: 'Schedule',
+      unschedule: 'Unschedule',
+      unscheduleToDraft: 'Unschedule to draft',
+      switchToManual: 'Switch to manual publishing',
+      markPublished: 'Mark as published',
+      markNotPublished: 'Mark as not published',
+      markFailed: 'Mark as failed',
+      retry: 'Retry to publish',
+      reschedule: 'Reschedule',
+      moveToReady: 'Move to ready for publish',
+    },
+    blockers: {
+      platform: 'Pick a platform first',
+      postType: 'Pick a post type first',
+      date: 'Set a publish date first',
+      datePast: 'Publish date must be in the future',
+      accountGone: 'Pick a connected account to publish as',
+      accountUnchosen: 'Choose which account to publish as',
+    },
+    notReady: 'Not ready yet',
+    scheduled: 'Post scheduled',
+    scheduledManual: 'Scheduled for manual publishing',
+    scheduledManualBody:
+      "This platform isn't set up for auto-publishing, so you'll need to publish it yourself when the reminder comes up.",
+    failed: {
+      notLoaded: 'Post not loaded',
+      update: 'Unable to update post',
+      schedule: 'Unable to schedule post',
+      unschedule: 'Unable to unschedule post',
+      verify: 'Unable to verify the published post',
+    },
   },
   delete: {
     keep: 'Keep post',
+    title: 'Delete "{{title}}"?',
+    titleUntitled: 'Delete this post?',
+    done: 'Post deleted',
+    failed: 'Unable to delete post',
+    body: 'This post will be permanently deleted. This cannot be undone.',
+    published: {
+      confirm: 'Delete anyway',
+      body: 'This post has already been published. Deleting it removes it from Ogen only — <strong>the published post stays live on the social network</strong> and will not be taken down.',
+      loses:
+        "You'll lose the content, settings and history we keep for it here. This cannot be undone.",
+    },
+    scheduled: {
+      confirm: 'Cancel schedule and delete',
+      body: 'This post is <strong>scheduled to publish on {{when}}</strong>. Deleting it cancels the scheduled publish — it will never go out.',
+      bodyNoDate:
+        'This post is <strong>scheduled to publish</strong>. Deleting it cancels the scheduled publish — it will never go out.',
+      sure: 'Please confirm. This cannot be undone.',
+    },
   },
   /**
    * The post statuses, as the app names them. Not the server's words: these
@@ -215,6 +316,12 @@ export const posts = {
         'No {{platform}} account is connected — this will fall back to a reminder.',
       methodNoAccountUnnamed:
         'No publishing account is connected — this will fall back to a reminder.',
+      /** What each publish method does. Their names are the statuses they lead to. */
+      methodHint: {
+        auto: 'Ogen posts it for you at the scheduled time.',
+        manual:
+          'Ogen reminds you at the scheduled time — you post it yourself.',
+      },
     },
     /** The Overview tab's sections, and its one-line summaries of the rest. */
     overview: {
@@ -289,10 +396,84 @@ export const posts = {
       notPublished: 'Not published',
       plannedAt: 'Planned for {{when}}',
       notScheduled: 'Not scheduled yet',
+      /** In place of a zone’s offset ("GMT+3") when the browser gives none. */
+      localTime: 'local time',
     },
     checks: {
       notAssessed: 'Not assessed yet.',
+      /** What each row says beside its label. */
+      pickPlatform: 'Pick a platform',
+      pickPostType: 'Pick a post type',
+      /** `type` is the platform’s own label ("Text post"). */
+      videoUnsupported:
+        "{{type}} needs video, which this platform doesn't publish",
+      videoTitle: '{{platform}} rejects a video with no title',
+      videoTitleUnnamed: 'This platform rejects a video with no title',
+      titleLength: 'Title length',
+      copy: 'Copy',
+      copyNeeded: 'This post type needs copy',
+      copyEmpty: 'No copy yet',
+      length: 'Length',
+      noLimit_one: '{{formatted}} character — no limit on this platform',
+      noLimit_other: '{{formatted}} characters — no limit on this platform',
+      /** Files short of the post type’s minimum: of one, then of several. */
+      need: {
+        video: 'This post type needs a video',
+        image: 'This post type needs an image',
+        file: 'This post type needs a file',
+      },
+      needAtLeast: {
+        video_one:
+          'This post type needs at least {{formatted}} video — {{attached}} attached',
+        video_other:
+          'This post type needs at least {{formatted}} videos — {{attached}} attached',
+        image_one:
+          'This post type needs at least {{formatted}} image — {{attached}} attached',
+        image_other:
+          'This post type needs at least {{formatted}} images — {{attached}} attached',
+        file_one:
+          'This post type needs at least {{formatted}} file — {{attached}} attached',
+        file_other:
+          'This post type needs at least {{formatted}} files — {{attached}} attached',
+      },
+      /** `n` files, a formatted number. */
+      attached: '{{n}} attached',
+      noneAttached: 'None attached',
+      tooManyAttached: '{{n}} attached — this platform takes {{max}}',
+      unwanted: '{{n}} attached, but this post type publishes without media',
+      mediaType: 'Media type',
+      wrongKind_one: "{{formatted}} attachment this post type can't publish",
+      wrongKind_other: "{{formatted}} attachments this post type can't publish",
+      /** The label of a row whose detail is the server’s own sentence. */
+      mediaRules: 'Media rules',
+      described_one: 'The image is described',
+      described_other: 'All {{formatted}} images are described',
+      /** The post’s one image; then `formatted` of several. */
+      altMissingOnly: 'The image has no alt text',
+      altMissing_one: '{{formatted}} of {{total}} images has no alt text',
+      altMissing_other: '{{formatted}} of {{total}} images have no alt text',
+      /** Over the list: whose rules it applies, as far as they are chosen. */
+      heading: {
+        full: '{{platform}} {{postType}} requirements',
+        platform: '{{platform}} requirements',
+        generic: 'Platform requirements',
+      },
+      /** The one line that says how the post stands. */
+      summary: {
+        noPlatform: 'Select platform to see requirements',
+        pending: 'Checking this post…',
+        toFix_one: '{{formatted}} issue to fix',
+        toFix_other: '{{formatted}} issues to fix',
+        toFixAndLook_one: '{{formatted}} issue to fix, {{more}} to look at',
+        toFixAndLook_other: '{{formatted}} issues to fix, {{more}} to look at',
+        toLook_one: '{{formatted}} issue to look at',
+        toLook_other: '{{formatted}} issues to look at',
+        met: 'Post meets platform requirements',
+      },
     },
+    notFound: 'Post not found',
+    /** The autosave’s toast. */
+    saveFailed: 'Unable to save your changes',
   },
 
   /**
@@ -335,6 +516,32 @@ export const posts = {
   publishedLink: {
     view: 'View post',
     add: 'Add post link',
+    /** The dialog that asks for the address, and its toasts (CON-149). */
+    added: 'Post link added',
+    saved: 'Post link saved',
+    published: 'Post marked as published',
+    publishedUnverified: 'Post marked as published, link saved unverified',
+    saveFailed: 'Unable to save the link',
+    publishFailed: 'Unable to mark the post as published',
+    title: 'Where did you publish it?',
+    addTitle: 'Add the post link',
+    body: "Paste the link to the post you just published on {{platform}}. We'll check it's really there before marking this one as published — and it's what lets us track how it performs.",
+    bodyUnnamed:
+      "Paste the link to the post you just published. We'll check it's really there before marking this one as published — and it's what lets us track how it performs.",
+    addBody:
+      "Paste the link to this post on {{platform}} and we'll match it up, so its performance shows up in Ogen.",
+    addBodyUnnamed:
+      "Paste the link to this post and we'll match it up, so its performance shows up in Ogen.",
+    field: 'Post link',
+    notFound:
+      "We couldn't find that post on {{platform}}. Check the link is the published post itself and try again — a just-published post can also take a moment to show up.",
+    notFoundUnnamed:
+      "We couldn't find that post. Check the link is the published post itself and try again — a just-published post can also take a moment to show up.",
+    saveUnchecked: 'Save without checking',
+    publishUnchecked: 'Publish without checking',
+    noLink: "I don't have the link",
+    addLink: 'Add link',
+    confirm: 'Confirm published',
   },
 
   /**
@@ -593,6 +800,7 @@ export const posts = {
       video: 'Video',
       noPreview: 'No preview',
       remove: 'Remove attachment',
+      pdf: 'PDF · {{size}}',
     },
     /**
      * An image's accessibility description, published with it on the
@@ -613,7 +821,61 @@ export const posts = {
       save: 'Save',
       cancel: 'Cancel',
       close: 'Close',
+      saveFailed: 'Unable to save alt text',
     },
+    /** The card’s title, and its row among the checks. */
+    title: 'Media',
+    unwanted:
+      'This post type publishes without media. These files stay attached — remove them, or pick a post type that uses them.',
+    videoUnsupported:
+      "This post type needs video, which this platform doesn't publish.",
+    /** Files short of the post type’s minimum: of one, then of several. */
+    need: {
+      video: 'This post type needs a video before it can be published.',
+      image: 'This post type needs an image before it can be published.',
+      file: 'This post type needs a file before it can be published.',
+    },
+    needAtLeast: {
+      video_one:
+        'This post type needs at least {{formatted}} video before it can be published.',
+      video_other:
+        'This post type needs at least {{formatted}} videos before it can be published.',
+      image_one:
+        'This post type needs at least {{formatted}} image before it can be published.',
+      image_other:
+        'This post type needs at least {{formatted}} images before it can be published.',
+      file_one:
+        'This post type needs at least {{formatted}} file before it can be published.',
+      file_other:
+        'This post type needs at least {{formatted}} files before it can be published.',
+    },
+    /** Why a file was refused before it was uploaded: the toast under `skipped`. */
+    refused: {
+      unsupported: '{{name}}: only images, PDFs and video are supported',
+      pdf: "{{name}}: this post type doesn't take PDFs",
+      video: "{{name}}: this post type doesn't take video",
+      image: "{{name}}: this post type doesn't take images",
+      platformVideo: "{{name}}: this platform doesn't publish video",
+      videoTooBig: '{{name}} is over the {{size}} video limit',
+      tooBigFor: '{{name}} is larger than this platform allows ({{size}})',
+      tooBig: '{{name}} is larger than this platform allows',
+      videoFormat: "{{name}}: this platform doesn't accept {{format}} video",
+      format: "{{name}}: this platform doesn't accept that format",
+    },
+    /** What a file may be, on the add tile’s tooltip — facts set side by side. */
+    limits: {
+      size: 'up to {{size}}',
+      sizeWithGif: 'up to {{size}} (GIF up to {{gif}})',
+      perPost: 'max {{n}} per post',
+      longest: 'up to {{duration}}',
+      shortest: 'at least {{duration}}',
+      hours: '{{n}} h',
+      seconds: '{{n}}s',
+    },
+    /** What a change to the files says when it fails. */
+    uploadFailed: 'Unable to upload {{name}}',
+    removeFailed: 'Unable to remove file',
+    reorderFailed: 'Unable to reorder media',
   },
 
   /**
@@ -656,6 +918,14 @@ export const posts = {
    * is for, the rail cannot.
    */
   sources: {
+    attachFailed: {
+      title: 'Unable to add this to the post',
+      body: 'The document was saved but the post is not reading from it.',
+    },
+    detachFailed: {
+      title: 'Unable to remove this from the post',
+      body: 'The post is still reading from that document.',
+    },
     heading: 'Sources',
     /** The rail section's title. Its capitals are the copy, as everywhere. */
     sectionTitle: 'SOURCES',
@@ -683,6 +953,19 @@ export const posts = {
       'Nothing was extracted from this document, so retrieval skips it.',
     reading: 'Still reading',
     remove: 'Remove {{title}} from this post',
+    /** The modal that picks documents for the post. */
+    picker: {
+      title: 'Choose from the content bank',
+      explainer:
+        'The post writes from what you pick here, and so does its assistant. Anything chosen also joins the campaign.',
+      search: 'Search documents',
+      searchLabel: 'Search the content bank',
+      error: 'Unable to read the content bank.',
+      noMatch: 'No documents match that',
+      empty: 'There is nothing in the content bank yet',
+      addCount: 'Add ({{n}})',
+      alreadyAdded: 'Already added',
+    },
   },
 
   /**
@@ -936,6 +1219,17 @@ export const posts = {
       notScoredAuto:
         "It's also scored automatically once you mark it ready for publish.",
     },
+    /** A run’s stages, by the names the flow gives them, and the line under them. */
+    steps: {
+      validateInput: 'Checking the post',
+      buildContext: 'Gathering campaign context',
+      evaluate: 'Scoring the four dimensions',
+      validateOutput: 'Validating the result',
+      composeScore: 'Composing the overall score',
+      persist: 'Saving',
+    },
+    stepsNote:
+      'Scoring runs on a small model and usually takes under a minute. You can keep editing — the run reads the post as it was when you started it.',
   },
 
   /**
@@ -975,6 +1269,35 @@ export const posts = {
       submitted: 'Submitted for scheduled publishing',
       published: 'Published',
     },
+    title: 'Versions',
+    number: 'Version {{n}}',
+    /** The badge on the row that is the post’s own text. */
+    current: 'Current',
+    currentDraft: 'Current draft',
+    more: 'More options for version {{n}}',
+    deleteThis: 'Delete version',
+    deleteConfirm:
+      'Delete this snapshot? The post keeps its text — you just lose the ability to come back to this one.',
+    view: 'View',
+    /** A row’s button; the reader’s says which (`restore`). */
+    restoreShort: 'Restore',
+    back: 'Back to all versions',
+    restoreHint:
+      'Saved as a new version on top — nothing is overwritten, and you can come back to where you are now.',
+    liveNote: 'The post as it stands — not snapshotted yet',
+    empty: 'There is no text here yet.',
+    notePlaceholder: 'What changed? (optional)',
+    noteLabel: 'Version note',
+    /** The server’s own note on a restore, and a version named inside any other. */
+    restoredFrom: 'Restored from version {{n}}',
+    inNote: 'version {{n}}',
+    saved: 'Version saved',
+    restored: 'Restored version {{n}}',
+    restoredBody: 'Saved as a new version — the earlier ones are still here.',
+    deleted: 'Version {{n}} deleted',
+    saveFailed: 'Unable to save a version',
+    restoreFailed: 'Unable to restore the version',
+    deleteFailed: 'Unable to delete the version',
   },
 
   /**
@@ -1136,5 +1459,10 @@ export const posts = {
       draftThesis: 'Draft thesis',
       imagePrompt: 'Image prompt',
     },
+    added: 'Note added',
+    deleted: 'Note deleted',
+    addFailed: 'Unable to add the note',
+    saveFailed: 'Unable to save the note',
+    deleteFailed: 'Unable to delete the note',
   },
 }

@@ -10,6 +10,7 @@ import { AssetGlyph } from '@/components/content/AssetGlyph'
 import { useAssetList } from '@/hooks/useContent'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { retrievability } from '@/lib/campaignSources'
+import { formatNumber } from '@/lib/intl'
 import { pageUrlLabel } from '@/lib/webPageUrl'
 import { cn, formatTitle } from '@/lib'
 import type { AssetListItem } from '@/types/assetList'
@@ -40,9 +41,10 @@ type Props = {
  * The search is the Assets query's `title` (CON-374), a page at a time, so
  * the picker reaches a bank of thousands without loading it. What has been
  * ticked is remembered as rows, because a later search can scroll a ticked
- * document out of the list before ADD is pressed.
+ * document out of the list before Add is pressed.
  */
 export function AddSourcesModal({ onClose, attachedIds, onAdd }: Props) {
+  const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const search = useDebouncedValue(query.trim(), 250)
   const list = useAssetList(
@@ -88,7 +90,7 @@ export function AddSourcesModal({ onClose, attachedIds, onAdd }: Props) {
     <ModalContainer
       isOpen
       onClose={onClose}
-      title="Choose from the content bank"
+      title={t('posts.sources.picker.title')}
       size="large"
     >
       {/* The modal grows with its content and the list is what is capped,
@@ -97,8 +99,7 @@ export function AddSourcesModal({ onClose, attachedIds, onAdd }: Props) {
           ended up rendering past the panel's own edge. */}
       <div className="flex flex-col gap-4">
         <p className="shrink-0 text-sm text-tertiary-foreground">
-          The post writes from what you pick here, and so does its assistant.
-          Anything chosen also joins the campaign.
+          {t('posts.sources.picker.explainer')}
         </p>
 
         <div className="flex h-10 shrink-0 items-center gap-2 border-b-2 border-quaternary bg-input-secondary px-3">
@@ -108,15 +109,15 @@ export function AddSourcesModal({ onClose, attachedIds, onAdd }: Props) {
             inputSize="default"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search documents"
-            aria-label="Search the content bank"
+            placeholder={t('posts.sources.picker.search')}
+            aria-label={t('posts.sources.picker.searchLabel')}
             className="px-0"
           />
           {query !== '' && (
             <Button
               variant="ghost"
               size="xsIcon"
-              aria-label="Clear search"
+              aria-label={t('posts.media.fromAssets.clearSearch')}
               onClick={() => setQuery('')}
             >
               <XIcon />
@@ -138,13 +139,13 @@ export function AddSourcesModal({ onClose, attachedIds, onAdd }: Props) {
             </div>
           ) : assetsQuery.isError ? (
             <p className="py-8 text-center text-sm text-destructive">
-              Unable to read the content bank.
+              {t('posts.sources.picker.error')}
             </p>
           ) : visible.length === 0 ? (
             <p className="py-8 text-center text-sm text-tertiary-foreground">
               {query !== ''
-                ? 'No documents match that'
-                : 'There is nothing in the content bank yet'}
+                ? t('posts.sources.picker.noMatch')
+                : t('posts.sources.picker.empty')}
             </p>
           ) : (
             <ul className="flex flex-col">
@@ -163,10 +164,14 @@ export function AddSourcesModal({ onClose, attachedIds, onAdd }: Props) {
 
         <div className="flex shrink-0 justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button onClick={handleAdd} disabled={picked.size === 0}>
-            Add{picked.size > 0 ? ` (${picked.size})` : ''}
+            {picked.size > 0
+              ? t('posts.sources.picker.addCount', {
+                  n: formatNumber(picked.size),
+                })
+              : t('posts.media.fromAssets.add')}
           </Button>
         </div>
       </div>
@@ -234,13 +239,15 @@ function AssetChoice({
         </span>
         {attached ? (
           <span className="shrink-0 text-xs text-tertiary-foreground">
-            Already added
+            {t('posts.sources.picker.alreadyAdded')}
           </span>
         ) : reach === 'never' ? (
-          <span className="shrink-0 text-xs text-warning">Can't be read</span>
+          <span className="shrink-0 text-xs text-warning">
+            {t('posts.sources.unreadable')}
+          </span>
         ) : reach === 'waiting' ? (
           <span className="shrink-0 text-xs text-tertiary-foreground">
-            Still reading
+            {t('posts.sources.reading')}
           </span>
         ) : null}
       </label>

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { Post } from '@/types/posts'
 import type {
   PlatformValidationError,
@@ -5,14 +6,14 @@ import type {
 } from '@/types/attachments'
 import { getPostTypeLabel, type PlatformInfo } from '@/lib/platformDictionary'
 import {
-  mediaNoun,
+  mediaKindOf,
   strandedAttachments,
   type MediaPolicy,
 } from '@/lib/postMedia'
 import type { PublishingAccountResolution } from '@/lib/publishingAccount'
 import { charCount, markdownToSocialText } from '@/lib/socialText'
 import { altTextState, describableImages } from '@/lib/altText'
-import { formatNumber } from '@/lib/intl'
+import { counted, formatNumber } from '@/lib/intl'
 import { publishedLength } from '@/lib/telegramText'
 
 /**
@@ -108,7 +109,18 @@ export type EvaluateInput = {
   sequence: boolean
 }
 
-export function evaluatePost(input: EvaluateInput): PostCheck[] {
+/** `length` against `limit`, as every measured row says it. */
+function measured(t: TFunction, length: number, limit: number): string {
+  const values = { length: formatNumber(length), limit: formatNumber(limit) }
+  return length > limit
+    ? t('posts.firstComment.check.over', {
+        ...values,
+        over: formatNumber(length - limit),
+      })
+    : t('posts.firstComment.check.within', values)
+}
+
+export function evaluatePost(t: TFunction, input: EvaluateInput): PostCheck[] {
   const {
     post,
     platform,
@@ -122,9 +134,9 @@ export function evaluatePost(input: EvaluateInput): PostCheck[] {
 
   checks.push({
     id: 'platform',
-    label: 'Platform',
+    label: t('posts.editor.settings.platform'),
     status: platform ? 'pass' : 'fail',
-    detail: platform ? platform.name : 'Pick a platform',
+    detail: platform ? platform.name : t('posts.editor.checks.pickPlatform'),
     problem: platform ? undefined : { key: 'platform' },
   })
 
@@ -133,16 +145,16 @@ export function evaluatePost(input: EvaluateInput): PostCheck[] {
     : ''
   checks.push({
     id: 'post-type',
-    label: 'Post type',
+    label: t('posts.postType.checkLabel'),
     status: !post.platform_post_type
       ? 'fail'
       : policy.videoUnsupported
         ? 'warn'
         : 'pass',
     detail: !post.platform_post_type
-      ? 'Pick a post type'
+      ? t('posts.editor.checks.pickPostType')
       : policy.videoUnsupported
-        ? `${typeLabel} needs video, which this platform doesn't publish`
+        ? t('posts.editor.checks.videoUnsupported', { type: typeLabel })
         : typeLabel,
     problem: !post.platform_post_type
       ? { key: 'postType' }
@@ -166,11 +178,13 @@ export function evaluatePost(input: EvaluateInput): PostCheck[] {
     const titled = (post.title ?? '').trim().length > 0
     checks.push({
       id: 'video-title',
-      label: 'Title',
+      label: t('posts.editor.titlePlaceholder'),
       status: titled ? 'pass' : 'fail',
       detail: titled
         ? undefined
-        : `${platform?.name ?? 'This platform'} rejects a video with no title`,
+        : platform
+          ? t('posts.editor.checks.videoTitle', { platform: platform.name })
+          : t('posts.editor.checks.videoTitleUnnamed'),
       problem: titled ? undefined : { key: 'videoTitle' },
     })
   }
@@ -183,11 +197,9 @@ export function evaluatePost(input: EvaluateInput): PostCheck[] {
     const over = titleLength > maxTitleChars
     checks.push({
       id: 'title-limit',
-      label: 'Title length',
+      label: t('posts.editor.checks.titleLength'),
       status: over ? 'fail' : 'pass',
-      detail: over
-        ? `${titleLength} / ${maxTitleChars} characters — ${titleLength - maxTitleChars} over`
-        : `${titleLength} / ${maxTitleChars} characters`,
+      detail: measured(t, titleLength, maxTitleChars),
       problem: over
         ? { key: 'titleOver', count: titleLength - maxTitleChars }
         : undefined,
@@ -203,13 +215,13 @@ export function evaluatePost(input: EvaluateInput): PostCheck[] {
   const content = published.trim()
   checks.push({
     id: 'content',
-    label: 'Copy',
+    label: t('posts.editor.checks.copy'),
     status: content ? 'pass' : requiresContent ? 'fail' : 'warn',
     detail: content
       ? undefined
       : requiresContent
-        ? 'This post type needs copy'
-        : 'No copy yet',
+        ? t('posts.editor.checks.copyNeeded')
+        : t('posts.editor.checks.copyEmpty'),
     problem: content
       ? undefined
       : { key: requiresContent ? 'copy' : 'copyEmpty' },
@@ -226,28 +238,26 @@ export function evaluatePost(input: EvaluateInput): PostCheck[] {
     if (maxContentChars === undefined) {
       checks.push({
         id: 'char-limit',
-        label: 'Length',
+        label: t('posts.editor.checks.length'),
         status: 'pending',
-        detail: 'Checking…',
+        detail: t('posts.sequence.check.pending'),
       })
     } else if (maxContentChars === null) {
       // No ceiling on this platform — still worth showing the count, since the
       // check disappearing entirely reads as "not checked".
       checks.push({
         id: 'char-limit',
-        label: 'Length',
+        label: t('posts.editor.checks.length'),
         status: 'pass',
-        detail: `${formatNumber(length)} characters — no limit on this platform`,
+        detail: t('posts.editor.checks.noLimit', counted(length)),
       })
     } else {
       const over = length > maxContentChars
       checks.push({
         id: 'char-limit',
-        label: 'Length',
+        label: t('posts.editor.checks.length'),
         status: over ? 'fail' : 'pass',
-        detail: over
-          ? `${formatNumber(length)} / ${formatNumber(maxContentChars)} characters — ${formatNumber(length - maxContentChars)} over`
-          : `${formatNumber(length)} / ${formatNumber(maxContentChars)} characters`,
+        detail: measured(t, length, maxContentChars),
         problem: over
           ? { key: 'lengthOver', count: length - maxContentChars }
           : undefined,
@@ -255,18 +265,9 @@ export function evaluatePost(input: EvaluateInput): PostCheck[] {
     }
   }
 
-  checks.push(...mediaChecks(input))
+  checks.push(...mediaChecks(t, input))
 
   return checks
-}
-
-/** The one kind of file a post type takes, or `file` when it takes several. */
-function mediaKindOf(policy: MediaPolicy): 'video' | 'image' | 'file' {
-  if (policy.kinds.length > 0 && policy.kinds.every((k) => k === 'video'))
-    return 'video'
-  if (policy.kinds.length > 0 && policy.kinds.every((k) => k === 'image'))
-    return 'image'
-  return 'file'
 }
 
 const NEED = {
@@ -275,27 +276,25 @@ const NEED = {
   file: 'needFile',
 } as const satisfies Record<string, CheckProblemKey>
 
-function mediaChecks({
-  policy,
-  attachments,
-  ready,
-  postValidation,
-  sequence,
-}: EvaluateInput): PostCheck[] {
+function mediaChecks(
+  t: TFunction,
+  { policy, attachments, ready, postValidation, sequence }: EvaluateInput,
+): PostCheck[] {
   const checks: PostCheck[] = []
 
   if (!ready) {
     return [
       {
         id: 'media-count',
-        label: 'Media',
+        label: t('posts.media.title'),
         status: 'pending',
-        detail: 'Checking…',
+        detail: t('posts.sequence.check.pending'),
       },
     ]
   }
 
   const count = attachments.length
+  const n = formatNumber(count)
   if (policy.accepts) {
     const belowMin = count < policy.min
     // On a thread the cap is what *one post* takes, and the files are spread
@@ -304,17 +303,23 @@ function mediaChecks({
     const aboveMax = !sequence && policy.max !== null && count > policy.max
     checks.push({
       id: 'media-count',
-      label: 'Media',
+      label: t('posts.media.title'),
       status: belowMin ? 'fail' : aboveMax ? 'warn' : 'pass',
       detail: belowMin
         ? policy.min === 1
-          ? `This post type needs ${mediaNoun(policy)}`
-          : `This post type needs at least ${policy.min} ${mediaNoun(policy, true)} — ${count} attached`
+          ? t(`posts.editor.checks.need.${mediaKindOf(policy)}`)
+          : t(`posts.editor.checks.needAtLeast.${mediaKindOf(policy)}`, {
+              ...counted(policy.min),
+              attached: n,
+            })
         : aboveMax
-          ? `${count} attached — this platform takes ${policy.max}`
+          ? t('posts.editor.checks.tooManyAttached', {
+              n,
+              max: formatNumber(policy.max ?? 0),
+            })
           : count === 0
-            ? 'None attached'
-            : `${count} attached`,
+            ? t('posts.editor.checks.noneAttached')
+            : t('posts.editor.checks.attached', { n }),
       problem: belowMin
         ? policy.min === 1
           ? { key: NEED[mediaKindOf(policy)] }
@@ -330,9 +335,9 @@ function mediaChecks({
   } else if (count > 0) {
     checks.push({
       id: 'media-count',
-      label: 'Media',
+      label: t('posts.media.title'),
       status: 'warn',
-      detail: `${count} attached, but this post type publishes without media`,
+      detail: t('posts.editor.checks.unwanted', { n }),
       problem: { key: 'unwanted' },
     })
   }
@@ -341,14 +346,14 @@ function mediaChecks({
   if (policy.accepts && stranded.length > 0) {
     checks.push({
       id: 'media-kind',
-      label: 'Media type',
+      label: t('posts.editor.checks.mediaType'),
       status: 'fail',
-      detail: `${stranded.length} attachment${stranded.length === 1 ? '' : 's'} this post type can't publish`,
+      detail: t('posts.editor.checks.wrongKind', counted(stranded.length)),
       problem: { key: 'wrongKind', count: stranded.length },
     })
   }
 
-  const alt = altTextCheck(policy, attachments)
+  const alt = altTextCheck(t, policy, attachments)
   if (alt) checks.push(alt)
 
   // Soft per-file and post-level failures the server already computed
@@ -362,7 +367,7 @@ function mediaChecks({
   for (const [i, message] of [...fileIssues].entries()) {
     checks.push({
       id: `media-rule-${i}`,
-      label: 'Media rules',
+      label: t('posts.editor.checks.mediaRules'),
       status: 'warn',
       detail: message,
       problem: { text: message },
@@ -381,6 +386,7 @@ function mediaChecks({
  * with the other media rules.
  */
 function altTextCheck(
+  t: TFunction,
   policy: MediaPolicy,
   attachments: PostAttachmentWithValidation[],
 ): PostCheck | null {
@@ -390,16 +396,17 @@ function altTextCheck(
   const missing = images.filter((a) => altTextState(a) === 'missing').length
   return {
     id: 'alt-text',
-    label: 'Alt text',
+    label: t('posts.media.altText.title'),
     status: missing > 0 ? 'warn' : 'pass',
     detail:
       missing === 0
-        ? images.length === 1
-          ? 'The image is described'
-          : `All ${images.length} images are described`
+        ? t('posts.editor.checks.described', counted(images.length))
         : images.length === 1
-          ? 'The image has no alt text'
-          : `${missing} of ${images.length} images ${missing === 1 ? 'has' : 'have'} no alt text`,
+          ? t('posts.editor.checks.altMissingOnly')
+          : t('posts.editor.checks.altMissing', {
+              ...counted(missing),
+              total: formatNumber(images.length),
+            }),
     problem: missing > 0 ? { key: 'altText', count: missing } : undefined,
   }
 }
@@ -501,13 +508,18 @@ export function awaitingPlatform(checks: PostCheck[]): boolean {
  * either setting is unpicked, so the heading is never half a sentence — the
  * rows underneath will be saying which setting is missing anyway.
  */
-function heading(platform: string | null, postType: string | null): string {
-  if (platform && postType) return `${platform} ${postType} requirements`
-  if (platform) return `${platform} requirements`
-  return 'Platform requirements'
+function heading(
+  t: TFunction,
+  platform: string | null,
+  postType: string | null,
+): string {
+  if (platform && postType)
+    return t('posts.editor.checks.heading.full', { platform, postType })
+  if (platform) return t('posts.editor.checks.heading.platform', { platform })
+  return t('posts.editor.checks.heading.generic')
 }
 
-export function foldChecks(checks: PostCheck[]): ChecksDisplay {
+export function foldChecks(t: TFunction, checks: PostCheck[]): ChecksDisplay {
   let platform: string | null = null
   let postType: string | null = null
   const rows: PostCheck[] = []
@@ -527,7 +539,7 @@ export function foldChecks(checks: PostCheck[]): ChecksDisplay {
     rows.push(check)
   }
 
-  return { heading: heading(platform, postType), rows }
+  return { heading: heading(t, platform, postType), rows }
 }
 
 /**
@@ -546,25 +558,29 @@ export function foldChecks(checks: PostCheck[]): ChecksDisplay {
  * broken; a weak score is advice, not a blocker, and dressing it as one would
  * teach the user to ignore the icon that also means "this will be rejected".
  */
-export function checksSummary(checks: PostCheck[]): string {
+export function checksSummary(t: TFunction, checks: PostCheck[]): string {
   // Before anything else: every other requirement is a rule *of* a platform,
   // so counting them against no platform would report a number that changes
   // the moment one is picked, from rules that were never this post's.
-  if (awaitingPlatform(checks)) return 'Select platform to see requirements'
+  if (awaitingPlatform(checks))
+    return t('posts.editor.checks.summary.noPlatform')
 
   const overall = worstStatus(checks)
-  if (overall === 'pending') return 'Checking this post…'
+  if (overall === 'pending') return t('posts.editor.checks.summary.pending')
 
   const failing = checks.filter((c) => c.status === 'fail').length
   const warning = checks.filter((c) => c.status === 'warn').length
-  const plural = (n: number) => (n === 1 ? 'issue' : 'issues')
 
   if (failing > 0) {
-    const rest = warning > 0 ? `, ${warning} to look at` : ''
-    return `${failing} ${plural(failing)} to fix${rest}`
+    return warning > 0
+      ? t('posts.editor.checks.summary.toFixAndLook', {
+          ...counted(failing),
+          more: formatNumber(warning),
+        })
+      : t('posts.editor.checks.summary.toFix', counted(failing))
   }
   if (warning > 0) {
-    return `${warning} ${plural(warning)} to look at`
+    return t('posts.editor.checks.summary.toLook', counted(warning))
   }
-  return 'Post meets platform requirements'
+  return t('posts.editor.checks.summary.met')
 }

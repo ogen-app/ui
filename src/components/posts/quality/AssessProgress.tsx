@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CheckIcon, CircleIcon } from '@phosphor-icons/react'
 import { Logo } from '@/components/Logo'
 import { ASSESS_STEPS, stepLabel } from '@/lib/postQuality.ts'
@@ -50,6 +51,7 @@ function useRevealed(count: number): number {
  * anything unrecognised is appended rather than dropped.
  */
 export function AssessProgress({ steps }: { steps: string[] }) {
+  const { t } = useTranslation()
   const revealed = useRevealed(steps.length)
   const shown = steps.slice(0, revealed)
 
@@ -60,10 +62,14 @@ export function AssessProgress({ steps }: { steps: string[] }) {
   const rows = [
     ...ASSESS_STEPS.map((s) => ({
       key: s.step,
-      label: s.label,
+      label: t(s.label),
       done: done.has(s.step),
     })),
-    ...extra.map((step) => ({ key: step, label: stepLabel(step), done: true })),
+    ...extra.map((step) => ({
+      key: step,
+      label: stepLabel(t, step),
+      done: true,
+    })),
   ]
 
   // The flow runs its stages in order, so the first one still outstanding is
@@ -90,7 +96,9 @@ export function AssessProgress({ steps }: { steps: string[] }) {
             className="size-5 shrink-0 text-accent"
           />
         </Glyph>
-        <span className="animate-pulse-opacity">Assessing this post…</span>
+        <span className="animate-pulse-opacity">
+          {t('posts.quality.assessingPost')}
+        </span>
       </p>
       <ol className="flex flex-col gap-1.5">
         {rows.map((row, i) => {
@@ -146,8 +154,7 @@ export function AssessProgress({ steps }: { steps: string[] }) {
         })}
       </ol>
       <p className="text-xs text-tertiary-foreground">
-        Scoring runs on a small model and usually takes under a minute. You can
-        keep editing — the run reads the post as it was when you started it.
+        {t('posts.quality.stepsNote')}
       </p>
     </div>
   )
