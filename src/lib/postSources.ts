@@ -78,20 +78,23 @@ export function indexAssets(
  * server copy is hydrated, so `used_assets` comes along and the sources card
  * can name the new document without fetching it.
  *
+ * And only onto a post the cache holds. The answer can arrive after a switch of
+ * workspace or account has emptied it, and must not put the post back.
+ *
  * Nothing else has to be done to make the write stick. The membership endpoints
  * are the only writer of `used_asset_ids` — the whole-post PUT stopped carrying
  * the field with CON-233 — so there is no autosave left to race, and no read
  * back to check that there wasn't.
  */
 async function landPostSources(server: Post): Promise<void> {
-  queryClient.setQueryData<Post>(postKey(server.id), (prev) =>
-    prev
-      ? {
-          ...prev,
-          used_asset_ids: server.used_asset_ids,
-          used_assets: server.used_assets,
-        }
-      : server,
+  queryClient.setQueryData<Post>(
+    postKey(server.id),
+    (prev) =>
+      prev && {
+        ...prev,
+        used_asset_ids: server.used_asset_ids,
+        used_assets: server.used_assets,
+      },
   )
   await landSavedPost(queryClient, server)
 }
