@@ -5,6 +5,8 @@ import { campaignKey } from '@/hooks/useCampaigns'
 import { postKey } from '@/hooks/usePost'
 import { queryClient } from '@/lib/queryClient'
 import { uploadAssetFile, type UploadResult } from '@/services/api/uploads'
+import type { User } from '@/types/user'
+import { useAuthStore } from './authStore'
 import { useUploadStore, useWorkspaceUploads } from './uploadStore'
 
 vi.mock('@/services/api/uploads', () => ({
@@ -104,6 +106,18 @@ describe('an upload that outlives a workspace switch', () => {
 
     act(() => setActiveWorkspaceId('ws-a'))
     expect(result.current).toHaveLength(1)
+  })
+
+  it('stays with the account’s default when the tab had no pin', async () => {
+    setActiveWorkspaceId(null)
+    useAuthStore.setState({ user: { tenant: { id: 'ws-home' } } as User })
+    const { result } = renderHook(() => useWorkspaceUploads())
+    await act(() => uploadThen(() => setActiveWorkspaceId('ws-b')))
+    expect(new Set(requests().map((r) => r.workspace))).toEqual(
+      new Set(['ws-home']),
+    )
+    expect(result.current).toHaveLength(0)
+    useAuthStore.setState({ user: null })
   })
 
   it('is not cleared from another workspace', () => {

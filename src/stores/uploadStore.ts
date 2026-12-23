@@ -19,6 +19,7 @@ import {
 import { addToCampaign } from '@/lib/campaignMembership'
 import { attachToPost } from '@/lib/postSources'
 import { queryClient } from '@/lib/queryClient'
+import { useAuthStore } from '@/stores/authStore'
 import type { AssetStatus } from '@/types/content'
 import { invalidateEntitlements } from '@/hooks/useEntitlements'
 
@@ -170,7 +171,12 @@ export const useUploadStore = create<UploadState>()(
         items: [],
 
         enqueue: (files, target) => {
-          const workspaceId = getActiveWorkspaceId() ?? undefined
+          // An unpinned tab rides the account's default, so that is where the
+          // upload is: named now, or it would follow a later switch.
+          const workspaceId =
+            getActiveWorkspaceId() ??
+            useAuthStore.getState().user?.tenant?.id ??
+            undefined
           const items: UploadItem[] = Array.from(files).map((file) => {
             const validation = validateUploadFile(file)
             const base = {
@@ -254,7 +260,9 @@ export const useUploadStore = create<UploadState>()(
  */
 export function useWorkspaceUploads(): UploadItem[] {
   const items = useUploadStore((s) => s.items)
-  const active = useActiveWorkspaceId()
+  const pinned = useActiveWorkspaceId()
+  const home = useAuthStore((s) => s.user?.tenant?.id)
+  const active = pinned ?? home
   return useMemo(
     () =>
       items.filter(
