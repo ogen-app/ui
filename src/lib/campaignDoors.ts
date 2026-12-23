@@ -1,4 +1,5 @@
 import { needsEndDate } from '@/lib/campaignEnd'
+import { campaignDay } from '@/lib/postGoal'
 import type { PlatformView } from '@/lib/platformDictionary'
 import type { OverviewPost } from '@/lib/campaignOverview'
 import type { Campaign } from '@/types/campaigns'
@@ -147,7 +148,9 @@ export function overviewDoors(input: DoorsInput): OverviewDoor[] {
               : { key: 'calendar.some', count: scheduled.length },
           }
         const ended =
-          campaign.end_date !== null && new Date(campaign.end_date) < now
+          campaign.end_date !== null &&
+          // The end day is the campaign's last, not its first instant.
+          campaign.end_date.slice(0, 10) < campaignDay(now, campaign.timezone)
         if (ended) return { place, mark: null, line: { key: 'calendar.over' } }
         return {
           place,

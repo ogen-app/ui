@@ -17,6 +17,9 @@ import type { AssetsResults as Results, ThreadSubject } from '@/types/assistant'
 import { AssetsResults } from './AssetsResults'
 import { StarterChips } from './StarterChips'
 
+// West of UTC, where a calendar day read as an instant is the day before.
+vi.hoisted(() => vi.stubEnv('TZ', 'America/Los_Angeles'))
+
 const send = vi.fn(async () => {})
 const askFor = vi.fn()
 

@@ -1,4 +1,4 @@
-import { formatDate } from '@/lib/intl'
+import { formatDate, formatDateRange } from '@/lib/intl'
 
 // Date helpers for the campaign calendar.
 //
@@ -166,14 +166,24 @@ export function monthColumnDays(
   )
 }
 
+// Each label below is one `Intl` pattern, never pieces joined here: beside a
+// day, Ukrainian puts the month in another case ("23 грудня", not "грудень"),
+// and the order and the words between them are the language's too.
+const FULL_DAY = { day: 'numeric', month: 'long', year: 'numeric' } as const
+
 /** The toolbar's heading in month view — e.g. "August 2026". */
 export function monthLabel(day: Date, locale?: string): string {
-  return `${formatDate(day, { month: 'long' }, locale)} ${day.getFullYear()}`
+  return formatDate(day, { month: 'long', year: 'numeric' }, locale)
 }
 
-/** Column header, line 2 — e.g. "20 July 2026". */
+/** The toolbar's heading in week view — e.g. "July 20 – 26, 2026". */
+export function weekLabel(weekStart: Date, locale?: string): string {
+  return formatDateRange(weekStart, addDays(weekStart, 6), FULL_DAY, locale)
+}
+
+/** Column header, line 2 — e.g. "July 20, 2026". */
 export function dayLabel(day: Date, locale?: string): string {
-  return `${day.getDate()} ${formatDate(day, { month: 'long' }, locale)} ${day.getFullYear()}`
+  return formatDate(day, FULL_DAY, locale)
 }
 
 export function isSameDay(a: Date, b: Date): boolean {

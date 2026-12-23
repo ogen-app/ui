@@ -5,6 +5,7 @@ import type { TFunction } from 'i18next'
 import { useDistillRun } from '@/hooks/useBrandDistill'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { humanizeStep } from '@/lib/assistantTools'
+import { localDay } from '@/lib/calendarDay'
 import { counted, formatDate, formatList, formatNumber } from '@/lib/intl'
 import { rhythmLine } from '@/components/series/format'
 import type { ViewContext } from '@/lib/viewContext'
@@ -229,8 +230,11 @@ function voiceRulesText(
   return parts.join(t('brand.facts.separator'))
 }
 
+/** A fact's expiry, a calendar day. */
 function shortDate(value: string): string | null {
-  return value ? formatDate(value, { day: 'numeric', month: 'short' }) : null
+  return value
+    ? formatDate(localDay(value), { day: 'numeric', month: 'short' })
+    : null
 }
 
 function changeWord(t: TFunction, change: BrandChangeKind): string {

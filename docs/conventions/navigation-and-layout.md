@@ -124,7 +124,7 @@ keep it accurate when these rules change.
   up (`stores/pageCrumbStore`). Only the title: the bar deliberately does not
   follow which card is being read.
   **The calendar is the one exception:** its heading is the range on screen
-  ("16–22 November 2026"), with its controls on the same row
+  ("November 16 – 22, 2026"), with its controls on the same row
   (`calendar/CalendarHeader`) — the grid already says it is a calendar.
 
 - **A small heading is `SmallHeading`, one look everywhere** (2026-11-23):
