@@ -138,22 +138,20 @@ export function AssistantPanel({ onClose }: { onClose?: () => void }) {
   const streamLength =
     turns && turns.length > 0 ? turns[turns.length - 1].content.length : 0
   const turnCount = turns?.length ?? 0
-  const shown = useRef({ activeId, turnCount })
+  const running = thread?.status === 'running'
+  const shown = useRef({ activeId, running })
   useLayoutEffect(() => {
     const before = shown.current
-    shown.current = { activeId, turnCount }
+    shown.current = { activeId, running }
     const opened = before.activeId !== activeId
-    // Turns are only ever added to a running thread by starting one.
-    const started =
-      turnCount > before.turnCount &&
-      activeId !== null &&
-      useAssistantStore.getState().threads[activeId]?.status === 'running'
+    // The run starting, not a turn being added: history that loads late adds
+    // turns too, above a reply the reader may have scrolled away from.
+    const started = running && !before.running
     if (opened || started) following.current = true
     const el = scrollRef.current
     if (el && following.current) el.scrollTop = el.scrollHeight
-  }, [activeId, turnCount, streamLength])
+  }, [activeId, running, turnCount, streamLength])
 
-  const running = thread?.status === 'running'
   // An unused thread *is* the starter menu, so the lightbulb starts lit and
   // keeps owning the chips — it just toggles them where they already are.
   const isEmpty = Boolean(thread?.loaded && thread.turns.length === 0)
