@@ -55,11 +55,13 @@ export function getActiveWorkspaceId(): string | null {
 
 /**
  * Whether something begun in `workspaceId` is still in the workspace on screen.
- * `undefined` was begun before the tab had a pin, or never named one, and
- * belongs wherever the tab is.
+ * `undefined` never named one, and belongs wherever the tab is. A tab with no
+ * pin has never switched, so everything begun in it is still here.
  */
 export function isActiveWorkspace(workspaceId: string | undefined): boolean {
-  return workspaceId === undefined || workspaceId === current
+  return (
+    workspaceId === undefined || current === null || workspaceId === current
+  )
 }
 
 /**

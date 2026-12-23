@@ -22,6 +22,7 @@ import {
   updateWorkspace,
 } from '@/services/api/workspaces'
 import { reconnectEvents } from '@/stores/eventStreamStore'
+import { registerLeaveQuestion } from '@/lib/leaveQuestion'
 import type { WorkspaceChoice } from '@/types/workspace'
 
 /**
@@ -232,6 +233,20 @@ describe('useSwitchWorkspace', () => {
 })
 
 describe('leaving unsaved edits by switching', () => {
+  it('moves nothing when the user stays', async () => {
+    setActiveWorkspaceId('ws-1')
+    const unregister = registerLeaveQuestion(async () => false)
+    const { router } = await renderWithProviders(<SwitchProbe />, {
+      path: '/workspace-settings',
+    })
+    fireEvent.click(screen.getByText('switch-a'))
+    await settle()
+    expect(getActiveWorkspaceId()).toBe('ws-1')
+    expect(switchWorkspace).not.toHaveBeenCalled()
+    expect(router.state.location.pathname).toBe('/workspace-settings')
+    unregister()
+  })
+
   it('isn’t held up on a page of the workspace already left', async () => {
     const { router } = await renderWithProviders(<UnsavedSwitchProbe />, {
       path: '/workspace-settings',

@@ -269,6 +269,9 @@ type AssistantState = {
 export const useAssistantStore = create<AssistantState>()(
   devtools(
     (set, get) => {
+      /** How many times the store was emptied, for a read to know it was. */
+      let resets = 0
+
       const patchThread = (id: string, changes: Partial<AssistantThread>) =>
         set((s) =>
           s.threads[id]
@@ -978,6 +981,9 @@ export const useAssistantStore = create<AssistantState>()(
         markRead: (threadId) => patchThread(threadId, { unread: false }),
 
         reset: () => {
+          resets += 1
+          pendingReloads.clear()
+          reloadSnapshots.clear()
           for (const controller of runners.values()) controller.abort()
           runners.clear()
           set({
@@ -1009,9 +1015,13 @@ export const useAssistantStore = create<AssistantState>()(
           if (!thread || thread.loaded) return
           // Mark loaded up front so a re-render can't fire a second fetch.
           patchThread(threadId, { loaded: true })
+          // Thread ids repeat across workspaces ("workspace" is in every one),
+          // so an answer asked for before a reset is another one's history.
+          const askedIn = resets
           try {
             const { subject } = thread
             const rows = await listThreadMessages(subject)
+            if (askedIn !== resets) return
 
             // How each turn's offers stand now (CON-482), by turn.
             const offers = new Map(
@@ -1059,6 +1069,7 @@ export const useAssistantStore = create<AssistantState>()(
               }
             })
           } catch {
+            if (askedIn !== resets) return
             // History is a nicety — a failed load leaves the thread usable.
             reloadSnapshots.delete(threadId)
             patchThread(threadId, { loaded: true })

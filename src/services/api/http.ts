@@ -1,5 +1,6 @@
 import { handleUnauthorized } from '@/lib/sessionExpiry'
 import { handleForbidden } from '@/lib/staleWorkspace'
+import { isActiveWorkspace } from '@/lib/activeWorkspace'
 import { handleBillingRequired } from '@/lib/billingGate'
 import { apiUrl, workspaceHeader } from './base'
 import { BILLING_REQUIRED, EntitlementError, apiErrorFrom } from './errors'
@@ -64,8 +65,14 @@ async function send(
     // The workspace has no plan (CON-322 §6.4). The root guard normally sends
     // the tab to `/plans` before anything asks; this is the fallback for a tab
     // that was already open when the gate closed, and it goes there once
-    // rather than toasting every refused request in the burst.
-    if (res.status === 402 && error.code === BILLING_REQUIRED) {
+    // rather than toasting every refused request in the burst. Not for a
+    // request that acted in another workspace: its plan says nothing about the
+    // one on screen.
+    if (
+      res.status === 402 &&
+      error.code === BILLING_REQUIRED &&
+      isActiveWorkspace(options.workspaceId)
+    ) {
       handleBillingRequired()
     }
     // A 403 on a request that named a workspace *may* mean this tab is pinned
