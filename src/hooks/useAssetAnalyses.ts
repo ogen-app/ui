@@ -8,6 +8,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { analysisInFlight } from '@/lib/assetAnalysis'
 import type { IdeaVerdict } from '@/lib/ideas'
+import { denialReason } from '@/lib/queryClient'
 import { ApiError } from '@/services/api/errors'
 import { listAssetAnalyses, retryAssetAnalysis } from '@/services/api/content'
 import { setIdeaVerdict } from '@/services/api/ideas'
@@ -75,6 +76,8 @@ export function useRetryAssetAnalysis(id: string) {
   return useMutation({
     mutationFn: (campaignId: string | null) =>
       retryAssetAnalysis(id, campaignId),
+    // Said below, or on a 409 not at all.
+    meta: { errorToast: false },
     onMutate: async (campaignId) => {
       await qc.cancelQueries({ queryKey: key })
       const before = qc.getQueryData<AssetAnalysis[]>(key)
@@ -95,7 +98,10 @@ export function useRetryAssetAnalysis(id: string) {
     onError: (err, _campaignId, context) => {
       if (err instanceof ApiError && err.status === 409) return
       if (context?.before) qc.setQueryData(key, context.before)
-      toast.error(t('assetInsights.retryFailed'))
+      // Why, when the plan is why: the default toast would have said so.
+      toast.error(t('assetInsights.retryFailed'), {
+        description: denialReason(err),
+      })
     },
     onSettled: () => qc.invalidateQueries({ queryKey: key }),
   })
@@ -135,6 +141,8 @@ export function useAnswerIdea(assetId: string, ideaId: string) {
       verdict: IdeaVerdict | null
       remindAt: string | null
     }) => setIdeaVerdict(ideaId, verdict, remindAt),
+    // Said below, in Ideas' words.
+    meta: { errorToast: false },
     onMutate: async ({ verdict, remindAt }) => {
       await qc.cancelQueries({ queryKey: key })
       const previous = qc.getQueryData<AssetAnalysis[]>(key)

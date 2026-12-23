@@ -357,7 +357,7 @@ export function StarterCard({
    */
   caret?: 'right' | 'down'
   /**
-   * The tile that is open. Held in its hover look — the black hairline and
+   * The tile that is open, or the one chosen. Held in its hover look — the black hairline and
    * the grey face — so the choice reads as made rather than as passed over.
    */
   pressed?: boolean
@@ -404,6 +404,9 @@ export function StarterCard({
       type="button"
       onClick={onClick}
       aria-expanded={caret === 'down' ? pressed : undefined}
+      // A tile that opened in place says so above; any other `pressed` is a
+      // choice between tiles, and which one is chosen is only drawn.
+      aria-pressed={caret === 'down' ? undefined : pressed}
       className={cn(
         box,
         'group cursor-pointer transition-colors hover:border-foreground hover:bg-secondary',

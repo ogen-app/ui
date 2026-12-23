@@ -67,6 +67,7 @@ export function useRecordAnnouncementClick() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: recordAnnouncementClick,
+    meta: { errorToast: false },
     onMutate: (id: string) => {
       queryClient.setQueryData<Announcement[]>(ANNOUNCEMENTS_KEY, (rows) =>
         rows?.map((row) => (row.id === id ? { ...row, clicked: true } : row)),
