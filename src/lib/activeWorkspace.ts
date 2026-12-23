@@ -56,12 +56,11 @@ export function getActiveWorkspaceId(): string | null {
 /**
  * Whether something begun in `workspaceId` is still in the workspace on screen.
  * `undefined` never named one, and belongs wherever the tab is. A tab with no
- * pin has never switched, so everything begun in it is still here.
+ * pin can't say, so the answer is no: a login drops the pin first, and the
+ * last account's answers may still be on their way.
  */
 export function isActiveWorkspace(workspaceId: string | undefined): boolean {
-  return (
-    workspaceId === undefined || current === null || workspaceId === current
-  )
+  return workspaceId === undefined || workspaceId === current
 }
 
 /**

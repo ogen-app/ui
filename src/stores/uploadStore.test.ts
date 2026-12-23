@@ -86,6 +86,12 @@ describe('an upload that outlives a workspace switch', () => {
     expect(queryClient.getQueryData(postKey('p1'))).toBeUndefined()
   })
 
+  it('leaves the cache alone while a login has the tab in no workspace', async () => {
+    await uploadThen(() => setActiveWorkspaceId(null))
+    expect(queryClient.getQueryData(campaignKey('c1'))).toBeUndefined()
+    expect(queryClient.getQueryData(postKey('p1'))).toBeUndefined()
+  })
+
   it('lands in the cache when the tab stayed put', async () => {
     await uploadThen(() => {})
     expect(queryClient.getQueryData(campaignKey('c1'))).toBeDefined()
@@ -112,6 +118,16 @@ describe('an upload that outlives a workspace switch', () => {
     setActiveWorkspaceId(null)
     useAuthStore.setState({ user: { tenant: { id: 'ws-home' } } as User })
     const { result } = renderHook(() => useWorkspaceUploads())
+    // Refused before it was sent: listed here, so it can be cleared here.
+    act(() =>
+      useUploadStore
+        .getState()
+        .enqueue([new File([''], 'x.exe')], { campaignId: null, postId: null }),
+    )
+    expect(result.current).toHaveLength(1)
+    act(() => useUploadStore.getState().clearFinished())
+    expect(result.current).toHaveLength(0)
+
     await act(() => uploadThen(() => setActiveWorkspaceId('ws-b')))
     expect(new Set(requests().map((r) => r.workspace))).toEqual(
       new Set(['ws-home']),
