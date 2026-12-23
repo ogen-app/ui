@@ -311,6 +311,7 @@ export function CampaignStrategyForm({ campaign }: Props) {
         }
         throw err
       }
+      const now = form.getValues()
       // Re-baseline so the form is pristine against what was just saved — all
       // but a held language, which stays pending for the page's own Save.
       if (languageChanged && holdLanguage) {
@@ -318,6 +319,12 @@ export function CampaignStrategyForm({ campaign }: Props) {
         form.setValue('language', v.language, { shouldDirty: true })
       } else {
         form.reset(v)
+      }
+      // Anything typed while the save was on its way is put back as an unsaved
+      // change, so the next save sends it.
+      for (const key of Object.keys(v) as (keyof typeof v)[]) {
+        if (JSON.stringify(now[key]) !== JSON.stringify(v[key]))
+          form.setValue(key, now[key], { shouldDirty: true })
       }
       if (languageChanged && !holdLanguage) markReread(campaign.id, v.language)
       // A type change, or dates that left a phase no days, drop a hand-edited

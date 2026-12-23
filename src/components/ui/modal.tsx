@@ -94,6 +94,19 @@ export interface ModalContainerProps {
   zIndexOverride?: number
 }
 
+/** The modals on screen, the topmost last. Escape is the topmost one's alone. */
+const openModals: symbol[] = []
+
+const FOCUSABLE = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[contenteditable="true"]',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',')
+
 /**
  * Generic modal container component with:
  * - Smooth fade-in/fade-out transitions
@@ -123,20 +136,51 @@ export function ModalContainer({
 }: ModalContainerProps) {
   const modalRef = useRef<HTMLDivElement>(null)
   const previousActiveElement = useRef<Element | null>(null)
+  const idRef = useRef(Symbol('modal'))
+
+  useEffect(() => {
+    if (!isOpen) return
+    const id = idRef.current
+    openModals.push(id)
+    return () => {
+      openModals.splice(openModals.indexOf(id), 1)
+    }
+  }, [isOpen])
 
   // Handle escape key
   useEffect(() => {
     if (!isOpen || !closeOnEscape) return
 
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose()
-      }
+      // Already spent: a dropdown, a date picker or a field inside the modal
+      // took this Escape to close itself, and says so by preventing it.
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (openModals[openModals.length - 1] !== idRef.current) return
+      // Taken here, or the modal underneath would be on top by the time its
+      // own listener hears the same press.
+      event.preventDefault()
+      onClose()
     }
 
     document.addEventListener('keydown', handleEscape)
     return () => document.removeEventListener('keydown', handleEscape)
   }, [isOpen, closeOnEscape, onClose])
+
+  // Tab stays inside: stepping past either end lands on a guard beside the
+  // panel, which sends focus round to the other end. Guards rather than a key
+  // handler, so what a dropdown inside does with its own focus is left alone.
+  const wrapFocus = (to: 'first' | 'last') => {
+    const panel = modalRef.current
+    if (!panel) return
+    const stops = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)]
+    if (to === 'last') stops.reverse()
+    // The first that takes it: focusing something hidden does nothing.
+    for (const stop of stops) {
+      stop.focus()
+      if (document.activeElement === stop) return
+    }
+    panel.focus({ preventScroll: true })
+  }
 
   // Handle focus management
   useEffect(() => {
@@ -238,6 +282,7 @@ export function ModalContainer({
         backdropAlignmentClasses[height],
       )}
     >
+      <FocusGuard onFocus={() => wrapFocus('last')} />
       <div
         ref={modalRef}
         className={cn(
@@ -300,7 +345,20 @@ export function ModalContainer({
           {children}
         </div>
       </div>
+      <FocusGuard onFocus={() => wrapFocus('first')} />
     </Backdrop>,
     document.body,
+  )
+}
+
+/** A tab stop beside the panel that only passes focus on. */
+function FocusGuard({ onFocus }: { onFocus: () => void }) {
+  return (
+    <span
+      tabIndex={0}
+      aria-hidden
+      onFocus={onFocus}
+      className="absolute outline-none"
+    />
   )
 }
