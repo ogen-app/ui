@@ -335,7 +335,7 @@ describe('adding a series that is refused', () => {
       campaignId: 'c1',
       runs: [],
     })
-    await renderWithProviders(
+    const view = await renderWithProviders(
       <CampaignSeriesCard campaign={{ id: 'c1' } as Campaign} />,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Add series' }))
@@ -350,6 +350,7 @@ describe('adding a series that is refused', () => {
         key: 'Enter',
       },
     )
+    return view
   }
   const confirm = () => {
     const adds = screen.getAllByRole('button', { name: 'Add series' })
@@ -369,6 +370,7 @@ describe('adding a series that is refused', () => {
     await new Promise((resolve) => setTimeout(resolve, 20))
 
     expect(screen.getByRole('radio')).toBeChecked()
+    expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Occasional')
     expect(setRhythm).not.toHaveBeenCalled()
   })
 
@@ -382,5 +384,25 @@ describe('adding a series that is refused', () => {
     expect(
       within(dialog).getByRole('button', { name: 'Stop running' }),
     ).toBeInTheDocument()
+    // Not the refused one.
+    expect(within(dialog).getAllByRole('combobox')[0]).not.toHaveTextContent(
+      'Occasional',
+    )
+  })
+
+  it('still sets the rhythm chosen when the page is left meanwhile', async () => {
+    let land = () => {}
+    vi.spyOn(api, 'attachSeries').mockImplementation(
+      () => new Promise((resolve) => (land = () => resolve(RUNNING))),
+    )
+    const setRhythm = vi
+      .spyOn(api, 'setSeriesRhythm')
+      .mockResolvedValue(RUNNING)
+    const { unmount } = await pickDigest()
+    confirm()
+    await waitFor(() => expect(api.attachSeries).toHaveBeenCalled())
+    unmount()
+    land()
+    await waitFor(() => expect(setRhythm).toHaveBeenCalled())
   })
 })
