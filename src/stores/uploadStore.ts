@@ -13,7 +13,6 @@ import {
 } from '@/lib/assetStatus'
 import {
   getActiveWorkspaceId,
-  isActiveWorkspace,
   useActiveWorkspaceId,
 } from '@/lib/activeWorkspace'
 import { addToCampaign } from '@/lib/campaignMembership'
@@ -89,6 +88,15 @@ function statusToPhase(status: AssetStatus): UploadPhase {
     return status
   }
   return 'processing'
+}
+
+/** The workspace uploads go to: an unpinned tab rides the account's default. */
+function workspaceHere(): string | undefined {
+  return (
+    getActiveWorkspaceId() ??
+    useAuthStore.getState().user?.tenant?.id ??
+    undefined
+  )
 }
 
 export const useUploadStore = create<UploadState>()(
@@ -171,12 +179,8 @@ export const useUploadStore = create<UploadState>()(
         items: [],
 
         enqueue: (files, target) => {
-          // An unpinned tab rides the account's default, so that is where the
-          // upload is: named now, or it would follow a later switch.
-          const workspaceId =
-            getActiveWorkspaceId() ??
-            useAuthStore.getState().user?.tenant?.id ??
-            undefined
+          // Named now, or it would follow a later switch.
+          const workspaceId = workspaceHere()
           const items: UploadItem[] = Array.from(files).map((file) => {
             const validation = validateUploadFile(file)
             const base = {
@@ -244,7 +248,8 @@ export const useUploadStore = create<UploadState>()(
               (it) =>
                 it.phase === 'uploading' ||
                 it.phase === 'processing' ||
-                !isActiveWorkspace(it.workspaceId),
+                (it.workspaceId !== undefined &&
+                  it.workspaceId !== workspaceHere()),
             ),
           })),
       }
