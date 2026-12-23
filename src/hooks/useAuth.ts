@@ -14,6 +14,7 @@ import { acceptInvitation } from '@/services/api/invitations'
 import { updateUser } from '@/services/api/users'
 import { listMembers, removeMember } from '@/services/api/workspaces'
 import { setActiveWorkspaceId } from '@/lib/activeWorkspace'
+import { leavePage } from '@/lib/leavePage'
 import { queryClient } from '@/lib/queryClient'
 import type { LoginPayload, Session } from '@/types/session'
 import type { SignupPayload } from '@/types/tenant'
@@ -210,7 +211,7 @@ export function useLeaveWorkspace() {
     onSuccess: () => {
       invalidateSession()
       setActiveWorkspaceId(null)
-      window.location.assign('/')
+      leavePage('/')
     },
   })
 }
