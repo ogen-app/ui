@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   addMonths,
   calendarRange,
+  dayLabel,
   formatAnchor,
   isSameMonth,
   monthColumnDays,
+  monthLabel,
   monthWeeks,
   postsInRange,
+  weekLabel,
 } from './date'
 
 describe('addMonths', () => {
@@ -136,5 +139,31 @@ describe('postsInRange (CON-486)', () => {
 
   it('leaves out the weekdays this user hides', () => {
     expect(postsInRange(posts, week, [0]).map((p) => p.id)).toEqual(['mon'])
+  })
+})
+
+describe('the calendar’s dates', () => {
+  const monday = new Date(2026, 11, 21)
+  // `Intl` writes some of its spaces as thin or no-break ones.
+  const plain = (text: string) => text.replace(/\s/g, ' ')
+
+  it('are whole patterns, in the language’s own case and order', () => {
+    expect(plain(dayLabel(monday, 'uk'))).toBe('21 грудня 2026 р.')
+    expect(plain(weekLabel(monday, 'uk'))).toBe('21–27 грудня 2026 р.')
+    // On its own a month stays in the nominative.
+    expect(plain(monthLabel(monday, 'uk'))).toBe('грудень 2026 р.')
+    expect(plain(dayLabel(monday, 'es'))).toBe('21 de diciembre de 2026')
+    expect(plain(weekLabel(monday, 'es'))).toBe('21–27 de diciembre de 2026')
+    expect(plain(dayLabel(monday, 'en'))).toBe('December 21, 2026')
+    expect(plain(weekLabel(monday, 'en'))).toBe('December 21 – 27, 2026')
+  })
+
+  it('name both months, and both years, of a week that spans them', () => {
+    expect(plain(weekLabel(new Date(2026, 10, 30), 'uk'))).toBe(
+      '30 листопада – 6 грудня 2026 р.',
+    )
+    expect(plain(weekLabel(new Date(2026, 11, 28), 'en'))).toBe(
+      'December 28, 2026 – January 3, 2027',
+    )
   })
 })

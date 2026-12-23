@@ -2,6 +2,7 @@ import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/lib'
+import { localDay } from '@/lib/calendarDay'
 import { formatDate } from '@/lib/intl'
 import { useLocale } from '@/hooks/useLocale'
 import { CalendarDotsIcon } from '@phosphor-icons/react'
@@ -46,6 +47,7 @@ const datePickerTriggerVariants = cva(
 )
 
 type DatePickerProps = {
+  /** A calendar day, `YYYY-MM-DD` with or without a time; never an instant. */
   value: string | null
   onChange: (next: string | null) => void
   placeholder?: string
@@ -63,7 +65,7 @@ type DatePickerProps = {
 
 function toDate(value: string | null): Date | undefined {
   if (!value) return undefined
-  const d = new Date(value)
+  const d = localDay(value)
   return isNaN(d.getTime()) ? undefined : d
 }
 

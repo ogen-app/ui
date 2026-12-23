@@ -76,6 +76,15 @@ describe('PostsEmptyState', () => {
     expect(screen.getByText('lunes')).toBeInTheDocument()
   })
 
+  it('puts the month in the case a day asks for', async () => {
+    await loadLocaleResources('uk')
+    await i18next.changeLanguage('uk')
+    await renderWithProviders(
+      <PostsEmptyState variant="week" anchor={ANCHOR} onAddPost={() => {}} />,
+    )
+    expect(screen.getByText('5 січня')).toBeInTheDocument()
+  })
+
   it('says something different for the list and the panel', async () => {
     const { unmount } = await renderWithProviders(
       <PostsEmptyState variant="list" onAddPost={() => {}} />,

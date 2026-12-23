@@ -6,6 +6,7 @@ import type { TFunction } from 'i18next'
 import { Button } from '@/components/ui/button'
 import { applyScreenAction, useAssistantStore } from '@/stores/assistantStore'
 import { formatDuration } from '@/lib/assetList'
+import { localDay } from '@/lib/calendarDay'
 import { counted, formatDate, formatList, formatNumber } from '@/lib/intl'
 import { screenName } from '@/lib/assistantView'
 import { subjectCampaignId } from '@/types/assistant'
@@ -430,7 +431,7 @@ function lensOwner(t: TFunction, lens: AnalysisLens): string {
     : t('assistant.assets.lens.theWorkspace')
 }
 
-function shortDate(value: string | undefined): string | null {
+function shortDate(value: string | Date | undefined): string | null {
   return value ? formatDate(value, { day: 'numeric', month: 'short' }) : null
 }
 
@@ -917,7 +918,7 @@ function CampaignCard({
   undo: ResultUndo
 }) {
   const range = [campaign.startDate, campaign.endDate]
-    .map((d) => shortDate(d))
+    .map((d) => shortDate(d && localDay(d)))
     .filter(Boolean)
     .join(' – ')
   const undone = campaign.undoId && undo.states[campaign.undoId] === 'undone'

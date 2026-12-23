@@ -14,11 +14,13 @@ import { CampaignPhasesCard } from './CampaignPhasesCard'
 
 const hooks = vi.hoisted(() => ({
   plan: undefined as CampaignPhasePlan | undefined,
+  timezone: '',
   save: vi.fn(),
   reset: vi.fn(),
 }))
 
 vi.mock('@/hooks/useCampaigns', () => ({
+  useCampaign: () => ({ data: { timezone: hooks.timezone } }),
   useCampaignPhases: () => ({ data: hooks.plan, isError: false }),
   useSavePhasePlan: () => ({ mutate: hooks.save, isPending: false }),
   useResetPhasePlan: () => ({ mutate: hooks.reset, isPending: false }),
@@ -66,6 +68,8 @@ function boundaries() {
 afterEach(() => {
   hooks.save.mockReset()
   hooks.reset.mockReset()
+  hooks.timezone = ''
+  vi.useRealTimers()
 })
 
 describe('CampaignPhasesCard', () => {
@@ -166,6 +170,21 @@ describe('CampaignPhasesCard', () => {
     expect(
       screen.getByText('Save the new type to see its phases.'),
     ).toBeInTheDocument()
+  })
+
+  it.each([
+    // One moment, still the 16th in Los Angeles and already the 17th in Kyiv.
+    ['America/Los_Angeles', ['Now']],
+    ['Europe/Kyiv', ['Done', 'Now']],
+  ])('reads today on the campaign’s calendar, in %s', (timezone, badges) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-17T02:00Z') })
+    hooks.timezone = timezone
+    hooks.plan = plan('derived', DATED)
+    render(<CampaignPhasesCard campaignId="c1" pending={null} />)
+
+    expect(
+      screen.getAllByText(/^(Now|Done)$/).map((el) => el.textContent),
+    ).toEqual(badges)
   })
 
   it('renders from the catalogue in Spanish', async () => {

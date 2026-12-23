@@ -4,6 +4,7 @@ import { LinkSimpleIcon } from '@phosphor-icons/react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Button } from '@/components/ui/button'
+import { localDay } from '@/lib/calendarDay'
 import { formatDate } from '@/lib/intl'
 import { checkPageUrl } from '@/lib/webPageUrl'
 import { useAssistantStore } from '@/stores/assistantStore'
@@ -452,7 +453,7 @@ function ExpiredCard({
 /** A row's day or window — "2 Mar – 26 Apr" — or the server's words for an open one. */
 function rowDates(row: ProposalRow): string {
   const day = (d: string | undefined) =>
-    d ? formatDate(d, { day: 'numeric', month: 'short' }) : null
+    d ? formatDate(localDay(d), { day: 'numeric', month: 'short' }) : null
   const start = day(row.start)
   const end = day(row.end)
   if (start && end) return `${start} – ${end}`
