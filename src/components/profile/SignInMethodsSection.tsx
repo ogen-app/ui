@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import type { TFunction } from 'i18next'
 import { Trans, useTranslation } from 'react-i18next'
 import { PasswordIcon } from '@phosphor-icons/react'
 
@@ -111,7 +112,9 @@ export function SignInMethodsSection() {
             }
             note={
               reset.error ? (
-                <span className="text-destructive">{reset.error.message}</span>
+                <span className="text-destructive">
+                  {resetFailure(t, reset.error)}
+                </span>
               ) : sent ? (
                 <Trans
                   i18nKey="profile.password.sentBody"
@@ -181,7 +184,7 @@ export function SignInMethodsSection() {
                     t('profile.signInMethods.onlyWayIn')
                   ) : disconnect.error ? (
                     <span className="text-destructive">
-                      {disconnect.error.message}
+                      {t('profile.signInMethods.disconnectFailed')}
                     </span>
                   ) : undefined
                 }
@@ -192,6 +195,18 @@ export function SignInMethodsSection() {
       )}
     </Card>
   )
+}
+
+/**
+ * Why the reset email didn't go. The endpoint is throttled per address
+ * (CON-161), which pressing resend reaches, and says for how long.
+ */
+function resetFailure(t: TFunction, error: Error): string {
+  return error instanceof ApiError && error.retryAfter !== undefined
+    ? t('auth.secureAccount.rateLimited', {
+        count: Math.ceil(error.retryAfter / 60),
+      })
+    : t('profile.password.failed')
 }
 
 /** One way in: a 40px tile, what it is, its state, and its one action. */

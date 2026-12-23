@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Card } from '@/components/ui/card'
@@ -21,17 +22,19 @@ import {
  * the two can't drift apart.
  */
 export function EmailPreferencesSection({ userId }: { userId: string }) {
-  const { data, isPending, isError, error } = useEmailPreferences(userId)
+  const { t } = useTranslation()
+  const { data, isPending, isError } = useEmailPreferences(userId)
   const { mutate, isPending: saving } = useSetMarketingEmails(userId)
 
   return (
-    <Card title="Email" capped>
+    <Card title={t('profile.emailPreferences.title')} capped>
       <div className="flex items-start justify-between gap-6">
         <div className="flex max-w-150 flex-col gap-1">
-          <p className="text-sm font-medium">Marketing emails</p>
+          <p className="text-sm font-medium">
+            {t('profile.emailPreferences.marketing')}
+          </p>
           <p className="text-sm text-tertiary-foreground">
-            Onboarding tips and product news. Account emails — password resets
-            and the like — are sent either way and can't be turned off.
+            {t('profile.emailPreferences.marketingBody')}
           </p>
         </div>
         {isError ? null : isPending ? (
@@ -43,7 +46,7 @@ export function EmailPreferencesSection({ userId }: { userId: string }) {
             // must not offer to: see `deliveryBlocked` below.
             disabled={saving || data.deliveryBlocked}
             onCheckedChange={mutate}
-            aria-label="Marketing emails"
+            aria-label={t('profile.emailPreferences.marketing')}
             className="mt-1.5"
           />
         )}
@@ -52,17 +55,16 @@ export function EmailPreferencesSection({ userId }: { userId: string }) {
       {isError && (
         // Not a toast: the failure belongs to this row, and the row has to
         // explain why there is no switch in it.
-        <p className="text-xs text-destructive">{error.message}</p>
+        <p className="text-xs text-destructive">
+          {t('profile.emailPreferences.loadFailed')}
+        </p>
       )}
 
       {!isError && data?.deliveryBlocked && (
         // Not an Explainer — this is a live warning about the account, and
         // Explainers can be dismissed for good (CLAUDE.md).
         <p className="text-xs text-warning">
-          Email to this address bounced or was reported as spam, so nothing is
-          being delivered to it — marketing or otherwise. Suppression follows
-          the address, not the account, so changing your email above starts
-          delivery again; clearing the block on this one needs support.
+          {t('profile.emailPreferences.blocked')}
         </p>
       )}
     </Card>

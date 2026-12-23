@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { BRAND_KEY, useBrand } from './useBrand'
 import { createFact, deleteFact, updateFact } from '@/services/api/brand'
 import { ApiError } from '@/services/api/errors'
@@ -35,6 +36,7 @@ export function useFacts() {
  * because it means a teammate removed the row this screen is still showing.
  */
 export function useFactMutations() {
+  const { t } = useTranslation()
   const qc = useQueryClient()
 
   const land = (change: (facts: BrandFact[]) => BrandFact[]) => {
@@ -69,7 +71,7 @@ export function useFactMutations() {
   const remove = useMutation({
     mutationFn: deleteFact,
     scope: { id: 'brand-facts' },
-    meta: { errorTitle: 'Unable to remove the fact' },
+    meta: { errorTitle: t('brand.saveErrors.factRemove') },
     onSuccess: (_void, id) =>
       land((facts) => facts.filter((fact) => fact.id !== id)),
     onError,

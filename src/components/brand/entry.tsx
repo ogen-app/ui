@@ -138,7 +138,7 @@ export function EntryRow({
       >
         <span className="truncate text-sm leading-5 font-semibold">{name}</span>
         {meta && (
-          <span className="text-[13px] leading-5 text-secondary-foreground">
+          <span className="text-control leading-5 text-foreground">
             {capital(meta)}
           </span>
         )}

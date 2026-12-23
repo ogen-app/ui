@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import {
   deleteAudience,
   deleteGuardrails,
@@ -73,13 +74,14 @@ export function useBrand() {
  * same request and a second place to remember to invalidate.
  */
 export function useSaveVoice() {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (voice: BrandVoice) => saveVoice(voice),
     // One at a time: the editor autosaves, and two whole-voice PUTs racing
     // could land in the wrong order and leave the older one stored.
     scope: { id: 'brand-voice' },
-    meta: { errorTitle: 'Unable to save the voice' },
+    meta: { errorTitle: t('brand.saveErrors.voiceSave') },
     onSuccess: (saved) => {
       // Written into the cache as well as invalidated: a create navigates to
       // the stored voice the moment this resolves, and without the direct
@@ -109,12 +111,13 @@ export function useSaveVoice() {
 }
 
 export function useDeleteVoice() {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => deleteVoice(id),
     // Behind any save still queued for this kind, so none lands after it.
     scope: { id: 'brand-voice' },
-    meta: { errorTitle: 'Unable to delete the voice' },
+    meta: { errorTitle: t('brand.saveErrors.voiceDelete') },
     onSuccess: (_void, id) => {
       qc.setQueryData<BrandData>(BRAND_KEY, (current) => {
         if (!current) return current
@@ -139,12 +142,13 @@ export function useDeleteVoice() {
  * `components/brand/binding.ts`.
  */
 export function useSaveAudience() {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (audience: BrandAudience) => saveAudience(audience),
     // Serialised for the voice's reason — see `useSaveVoice`.
     scope: { id: 'brand-audience' },
-    meta: { errorTitle: 'Unable to save the audience' },
+    meta: { errorTitle: t('brand.saveErrors.audienceSave') },
     onSuccess: (saved) => {
       qc.setQueryData<BrandData>(BRAND_KEY, (current) => {
         if (!current) return current
@@ -159,11 +163,12 @@ export function useSaveAudience() {
 }
 
 export function useDeleteAudience() {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => deleteAudience(id),
     scope: { id: 'brand-audience' },
-    meta: { errorTitle: 'Unable to delete the audience' },
+    meta: { errorTitle: t('brand.saveErrors.audienceDelete') },
     onSuccess: (_void, id) => {
       qc.setQueryData<BrandData>(BRAND_KEY, (current) =>
         current
@@ -191,12 +196,13 @@ export function useDeleteAudience() {
  * "decided none" standing beside the rules that just replaced it.
  */
 export function useSaveGuardrails() {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (guardrails: GuardrailsWrite) => saveGuardrails(guardrails),
     // Serialised for the voice's reason — see `useSaveVoice`.
     scope: { id: 'brand-guardrails' },
-    meta: { errorTitle: 'Unable to save the guardrails' },
+    meta: { errorTitle: t('brand.saveErrors.guardrailsSave') },
     onSuccess: (saved) => {
       qc.setQueryData<BrandData>(BRAND_KEY, (current) =>
         current
@@ -222,11 +228,12 @@ export const NO_STANCE = {
  * comes back: emptying the rules is not deciding they should be empty.
  */
 export function useDeleteGuardrails() {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: deleteGuardrails,
     scope: { id: 'brand-guardrails' },
-    meta: { errorTitle: 'Unable to clear the guardrails' },
+    meta: { errorTitle: t('brand.saveErrors.guardrailsClear') },
     onSuccess: () => {
       qc.setQueryData<BrandData>(BRAND_KEY, (current) =>
         current ? { ...current, guardrails: null } : current,
@@ -270,10 +277,11 @@ export function useDeleteGuardrails() {
  * disagreeing about a post is how they start drifting.
  */
 export function useSetPostBrand(postId: string) {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (refs: PostBrandRefs) => setPostBrand(postId, refs),
-    meta: { errorTitle: 'Unable to set the voice' },
+    meta: { errorTitle: t('brand.saveErrors.postVoice') },
     onSuccess: async (saved) => {
       const landed = qc.setQueryData<Post>(postKey(postId), (held) =>
         held

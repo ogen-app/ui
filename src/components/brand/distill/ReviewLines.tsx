@@ -41,7 +41,9 @@ import {
   FACT_KINDS,
   FACT_SUBJECTS,
   factKind,
+  factKindCopy,
   factSubject,
+  factSubjectCopy,
   type FactKind,
   type FactSubject,
 } from '../facts'
@@ -567,7 +569,7 @@ function FactRow({
                 }
                 elements={FACT_SUBJECTS.map((s) => ({
                   id: s.id,
-                  displayValue: s.label,
+                  displayValue: factSubjectCopy(t, s.id).label,
                 }))}
                 size="default"
               />
@@ -578,7 +580,7 @@ function FactRow({
                 onValueChange={(kind) => set({ kind: kind as FactKind })}
                 elements={FACT_KINDS.map((k) => ({
                   id: k.id,
-                  displayValue: k.label,
+                  displayValue: factKindCopy(t, k.id).label,
                 }))}
                 size="default"
               />
@@ -595,10 +597,8 @@ function FactRow({
     )
   }
 
-  const subject = factSubject(draft.subject)
-  const kind = factKind(draft.kind)
-  const SubjectIcon = subject.icon
-  const KindIcon = kind.icon
+  const SubjectIcon = factSubject(draft.subject).icon
+  const KindIcon = factKind(draft.kind).icon
   const muted = 'text-tertiary-foreground'
 
   return (
@@ -624,13 +624,15 @@ function FactRow({
         className={cn('hidden items-center gap-1.5 text-sm sm:flex', muted)}
       >
         <SubjectIcon aria-hidden className="size-4 shrink-0" />
-        <span className="truncate">{subject.label}</span>
+        <span className="truncate">
+          {factSubjectCopy(t, draft.subject).label}
+        </span>
       </span>
       <span
         className={cn('hidden items-center gap-1.5 text-sm sm:flex', muted)}
       >
         <KindIcon aria-hidden className="size-4 shrink-0" />
-        <span className="truncate">{kind.label}</span>
+        <span className="truncate">{factKindCopy(t, draft.kind).label}</span>
       </span>
       <span
         className={cn('hidden items-center gap-1.5 text-sm sm:flex', muted)}

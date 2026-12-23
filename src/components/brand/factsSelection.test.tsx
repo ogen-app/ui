@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { renderWithProviders } from '@/test/renderWithProviders'
+import { ApiError } from '@/services/api/errors'
 import { useViewContextStore } from '@/stores/viewContextStore'
 import { FactsLedger } from './FactsSection'
 import type { BrandFact } from './facts'
@@ -105,5 +106,88 @@ describe('the facts ledger’s selection (CON-486)', () => {
     await waitFor(() => expect(onRemove).toHaveBeenCalledTimes(2))
     expect(onRemove).toHaveBeenCalledWith('f1')
     expect(onRemove).toHaveBeenCalledWith('f2')
+  })
+})
+
+describe('removing a fact from its own modal', () => {
+  const openModal = () => {
+    fireEvent.click(
+      screen.getByRole('button', { name: 'The pool is heated to 29°C' }),
+    )
+    return screen.getByRole('dialog')
+  }
+
+  it('asks first, as the row and the bar do, and keeps the draft on a no', async () => {
+    const onRemove = await show()
+    const modal = openModal()
+    fireEvent.change(within(modal).getByLabelText(/^Source/), {
+      target: { value: 'Pool log' },
+    })
+    fireEvent.click(
+      within(modal).getByRole('button', { name: 'Remove this fact' }),
+    )
+    expect(onRemove).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }))
+    expect(onRemove).not.toHaveBeenCalled()
+    expect(within(modal).getByDisplayValue('Pool log')).toBeTruthy()
+  })
+
+  it('closes with the fact once the removal is confirmed', async () => {
+    const onRemove = await show()
+    const modal = openModal()
+    fireEvent.click(
+      within(modal).getByRole('button', { name: 'Remove this fact' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Remove fact' }))
+    await waitFor(() => expect(onRemove).toHaveBeenCalledWith('f1'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('stays open when the fact could not be removed', async () => {
+    await show(
+      vi.fn(async () => {
+        throw new Error('nope')
+      }),
+    )
+    const modal = openModal()
+    fireEvent.click(
+      within(modal).getByRole('button', { name: 'Remove this fact' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Remove fact' }))
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1))
+    expect(screen.getByText('Edit this statement')).toBeTruthy()
+  })
+})
+
+describe('what the ledger says about a refused save', () => {
+  const refuse = async (error: Error) => {
+    await renderWithProviders(
+      <SidebarProvider>
+        <FactsLedger
+          facts={FACTS}
+          onSave={async () => {
+            throw error
+          }}
+          onRemove={async () => {}}
+        />
+      </SidebarProvider>,
+    )
+    fireEvent.click(
+      screen.getByRole('button', { name: 'The pool is heated to 29°C' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    return (await screen.findByRole('alert')).textContent
+  }
+
+  it('is the catalogue’s, never the server’s prose', async () => {
+    expect(
+      await refuse(new ApiError(422, 'source exceeds 500 characters')),
+    ).toMatch(/too long, or the ledger is full/)
+  })
+
+  it('is a plain failure for anything else', async () => {
+    expect(await refuse(new ApiError(500, 'boom'))).toBe(
+      'The fact could not be saved. Try again.',
+    )
   })
 })

@@ -347,43 +347,41 @@ export function GuardrailsEditor({
  * `none: true` while rules exist, and clears the stance on any rules write.
  */
 function StanceCard() {
+  const { t, i18n } = useTranslation()
   const stance = useGuardrailsStance()
   const { mutate: decide } = useSetGuardrailsStance()
   const decided = stance?.none ?? false
+  const date = formatDate(
+    stance?.decidedAt,
+    { day: 'numeric', month: 'long' },
+    i18n.language,
+  )
 
   return (
-    <Card title="Nothing to restrict?" capped>
-      <p className="text-sm">
-        Some workspaces have no claims worth guarding — no regulated product, no
-        figures, nothing a post could promise. Saying so is a different answer
-        from leaving this empty, and the difference is what the rest of the app
-        reads.
-      </p>
+    <Card title={t('brand.guardrails.stance.title')} capped>
+      <p className="text-sm">{t('brand.guardrails.stance.body')}</p>
       <div className="flex items-start gap-3">
         <Switch
           checked={decided}
           onCheckedChange={(next) => decide(next)}
-          aria-label="This workspace has decided it needs no guardrails"
+          aria-label={t('brand.guardrails.stance.decide')}
           className="mt-1"
         />
         <div className="flex flex-col gap-1">
           <span className="text-sm leading-5">
-            This workspace has decided it needs no guardrails.
+            {t('brand.guardrails.stance.decide')}
           </span>
           <span className="text-sm leading-5 text-tertiary-foreground">
-            {decided
-              ? `Recorded${stanceDate(stance?.decidedAt)}. Foundation says the decision was taken rather than warning that nothing is off limits — and writing a single rule below takes it back.`
-              : 'Until this is answered, Foundation reads the section as unfinished and says so on every visit.'}
+            {!decided
+              ? t('brand.guardrails.stance.unanswered')
+              : date
+                ? t('brand.guardrails.stance.recordedOn', { date })
+                : t('brand.guardrails.stance.recorded')}
           </span>
         </div>
       </div>
     </Card>
   )
-}
-
-function stanceDate(iso: string | null | undefined): string {
-  const shown = iso ? formatDate(iso, { day: 'numeric', month: 'long' }) : null
-  return shown ? ` on ${shown}` : ''
 }
 
 /* ------------------------------------------------------------ the controls */

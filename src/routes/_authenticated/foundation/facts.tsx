@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { PageError } from '@/components/page-primitives/PageError'
 import { PageHeader } from '@/components/page-primitives/PageHeader'
@@ -36,6 +37,7 @@ export const Route = createFileRoute('/_authenticated/foundation/facts')({
 })
 
 function FactsPage() {
+  const { t } = useTranslation()
   const { tab } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const { facts, isPending, isError } = useFacts()
@@ -62,8 +64,8 @@ function FactsPage() {
       <BrandPage>
         <Static header={header}>
           <PageError
-            header="The facts could not be loaded"
-            message="What this workspace states as true is not reachable right now, and editing the ledger without seeing it would overwrite it. Everything else in the app is unaffected."
+            header={t('brand.factsLedger.loadFailedHeader')}
+            message={t('brand.factsLedger.loadFailedMessage')}
           />
         </Static>
       </BrandPage>
@@ -86,10 +88,10 @@ function FactsPage() {
           })
         }
         onSave={(fact) =>
-          save(fact).then(() => toast.success('The ledger is saved.'))
+          save(fact).then(() => toast.success(t('brand.factsLedger.saved')))
         }
         onRemove={(id) =>
-          remove(id).then(() => toast.success('The ledger is saved.'))
+          remove(id).then(() => toast.success(t('brand.factsLedger.saved')))
         }
       />
     </BrandPage>

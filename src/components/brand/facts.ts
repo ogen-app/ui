@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { Icon } from '@phosphor-icons/react'
 import {
   BuildingsIcon,
@@ -97,21 +98,7 @@ export type BrandFact = {
 
 export type FactSubjectInfo = {
   id: FactSubject
-  /** On the row and in the picker — singular, because a row is one of them. */
-  label: string
-  /** The tab, the filter and the Overview's line. */
-  plural: string
   icon: Icon
-  /** What belongs here, in the one line the picker shows. */
-  hint: string
-  /**
-   * The empty field's example — one sentence of the shape this ledger wants.
-   *
-   * Per subject for the same reason the kind is: a form headed *Add an
-   * opportunity* showing a support metric teaches the wrong shape in the one
-   * place somebody is looking for the right one.
-   */
-  example: string
   /**
    * The kind a fresh statement of this sort opens on.
    *
@@ -128,40 +115,46 @@ export type FactSubjectInfo = {
 /**
  * The three, in the order a page about this business would make them: what we
  * are, what is wrong out there, and what that leaves open.
+ *
+ * Ids and glyphs only — the words are `factSubjectCopy`'s, so the table can't
+ * freeze whichever language loaded first.
  */
 export const FACT_SUBJECTS: FactSubjectInfo[] = [
-  {
-    id: 'us',
-    label: 'About us',
-    plural: 'About this business',
-    icon: BuildingsIcon,
-    hint: 'Something true about this business — what it does, what it has counted, what it has promised.',
-    example: 'Support answered 94% of tickets within one working day in 2026.',
-    startsAs: 'measured',
-  },
-  {
-    id: 'problem',
-    label: 'Problem',
-    plural: 'Problems',
-    icon: PuzzlePieceIcon,
-    // A problem worth stating is usually one somebody counted — "half of them
-    // struggle with it" is a survey, and the ones we merely believe are the
-    // ones to be careful repeating.
-    hint: 'Somebody else’s difficulty, written as they would recognise it rather than as the thing we sell against it.',
-    example:
-      'Half of family offices still reconcile their positions in spreadsheets.',
-    startsAs: 'measured',
-  },
-  {
-    id: 'opportunity',
-    label: 'Opportunity',
-    plural: 'Opportunities',
-    icon: LightbulbIcon,
-    hint: 'A gap in the world as it is — what nobody is doing yet, and what that makes possible.',
-    example: 'No privately deployed assistant is built for family finances.',
-    startsAs: 'judgement',
-  },
+  { id: 'us', icon: BuildingsIcon, startsAs: 'measured' },
+  // A problem worth stating is usually one somebody counted — "half of them
+  // struggle with it" is a survey, and the ones we merely believe are the
+  // ones to be careful repeating.
+  { id: 'problem', icon: PuzzlePieceIcon, startsAs: 'measured' },
+  { id: 'opportunity', icon: LightbulbIcon, startsAs: 'judgement' },
 ]
+
+/** A subject's words, in the active language. */
+export function factSubjectCopy(
+  t: TFunction,
+  id: FactSubject,
+): {
+  /** On the row and in the picker — singular, because a row is one of them. */
+  label: string
+  /** The tab, the filter and the Overview's line. */
+  plural: string
+  /** What belongs here, in the one line the picker shows. */
+  hint: string
+  /**
+   * The empty field's example — one sentence of the shape this ledger wants.
+   *
+   * Per subject for the same reason the kind is: a form headed *Add an
+   * opportunity* showing a support metric teaches the wrong shape in the one
+   * place somebody is looking for the right one.
+   */
+  example: string
+} {
+  return {
+    label: t(`brand.factsLedger.subjects.${id}.label` as const),
+    plural: t(`brand.factsLedger.subjects.${id}.plural` as const),
+    hint: t(`brand.factsLedger.subjects.${id}.hint` as const),
+    example: t(`brand.factsLedger.subjects.${id}.example` as const),
+  }
+}
 
 export function factSubject(id: FactSubject): FactSubjectInfo {
   return FACT_SUBJECTS.find((s) => s.id === id)!
@@ -198,10 +191,7 @@ export function factMatches(fact: BrandFact, query: string): boolean {
 
 export type FactKindInfo = {
   id: FactKind
-  label: string
   icon: Icon
-  /** What it means, in the one line the picker shows. */
-  hint: string
 }
 
 /**
@@ -214,33 +204,26 @@ export type FactKindInfo = {
  * and those four licence very different claims: the first two can be repeated
  * as facts, the third is true while we keep it, and the fourth may never be put
  * in a sentence that reads like a statistic.
+ *
+ * Ids and glyphs only, like `FACT_SUBJECTS` — the words are `factKindCopy`'s.
  */
 export const FACT_KINDS: FactKindInfo[] = [
-  {
-    id: 'measured',
-    label: 'Measured',
-    icon: RulerIcon,
-    hint: 'A number somebody measured, over a period, from a system that holds it.',
-  },
-  {
-    id: 'documented',
-    label: 'Documented',
-    icon: FileTextIcon,
-    hint: 'Written down somewhere we can point at — a contract, a spec, a licence.',
-  },
-  {
-    id: 'commitment',
-    label: 'Commitment',
-    icon: HandshakeIcon,
-    hint: 'True because we decided it, and true for exactly as long as we keep it.',
-  },
-  {
-    id: 'judgement',
-    label: 'Judgement',
-    icon: ChatTeardropTextIcon,
-    hint: 'Our own reading of it. Defensible, not checkable — never write it as a figure.',
-  },
+  { id: 'measured', icon: RulerIcon },
+  { id: 'documented', icon: FileTextIcon },
+  { id: 'commitment', icon: HandshakeIcon },
+  { id: 'judgement', icon: ChatTeardropTextIcon },
 ]
+
+/** A kind's name, and what it means in the one line the picker shows. */
+export function factKindCopy(
+  t: TFunction,
+  id: FactKind,
+): { label: string; hint: string } {
+  return {
+    label: t(`brand.factsLedger.kinds.${id}.label` as const),
+    hint: t(`brand.factsLedger.kinds.${id}.hint` as const),
+  }
+}
 
 export function factKind(id: FactKind): FactKindInfo {
   return FACT_KINDS.find((k) => k.id === id)!

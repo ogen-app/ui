@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { ModalContainer } from '@/components/ui/modal'
 import { useLeaveWorkspace } from '@/hooks/useAuth'
 import { useWorkspace } from '@/hooks/useWorkspaces'
+import { ApiError } from '@/services/api/errors'
 import type { User } from '@/types/user'
 
 type Props = {
@@ -99,7 +100,14 @@ export function LeaveWorkspaceDialog({ user, isOpen, onClose }: Props) {
           />
         </div>
 
-        {error && <p className="text-sm text-destructive">{error.message}</p>}
+        {error && (
+          <p className="text-sm text-destructive">
+            {/* 409 is the sole owner; the endpoint sends no `code`. */}
+            {error instanceof ApiError && error.status === 409
+              ? t('profile.leave.onlyOwner')
+              : t('profile.leave.failed')}
+          </p>
+        )}
 
         <div className="flex justify-end gap-2">
           <Button

@@ -21,6 +21,7 @@ import { FactsTable } from '@/components/tables/factsTable'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PageHeader } from '@/components/page-primitives/PageHeader'
 import { brandSectionCopy } from '@/lib/brandSections'
+import { formatNumber } from '@/lib/intl'
 import { ApiError } from '@/services/api/errors'
 import { BrandBackButton } from './detail'
 import { Field } from './editor'
@@ -29,9 +30,9 @@ import {
   FACT_SUBJECTS,
   emptyFact,
   countBySubject,
-  factKind,
+  factKindCopy,
   factMatches,
-  factSubject,
+  factSubjectCopy,
   todayISO,
   type BrandFact,
   type FactSubject,
@@ -113,7 +114,7 @@ import {
  * a table whose rows had each been individually finished, which is the wrong
  * question asked twice: it made somebody who had just pressed ADD FACT press
  * SAVE THE LEDGER to mean it, and left the two disagreeing in between. So the
- * modal writes through — **SAVE saves, the trash saves, and nothing on this
+ * modal writes through — **Save saves, the trash saves, and nothing on this
  * screen is pending.** Each is one row on the wire too (CON-316): an add is a
  * `POST`, a save a `PUT` of that fact, a removal a `DELETE`, so two people
  * editing different rows both land.
@@ -129,11 +130,12 @@ import {
  * leaves the row exactly as it was and a fact added and thought better of
  * leaves nothing behind.
  *
- * Removing asks first (CON-486), from the row's trash and from the selection
- * bar's REMOVE alike — `RemoveFactsDialog`, which names the one fact or counts
- * the several. It used to go on one click, on the argument that a row is one
- * of twenty and the mistake is visible at once; the documents list gave that
- * argument up for the reason that applies here too — nothing undoes it.
+ * Removing asks first (CON-486), from the row's trash, the selection bar's
+ * Remove and the modal's alike — `RemoveFactsDialog`, which names the one fact
+ * or counts the several. It used to go on one click, on the argument that a
+ * row is one of twenty and the mistake is visible at once; the documents list
+ * gave that argument up for the reason that applies here too — nothing undoes
+ * it.
  */
 export function FactsLedger({
   facts: ledger,
@@ -168,9 +170,7 @@ export function FactsLedger({
   } | null>(null)
 
   // The section's label, from the catalogue develop moved it into (CON-227) —
-  // the page's title, and the only thing left of the intro card. The ledger's
-  // own copy below is still English in place; see the note on
-  // `brand-materials`.
+  // the page's title, and the only thing left of the intro card.
   const info = brandSectionCopy(t, 'facts')
   const narrowed = view !== 'all' || query.trim() !== ''
   const shown = useMemo(
@@ -223,18 +223,25 @@ export function FactsLedger({
   // the modal keeps it on screen — see "A row saves itself" above.
   const commit = (fact: BrandFact) => onSave(fact).then(() => setEditing(null))
 
-  const remove = (id: string) => onRemove(id).then(() => setEditing(null))
-
   // Each removal is its own request; a failure toasts from the mutation, so
-  // the dialog only waits for them all to settle.
+  // the dialog only waits for them all to settle. The modal it may have been
+  // asked from closes only over a fact that went.
   const removeConfirmed = () => {
     if (!confirming) return
     setRemoving(true)
-    void Promise.allSettled(confirming.map((id) => onRemove(id))).then(() => {
-      setRemoving(false)
-      setConfirming(null)
-      selection.clear()
-    })
+    void Promise.allSettled(confirming.map((id) => onRemove(id))).then(
+      (results) => {
+        const gone = confirming.filter(
+          (_, i) => results[i].status === 'fulfilled',
+        )
+        setEditing((open) =>
+          open && gone.includes(open.fact.id) ? null : open,
+        )
+        setRemoving(false)
+        setConfirming(null)
+        selection.clear()
+      },
+    )
   }
   const confirmingStatement =
     confirming?.length === 1
@@ -265,7 +272,7 @@ export function FactsLedger({
         actions={
           <Button size="lg" onClick={add}>
             <PlusIcon />
-            <span>{ADD_COPY[adding].button}</span>
+            <span>{t(`brand.factsLedger.add.${adding}.start` as const)}</span>
           </Button>
         }
       />
@@ -276,9 +283,7 @@ export function FactsLedger({
           // to search nothing with is chrome around an absence. What the absence
           // costs is the only thing worth saying, and the header holds the one
           // thing to do about it.
-          <p className="max-w-content border-l-2 border-quaternary pl-3 text-sm leading-5 text-tertiary-foreground">
-            {emptyLine('all', false)}
-          </p>
+          <EmptyLine view="all" />
         ) : (
           <>
             {/* While facts are ticked the line is the selection, as on the
@@ -304,9 +309,7 @@ export function FactsLedger({
               // state is about a filter somebody can relax, and a workspace with
               // no problems on file has nothing to relax — it has something to
               // write.
-              <p className="max-w-content border-l-2 border-quaternary pl-3 text-sm leading-5 text-tertiary-foreground">
-                {emptyLine(view, true)}
-              </p>
+              <EmptyLine view={view} />
             ) : (
               <div className="grid min-h-0 flex-1 overflow-hidden">
                 <FactsTable
@@ -355,7 +358,7 @@ export function FactsLedger({
           isNew={editing.isNew}
           onClose={() => setEditing(null)}
           onDone={commit}
-          onRemove={() => remove(editing.fact.id)}
+          onRemove={() => setConfirming([editing.fact.id])}
         />
       )}
     </div>
@@ -378,6 +381,7 @@ function LedgerSearch({
   value: string
   onChange: (next: string) => void
 }) {
+  const { t } = useTranslation()
   return (
     <div className="flex h-10 w-full max-w-72 shrink-0 items-center gap-2 border-b-2 border-quaternary bg-input-secondary px-3">
       <MagnifyingGlassIcon className="size-4 shrink-0 text-secondary-foreground" />
@@ -386,15 +390,15 @@ function LedgerSearch({
         inputSize="default"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Search statements"
-        aria-label="Search the facts ledger"
+        placeholder={t('brand.factsLedger.searchPlaceholder')}
+        aria-label={t('brand.factsLedger.searchLabel')}
         className="px-0"
       />
       {value !== '' && (
         <Button
           variant="ghost"
           size="xsIcon"
-          aria-label="Clear search"
+          aria-label={t('postsFilter.search.clearSearch')}
           onClick={() => onChange('')}
         >
           <XIcon />
@@ -406,30 +410,6 @@ function LedgerSearch({
 
 /** `'all'` is a view of the ledger, never a value stored on a row. */
 export type LedgerView = 'all' | FactSubject
-
-/**
- * What the add button says, per ledger.
- *
- * Written out rather than assembled from the subject's label and an article:
- * *an* opportunity and *a* problem is exactly the kind of sentence a template
- * gets wrong, and there are three of them.
- */
-const ADD_COPY: Record<
-  FactSubject,
-  { button: string; title: string; commit: string }
-> = {
-  us: { button: 'ADD A FACT', title: 'Add a fact', commit: 'ADD FACT' },
-  problem: {
-    button: 'ADD A PROBLEM',
-    title: 'Add a problem',
-    commit: 'ADD PROBLEM',
-  },
-  opportunity: {
-    button: 'ADD AN OPPORTUNITY',
-    title: 'Add an opportunity',
-    commit: 'ADD OPPORTUNITY',
-  },
-}
 
 /**
  * The three ledgers, and everything at once.
@@ -450,6 +430,7 @@ function LedgerTabs({
   onChange: (next: LedgerView) => void
   facts: BrandFact[]
 }) {
+  const { t } = useTranslation()
   return (
     <Tabs
       value={view}
@@ -458,11 +439,12 @@ function LedgerTabs({
     >
       <TabsList variant="segmented" size="excluded">
         <TabsTrigger variant="segmented" value="all">
-          All <Count n={facts.length} />
+          {t('brand.factsLedger.all')} <Count n={facts.length} />
         </TabsTrigger>
         {FACT_SUBJECTS.map((subject) => (
           <TabsTrigger key={subject.id} variant="segmented" value={subject.id}>
-            {subject.plural} <Count n={countBySubject(facts, subject.id)} />
+            {factSubjectCopy(t, subject.id).plural}{' '}
+            <Count n={countBySubject(facts, subject.id)} />
           </TabsTrigger>
         ))}
       </TabsList>
@@ -472,7 +454,9 @@ function LedgerTabs({
 
 /** The count on a tab: present, and never the loudest thing on it. */
 function Count({ n }: { n: number }) {
-  return <span className="ml-1.5 tabular-nums opacity-60">{n}</span>
+  return (
+    <span className="ml-1.5 tabular-nums opacity-60">{formatNumber(n)}</span>
+  )
 }
 
 /**
@@ -483,20 +467,19 @@ function Count({ n }: { n: number }) {
  * swapped: a workspace with facts and no problems is not unsafe, it is writing
  * with nothing to say.
  */
-function emptyLine(view: LedgerView, hasFacts: boolean): string {
-  if (view === 'all' || !hasFacts)
-    return 'Nothing is stated as true, so every number in every generated post is invented — plausibly, in your own voice, which is what makes it hard to catch.'
-  if (view === 'problem')
-    return 'No problem is written down, so nothing generated here can open by naming one. Posts start from what we sell rather than from what somebody is stuck with.'
-  if (view === 'opportunity')
-    return 'No opening is written down — nothing states what is missing out there, which is the sentence a position is argued from.'
-  return 'Nothing is stated about this business itself: no figure, no commitment, nothing a post could say about us and be checked on.'
+function EmptyLine({ view }: { view: LedgerView }) {
+  const { t } = useTranslation()
+  return (
+    <p className="max-w-content border-l-2 border-quaternary pl-3 text-sm leading-5 text-tertiary-foreground">
+      {t(`brand.factsLedger.empty.${view}` as const)}
+    </p>
+  )
 }
 
 /**
  * One fact, open. Six fields, in the order somebody fills them.
  *
- * It edits a copy, and hands it back only on **SAVE** — so the row behind it
+ * It edits a copy, and hands it back only on **Save** — so the row behind it
  * is unchanged while the modal is open, and closing by any of the four ways a
  * modal closes leaves the fact as it was. With no commit bar on the screen
  * this is the only thing standing between a half-changed date and the ledger,
@@ -513,21 +496,22 @@ function FactModal({
   isNew: boolean
   onClose: () => void
   onDone: (fact: BrandFact) => Promise<unknown>
-  onRemove: () => Promise<unknown>
+  /** Asks before the fact goes; the ledger holds the question. */
+  onRemove: () => void
 }) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState<BrandFact>(fact)
-  const [busy, setBusy] = useState<'save' | 'remove' | null>(null)
+  const [saving, setSaving] = useState(false)
   /** The server's refusal of the last press, worded for this form. */
   const [refused, setRefused] = useState<string | null>(null)
   const set = (next: Partial<BrandFact>) =>
     setDraft((current) => ({ ...current, ...next }))
 
-  const submit = (which: 'save' | 'remove', write: () => Promise<unknown>) => {
-    setBusy(which)
+  const submit = () => {
+    setSaving(true)
     setRefused(null)
-    write().catch((error: unknown) => {
-      setBusy(null)
+    onDone(draft).catch((error: unknown) => {
+      setSaving(false)
       setRefused(refusal(t, error))
     })
   }
@@ -536,6 +520,7 @@ function FactModal({
   // silently, so refusing it here is the same rule said where it can be acted
   // on rather than applied behind somebody's back.
   const blank = draft.statement.trim().length === 0
+  const subjectCopy = factSubjectCopy(t, draft.subject)
 
   return (
     <ModalContainer
@@ -544,19 +529,23 @@ function FactModal({
       // From the subject it opened with rather than the one in the picker: a
       // heading that rewrites itself as you change a field below it is the
       // flicker the editors avoid by titling from the saved value.
-      title={isNew ? ADD_COPY[fact.subject].title : 'Edit this statement'}
+      title={
+        isNew
+          ? t(`brand.factsLedger.add.${fact.subject}.start` as const)
+          : t('brand.factsLedger.editTitle')
+      }
       size="large"
     >
       <div className="flex flex-col gap-4">
         <Field
-          label="Statement"
-          hint="Written as it should be repeated, with the period and the unit in it."
+          label={t('brand.factsLedger.table.statement')}
+          hint={t('brand.factsLedger.fields.statementHint')}
         >
           <Textarea
             autoFocus
             value={draft.statement}
             onChange={(e) => set({ statement: e.target.value })}
-            placeholder={factSubject(draft.subject).example}
+            placeholder={subjectCopy.example}
             className="min-h-16 px-3 py-2 leading-5"
           />
         </Field>
@@ -567,7 +556,10 @@ function FactModal({
         )}
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="About" hint={factSubject(draft.subject).hint}>
+          <Field
+            label={t('brand.factsLedger.table.about')}
+            hint={subjectCopy.hint}
+          >
             <TextSelect
               value={draft.subject}
               onValueChange={(subject) =>
@@ -575,50 +567,56 @@ function FactModal({
               }
               elements={FACT_SUBJECTS.map((subject) => ({
                 id: subject.id,
-                displayValue: subject.label,
-              }))}
-              size="default"
-            />
-          </Field>
-          <Field label="Kind" hint={factKind(draft.kind).hint}>
-            <TextSelect
-              value={draft.kind}
-              onValueChange={(kind) => set({ kind: kind as BrandFact['kind'] })}
-              elements={FACT_KINDS.map((kind) => ({
-                id: kind.id,
-                displayValue: kind.label,
+                displayValue: factSubjectCopy(t, subject.id).label,
               }))}
               size="default"
             />
           </Field>
           <Field
-            label="Source"
-            hint="Where somebody else could check it — a link, a document, a person."
+            label={t('brand.factsLedger.table.kind')}
+            hint={factKindCopy(t, draft.kind).hint}
+          >
+            <TextSelect
+              value={draft.kind}
+              onValueChange={(kind) => set({ kind: kind as BrandFact['kind'] })}
+              elements={FACT_KINDS.map((kind) => ({
+                id: kind.id,
+                displayValue: factKindCopy(t, kind.id).label,
+              }))}
+              size="default"
+            />
+          </Field>
+          <Field
+            label={t('brand.factsLedger.table.source')}
+            hint={t('brand.factsLedger.fields.sourceHint')}
           >
             <Input
               value={draft.source}
               onChange={(e) => set({ source: e.target.value })}
-              placeholder="Helpdesk export, Q4"
+              placeholder={t('brand.factsLedger.fields.sourcePlaceholder')}
             />
           </Field>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Added">
+          <Field label={t('brand.factsLedger.table.added')}>
             <DatePicker
               value={draft.addedAt || null}
               onChange={(addedAt) => set({ addedAt: addedAt ?? '' })}
             />
           </Field>
-          <Field label="Last checked" hint="When somebody last confirmed it.">
+          <Field
+            label={t('brand.factsLedger.fields.lastChecked')}
+            hint={t('brand.factsLedger.fields.lastCheckedHint')}
+          >
             <DatePicker
               value={draft.checkedAt || null}
               onChange={(checkedAt) => set({ checkedAt: checkedAt ?? '' })}
             />
           </Field>
           <Field
-            label="Expires"
-            hint="Leave empty if it cannot go out of date."
+            label={t('brand.factsLedger.table.expires')}
+            hint={t('brand.factsLedger.fields.expiresHint')}
           >
             <DatePicker
               value={draft.expiresAt || null}
@@ -633,12 +631,10 @@ function FactModal({
               this" is one more than the row needs. */}
           {!isNew && (
             <Button
-              variant="ghost"
+              variant="destructive"
               size="sm"
-              className="text-tertiary-foreground hover:text-destructive"
-              loading={busy === 'remove'}
-              disabled={busy !== null}
-              onClick={() => submit('remove', onRemove)}
+              disabled={saving}
+              onClick={onRemove}
             >
               <TrashIcon />
               <span>{t('brand.factsLedger.removeThis')}</span>
@@ -656,17 +652,21 @@ function FactModal({
             <Button
               variant="outline"
               size="sm"
-              disabled={blank || busy !== null}
-              loading={busy === 'save'}
-              onClick={() => submit('save', () => onDone(draft))}
+              disabled={blank || saving}
+              loading={saving}
+              onClick={submit}
             >
               <CheckIcon />
               {/* Named from the subject it opened as, like the title — the
                   button that ends a sentence the heading started must not
-                  call it something else. `SAVE` rather than the `DONE` it said
+                  call it something else. Save rather than the Done it said
                   while a bar downstairs did the saving: this is the press that
                   stores the row, and it should say the word. */}
-              <span>{isNew ? ADD_COPY[fact.subject].commit : 'SAVE'}</span>
+              <span>
+                {isNew
+                  ? t(`brand.factsLedger.add.${fact.subject}.commit` as const)
+                  : t('common.save')}
+              </span>
             </Button>
           </div>
         </div>
@@ -678,18 +678,18 @@ function FactModal({
 /**
  * What a refused row says, beside the field it is about.
  *
- * Two answers are the ledger's own and are worded here: a statement the
- * workspace already has (`409`) and a row a teammate removed meanwhile
- * (`404`, and the ledger refetches behind it). Everything else — a `422` for a
- * blank statement, a bad date, the 200th fact — is the server's sentence,
- * which already names the field.
+ * By status, because the endpoint sends no `code`: a statement the workspace
+ * already has (`409`), a row a teammate removed meanwhile (`404`, and the
+ * ledger refetches behind it), and a row the ledger won't take (`422` — too
+ * long, or one fact too many; its prose is English and stays on the server's
+ * side). Anything else is a save that didn't happen.
  */
 function refusal(t: TFunction, error: unknown): string {
   if (error instanceof ApiError && error.status === 409)
     return t('brand.factsLedger.duplicate')
   if (error instanceof ApiError && error.status === 404)
     return t('brand.factsLedger.gone')
-  return error instanceof Error && error.message
-    ? error.message
-    : t('brand.factsLedger.saveFailed')
+  if (error instanceof ApiError && error.status === 422)
+    return t('brand.factsLedger.refused')
+  return t('brand.factsLedger.saveFailed')
 }
