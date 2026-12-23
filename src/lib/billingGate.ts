@@ -1,3 +1,4 @@
+import { leavePage } from '@/lib/leavePage'
 import type { WorkspacePlan } from '@/types/entitlements'
 
 /**
@@ -57,7 +58,7 @@ export function isBillingRedirecting(): boolean {
 export function handleBillingRequired(): void {
   if (redirecting || isGateExempt(window.location.pathname)) return
   redirecting = true
-  window.location.assign('/plans')
+  leavePage('/plans')
 }
 
 /**

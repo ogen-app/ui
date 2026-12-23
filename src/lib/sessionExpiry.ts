@@ -29,6 +29,7 @@
  *   store state has no future to protect — and it keeps this module a leaf.
  */
 
+import { leavePage } from '@/lib/leavePage'
 import { AUTH_STORE_PERSIST_KEY } from '@/stores/constants'
 
 let handled = false
@@ -61,7 +62,5 @@ export function handleUnauthorized(): void {
   }
 
   const back = window.location.pathname + window.location.search
-  window.location.assign(
-    `/auth/login?redirect=${encodeURIComponent(back)}&expired=1`,
-  )
+  leavePage(`/auth/login?redirect=${encodeURIComponent(back)}&expired=1`)
 }

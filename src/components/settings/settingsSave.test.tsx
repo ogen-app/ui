@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  createBrowserHistory,
   createMemoryHistory,
   createRootRoute,
   createRoute,
@@ -9,6 +10,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { expect, it, vi } from 'vitest'
+import { leavePage } from '@/lib/leavePage'
 import {
   SettingsSaveBar,
   SettingsSaveProvider,
@@ -22,7 +24,10 @@ function Field({ dirty }: { dirty: boolean }) {
   return <p>The settings</p>
 }
 
-async function openSettings(dirty: boolean) {
+async function openSettings(
+  dirty: boolean,
+  history = createMemoryHistory({ initialEntries: ['/settings'] }),
+) {
   const root = createRootRoute({ component: Outlet })
   const settings = createRoute({
     getParentRoute: () => root,
@@ -41,7 +46,7 @@ async function openSettings(dirty: boolean) {
   })
   const router = createRouter({
     routeTree: root.addChildren([settings, elsewhere]),
-    history: createMemoryHistory({ initialEntries: ['/settings'] }),
+    history,
   })
   render(<RouterProvider router={router as never} />)
   await screen.findByText('The settings')
@@ -78,4 +83,22 @@ it('lets a clean page go', async () => {
   const { go } = await openSettings(false)
   await go('/elsewhere')
   expect(await screen.findByText('Elsewhere')).toBeInTheDocument()
+})
+
+it('asks before a page load too, unless the page can’t go on', async () => {
+  const assign = vi.fn()
+  window.history.replaceState(null, '', '/settings')
+  // Only a browser history hears the page unload.
+  await openSettings(true, createBrowserHistory())
+  vi.stubGlobal('location', { ...window.location, assign })
+  const unload = () => {
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  expect(unload()).toBe(true)
+  leavePage('/')
+  expect(assign).toHaveBeenCalledWith('/')
+  expect(unload()).toBe(false)
+  vi.unstubAllGlobals()
 })

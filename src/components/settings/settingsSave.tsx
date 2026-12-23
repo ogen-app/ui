@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 import { FloppyDiskIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 
+import { isLeavingPage } from '@/lib/leavePage'
 import { Button } from '@/components/ui/button'
 import { ModalContainer } from '@/components/ui/modal'
 import { PageActionBar } from '@/components/page-primitives/PageActionBar'
@@ -100,7 +101,7 @@ function LeaveGuard({ unsaved }: { unsaved: boolean }) {
   const leave = useBlocker({
     shouldBlockFn: ({ current, next }) =>
       unsaved && current.pathname !== next.pathname,
-    enableBeforeUnload: () => unsaved,
+    enableBeforeUnload: () => unsaved && !isLeavingPage(),
     withResolver: true,
   })
   const stay = () => leave.reset?.()

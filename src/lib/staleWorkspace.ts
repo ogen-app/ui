@@ -19,6 +19,7 @@
  * only acts when this tab's workspace is genuinely not on it.
  */
 
+import { leavePage } from '@/lib/leavePage'
 import { apiUrl } from '@/services/api/base'
 import { getActiveWorkspaceId, setActiveWorkspaceId } from './activeWorkspace'
 
@@ -69,5 +70,5 @@ async function verify(active: string): Promise<void> {
   // account's default; if the account has no workspace left, it lands where a
   // session with nothing to show belongs.
   setActiveWorkspaceId(null)
-  window.location.assign('/')
+  leavePage('/')
 }
