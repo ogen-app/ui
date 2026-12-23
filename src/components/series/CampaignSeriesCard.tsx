@@ -242,19 +242,23 @@ function AddSeriesDialog({
   // An attach starts the run at the series' own rhythm (the server's rule), so
   // a different one is a second write once the first has landed. A refused
   // attach leaves the dialog as it was, to try again; a refused rhythm opens
-  // the run, which shows the rhythm it did start at and can set it again.
-  const add = () => {
+  // the run, which shows the rhythm it did start at and can set it again. Both
+  // refusals are toasted by the mutations. Awaited, not callbacks: those don't
+  // run once the page is left, and the series would keep the wrong rhythm.
+  const add = async () => {
     if (!picked) return
-    attach.mutate(picked.id, {
-      onSuccess: () => {
-        if (JSON.stringify(rhythm) !== JSON.stringify(picked.defaultRhythm))
-          setRhythm.mutate(
-            { seriesId: picked.id, rhythm },
-            { onError: () => onRhythmRefused(picked.id) },
-          )
-        close()
-      },
-    })
+    try {
+      await attach.mutateAsync(picked.id)
+    } catch {
+      return
+    }
+    close()
+    if (JSON.stringify(rhythm) === JSON.stringify(picked.defaultRhythm)) return
+    try {
+      await setRhythm.mutateAsync({ seriesId: picked.id, rhythm })
+    } catch {
+      onRhythmRefused(picked.id)
+    }
   }
 
   return (
@@ -360,7 +364,7 @@ function AddSeriesDialog({
             variant="defaultInverted"
             disabled={!picked}
             loading={attach.isPending}
-            onClick={add}
+            onClick={() => void add()}
           >
             {t('series.campaign.add')}
           </Button>
