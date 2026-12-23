@@ -56,7 +56,13 @@ export function useEndCampaign(campaign: Campaign | undefined): {
     archiveCampaign(campaign.id, {
       onSuccess: () => {
         setPending(null)
-        void navigate({ to: '/campaigns', search: { archived: true } })
+        // `ignoreBlocker`: unsaved settings of a campaign that is gone are
+        // nothing to ask about.
+        void navigate({
+          to: '/campaigns',
+          search: { archived: true },
+          ignoreBlocker: true,
+        })
       },
     })
 
@@ -64,7 +70,7 @@ export function useEndCampaign(campaign: Campaign | undefined): {
     deleteCampaign(campaign.id, {
       onSuccess: () => {
         setPending(null)
-        void navigate({ to: '/campaigns' })
+        void navigate({ to: '/campaigns', ignoreBlocker: true })
       },
     })
 

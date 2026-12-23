@@ -6,12 +6,14 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useBlocker } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { FloppyDiskIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 
 import { Button } from '@/components/ui/button'
+import { ModalContainer } from '@/components/ui/modal'
 import { PageActionBar } from '@/components/page-primitives/PageActionBar'
 
 /**
@@ -80,7 +82,51 @@ export function SettingsSaveProvider({ children }: { children: ReactNode }) {
       value={{ dirty, saving, saveAll, register, unregister }}
     >
       {children}
+      {/* Not while a save is out: what is dirty is already on its way. */}
+      <LeaveGuard unsaved={dirty && !saving} />
     </SettingsSaveContext.Provider>
+  )
+}
+
+/**
+ * Asks before the pending edits go. They exist nowhere but on this page until
+ * Save is pressed, so leaving with some drops them.
+ *
+ * A change of address within the page is not leaving it: the help panel and
+ * the reconnect links move the hash and the search under it.
+ */
+function LeaveGuard({ unsaved }: { unsaved: boolean }) {
+  const { t } = useTranslation()
+  const leave = useBlocker({
+    shouldBlockFn: ({ current, next }) =>
+      unsaved && current.pathname !== next.pathname,
+    enableBeforeUnload: () => unsaved,
+    withResolver: true,
+  })
+  const stay = () => leave.reset?.()
+  return (
+    <ModalContainer
+      isOpen={leave.status === 'blocked'}
+      onClose={stay}
+      title={t('common.unsaved.title')}
+      size="small"
+    >
+      <div className="flex flex-col gap-4">
+        <p className="text-sm">{t('common.unsaved.body')}</p>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={stay}>
+            {t('common.unsaved.stay')}
+          </Button>
+          <Button
+            type="button"
+            variant="destructiveInverted"
+            onClick={() => leave.proceed?.()}
+          >
+            {t('common.unsaved.discard')}
+          </Button>
+        </div>
+      </div>
+    </ModalContainer>
   )
 }
 

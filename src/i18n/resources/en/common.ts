@@ -10,4 +10,11 @@ export const common = {
   loading: 'Loading…',
   somethingWentWrong: 'Something went wrong.',
   opensInNewTab: 'Opens in a new tab',
+  /** Leaving a settings page with edits its Save has not sent. */
+  unsaved: {
+    title: 'Leave without saving?',
+    body: 'Your changes on this page haven’t been saved. Leaving now loses them.',
+    stay: 'Keep editing',
+    discard: 'Discard',
+  },
 }
