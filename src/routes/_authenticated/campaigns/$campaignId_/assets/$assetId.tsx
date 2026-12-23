@@ -36,6 +36,9 @@ function CampaignDocument() {
   )
   return (
     <AssetDocument
+      // A different document, not new props for this one — see the workspace
+      // route.
+      key={assetId}
       assetId={assetId}
       campaignId={campaignId}
       lens={lens}

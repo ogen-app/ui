@@ -50,13 +50,6 @@ export function TagsInput({
   const q = query.trim()
   const qLower = q.toLowerCase()
 
-  const suggestions = React.useMemo(() => {
-    const selectedSet = new Set(value)
-    const all = (tags ?? []).filter((t) => !selectedSet.has(t.id))
-    if (q === '') return all.slice(0, 8)
-    return all.filter((t) => t.name.toLowerCase().includes(qLower)).slice(0, 8)
-  }, [tags, value, q, qLower])
-
   const exactMatch = React.useMemo(
     () =>
       q === ''
@@ -64,15 +57,37 @@ export function TagsInput({
         : ((tags ?? []).find((t) => t.name.toLowerCase() === qLower) ?? null),
     [tags, q, qLower],
   )
+  // The tag typed in full is on the field already, so there is nothing to add.
+  const taken = !!exactMatch && value.includes(exactMatch.id)
+
+  const suggestions = React.useMemo(() => {
+    const selectedSet = new Set(value)
+    const all = (tags ?? []).filter((t) => !selectedSet.has(t.id))
+    if (q === '') return all.slice(0, 8)
+    // The tag typed in full leads, so Enter takes it over one containing it.
+    return all
+      .filter((t) => t.name.toLowerCase().includes(qLower))
+      .sort((a, b) => Number(b === exactMatch) - Number(a === exactMatch))
+      .slice(0, 8)
+  }, [tags, value, q, qLower, exactMatch])
 
   const showCreate = q !== '' && !exactMatch
   const optionCount = suggestions.length + (showCreate ? 1 : 0)
 
+  // Nothing is highlighted while the typed tag is taken: Enter must not add a
+  // longer one nobody chose. The arrows still reach them.
   React.useEffect(() => {
-    setHighlight(0)
-  }, [query, open])
+    setHighlight(taken ? -1 : 0)
+  }, [query, open, taken])
+
+  // The field as it is now, for a create that answers after it has changed.
+  const latest = React.useRef({ value, onChange })
+  React.useLayoutEffect(() => {
+    latest.current = { value, onChange }
+  })
 
   const addId = (id: string) => {
+    const { value, onChange } = latest.current
     if (value.includes(id)) return
     onChange([...value, id])
   }
@@ -96,6 +111,10 @@ export function TagsInput({
   }
 
   const commitHighlight = () => {
+    if (highlight < 0) {
+      setQuery('')
+      return
+    }
     if (highlight < suggestions.length) {
       addId(suggestions[highlight].id)
       setQuery('')
@@ -109,15 +128,6 @@ export function TagsInput({
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault()
-      if (
-        exactMatch &&
-        !value.includes(exactMatch.id) &&
-        highlight >= suggestions.length
-      ) {
-        addId(exactMatch.id)
-        setQuery('')
-        return
-      }
       commitHighlight()
       return
     }
@@ -134,6 +144,9 @@ export function TagsInput({
       return
     }
     if (e.key === 'Escape') {
+      // Used here when there is a list to close, so a dialog around the field
+      // stays open.
+      if (open) e.preventDefault()
       setOpen(false)
       return
     }

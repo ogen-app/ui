@@ -8,7 +8,7 @@ import {
   it,
   vi,
 } from 'vitest'
-import { useState, type ComponentProps } from 'react'
+import { cloneElement, useState, type ComponentProps } from 'react'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/renderWithProviders'
@@ -204,6 +204,41 @@ describe('ticking', () => {
     expect(ticked('Positioning')).toBeChecked()
     expect(ticked('Interview transcript')).toBeChecked()
     expect(screen.getByRole('status')).toHaveTextContent('2 selected')
+  })
+})
+
+describe('a next page that failed', () => {
+  it('is asked for again by its button, never by the foot in view', async () => {
+    // Reports the foot in view as soon as it is watched.
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(private callback: IntersectionObserverCallback) {}
+        observe() {
+          this.callback(
+            [{ isIntersecting: true } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          )
+        }
+        disconnect() {}
+      },
+    )
+    const fetchNextPage = vi.fn()
+    const list = listOf([POSITIONING], 60) as { query: object }
+    Object.assign(list.query, {
+      hasNextPage: true,
+      isFetchNextPageError: true,
+      fetchNextPage,
+    })
+    const { ui } = show()
+    await renderWithProviders(cloneElement(ui, { list: list as never }))
+
+    expect(
+      await screen.findByText('Couldn’t load more assets.'),
+    ).toBeInTheDocument()
+    expect(fetchNextPage).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(fetchNextPage).toHaveBeenCalledTimes(1)
   })
 })
 

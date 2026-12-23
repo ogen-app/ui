@@ -46,6 +46,11 @@ function BankDocument() {
   )
   return (
     <AssetDocument
+      // A different document, not new props for this one: the page holds the
+      // title and body typed here, and the router keeps a component mounted
+      // when only its params change. Without the key the next asset would open
+      // with this one's text and save it over its own.
+      key={assetId}
       assetId={assetId}
       campaignId={null}
       lens={lens}

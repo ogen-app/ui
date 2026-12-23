@@ -131,6 +131,30 @@ function ImageForm({ asset, onChange, onDirty }: Props) {
   const touchedRef = useRef(new Set<keyof typeof draft>())
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // What the running debounce will send, and who to: the unmount cleanup
+  // runs once, with the first render's props in scope.
+  const pendingRef = useRef<typeof draft | null>(null)
+  const onChangeRef = useRef(onChange)
+  useEffect(() => {
+    onChangeRef.current = onChange
+  }, [onChange])
+
+  const flush = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    timerRef.current = null
+    const pending = pendingRef.current
+    pendingRef.current = null
+    if (!pending) return
+    const touched = touchedRef.current
+    onChangeRef.current({
+      // The title is the page's (its left column), and goes through the
+      // parent. Blank is a valid description — the one relaxation the
+      // update handler makes for `IMG`.
+      ...(touched.has('content') && { content: pending.content }),
+      ...(touched.has('alt_text') && { alt_text: pending.alt_text }),
+      ...(touched.has('tag_ids') && { tag_ids: pending.tag_ids }),
+    })
+  }, [])
 
   /*
    * One timer for all four fields, not one each.
@@ -150,26 +174,15 @@ function ImageForm({ asset, onChange, onDirty }: Props) {
       setDraft(next)
       onDirty()
       if (timerRef.current) clearTimeout(timerRef.current)
-      timerRef.current = setTimeout(() => {
-        const touched = touchedRef.current
-        onChange({
-          // The title is the page's (its left column), and goes through the
-          // parent. Blank is a valid description — the one relaxation the
-          // update handler makes for `IMG`.
-          ...(touched.has('content') && { content: next.content }),
-          ...(touched.has('alt_text') && { alt_text: next.alt_text }),
-          ...(touched.has('tag_ids') && { tag_ids: next.tag_ids }),
-        })
-      }, SAVE_DEBOUNCE_MS)
+      pendingRef.current = next
+      timerRef.current = setTimeout(flush, SAVE_DEBOUNCE_MS)
     },
-    [draft, onChange, onDirty],
+    [draft, flush, onDirty],
   )
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current)
-    }
-  }, [])
+  // Flush, not cancel: leaving inside the debounce window still saves the
+  // last edit, as the document editor and the title do.
+  useEffect(() => flush, [flush])
 
   const handleAltText = (e: ChangeEvent<HTMLInputElement>) => {
     setAltByPerson(true)

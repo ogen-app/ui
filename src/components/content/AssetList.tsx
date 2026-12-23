@@ -34,6 +34,7 @@ import { useUploadStore, type UploadItem } from '@/stores/uploadStore'
 import type { AssetGroupCount, AssetListItem } from '@/types/assetList'
 import { AssetListRow, StateRing } from './AssetListRow'
 import { Button } from '@/components/ui/button'
+import { TextButton } from '@/components/ui/text-button'
 
 type Props = {
   /** The list's head (`CardHead`), its first item and the edge it pins by. */
@@ -65,6 +66,9 @@ type Props = {
   /** The foot of the list is in view: ask for the next page, if any. */
   onEndReached: () => void
   loadingMore: boolean
+  /** The last next page failed: say so, with the way to ask again. */
+  moreFailed?: boolean
+  onRetryMore?: () => void
   /** What the list says when it has no rows. */
   emptyState?: ReactNode
   className?: string
@@ -111,6 +115,8 @@ export function AssetList({
   asOf,
   onEndReached,
   loadingMore,
+  moreFailed = false,
+  onRetryMore,
   emptyState,
   className,
 }: Props) {
@@ -173,7 +179,10 @@ export function AssetList({
     )
     observer.observe(foot)
     return () => observer.disconnect()
-  }, [hasRows])
+    // Observed afresh once a page has landed: an observer reports only
+    // changes, and with groups folded the foot can stay in view while the new
+    // rows go into them, so no change would ever ask for the next page.
+  }, [hasRows, rows.length, loadingMore])
 
   usePinnedBands(listRef, hasRows, [entries, collapsed, grouping])
 
@@ -243,6 +252,14 @@ export function AssetList({
       {loadingMore && (
         <p className="py-3 text-center text-xs/4 text-secondary-foreground">
           {t('content.filter.loadingMore')}
+        </p>
+      )}
+      {moreFailed && !loadingMore && (
+        <p className="flex justify-center gap-2 py-3 text-xs/4 text-destructive">
+          {t('content.filter.moreFailed')}
+          <TextButton onClick={onRetryMore}>
+            {t('content.filter.retry')}
+          </TextButton>
         </p>
       )}
     </div>

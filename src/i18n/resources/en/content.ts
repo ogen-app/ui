@@ -216,6 +216,8 @@ export const content = {
     matchAt: '{{place}} ·',
     loadingMore: 'Loading more…',
     loadFailed: 'Unable to load these assets. Try removing a filter.',
+    moreFailed: 'Couldn’t load more assets.',
+    retry: 'Try again',
     keys: {
       move: 'move',
       pick: 'pick',
