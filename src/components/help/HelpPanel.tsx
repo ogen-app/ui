@@ -47,9 +47,13 @@ const HASH_PREFIX = '#help/'
 
 const readHash = (): string | null => {
   const hash = window.location.hash
-  return hash.startsWith(HASH_PREFIX)
-    ? decodeURIComponent(hash.slice(HASH_PREFIX.length))
-    : null
+  if (!hash.startsWith(HASH_PREFIX)) return null
+  try {
+    return decodeURIComponent(hash.slice(HASH_PREFIX.length))
+  } catch {
+    // A link cut off inside an escape (`#help/campaign%E`) names no article.
+    return null
+  }
 }
 
 export function HelpPanel({ onClose }: { onClose: () => void }) {
