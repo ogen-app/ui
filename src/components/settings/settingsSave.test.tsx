@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   createBrowserHistory,
@@ -9,8 +9,10 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
+import { useCallback, useState, type ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
 import { leavePage } from '@/lib/leavePage'
+import { mayLeavePage } from '@/lib/leaveQuestion'
 import {
   SettingsSaveBar,
   SettingsSaveProvider,
@@ -27,6 +29,7 @@ function Field({ dirty }: { dirty: boolean }) {
 async function openSettings(
   dirty: boolean,
   history = createMemoryHistory({ initialEntries: ['/settings'] }),
+  Extra: () => ReactNode = () => null,
 ) {
   const root = createRootRoute({ component: Outlet })
   const settings = createRoute({
@@ -35,6 +38,7 @@ async function openSettings(
     component: () => (
       <SettingsSaveProvider>
         <Field dirty={dirty} />
+        <Extra />
         <SettingsSaveBar />
       </SettingsSaveProvider>
     ),
@@ -101,4 +105,76 @@ it('asks before a page load too, unless the page can’t go on', async () => {
   expect(assign).toHaveBeenCalledWith('/')
   expect(unload()).toBe(false)
   vi.unstubAllGlobals()
+})
+
+/** A field whose save takes a while, and can be typed in meanwhile. */
+function SlowField({ save }: { save: () => Promise<void> }) {
+  const [value, setValue] = useState('')
+  const [saved, setSaved] = useState('')
+  // Memoized, as the forms' are: a new one each render registers each render.
+  const persist = useCallback(
+    () => save().then(() => setSaved(value)),
+    [save, value],
+  )
+  useRegisterSettingsSave('slow', value !== saved, persist)
+  return (
+    <input
+      aria-label="Name"
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+    />
+  )
+}
+
+async function saveSlowly() {
+  let land = () => {}
+  const slowly = () => new Promise<void>((resolve) => (land = resolve))
+  const { go } = await openSettings(false, undefined, () => (
+    <SlowField save={slowly} />
+  ))
+  await userEvent.type(screen.getByLabelText('Name'), 'One')
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+  return { go, land: () => act(async () => land()) }
+}
+
+it('waits for a save on its way, then goes', async () => {
+  const { go, land } = await saveSlowly()
+  await go('/elsewhere')
+  expect(screen.queryByText('Leave without saving?')).toBeNull()
+  expect(screen.getByLabelText('Name')).toBeInTheDocument()
+  await land()
+  expect(await screen.findByText('Elsewhere')).toBeInTheDocument()
+})
+
+it('asks about what was typed after Save was pressed', async () => {
+  const { go, land } = await saveSlowly()
+  await userEvent.type(screen.getByLabelText('Name'), ' more')
+  await go('/elsewhere')
+  await land()
+  expect(await screen.findByText('Leave without saving?')).toBeInTheDocument()
+})
+
+it('asks about an edit Save would not take', async () => {
+  const { go } = await openSettings(false, undefined, () => {
+    useRegisterSettingsSave('emptied', false, save, true)
+    return null
+  })
+  expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+  await go('/elsewhere')
+  expect(await screen.findByText('Leave without saving?')).toBeInTheDocument()
+})
+
+it('answers a move that has to know before it starts', async () => {
+  await openSettings(true)
+  const answers: boolean[] = []
+  const ask = () =>
+    act(async () => void mayLeavePage().then((a) => answers.push(a)))
+  await ask()
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Keep editing' }),
+  )
+  await waitFor(() => expect(answers).toEqual([false]))
+  await ask()
+  await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+  await waitFor(() => expect(answers).toEqual([false, true]))
 })

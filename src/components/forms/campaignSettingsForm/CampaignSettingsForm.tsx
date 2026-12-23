@@ -233,6 +233,7 @@ export function CampaignSettingsForm({ campaign }: Props) {
     'campaign-settings',
     isDirty && !assistantRunning,
     save,
+    isDirty,
   )
 
   // An assistant turn on this campaign waits for this page, as it does for

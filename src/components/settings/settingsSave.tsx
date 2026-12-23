@@ -3,6 +3,8 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -13,6 +15,7 @@ import { FloppyDiskIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 
 import { isLeavingPage } from '@/lib/leavePage'
+import { registerLeaveQuestion } from '@/lib/leaveQuestion'
 import { Button } from '@/components/ui/button'
 import { ModalContainer } from '@/components/ui/modal'
 import { PageActionBar } from '@/components/page-primitives/PageActionBar'
@@ -25,7 +28,10 @@ import { PageActionBar } from '@/components/page-primitives/PageActionBar'
  */
 
 type SaveEntry = {
+  /** There is something here for Save to send. */
   dirty: boolean
+  /** There is something here to lose, whether or not Save would take it. */
+  changed: boolean
   /** Persists the field's pending change; rejects on failure. */
   save: () => Promise<unknown>
 }
@@ -64,6 +70,12 @@ export function SettingsSaveProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const dirty = Object.values(entries).some((e) => e.dirty)
+  const unsaved = Object.values(entries).some((e) => e.changed)
+  const unsavedNow = useRef(unsaved)
+  useLayoutEffect(() => {
+    unsavedNow.current = unsaved
+  }, [unsaved])
+  const savingNow = useRef<Promise<void> | null>(null)
 
   const saveAll = useCallback(() => {
     const pending = Object.values(entries).filter((e) => e.dirty)
@@ -73,18 +85,31 @@ export function SettingsSaveProvider({ children }: { children: ReactNode }) {
     // save writes through a mutation, and those report their own refusal with
     // the server's reason (CON-164). A second, vaguer "Unable to save
     // settings" on top of that would only bury the specific one.
-    void Promise.allSettled(pending.map((e) => e.save())).then(() => {
-      setSaving(false)
-    })
+    savingNow.current = Promise.allSettled(pending.map((e) => e.save())).then(
+      () => {
+        savingNow.current = null
+        setSaving(false)
+      },
+    )
   }, [entries])
+
+  // A save on its way is waited for: what it covers is nothing to ask about,
+  // and what it doesn't, or a refusal, still is.
+  const leavesUnsaved = useCallback(async () => {
+    if (savingNow.current) {
+      await savingNow.current
+      // Past the render that marks the saved fields clean.
+      await new Promise((resolve) => setTimeout(resolve))
+    }
+    return unsavedNow.current
+  }, [])
 
   return (
     <SettingsSaveContext.Provider
       value={{ dirty, saving, saveAll, register, unregister }}
     >
       {children}
-      {/* Not while a save is out: what is dirty is already on its way. */}
-      <LeaveGuard unsaved={dirty && !saving} />
+      <LeaveGuard unsaved={unsaved} leavesUnsaved={leavesUnsaved} />
     </SettingsSaveContext.Provider>
   )
 }
@@ -96,18 +121,42 @@ export function SettingsSaveProvider({ children }: { children: ReactNode }) {
  * A change of address within the page is not leaving it: the help panel and
  * the reconnect links move the hash and the search under it.
  */
-function LeaveGuard({ unsaved }: { unsaved: boolean }) {
+function LeaveGuard({
+  unsaved,
+  leavesUnsaved,
+}: {
+  unsaved: boolean
+  leavesUnsaved: () => Promise<boolean>
+}) {
   const { t } = useTranslation()
   const leave = useBlocker({
-    shouldBlockFn: ({ current, next }) =>
-      unsaved && current.pathname !== next.pathname,
+    shouldBlockFn: async ({ current, next }) =>
+      current.pathname !== next.pathname && (await leavesUnsaved()),
     enableBeforeUnload: () => unsaved && !isLeavingPage(),
     withResolver: true,
   })
-  const stay = () => leave.reset?.()
+  // The other way it is asked: by a move that waits on the answer.
+  const [asked, setAsked] = useState<((leaves: boolean) => void) | null>(null)
+  useEffect(
+    () =>
+      registerLeaveQuestion(async () => {
+        if (!(await leavesUnsaved())) return true
+        return new Promise<boolean>((resolve) => setAsked(() => resolve))
+      }),
+    [leavesUnsaved],
+  )
+  const answer = (leaves: boolean) => {
+    if (asked) {
+      asked(leaves)
+      setAsked(null)
+      leave.reset?.()
+    } else if (leaves) leave.proceed?.()
+    else leave.reset?.()
+  }
+  const stay = () => answer(false)
   return (
     <ModalContainer
-      isOpen={leave.status === 'blocked'}
+      isOpen={asked !== null || leave.status === 'blocked'}
       onClose={stay}
       title={t('common.unsaved.title')}
       size="small"
@@ -121,7 +170,7 @@ function LeaveGuard({ unsaved }: { unsaved: boolean }) {
           <Button
             type="button"
             variant="destructiveInverted"
-            onClick={() => leave.proceed?.()}
+            onClick={() => answer(true)}
           >
             {t('common.unsaved.discard')}
           </Button>
@@ -133,18 +182,21 @@ function LeaveGuard({ unsaved }: { unsaved: boolean }) {
 
 /**
  * Registers one editable settings field. Call with the field's current
- * dirtiness and a save callback; both may change on every render.
+ * dirtiness and a save callback; both may change on every render. `changed`
+ * is for a field that can hold an edit Save won't take, such as an emptied
+ * name: nothing to save, but still something to ask about.
  */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useRegisterSettingsSave(
   id: string,
   dirty: boolean,
   save: () => Promise<unknown>,
+  changed: boolean = dirty,
 ) {
   const { register, unregister } = useSettingsSave()
   useEffect(() => {
-    register(id, { dirty, save })
-  }, [id, dirty, save, register])
+    register(id, { dirty, save, changed })
+  }, [id, dirty, save, changed, register])
   useEffect(() => () => unregister(id), [id, unregister])
 }
 

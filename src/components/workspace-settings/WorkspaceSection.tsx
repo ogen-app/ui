@@ -79,7 +79,12 @@ function NameField({ workspace }: { workspace: Workspace }) {
       ),
     [update, trimmed],
   )
-  useRegisterSettingsSave('workspace-name', dirty, save)
+  useRegisterSettingsSave(
+    'workspace-name',
+    dirty,
+    save,
+    trimmed !== workspace.name,
+  )
 
   return (
     <div className="flex flex-col gap-1.5">
