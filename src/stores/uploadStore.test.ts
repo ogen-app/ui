@@ -92,6 +92,23 @@ describe('an upload that outlives a workspace switch', () => {
     expect(queryClient.getQueryData(postKey('p1'))).toBeUndefined()
   })
 
+  it('shows on the open post in a tab that never had a pin', async () => {
+    setActiveWorkspaceId(null)
+    useAuthStore.setState({ user: { tenant: { id: 'ws-home' } } as User })
+    queryClient.setQueryData(postKey('p1'), { id: 'p1', used_asset_ids: [] })
+    queryClient.setQueryData(campaignKey('c1'), { id: 'c1', asset_ids: [] })
+    await uploadThen(() => {})
+    await vi.waitFor(() =>
+      expect(queryClient.getQueryData(postKey('p1'))).toMatchObject({
+        used_asset_ids: ['a1'],
+      }),
+    )
+    expect(queryClient.getQueryState(campaignKey('c1'))?.isInvalidated).toBe(
+      true,
+    )
+    useAuthStore.setState({ user: null })
+  })
+
   it('lands in the cache when the tab stayed put', async () => {
     await uploadThen(() => {})
     expect(queryClient.getQueryData(campaignKey('c1'))).toBeDefined()
