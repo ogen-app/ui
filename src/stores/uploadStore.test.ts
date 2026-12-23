@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import { setActiveWorkspaceId } from '@/lib/activeWorkspace'
 import { campaignKey } from '@/hooks/useCampaigns'
 import { postKey } from '@/hooks/usePost'
+import { detachFromPost } from '@/lib/postSources'
 import { queryClient } from '@/lib/queryClient'
 import { uploadAssetFile, type UploadResult } from '@/services/api/uploads'
 import type { User } from '@/types/user'
@@ -110,9 +111,28 @@ describe('an upload that outlives a workspace switch', () => {
   })
 
   it('lands in the cache when the tab stayed put', async () => {
+    queryClient.setQueryData(postKey('p1'), { id: 'p1', used_asset_ids: [] })
     await uploadThen(() => {})
     expect(queryClient.getQueryData(campaignKey('c1'))).toBeDefined()
-    expect(queryClient.getQueryData(postKey('p1'))).toBeDefined()
+    expect(queryClient.getQueryData(postKey('p1'))).toMatchObject({
+      used_asset_ids: ['a1'],
+    })
+  })
+
+  it('doesn’t put a post back once the cache has been emptied', async () => {
+    let land = (_answer: Response) => {}
+    vi.mocked(fetch).mockImplementationOnce(
+      () => new Promise((resolve) => (land = resolve)),
+    )
+    queryClient.setQueryData(postKey('p1'), {
+      id: 'p1',
+      used_asset_ids: ['a1'],
+    })
+    const detached = detachFromPost('p1', 'a1')
+    queryClient.clear()
+    land(new Response(JSON.stringify({ id: 'p1', used_asset_ids: [] })))
+    await detached
+    expect(queryClient.getQueryData(postKey('p1'))).toBeUndefined()
   })
 
   it('is listed only in its own workspace, and still there on the way back', () => {
