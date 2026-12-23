@@ -16,6 +16,13 @@ describe('localDay', () => {
     expect(localDay('').getTime()).toBeNaN()
     expect(localDay('soon').getTime()).toBeNaN()
   })
+
+  it.each(['2026-13-01', '2026-02-30', '2026-00-10', '2026-1', '26-01-05'])(
+    'doesn’t roll %s over into a day it never named',
+    (value) => {
+      expect(localDay(value).getTime()).toBeNaN()
+    },
+  )
 })
 
 describe('campaignWindow', () => {
