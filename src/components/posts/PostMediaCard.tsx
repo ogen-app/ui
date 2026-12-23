@@ -117,6 +117,12 @@ export function PostMediaCard({
   const [choosingAssets, setChoosingAssets] = useState(false)
   // The file a pin's Replace swaps out once the new one is picked.
   const [replacing, setReplacing] = useState<string | null>(null)
+  // A Replace whose file dialog was cancelled says nothing, so a picker opened
+  // for new files clears it rather than taking the next file as the swap.
+  const pickNew = () => {
+    setReplacing(null)
+    inputRef.current?.click()
+  }
   const storage = useUpgradeGate('media_storage_bytes')
 
   // Attachments freeze once a copy of the post exists outside Ogen, so the
@@ -211,7 +217,7 @@ export function PostMediaCard({
               onClick: () => {
                 storage.intent(() => {
                   setRevealed(true)
-                  inputRef.current?.click()
+                  pickNew()
                 })()
               },
             }
@@ -358,7 +364,7 @@ export function PostMediaCard({
             // built during render, the closure reads `inputRef.current` where
             // the compiler cannot see that it only ever runs on a click.
             onClick={() => {
-              storage.intent(() => inputRef.current?.click())()
+              storage.intent(pickNew)()
             }}
             // What fits is said on the way in rather than on the card: the
             // limits matter at the moment a file is picked, and a refused one

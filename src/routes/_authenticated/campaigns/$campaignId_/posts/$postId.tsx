@@ -70,8 +70,10 @@ import { getPostTypeLabel } from '@/lib/platformDictionary'
 import { canBeAutomatic, type UnfitReason } from '@/lib/postTypeAuto'
 import type { PostCheck } from '@/lib/postValidation'
 import { useCampaign } from '@/hooks/useCampaigns'
+import { useTitleDraft } from '@/hooks/useTitleDraft'
 import {
   usePost,
+  type DraftRef,
   type ServerWrite,
   type TransitionExtras,
   type TransitionStatusResult,
@@ -169,6 +171,7 @@ function PostPage() {
     cancelling,
     saving,
     saveNow,
+    draftRef,
     serverWrite,
     loading,
     error,
@@ -209,6 +212,7 @@ function PostPage() {
       cancelling={cancelling}
       saving={saving}
       saveNow={saveNow}
+      draftRef={draftRef}
       serverWrite={serverWrite}
       campaignId={campaignId}
     />
@@ -246,6 +250,8 @@ type PostEditorSurfaceProps = {
   saving: boolean
   /** Writes any pending edit now — see `usePost`'s `saveNow`. */
   saveNow: () => Promise<boolean>
+  /** The body's own held keystrokes — see `usePost`'s `draftRef`. */
+  draftRef: DraftRef
   /** A server write around the autosave — see `usePost`'s `serverWrite`. */
   serverWrite: ServerWrite
   campaignId: string
@@ -286,13 +292,14 @@ function PostEditorSurface({
   cancelling,
   saving,
   saveNow,
+  draftRef,
   serverWrite,
   campaignId,
 }: PostEditorSurfaceProps) {
   // Only the thread-sequence copy reads this today — the rest of this screen
   // is still hard-coded English awaiting the CON-174 pass.
   const { t } = useTranslation()
-  const [titleDraft, setTitleDraft] = useState(doc.title)
+  const [titleDraft, setTitleDraft] = useTitleDraft(doc.title)
   const titleRef = useRef<HTMLTextAreaElement | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
   // Opened by MARK AS PUBLISHED (the 'verify' mechanism), and by the
@@ -865,7 +872,7 @@ function PostEditorSurface({
         d.title = next
       })
     },
-    [changeDoc],
+    [changeDoc, setTitleDraft],
   )
 
   const handleContentChange = useCallback(
@@ -1631,7 +1638,7 @@ function PostEditorSurface({
                               ? undefined
                               : t('posts.editor.titlePlaceholder')
                           }
-                          readOnly={locked || splitter.busy}
+                          readOnly={locked || splitter.busy || pending}
                           rows={1}
                           className="relative block resize-none overflow-hidden bg-transparent border-0 outline-none w-full text-4xl font-bold tracking-tight placeholder:text-tertiary-foreground"
                         />
@@ -1712,8 +1719,11 @@ function PostEditorSurface({
                     onContentChange={
                       liveEditing ? setLiveDraft : handleContentChange
                     }
-                    readOnly={locked && !liveEditing}
+                    // Held still while a status move is out, too: words typed
+                    // under it land on a post that may already be locked.
+                    readOnly={(locked || pending) && !liveEditing}
                     flushRef={liveFlush}
+                    draftRef={liveEditing ? undefined : draftRef}
                     telegram={isTelegram}
                     plain={isPinterest}
                     // A split lands a new body; one typed meanwhile is lost.

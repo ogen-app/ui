@@ -58,6 +58,12 @@ function at(dateStr: string, timeStr: string): string {
 }
 
 describe('planSetDate', () => {
+  it('leaves a post already there alone, as the server spells the time', () => {
+    const there = at('2026-08-01', '09:00').replace('.000Z', 'Z')
+    const plan = planSetDate([post('a', 'draft', there)], '2026-08-01')
+    expect(plan.changes).toEqual([])
+  })
+
   it('moves the day and keeps each post’s own time', () => {
     const plan = planSetDate(
       [

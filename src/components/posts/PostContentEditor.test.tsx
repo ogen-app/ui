@@ -433,3 +433,37 @@ describe('PostContentEditor on a thread', () => {
     expect(container.querySelector('.thread-num')).toBeNull()
   })
 })
+
+describe('the keystrokes the editor is still holding', () => {
+  /** An editor with an edit made and not yet reported. */
+  async function edited(props: Partial<Parameters<typeof mount>[2]> = {}) {
+    const editor = await mount(BODY, THREE(), props)
+    fireEvent.click(
+      await editor.findByRole('button', { name: 'Keep this break' }),
+    )
+    expect(editor.onContentChange).not.toHaveBeenCalled()
+    return editor
+  }
+
+  it('are handed over once when a save asks, and never invented', async () => {
+    const draftRef = { current: null as (() => void) | null }
+    const { onContentChange } = await edited({ draftRef })
+    draftRef.current?.()
+    draftRef.current?.()
+    expect(onContentChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('are handed over on the way out', async () => {
+    const { onContentChange, unmount } = await edited({
+      draftRef: { current: null },
+    })
+    unmount()
+    expect(onContentChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('are dropped when a live edit is cancelled', async () => {
+    const { onContentChange, unmount } = await edited()
+    unmount()
+    expect(onContentChange).not.toHaveBeenCalled()
+  })
+})

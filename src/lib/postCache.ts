@@ -114,11 +114,23 @@ export function cachedPostFromList(
   return undefined
 }
 
+/**
+ * A post somebody just wrote, into every list that shows it.
+ */
 export async function landSavedPost(
   qc: QueryClient,
   post: Post,
 ): Promise<void> {
-  const key = campaignPostsKey(post.campaign_id)
+  const keys = [campaignPostsKey(post.campaign_id), WORKSPACE_POSTS_KEY]
+  // A list on its very first fetch has nothing to patch, and cancelling leaves
+  // it with no data and no request, so it is started again below.
+  const firstFetches = keys.flatMap((queryKey) =>
+    qc.getQueryCache().findAll({
+      queryKey,
+      fetchStatus: 'fetching',
+      predicate: (query) => query.state.data === undefined,
+    }),
+  )
   // A list refetch already in flight — a teammate's broadcast invalidating
   // the key just before this save landed — was dispatched before the write
   // committed, so its response can resolve *after* this patch and put the
@@ -127,18 +139,43 @@ export async function landSavedPost(
   // *Awaited*, because cancellation reverts the query to its pre-fetch state
   // as it settles — patching before that revert lands would have the revert
   // erase the patch.
-  await Promise.all([
-    qc.cancelQueries({ queryKey: key }),
-    qc.cancelQueries({ queryKey: WORKSPACE_POSTS_KEY }),
-  ])
-  qc.setQueryData<Post[]>(key, (prev) =>
-    prev?.map((p) => (p.id === post.id ? post : p)),
+  await Promise.all(keys.map((queryKey) => qc.cancelQueries({ queryKey })))
+  patchLists(qc, post)
+  for (const { queryKey } of firstFetches) {
+    void qc.refetchQueries({ queryKey, exact: true, type: 'active' })
+  }
+}
+
+/**
+ * A post read from the server, not written here: the editor's own load, and
+ * the status a worker moved. The lists take it the same way, except that one
+ * still on its first fetch is left to finish. That request went out alongside
+ * this read, so its answer is no older.
+ */
+export async function landPolledPost(
+  qc: QueryClient,
+  post: Post,
+): Promise<void> {
+  const keys = [campaignPostsKey(post.campaign_id), WORKSPACE_POSTS_KEY]
+  await Promise.all(
+    keys.map((queryKey) =>
+      qc.cancelQueries({
+        queryKey,
+        predicate: (query) => query.state.data !== undefined,
+      }),
+    ),
   )
-  // The same row again in the workspace-wide list, which sits outside the
-  // `['campaigns']` namespace and would otherwise keep serving the old
-  // `used_asset_ids` to `useAssetUsage` for its staleTime.
-  qc.setQueryData<Post[]>(WORKSPACE_POSTS_KEY, (prev) =>
-    prev?.map((p) => (p.id === post.id ? post : p)),
-  )
+  patchLists(qc, post)
+}
+
+function patchLists(qc: QueryClient, post: Post): void {
+  // The workspace-wide list sits outside the `['campaigns']` namespace and
+  // would otherwise keep serving the old `used_asset_ids` to `useAssetUsage`
+  // for its staleTime.
+  for (const key of [campaignPostsKey(post.campaign_id), WORKSPACE_POSTS_KEY]) {
+    qc.setQueryData<Post[]>(key, (prev) =>
+      prev?.map((p) => (p.id === post.id ? post : p)),
+    )
+  }
   qc.invalidateQueries({ queryKey: CAMPAIGN_SUMMARIES_KEY })
 }

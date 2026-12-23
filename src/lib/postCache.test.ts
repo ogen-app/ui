@@ -1,8 +1,9 @@
-import { QueryClient } from '@tanstack/react-query'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { QueryClient, QueryObserver } from '@tanstack/react-query'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   cachedPostFromList,
   invalidateCampaignPosts,
+  landPolledPost,
   landSavedPost,
   withHeldSources,
 } from './postCache'
@@ -219,5 +220,40 @@ describe('withHeldSources', () => {
     // A first save with no cached copy: the response is the only evidence
     // there is, so it wins by default rather than being emptied.
     expect(withHeldSources(saved, undefined).used_asset_ids).toEqual(['a1'])
+  })
+})
+
+/**
+ * The calendar or the arrow keys mounting on a list nobody has fetched yet,
+ * with the answer given by hand.
+ */
+function firstFetch() {
+  const answers: ((rows: Post[]) => void)[] = []
+  const queryFn = vi.fn(
+    () => new Promise<Post[]>((resolve) => answers.push(resolve)),
+  )
+  const stop = new QueryObserver(qc, { queryKey: LIST, queryFn }).subscribe(
+    () => {},
+  )
+  return { answers, queryFn, stop }
+}
+
+describe('a list on its first fetch', () => {
+  it('is left to finish when the editor loads its post', async () => {
+    const { answers, queryFn, stop } = firstFetch()
+    await landPolledPost(qc, post('p1', 'read'))
+    answers[0]([post('p1', 'read')])
+    await vi.waitFor(() => expect(titles()).toEqual(['read']))
+    expect(queryFn).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('is asked again after a save, rather than left with nothing', async () => {
+    const { answers, queryFn, stop } = firstFetch()
+    await landSavedPost(qc, post('p1', 'renamed'))
+    await vi.waitFor(() => expect(queryFn).toHaveBeenCalledTimes(2))
+    answers[1]([post('p1', 'renamed')])
+    await vi.waitFor(() => expect(titles()).toEqual(['renamed']))
+    stop()
   })
 })

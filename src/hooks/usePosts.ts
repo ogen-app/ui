@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,10 +15,15 @@ import {
   listPosts,
   updatePost,
 } from '@/services/api/posts'
-import { invalidateCampaignPosts, invalidatePostLists } from '@/lib/postCache'
+import {
+  invalidateCampaignPosts,
+  invalidatePostLists,
+  withHeldSources,
+} from '@/lib/postCache'
 import { refusedThreadCap, type DuplicateTarget } from '@/lib/threadSplit'
 import { formatNumber } from '@/lib/intl'
 import { atDefaultTime } from '@/lib/postSchedule'
+import { postKey } from '@/hooks/usePost'
 import { forgetFailedCovers } from '@/lib/failedCovers'
 import { PRESIGN_REFRESH_MS } from '@/lib/presignedUrls'
 import {
@@ -339,7 +349,17 @@ export function useDuplicatePost(campaignId: string) {
  */
 export const UPDATE_POST_KEY = ['posts', 'update'] as const
 
-export function useUpdatePost(campaignId: string | null) {
+/**
+ * One of many: a bulk action runs a mutation per post and refreshes the lists
+ * itself once the last is in. Left to each, every one would cancel and restart
+ * the refetch the one before it began.
+ */
+type SweepOption = { partOfSweep?: boolean }
+
+export function useUpdatePost(
+  campaignId: string | null,
+  { partOfSweep = false }: SweepOption = {},
+) {
   const qc = useQueryClient()
   const listKey = campaignId
     ? campaignPostsKey(campaignId)
@@ -366,10 +386,36 @@ export function useUpdatePost(campaignId: string | null) {
     onError: (_err, _vars, ctx) => {
       if (ctx?.prev) qc.setQueryData(listKey, ctx.prev)
     },
+    // The editor's copy too, when there is one. Its autosave sends the whole
+    // post, so opened on the copy from before a drag it would put the old date
+    // back with the next keystroke.
+    onSuccess: (saved, { id }) => {
+      qc.setQueryData<Post>(
+        postKey(id),
+        (held) => held && withHeldSources(saved, held),
+      )
+    },
     onSettled: (_post, _err, { payload }) => {
+      if (partOfSweep) return
       invalidateCampaignPosts(qc, campaignId ?? payload.campaign_id)
     },
   })
+}
+
+/** Everything that counted a post, or listed it, once it is gone. */
+export function refreshAfterDelete(
+  qc: QueryClient,
+  campaignId: string | null,
+): void {
+  if (campaignId) {
+    invalidateCampaignPosts(qc, campaignId)
+  } else {
+    invalidatePostLists(qc)
+    void qc.invalidateQueries({ queryKey: CAMPAIGN_SUMMARIES_KEY })
+  }
+  // An idea's post count, its used filter and its MADE INTO list all counted
+  // this post (CON-485) — from the dialog and the bulk bar alike.
+  void qc.invalidateQueries({ queryKey: ['ideas'] })
 }
 
 /**
@@ -377,7 +423,10 @@ export function useUpdatePost(campaignId: string | null) {
  * deleted post's campaign isn't known here, so every post list is marked
  * stale instead of one campaign's.
  */
-export function useDeletePost(campaignId: string | null) {
+export function useDeletePost(
+  campaignId: string | null,
+  { partOfSweep = false }: SweepOption = {},
+) {
   const qc = useQueryClient()
   return useMutation({
     // Keeps the wording `DeletePostDialog` used to supply itself: the server's
@@ -386,16 +435,7 @@ export function useDeletePost(campaignId: string | null) {
     meta: { errorTitle: 'Unable to delete post' },
     mutationFn: (id: string) => deletePost(id),
     onSuccess: () => {
-      if (campaignId) {
-        invalidateCampaignPosts(qc, campaignId)
-      } else {
-        invalidatePostLists(qc)
-        void qc.invalidateQueries({ queryKey: CAMPAIGN_SUMMARIES_KEY })
-      }
-      // An idea's post count, its used filter and its MADE INTO list all
-      // counted this post (CON-485) — from the dialog and the bulk bar alike,
-      // which deletes through this mutation one post at a time.
-      void qc.invalidateQueries({ queryKey: ['ideas'] })
+      if (!partOfSweep) refreshAfterDelete(qc, campaignId)
     },
   })
 }
