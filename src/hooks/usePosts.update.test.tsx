@@ -1,11 +1,11 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { campaignPostsKey } from '@/lib/queryKeys'
 import { postToPayload } from '@/services/api/posts'
 import type { Post, PostPayload } from '@/types/posts'
-import { postKey } from './usePost'
+import { postKey, usePost } from './usePost'
 import { useBulkPostActions } from './useBulkPostActions'
 import { useUpdatePost } from './usePosts'
 
@@ -60,6 +60,59 @@ describe('useUpdatePost', () => {
     const { result } = renderHook(() => useUpdatePost('c1'), { wrapper })
     await act(() => result.current.mutateAsync(move(row('a'))))
     expect(client.getQueryData<Post>(postKey('a'))?.scheduled_at).toBe(MOVED)
+  })
+
+  /** The editor on `a`, opened while a move of it is on its way. */
+  async function openMidMove() {
+    const { client, wrapper } = setup()
+    client.setDefaultOptions({ queries: { staleTime: Infinity } })
+    client.setQueryData(campaignPostsKey('c1'), [row('a')])
+    client.setQueryData(postKey('a'), row('a'))
+    let answer: { land: () => void; refuse: () => void }
+    api.updatePost.mockImplementationOnce(
+      (id: string, payload: PostPayload) =>
+        new Promise((resolve, reject) => {
+          answer = {
+            land: () => resolve({ ...row(id), ...payload }),
+            refuse: () => reject(new Error('no')),
+          }
+        }),
+    )
+    const list = renderHook(() => useUpdatePost('c1'), { wrapper })
+    act(() => list.result.current.mutate(move(row('a'))))
+    await waitFor(() => expect(api.updatePost).toHaveBeenCalledTimes(1))
+    const editor = renderHook(() => usePost('a'), { wrapper })
+    act(() =>
+      editor.result.current.changeDoc((d) => {
+        d.title = 'Typed'
+      }),
+    )
+    return { client, editor, answer: answer! }
+  }
+
+  it('keeps the move and the words when the post is typed in meanwhile', async () => {
+    const { client, editor, answer } = await openMidMove()
+    await act(async () => answer.land())
+    expect(client.getQueryData<Post>(postKey('a'))).toMatchObject({
+      title: 'Typed',
+      scheduled_at: MOVED,
+    })
+    await act(() => editor.result.current.saveNow())
+    expect(api.updatePost).toHaveBeenLastCalledWith(
+      'a',
+      expect.objectContaining({ title: 'Typed', scheduled_at: MOVED }),
+    )
+  })
+
+  it('takes the move back out of the edit when it is refused', async () => {
+    const { client, answer } = await openMidMove()
+    await act(async () => answer.refuse())
+    await waitFor(() =>
+      expect(client.getQueryData<Post>(postKey('a'))).toMatchObject({
+        title: 'Typed',
+        scheduled_at: row('a').scheduled_at,
+      }),
+    )
   })
 
   it('leaves a post the editor never opened uncached', async () => {

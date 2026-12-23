@@ -16,6 +16,7 @@ import {
   verifyExternalPost,
   type CancelTarget,
 } from '@/services/api/posts'
+import { registerOpenPostEdit, withChange } from '@/lib/openPostEdits'
 import { registerPendingSave } from '@/lib/pendingSaves'
 import { refusedRules } from '@/services/api/errors'
 import {
@@ -351,6 +352,21 @@ export function usePost(postId: string): UsePostResult {
       }, SAVE_DEBOUNCE_MS)
     },
     [postId, qc, flush],
+  )
+
+  // A change made to this post outside the editor, onto the edit it holds.
+  useEffect(
+    () =>
+      registerOpenPostEdit(postId, (from, to) => {
+        const edit = postIdRef.current === postId ? pendingRef.current : null
+        if (!edit) return false
+        const next = withChange(edit, from, to)
+        pendingRef.current = next
+        genRef.current += 1
+        qc.setQueryData(postKey(postId), next)
+        return true
+      }),
+    [postId, qc],
   )
 
   // The keystrokes the body editor is still holding, into the pending edit.

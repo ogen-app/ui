@@ -356,8 +356,16 @@ export function PostContentEditor({
   }, [draftRef, handOver])
 
   // Leaving hands over what is held rather than dropping it. A layout effect,
-  // so it runs before `usePost` flushes the post being left.
-  useLayoutEffect(() => () => leaveRef.current?.(), [])
+  // so it runs before `usePost` flushes the post being left. With nobody to
+  // hand it to, as when a live edit is cancelled, it is dropped, timer and all.
+  useLayoutEffect(
+    () => () => {
+      leaveRef.current?.()
+      if (timerRef.current) clearTimeout(timerRef.current)
+      timerRef.current = null
+    },
+    [],
+  )
 
   useEffect(() => {
     if (!flushRef) return

@@ -23,6 +23,11 @@ import {
 import { refusedThreadCap, type DuplicateTarget } from '@/lib/threadSplit'
 import { formatNumber } from '@/lib/intl'
 import { atDefaultTime } from '@/lib/postSchedule'
+import {
+  carryOntoOpenEdit,
+  fieldsAltered,
+  withChange,
+} from '@/lib/openPostEdits'
 import { postKey } from '@/hooks/usePost'
 import { forgetFailedCovers } from '@/lib/failedCovers'
 import { PRESIGN_REFRESH_MS } from '@/lib/presignedUrls'
@@ -356,6 +361,28 @@ export function useDuplicatePost(campaignId: string) {
  */
 export const UPDATE_POST_KEY = ['posts', 'update'] as const
 
+/** Puts a change made outside the editor onto its copy, and its held edit. */
+function changeInEditor(
+  qc: QueryClient,
+  id: string,
+  from: Partial<Post>,
+  to: Partial<Post>,
+): void {
+  if (carryOntoOpenEdit(id, from, to)) return
+  qc.setQueryData<Post>(
+    postKey(id),
+    (held) => held && withChange(held, from, to),
+  )
+}
+
+/** `post`'s own values for the fields `of` has. */
+function pick(post: Partial<Post>, of: Partial<Post>): Partial<Post> {
+  const picked: Partial<Post> = {}
+  for (const key of Object.keys(of) as (keyof Post)[])
+    Object.assign(picked, { [key]: post[key] })
+  return picked
+}
+
 /**
  * One of many: a bulk action runs a mutation per post and refreshes the lists
  * itself once the last is in. Left to each, every one would cancel and restart
@@ -384,19 +411,28 @@ export function useUpdatePost(
           prev.map((p) => (p.id === id ? { ...p, ...payload } : p)),
         )
       }
-      return { prev }
+      // The editor's copy at once, not only when the answer is in: opened in
+      // between, it would build its edits on the post from before the change.
+      const row =
+        prev?.find((p) => p.id === id) ?? qc.getQueryData<Post>(postKey(id))
+      const before = row ? fieldsAltered(row, payload) : {}
+      changeInEditor(qc, id, before, payload)
+      return { prev, before }
     },
     // The rollback only. The toast comes from the mutation cache default
     // (CON-164): without it this rollback is the *entire* visible effect of a
     // refused update, so a dragged post snapping back reads as a UI glitch
     // rather than as the server saying no.
-    onError: (_err, _vars, ctx) => {
+    onError: (_err, { id, payload }, ctx) => {
       if (ctx?.prev) qc.setQueryData(listKey, ctx.prev)
+      if (ctx) changeInEditor(qc, id, pick(payload, ctx.before), ctx.before)
     },
     // The editor's copy too, when there is one. Its autosave sends the whole
     // post, so opened on the copy from before a drag it would put the old date
-    // back with the next keystroke.
-    onSuccess: (saved, { id }) => {
+    // back with the next keystroke. Typed in meanwhile, it keeps the words,
+    // which are newer than this answer, and takes only what changed here.
+    onSuccess: (saved, { id }, ctx) => {
+      if (carryOntoOpenEdit(id, ctx.before, saved)) return
       qc.setQueryData<Post>(
         postKey(id),
         (held) => held && withHeldSources(saved, held),
