@@ -110,7 +110,7 @@ function CampaignShell() {
   if (isError || !campaign) {
     return (
       <PageContainer>
-        <PageError header="Campaign not found" />
+        <PageError header={t('campaigns.notFound')} />
       </PageContainer>
     )
   }

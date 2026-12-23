@@ -68,7 +68,9 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
     posts,
     platformViews,
     phases: null,
-    attention: posts ? attentionItems(campaign, posts, platformViews, now) : [],
+    attention: posts
+      ? attentionItems(t, campaign, posts, platformViews, now)
+      : [],
     problems: null,
     total: null,
     now,
@@ -198,7 +200,7 @@ export function CampaignRow({
   const { t } = useTranslation()
   const title = campaign.name.trim() || t('nav.untitledCampaign')
   const typeName = campaign.campaign_type?.name
-  const typeLabel = typeName ? campaignTypeInfo(typeName).label : null
+  const typeLabel = typeName ? campaignTypeInfo(t, typeName).label : null
   // A campaign with no dates has steps rather than warnings: what is left of
   // its setup is what wants the user.
   const needs =

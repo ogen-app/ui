@@ -48,6 +48,7 @@ export const Route = createFileRoute(
  * fixtures, which is why none of the stage logic lives here.
  */
 function CampaignOverviewScreen() {
+  const { t } = useTranslation()
   const { campaignId } = Route.useParams()
   const { data: campaign } = useCampaign(campaignId)
   const postsQuery = useCampaignPosts(campaignId)
@@ -97,7 +98,7 @@ function CampaignOverviewScreen() {
   // stand for the rules that check the same thing here.
   const attention = posts
     ? withoutServerChecked(
-        attentionItems(campaign, posts, platformViews, now),
+        attentionItems(t, campaign, posts, platformViews, now),
         problems != null,
       )
     : []

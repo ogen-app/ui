@@ -274,7 +274,10 @@ describe('UpgradeDialog', () => {
       screen.queryByRole('button', { name: 'Upgrade to Pro' }),
     ).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    // The dialog's own ✕ is named the same; this one stands where the
+    // upgrade would.
+    const closes = screen.getAllByRole('button', { name: 'Close' })
+    await userEvent.click(closes[closes.length - 1])
     expect(navigate).not.toHaveBeenCalled()
   })
 

@@ -467,14 +467,12 @@ export function ContentPage({
       : list.rows.some((a) => a.id === asset.id)
     const announce = () => {
       if (alreadyHere) {
-        toast.info('Re-reading that page', {
-          description:
-            "Its content will be replaced with the page's current version.",
+        toast.info(t('content.page.rereading.title'), {
+          description: t('content.page.rereading.body'),
         })
       } else {
-        toast.info('Reading that page', {
-          description:
-            'It appears in the list below and fills in when the read finishes.',
+        toast.info(t('content.page.reading.title'), {
+          description: t('content.page.reading.body'),
         })
       }
     }
@@ -524,8 +522,8 @@ export function ContentPage({
   }
 
   const scopeName = campaign
-    ? campaign.name.trim() || 'Untitled campaign'
-    : 'the content bank'
+    ? campaign.name.trim() || t('nav.untitledCampaign')
+    : t('content.page.bank')
 
   return (
     <div
@@ -679,8 +677,8 @@ export function ContentPage({
               <PageError
                 header={
                   campaign
-                    ? "Unable to load this campaign's content"
-                    : 'Unable to load the content bank'
+                    ? t('content.page.loadFailedCampaign')
+                    : t('content.page.loadFailed')
                 }
               />
             ) : (

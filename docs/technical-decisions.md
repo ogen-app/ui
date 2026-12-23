@@ -1231,8 +1231,8 @@ fits in one was claimed by `text-post` long before the walk got there.
 the longest ceiling any candidate would have taken), the wrong kind of file, too
 many files, or a campaign enabling no automatic format — never "pick a post
 type", which is the one thing the author did not do wrong. That row is built in
-the route rather than in `evaluatePost`, which is a pure module with no `t`; it
-is the same arrangement the thread row uses.
+the route rather than in `evaluatePost`, which never sees the ladder; it is the
+same arrangement the thread row uses.
 
 **Checked against the server before it went on** (`ogen` `origin/main`,
 2026-09-18), because the ladder is a claim about the Go read off its source:

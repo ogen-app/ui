@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Cancel01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 
@@ -17,7 +18,7 @@ import {
 import { describeTimeZone, timeZoneNames } from '@/lib/timeZones'
 import type { StrategyFormValues } from './schema'
 import { ToggleTile } from '@/components/ui/toggle-tile'
-import { formatDate } from '@/lib/intl'
+import { counted, formatDate, formatList } from '@/lib/intl'
 
 // The server's own token order is Monday-first, which is also how a publishing
 // week reads even where the calendar starts on Sunday — so the picker walks the
@@ -38,13 +39,16 @@ function dayName(
   )
 }
 
-const SPREAD_OPTIONS = [
-  { id: '0', displayValue: 'Exactly on time' },
-  { id: '15', displayValue: '± 15 minutes' },
-  { id: '30', displayValue: '± 30 minutes' },
-  { id: '60', displayValue: '± 1 hour' },
-  { id: '120', displayValue: '± 2 hours' },
-] as const
+const SPREAD_PRESETS = [0, 15, 30, 60, 120]
+
+/** "± 15 minutes", and whole hours as hours for the presets. */
+function spreadName(t: TFunction, minutes: number): string {
+  if (minutes === 0) return t('campaigns.strategy.scheduling.spreadNone')
+  if (SPREAD_PRESETS.includes(minutes) && minutes % 60 === 0) {
+    return t('campaigns.strategy.scheduling.spreadHours', counted(minutes / 60))
+  }
+  return t('campaigns.strategy.scheduling.spreadMinutes', counted(minutes))
+}
 
 /**
  * When the campaign publishes: the hour the scheduler aims at, how far it may
@@ -55,7 +59,7 @@ const SPREAD_OPTIONS = [
  * places each generated draft.
  */
 export function SchedulingCard() {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const form = useFormContext<StrategyFormValues>()
   const publishingTime = form.watch('publishing_time')
   const timezone = form.watch('timezone')
@@ -81,17 +85,13 @@ export function SchedulingCard() {
   // The spread the campaign actually has may not be one of the presets — a
   // value written before the list changed, or by the assistant. Show it rather
   // than silently snapping to a neighbour.
-  const spreadOptions = SPREAD_OPTIONS.some(
-    (o) => Number(o.id) === spreadMinutes,
-  )
-    ? SPREAD_OPTIONS
-    : [
-        ...SPREAD_OPTIONS,
-        {
-          id: String(spreadMinutes),
-          displayValue: `± ${spreadMinutes} minutes`,
-        },
-      ]
+  const spreads = SPREAD_PRESETS.includes(spreadMinutes)
+    ? SPREAD_PRESETS
+    : [...SPREAD_PRESETS, spreadMinutes]
+  const spreadOptions = spreads.map((minutes) => ({
+    id: String(minutes),
+    displayValue: spreadName(t, minutes),
+  }))
 
   const toggleDay = (token: WeekdayToken) => {
     const next = new Set(enabledDays)
@@ -106,19 +106,17 @@ export function SchedulingCard() {
     }
     form.setValue(
       'publishing_days',
-      WEEKDAY_TOKENS.filter((t) => next.has(t)),
+      WEEKDAY_TOKENS.filter((day) => next.has(day)),
       { shouldDirty: true },
     )
   }
 
-  const skipped = WEEKDAY_TOKENS.filter((t) => !enabledDays.has(t))
+  const skipped = WEEKDAY_TOKENS.filter((day) => !enabledDays.has(day))
 
   return (
-    <Card title="Scheduling" capped>
+    <Card title={t('campaigns.strategy.scheduling.title')} capped>
       <Explainer id="campaign-scheduling-preferences">
-        The assistant places every post at the publishing time, then nudges each
-        one a little either side of it so a week of posts doesn&rsquo;t all land
-        on the same minute. Days you switch off are skipped entirely.
+        {t('campaigns.strategy.scheduling.explainer')}
       </Explainer>
 
       {/* One gap for all three controls: time, zone and spread sit on the same
@@ -129,7 +127,9 @@ export function SchedulingCard() {
             its zone means nothing — so they share a column and a single
             description under the pair rather than each carrying their own. */}
         <div className="flex min-w-0 flex-col gap-2">
-          <Label htmlFor="publish-time">Publishing time</Label>
+          <Label htmlFor="publish-time">
+            {t('campaigns.strategy.scheduling.time')}
+          </Label>
           <div className="flex items-stretch gap-4 min-w-0">
             <Input
               id="publish-time"
@@ -163,13 +163,14 @@ export function SchedulingCard() {
             </div>
           </div>
           <p className="text-xs text-tertiary-foreground">
-            Posts are placed around this time, in this zone, on every publishing
-            day.
+            {t('campaigns.strategy.scheduling.timeHelp')}
           </p>
         </div>
 
         <div className="flex min-w-0 flex-col gap-2">
-          <Label htmlFor="publish-spread">Spread</Label>
+          <Label htmlFor="publish-spread">
+            {t('campaigns.strategy.scheduling.spread')}
+          </Label>
           <TextSelect
             id="publish-spread"
             variant="default"
@@ -181,14 +182,14 @@ export function SchedulingCard() {
             elements={spreadOptions}
           />
           <p className="text-xs text-tertiary-foreground">
-            How far a post may drift from the publishing time.
+            {t('campaigns.strategy.scheduling.spreadHelp')}
           </p>
         </div>
       </div>
 
       <div className="flex flex-col gap-2">
         <Label asChild>
-          <span>Publishing days</span>
+          <span>{t('campaigns.strategy.scheduling.days')}</span>
         </Label>
         {/* Seven equal columns across the full width, so the week reads as a
             week rather than as a row of chips that happens to be seven long. */}
@@ -221,8 +222,12 @@ export function SchedulingCard() {
             not a lesson, so it has to survive the note being closed. */}
         <p className="text-xs text-tertiary-foreground">
           {skipped.length === 0
-            ? 'Publishing on every day of the week.'
-            : `Skipping ${skipped.map((d) => dayName(d, 'long', i18n.language)).join(', ')}.`}
+            ? t('campaigns.strategy.scheduling.everyDay')
+            : t('campaigns.strategy.scheduling.skipping', {
+                days: formatList(
+                  skipped.map((d) => dayName(d, 'long', i18n.language)),
+                ),
+              })}
         </p>
       </div>
     </Card>

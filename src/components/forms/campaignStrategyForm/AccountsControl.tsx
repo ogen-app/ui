@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCampaignAccounts } from '@/hooks/useCampaignAccounts'
 import { usePlatformViews } from '@/hooks/usePlatforms'
+import { counted } from '@/lib/intl'
 import {
   accountRows,
   activateTarget,
@@ -64,7 +65,7 @@ export function AccountsControl({
   if (views.length === 0) {
     return (
       <span className="text-xs text-tertiary-foreground">
-        No platforms available
+        {t('campaigns.platforms.none')}
       </span>
     )
   }
@@ -159,10 +160,11 @@ export function AccountsControl({
  * of the thing that is missing.
  */
 function NoneActive() {
+  const { t } = useTranslation()
   return (
     <div className="flex h-16 items-center justify-center border border-dashed border-warning/40 px-3">
       <span className="text-sm text-warning">
-        No accounts active — this campaign has nowhere to publish.
+        {t('campaigns.accounts.noneActive')}
       </span>
     </div>
   )
@@ -176,22 +178,28 @@ function NoneActive() {
  * the dot on the card heading.
  */
 function AccountsSummary({ targets }: { targets: CampaignAccountTarget[] }) {
+  const { t } = useTranslation()
   // Nothing to summarise, and the empty ACTIVE group says it in the place the
   // eye is already going. Two sentences about the same nothing read as two
   // problems.
   if (targets.length === 0) return null
 
-  const postTypes = targets.reduce((n, t) => n + t.post_types.length, 0)
+  const postTypes = targets.reduce(
+    (n, target) => n + target.post_types.length,
+    0,
+  )
   const placeholders = targets.filter(
-    (t) => t.account_id === PLACEHOLDER_ACCOUNT_ID,
+    (target) => target.account_id === PLACEHOLDER_ACCOUNT_ID,
   ).length
 
   return (
     <p className="mb-3 text-sm text-tertiary-foreground">
       {/* "Active", the same word the rows and their buttons use — the campaign
           has one verb for this and the summary shouldn't invent a second. */}
-      {targets.length} account{targets.length === 1 ? '' : 's'} active with{' '}
-      {postTypes} post type{postTypes === 1 ? '' : 's'}.
+      {t('campaigns.accounts.summary', {
+        accounts: t('campaigns.accounts.accountCount', counted(targets.length)),
+        postTypes: t('campaigns.platforms.postTypeCount', counted(postTypes)),
+      })}
       {/* Not left to the rows: a placeholder is an active row that cannot
           publish at all, and a reader who takes the count above at face value
           would think it can. A row with no post types is the rows' own
@@ -201,8 +209,7 @@ function AccountsSummary({ targets }: { targets: CampaignAccountTarget[] }) {
       {placeholders > 0 && (
         <span className="text-warning">
           {' '}
-          {placeholders} of {placeholders === 1 ? 'them has' : 'them have'} no
-          account behind {placeholders === 1 ? 'it' : 'them'} yet.
+          {t('campaigns.accounts.placeholders', counted(placeholders))}
         </span>
       )}
     </p>

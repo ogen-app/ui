@@ -1,8 +1,8 @@
 /**
  * Tasks (CON-225): the workspace's open work, its own module next to the
- * feed. The titles themselves still speak the rule set's own English
- * (`campaignReadiness`), which is legacy to convert, not a precedent — only
- * the screen's own copy lives here.
+ * feed. A raised task's title is the rule's own sentence
+ * (`campaigns.attention`), kept in the language it was raised in; the screen's
+ * own copy lives here.
  */
 export const tasks = {
   title: 'Tasks',

@@ -1,9 +1,11 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { WarningCircleIcon } from '@phosphor-icons/react'
 
 import { AccountAvatar } from '@/components/ui/account-avatar'
 import { useAutoPublishState } from '@/hooks/useAutoPublishAllowlist'
 import { cn } from '@/lib'
+import { counted, formatNumber } from '@/lib/intl'
 import type { CampaignAccountRow } from '@/lib/campaignAccounts'
 import { accountLabel } from '@/lib/publishingAccount'
 
@@ -26,6 +28,7 @@ export function AccountLabel({
   /** Whether the row's own region is showing — some of this line is a pointer at it. */
   open?: boolean
 }) {
+  const { t } = useTranslation()
   const { view, account } = row
   const { info } = view
   const Icon = info.icon
@@ -43,12 +46,17 @@ export function AccountLabel({
   // to carry that on its own, since the warning inside is folded away with it.
   const counts = selected ? (
     selectedCount === 0 ? (
-      <span className="text-warning">No post types selected</span>
+      <span className="text-warning">
+        {t('campaigns.accounts.noPostTypes')}
+      </span>
     ) : (
-      `${selectedCount} of ${view.allowed.length} post types`
+      t('campaigns.platforms.postTypesChosen', {
+        ...counted(view.allowed.length),
+        chosen: formatNumber(selectedCount),
+      })
     )
   ) : placeholder ? null : (
-    `${view.allowed.length} post types available`
+    t('campaigns.platforms.postTypesAvailable', counted(view.allowed.length))
   )
 
   // Set in Workspace Settings, not here: this is the workspace's decision
@@ -128,8 +136,8 @@ export function AccountLabel({
           {selected && autoPublish !== 'unknown' && (
             <>
               {autoPublish === 'allowed'
-                ? 'Auto-publishing allowed'
-                : 'Manual publishing only'}
+                ? t('workspaceSettings.autoPublish.allowedTitle')
+                : t('campaigns.platforms.manualOnly')}
               {counts && ' · '}
             </>
           )}
@@ -152,22 +160,24 @@ export function AccountLabel({
                   // the directions come off: nothing ages worse than being
                   // told to open something you are looking inside.
                   <span className="text-warning">
-                    {row.supersededBy.length === 1
-                      ? 'Account available'
-                      : 'Accounts available'}
-                    {!open &&
-                      ` — open the row to use ${row.supersededBy.length === 1 ? 'it' : 'one'}`}
-                    .
+                    {t(
+                      open
+                        ? 'campaigns.accounts.found'
+                        : 'campaigns.accounts.foundInside',
+                      { count: row.supersededBy.length },
+                    )}
                   </span>
                 ) : (
                   <>
-                    <span className="text-warning">No account connected.</span>{' '}
+                    <span className="text-warning">
+                      {t('campaigns.accounts.notConnected')}
+                    </span>{' '}
                     <ConnectLink platformName={info.name} />
                   </>
                 )}
               </>
             ) : (
-              'No account connected — add it as a placeholder.'
+              t('campaigns.accounts.addPlaceholder')
             ))}
         </span>
       </div>
@@ -185,15 +195,16 @@ export function AccountLabel({
  * information but a campaign that cannot publish.
  */
 function ConnectLink({ platformName }: { platformName: string }) {
+  const { t } = useTranslation()
   return (
     <Link
       to="/workspace-settings"
-      aria-label={`Connect ${platformName}`}
+      aria-label={t('postTo.menu.connectLabel', { platform: platformName })}
       // Keeps the link from also triggering the row it sits inside.
       onClick={(e) => e.stopPropagation()}
       className="text-warning underline underline-offset-2"
     >
-      Connect
+      {t('postTo.menu.connect')}
     </Link>
   )
 }

@@ -1,5 +1,7 @@
+import type { TFunction } from 'i18next'
 import type { Post } from '@/types/posts'
 import { DELETABLE_STATUSES } from '@/types/posts'
+import { counted, formatList } from '@/lib/intl'
 import { canEditScheduledAt } from '@/lib/postStatusMachine'
 import { fromLocalParts, toLocalParts } from '@/lib/postSchedule'
 
@@ -17,8 +19,11 @@ export type BulkPlan = {
   /** Posts the edit applies to, already carrying their new value. */
   changes: { post: Post; scheduled_at: string | null }[]
   /** Posts left untouched, and why — one reason per group, for one message. */
-  skipped: { count: number; reason: string }[]
+  skipped: { count: number; reason: SkipReason }[]
 }
+
+/** Why a post was left alone: worded by `campaigns.bulk.skipped`. */
+export type SkipReason = 'scheduled' | 'published' | 'undated'
 
 function sameMoment(a: string | null, b: string | null): boolean {
   if (!a || !b) return !a && !b
@@ -28,18 +33,16 @@ function sameMoment(a: string | null, b: string | null): boolean {
 function plan(
   posts: Post[],
   next: (post: Post) => string | null | undefined,
-  extraReason?: (post: Post) => string | undefined,
+  extraReason?: (post: Post) => SkipReason | undefined,
 ): BulkPlan {
   const changes: BulkPlan['changes'] = []
-  const reasons = new Map<string, number>()
-  const skip = (reason: string) =>
+  const reasons = new Map<SkipReason, number>()
+  const skip = (reason: SkipReason) =>
     reasons.set(reason, (reasons.get(reason) ?? 0) + 1)
 
   for (const post of posts) {
     if (!canEditScheduledAt(post.status)) {
-      skip(
-        post.status === 'published' ? 'already published' : 'already scheduled',
-      )
+      skip(post.status === 'published' ? 'published' : 'scheduled')
       continue
     }
     const reason = extraReason?.(post)
@@ -86,7 +89,7 @@ export function planSetTime(posts: Post[], timeStr: string): BulkPlan {
       const { dateStr } = toLocalParts(post.scheduled_at)
       return fromLocalParts(dateStr, timeStr)
     },
-    (post) => (post.scheduled_at ? undefined : 'have no date yet'),
+    (post) => (post.scheduled_at ? undefined : 'undated'),
   )
 }
 
@@ -104,13 +107,25 @@ export function planDelete(posts: Post[]): {
   return { deletable, blocked: posts.length - deletable.length }
 }
 
+/** "2 already scheduled and 1 has no date yet" — the posts left alone, by why. */
+export function describeSkipped(
+  t: TFunction,
+  skipped: BulkPlan['skipped'],
+): string {
+  return formatList(
+    skipped.map((s) =>
+      t(`campaigns.bulk.skipped.${s.reason}`, counted(s.count)),
+    ),
+  )
+}
+
 /** "3 posts updated · 2 already scheduled" — one line covering both halves. */
 export function describeResult(
+  t: TFunction,
   applied: number,
   skipped: BulkPlan['skipped'],
 ): string {
-  const head = applied === 1 ? '1 post updated' : `${applied} posts updated`
+  const head = t('campaigns.bulk.updated', counted(applied))
   if (skipped.length === 0) return head
-  const tail = skipped.map((s) => `${s.count} ${s.reason}`).join(', ')
-  return `${head} · ${tail}`
+  return `${head} · ${describeSkipped(t, skipped)}`
 }

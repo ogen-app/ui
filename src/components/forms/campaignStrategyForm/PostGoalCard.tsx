@@ -73,11 +73,6 @@ function SeriesShareLine({
   )
 }
 
-const CADENCE_OPTIONS = [
-  { id: 'week', displayValue: 'Every week' },
-  { id: 'month', displayValue: 'Every month' },
-] as const
-
 /**
  * How much the campaign should produce (CON-182).
  *
@@ -104,6 +99,11 @@ export function PostGoalCard({ campaignId }: { campaignId: string }) {
   // field until they type in it, and the section must stay open meanwhile.
   const [enabled, setEnabled] = useState(() => Number(count) > 0)
 
+  const cadenceOptions = [
+    { id: 'week', displayValue: t('campaigns.strategy.goals.everyWeek') },
+    { id: 'month', displayValue: t('campaigns.strategy.goals.everyMonth') },
+  ]
+
   const perPeriod = count.trim() === '' ? null : Number(count)
   const total = postGoalTotal(
     Number.isFinite(perPeriod) ? perPeriod : null,
@@ -124,7 +124,7 @@ export function PostGoalCard({ campaignId }: { campaignId: string }) {
 
   return (
     <Card
-      title="Goals"
+      title={t('campaigns.strategy.goals.title')}
       capped
       // A button rather than a switch: this opens and closes a whole section
       // of the card, so it is worth naming what the click does instead of
@@ -141,7 +141,7 @@ export function PostGoalCard({ campaignId }: { campaignId: string }) {
             not a lesson, so it has to survive the note being closed. */}
         {!enabled && (
           <p className="text-sm text-tertiary-foreground">
-            No post goal — Ogen plans the campaign without a number to hit.
+            {t('campaigns.strategy.goals.off')}
           </p>
         )}
 
@@ -161,20 +161,19 @@ export function PostGoalCard({ campaignId }: { campaignId: string }) {
                   explain, and the note would be the tallest thing on a card
                   that is switched off. */}
               <Explainer id="campaign-post-goal">
-                The post goal is what Ogen plans against — how much content it
-                drafts for the campaign, and what the overview measures progress
-                against. You set the rate, and Ogen works out the campaign total
-                from how long the campaign runs.
+                {t('campaigns.strategy.goals.explainer')}
               </Explainer>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="post-goal-count">Posts</Label>
+                  <Label htmlFor="post-goal-count">
+                    {t('campaigns.strategy.goals.posts')}
+                  </Label>
                   <Input
                     id="post-goal-count"
                     type="number"
                     min={0}
-                    placeholder="e.g. 3"
+                    placeholder={t('campaigns.strategy.goals.postsPlaceholder')}
                     value={count}
                     onChange={(e) =>
                       form.setValue('estimated_post_count', e.target.value, {
@@ -185,7 +184,9 @@ export function PostGoalCard({ campaignId }: { campaignId: string }) {
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="post-goal-cadence">Counted</Label>
+                  <Label htmlFor="post-goal-cadence">
+                    {t('campaigns.strategy.goals.counted')}
+                  </Label>
                   <TextSelect
                     id="post-goal-cadence"
                     variant="default"
@@ -196,7 +197,7 @@ export function PostGoalCard({ campaignId }: { campaignId: string }) {
                         shouldDirty: true,
                       })
                     }
-                    elements={CADENCE_OPTIONS}
+                    elements={cadenceOptions}
                   />
                 </div>
               </div>

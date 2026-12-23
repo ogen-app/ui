@@ -22,6 +22,20 @@ export const content = {
     /** The page the assistant opened for a source (CON-484). */
     openedForSource:
       'Opened by the assistant — the request waits until a file is read.',
+    /** The bank's name inside a sentence (`uploads.dropInto`). */
+    bank: 'the content bank',
+    loadFailed: 'Unable to load the content bank',
+    loadFailedCampaign: "Unable to load this campaign's content",
+    /** The toast once the server has taken a page to read. */
+    reading: {
+      title: 'Reading that page',
+      body: 'It appears in the list below and fills in when the read finishes.',
+    },
+    /** The same, for a page already here. */
+    rereading: {
+      title: 'Re-reading that page',
+      body: "Its content will be replaced with the page's current version.",
+    },
     back: 'Back',
   },
 
@@ -86,6 +100,19 @@ export const content = {
    * shown only when something is off, and the Ideas column's verdict pill.
    */
   list: {
+    /** Nothing here yet: in a campaign, then in the workspace's bank. */
+    empty: {
+      campaign: {
+        title: 'This campaign writes from its brief alone',
+        subtitle:
+          "Add the documents it should also read — positioning, transcripts, a tone of voice, last quarter's report.",
+      },
+      bank: {
+        title: 'Nothing is filed outside a campaign',
+        subtitle:
+          'Documents added here belong to no campaign — a campaign reads only what is on its own Content page.',
+      },
+    },
     start: {
       addWebPage: 'Add a web page',
       upload: 'Upload files',
@@ -573,4 +600,39 @@ export const content = {
     done_other: '{{count}} documents updated',
   },
   updateFailed: 'Unable to update asset',
+  /**
+   * Paste a link, get the page as a document (`AddWebPageModal`). The body
+   * is written out per place the document can go.
+   */
+  webPage: {
+    body: {
+      campaign:
+        'We read the page and save its text and images here as a document, so this campaign can write from it. Submitting a page you already saved replaces it with the current version.',
+      bank: 'We read the page and save its text and images here as a document, so it is filed with your other documents. Submitting a page you already saved replaces it with the current version.',
+      post: 'We read the page and save its text and images here as a document, so this post can write from it. Submitting a page you already saved replaces it with the current version.',
+    },
+    addressLabel: 'Page address',
+    addressPlaceholder: 'https://example.com/article',
+    submit: 'Add page',
+    /** Why a link can't be sent (`checkPageUrl`). */
+    problem: {
+      empty: 'Paste a link first.',
+      invalid: "That doesn't look like a web address.",
+      scheme: 'Only http and https links can be read.',
+    },
+  },
+  /** A web page's screen while it is read, or once that failed. */
+  scrape: {
+    readingTitle: 'Reading {{page}}',
+    readingBody:
+      'This takes up to a minute. You can leave — the page fills in here on its own, and the campaign can use it as soon as it does.',
+    failedTitle: "We couldn't read this page",
+    failedBody:
+      "{{page}} either isn't there any more or won't let a reader in. Try again, or delete this and paste a different link.",
+  },
+  readPage: {
+    notConfigured:
+      "Reading web pages isn't switched on for this workspace yet.",
+    failed: 'Unable to read that page',
+  },
 }

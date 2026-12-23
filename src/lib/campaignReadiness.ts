@@ -2,13 +2,23 @@
 // module's posture (empty → needs-attention → healthy) and the prioritized
 // attention list. Everything here is a pure function of already-fetched data —
 // no fetching, no stores — so the rules stay unit-testable and easy to evolve.
+// Everything it says comes through the `t` it is handed (`campaigns.attention`).
 
+import type { TFunction } from 'i18next'
 import type { Campaign } from '@/types/campaigns'
 import type { Post, PostStatus, PostSummary } from '@/types/posts'
+import { localDay } from '@/lib/calendarDay'
 import { isOpenEnded, needsEndDate } from '@/lib/campaignEnd'
 import { campaignTypeInfo } from '@/lib/campaignTypeDictionary'
-import { formatDate } from '@/lib/intl'
+import {
+  counted,
+  formatDate,
+  formatDateRange,
+  formatList,
+  formatNumber,
+} from '@/lib/intl'
 import { type PlatformView } from '@/lib/platformDictionary'
+import { campaignDay } from '@/lib/postGoal'
 
 /**
  * A targeted channel's name.
@@ -21,17 +31,17 @@ import { type PlatformView } from '@/lib/platformDictionary'
  * "Unknown channel", which is still actionable — the user can see there is one
  * to remove, just not which.
  */
-function channelNameOf(view: PlatformView | undefined): string {
-  return view?.info.name ?? 'Unknown channel'
+function channelNameOf(t: TFunction, view: PlatformView | undefined): string {
+  return view?.info.name ?? t('campaigns.unknownChannel')
 }
 
 // --- Brief ------------------------------------------------------------------
 
 export type BriefField = 'description' | 'key_messages'
 
-export const BRIEF_FIELD_LABELS: Record<BriefField, string> = {
-  description: 'Description',
-  key_messages: 'Key messages',
+/** Brief fields inside a sentence: "description and key messages". */
+export function briefFieldNames(t: TFunction, fields: BriefField[]): string {
+  return formatList(fields.map((f) => t(`campaigns.briefField.${f}`)))
 }
 
 /**
@@ -98,14 +108,10 @@ export type SetupCheck = {
   fix: FixTarget
 }
 
-const DATE_RANGE_FORMAT: Intl.DateTimeFormatOptions = {
+const DATE_FORMAT: Intl.DateTimeFormatOptions = {
   month: 'short',
   day: 'numeric',
   year: 'numeric',
-}
-
-function formatDateRange(start: string, end: string): string {
-  return `${formatDate(start, DATE_RANGE_FORMAT)} – ${formatDate(end, DATE_RANGE_FORMAT)}`
 }
 
 export type ChannelReadiness = {
@@ -128,6 +134,7 @@ export type ChannelReadiness = {
  * is a gap.
  */
 export function channelReadiness(
+  t: TFunction,
   campaign: Campaign,
   platformViews: PlatformView[],
 ): ChannelReadiness {
@@ -142,7 +149,7 @@ export function channelReadiness(
     // Unknown platform id (dictionary/API mismatch) counts as unconnected —
     // it certainly can't publish. So does a hidden one, which has no view.
     const view = viewById.get(tp.id)
-    const name = channelNameOf(view)
+    const name = channelNameOf(t, view)
     out.selected.push(name)
     if (!view || view.connectedPublishers.length === 0) continue
     out.connected.push(name)
@@ -158,16 +165,15 @@ export function channelReadiness(
  * channel unconnected is not a fault, so the row names the gap only when
  * nothing at all can go out.
  */
-function channelsCheck(channels: ChannelReadiness): SetupCheck {
+function channelsCheck(t: TFunction, channels: ChannelReadiness): SetupCheck {
   const { selected, connected, ready, missingPostTypes } = channels
 
   if (selected.length === 0) {
     return {
       id: 'channels',
       ok: false,
-      label: 'No channels selected',
-      detail:
-        'Channels decide where this campaign publishes and which post formats it can use.',
+      label: t('campaigns.attention.noChannels'),
+      detail: t('campaigns.checks.noChannelsDetail'),
       fix: 'strategy',
     }
   }
@@ -178,9 +184,10 @@ function channelsCheck(channels: ChannelReadiness): SetupCheck {
     return {
       id: 'channels',
       ok: false,
-      label: `No connected account for ${selected.join(', ')}`,
-      detail:
-        'A channel needs a connected account before anything can be published to it.',
+      label: t('campaigns.checks.notConnected', {
+        channels: formatList(selected),
+      }),
+      detail: t('campaigns.checks.notConnectedDetail'),
       fix: 'workspace-settings',
     }
   }
@@ -189,36 +196,41 @@ function channelsCheck(channels: ChannelReadiness): SetupCheck {
     return {
       id: 'channels',
       ok: false,
-      label: `No post type selected for ${missingPostTypes.join(', ')}`,
-      detail:
-        'Post types tell Ogen what to write — a text post, an image post, a carousel.',
+      label: t('campaigns.attention.noPostTypes', {
+        channels: formatList(missingPostTypes),
+      }),
+      detail: t('campaigns.checks.noPostTypesDetail'),
       fix: 'strategy',
     }
   }
 
-  const publishing = `Publishing to ${ready.join(', ')}`
   return {
     id: 'channels',
     ok: true,
-    label: 'Channels',
+    label: t('campaigns.checks.channels'),
     // The rest of the selection isn't a problem, but the count is worth
     // seeing — it's the difference between "as planned" and "one channel is
     // doing all the work".
     detail:
       ready.length === selected.length
-        ? publishing
-        : `${publishing} (${selected.length - ready.length} of ${selected.length} not ready)`,
+        ? t('campaigns.checks.publishing', { channels: formatList(ready) })
+        : t('campaigns.checks.publishingPartly', {
+            channels: formatList(ready),
+            notReady: formatNumber(selected.length - ready.length),
+            total: formatNumber(selected.length),
+          }),
     fix: 'strategy',
   }
 }
 
 export function setupChecks(
+  t: TFunction,
   campaign: Campaign,
   platformViews: PlatformView[],
 ): SetupCheck[] {
   return [
-    datesCheck(campaign),
-    channelsCheck(channelReadiness(campaign, platformViews)),
+    datesCheck(t, campaign),
+    channelsCheck(t, channelReadiness(t, campaign, platformViews)),
   ]
 }
 
@@ -227,7 +239,7 @@ export function setupChecks(
  * that can run on (CON-514); for one whose phases are laid out between the
  * two dates, the missing end is the gap.
  */
-function datesCheck(campaign: Campaign): SetupCheck {
+function datesCheck(t: TFunction, campaign: Campaign): SetupCheck {
   const { start_date: start, end_date: end } = campaign
   const check = (ok: boolean, label: string, detail: string): SetupCheck => ({
     id: 'dates',
@@ -237,29 +249,38 @@ function datesCheck(campaign: Campaign): SetupCheck {
     fix: 'strategy',
   })
   if (start && end)
-    return check(true, 'Campaign dates', formatDateRange(start, end))
+    return check(
+      true,
+      t('campaigns.checks.dates'),
+      formatDateRange(localDay(start), localDay(end), DATE_FORMAT),
+    )
   if (start && !needsEndDate(campaign))
     return check(
       true,
-      'Campaign dates',
-      `From ${formatDate(start, DATE_RANGE_FORMAT)}, no end date`,
+      t('campaigns.checks.dates'),
+      t('campaigns.checks.datesFrom', {
+        date: formatDate(localDay(start), DATE_FORMAT),
+      }),
     )
   if (start)
     return check(
       false,
-      'Campaign needs an end date',
-      `Its type has ${campaign.campaign_type?.phases?.length ?? 0} phases, which are laid out between the start and end dates.`,
+      t('campaigns.checks.endDateNeeded'),
+      t(
+        'campaigns.checks.endDateNeededDetail',
+        counted(campaign.campaign_type?.phases?.length ?? 0),
+      ),
     )
   if (end)
     return check(
       false,
-      'Campaign dates are incomplete',
-      'Only the end is set; the start bounds the schedule.',
+      t('campaigns.checks.datesIncomplete'),
+      t('campaigns.checks.datesIncompleteDetail'),
     )
   return check(
     false,
-    'Campaign dates not set',
-    'Dates bound the campaign — scheduling and pace are measured against them.',
+    t('campaigns.checks.noDates'),
+    t('campaigns.checks.noDatesDetail'),
   )
 }
 
@@ -385,12 +406,25 @@ const STALE_DRAFT_AGE = 14 * DAY
 /** Percentage points of "elapsed minus published" that count as behind pace. */
 const PACE_LAG_POINTS = 25
 
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`
-}
-
 function slotOf(post: PostSummary): number | null {
   return post.scheduled_at ? Date.parse(post.scheduled_at) : null
+}
+
+/** "48%", as the active language writes a percentage. */
+function percent(points: number): string {
+  return formatNumber(Math.round(points) / 100, { style: 'percent' })
+}
+
+/**
+ * How much of the campaign's window is behind it, 0–1, for the pace. An
+ * estimate over the days as UTC, so within hours of a campaign's own midnight
+ * it can run past either end; it is held to the window there.
+ */
+function shareElapsed(startDay: string, endDay: string, nowMs: number): number {
+  const start = Date.parse(startDay)
+  // The end day counts in full.
+  const end = Date.parse(endDay) + DAY
+  return Math.min(1, Math.max(0, (nowMs - start) / (end - start)))
 }
 
 /** Still expecting to go out: anything the publisher hasn't finished with. */
@@ -406,6 +440,7 @@ function isOpen(status: PostStatus): boolean {
  * from the clock in here, so every time-based rule stays testable.
  */
 export function attentionItems(
+  t: TFunction,
   campaign: Campaign,
   posts: PostSummary[],
   platformViews: PlatformView[],
@@ -416,24 +451,22 @@ export function attentionItems(
   const brief = briefPosture(campaign)
   const snapshot = contentSnapshot(posts)
   const viewById = new Map(platformViews.map((v) => [v.platform.id, v]))
-  const channelName = (id: string) => channelNameOf(viewById.get(id))
+  const channelName = (id: string) => channelNameOf(t, viewById.get(id))
+  const channelNames = (ids: string[]) => formatList(ids.map(channelName))
 
-  const startMs = campaign.start_date ? Date.parse(campaign.start_date) : null
-  // `end_date` is stored as the *day* (serialized T00:00:00 — see
-  // `toISODateTime`), so its raw timestamp is the day's first instant. The
-  // bound is inclusive: extend it to the day's last millisecond, or the whole
-  // final day would count as off-campaign and its scheduled posts as outside
-  // the window.
-  const endMs = campaign.end_date
-    ? Date.parse(campaign.end_date) + DAY - 1
-    : null
+  // The dates are calendar days in the campaign's timezone, both inclusive,
+  // though they are stored as `T00:00:00Z`: a moment is inside the window by
+  // the day it falls on there, never by comparing it with that instant.
+  const startDay = campaign.start_date?.slice(0, 10) ?? null
+  const endDay = campaign.end_date?.slice(0, 10) ?? null
+  const today = campaignDay(now, campaign.timezone)
   // A campaign with no end date is live from its start on, unless its type
   // can't run that way and it is waiting on an end date.
   const runsOn = isOpenEnded(campaign) && !needsEndDate(campaign)
   const isLive =
-    startMs != null &&
-    nowMs >= startMs &&
-    (endMs != null ? nowMs <= endMs : runsOn)
+    startDay != null &&
+    today >= startDay &&
+    (endDay != null ? today <= endDay : runsOn)
 
   // --- Delivery -------------------------------------------------------------
 
@@ -441,8 +474,11 @@ export function attentionItems(
     items.push({
       id: 'failed-posts',
       severity: 'alert',
-      label: `${plural(snapshot.byStatus.failed, 'post', 'posts')} failed to publish`,
-      actionLabel: 'Review posts',
+      label: t(
+        'campaigns.attention.failedPosts',
+        counted(snapshot.byStatus.failed),
+      ),
+      actionLabel: t('campaigns.attention.action.reviewPosts'),
       fix: 'posts',
     })
   }
@@ -460,8 +496,8 @@ export function attentionItems(
     items.push({
       id: 'manual-publish-due',
       severity: 'alert',
-      label: `${plural(manualDue, 'post', 'posts')} ${manualDue === 1 ? 'is' : 'are'} waiting for you to publish`,
-      actionLabel: 'Publish now',
+      label: t('campaigns.attention.manualPublishDue', counted(manualDue)),
+      actionLabel: t('campaigns.attention.action.publishNow'),
       fix: 'posts',
     })
   }
@@ -480,8 +516,8 @@ export function attentionItems(
     items.push({
       id: 'auto-publish-overdue',
       severity: 'alert',
-      label: `${plural(autoOverdue, 'post', 'posts')} missed ${autoOverdue === 1 ? 'its' : 'their'} publishing slot`,
-      actionLabel: 'Check posts',
+      label: t('campaigns.attention.autoPublishOverdue', counted(autoOverdue)),
+      actionLabel: t('campaigns.attention.action.checkPosts'),
       fix: 'posts',
     })
   }
@@ -490,8 +526,11 @@ export function attentionItems(
     items.push({
       id: 'not-published',
       severity: 'alert',
-      label: `${plural(snapshot.byStatus.not_published, 'post', 'posts')} ${snapshot.byStatus.not_published === 1 ? 'was' : 'were'} never published`,
-      actionLabel: 'Review posts',
+      label: t(
+        'campaigns.attention.notPublished',
+        counted(snapshot.byStatus.not_published),
+      ),
+      actionLabel: t('campaigns.attention.action.reviewPosts'),
       fix: 'posts',
     })
   }
@@ -511,8 +550,11 @@ export function attentionItems(
     items.push({
       id: 'planned-today-unscheduled',
       severity: 'risk',
-      label: `${plural(plannedUnscheduled, 'post', 'posts')} planned for today ${plannedUnscheduled === 1 ? "isn't" : "aren't"} scheduled yet`,
-      actionLabel: 'Schedule posts',
+      label: t(
+        'campaigns.attention.plannedTodayUnscheduled',
+        counted(plannedUnscheduled),
+      ),
+      actionLabel: t('campaigns.attention.action.schedulePosts'),
       fix: 'posts',
     })
   }
@@ -533,8 +575,8 @@ export function attentionItems(
       items.push({
         id: 'pipeline-gap',
         severity: 'risk',
-        label: 'Nothing scheduled for the next 7 days',
-        actionLabel: 'Schedule posts',
+        label: t('campaigns.attention.pipelineGap'),
+        actionLabel: t('campaigns.attention.action.schedulePosts'),
         fix: 'posts',
       })
     }
@@ -545,8 +587,11 @@ export function attentionItems(
     items.push({
       id: 'slot-collision',
       severity: 'info',
-      label: `${plural(collisions.count, 'post', 'posts')} share a slot on ${collisions.platformIds.map(channelName).join(', ')}`,
-      actionLabel: 'Review posts',
+      label: t('campaigns.attention.slotCollision', {
+        ...counted(collisions.count),
+        channels: channelNames(collisions.platformIds),
+      }),
+      actionLabel: t('campaigns.attention.action.reviewPosts'),
       fix: 'posts',
     })
   }
@@ -558,11 +603,11 @@ export function attentionItems(
 
   const blocked: { name: string; scheduled: number }[] = []
   const inactive: string[] = []
-  const channels = channelReadiness(campaign, platformViews)
+  const channels = channelReadiness(t, campaign, platformViews)
 
   for (const tp of campaign.target_platforms) {
     const view = viewById.get(tp.id)
-    const name = channelNameOf(view)
+    const name = channelNameOf(t, view)
     // Unknown platform id (dictionary/API mismatch) counts as unconnected —
     // it certainly can't publish.
     const connected = (view?.connectedPublishers.length ?? 0) > 0
@@ -589,9 +634,15 @@ export function attentionItems(
       severity: 'alert',
       label:
         blocked.length === 1
-          ? `${blocked[0].name} has ${plural(total, 'scheduled post', 'scheduled posts')} but no connected account`
-          : `${plural(total, 'scheduled post', 'scheduled posts')} on ${blocked.map((b) => b.name).join(', ')} have no connected account`,
-      actionLabel: 'Connect accounts',
+          ? t('campaigns.attention.accountMissing', {
+              ...counted(total),
+              channel: blocked[0].name,
+            })
+          : t('campaigns.attention.accountsMissing', {
+              ...counted(total),
+              channels: formatList(blocked.map((b) => b.name)),
+            }),
+      actionLabel: t('campaigns.attention.action.connectAccounts'),
       fix: 'workspace-settings',
     })
   }
@@ -602,9 +653,11 @@ export function attentionItems(
       severity: 'alert',
       label:
         inactive.length === 1
-          ? `${inactive[0]}'s account is inactive`
-          : `Accounts are inactive for ${inactive.join(', ')}`,
-      actionLabel: 'Reconnect',
+          ? t('campaigns.attention.accountInactive', { channel: inactive[0] })
+          : t('campaigns.attention.accountsInactive', {
+              channels: formatList(inactive),
+            }),
+      actionLabel: t('campaigns.attention.action.reconnect'),
       fix: 'workspace-settings',
     })
   }
@@ -614,16 +667,18 @@ export function attentionItems(
     items.push({
       id: 'no-connected-channel',
       severity: 'todo',
-      label: 'No channel has a connected account',
-      actionLabel: 'Connect an account',
+      label: t('campaigns.attention.noConnectedChannel'),
+      actionLabel: t('campaigns.attention.action.connectAccount'),
       fix: 'workspace-settings',
     })
   } else if (channels.connected.length > 0 && channels.ready.length === 0) {
     items.push({
       id: 'no-post-types',
       severity: 'todo',
-      label: `No post type selected for ${channels.missingPostTypes.join(', ')}`,
-      actionLabel: 'Choose post types',
+      label: t('campaigns.attention.noPostTypes', {
+        channels: formatList(channels.missingPostTypes),
+      }),
+      actionLabel: t('campaigns.attention.action.choosePostTypes'),
       fix: 'strategy',
     })
   }
@@ -659,51 +714,62 @@ export function attentionItems(
     for (const id of droppedQueued.keys()) droppedOpen.delete(id)
 
     if (droppedQueued.size > 0) {
-      const names = [...droppedQueued.keys()].map(channelName)
+      const ids = [...droppedQueued.keys()]
       const total = [...droppedQueued.values()].reduce((a, b) => a + b, 0)
       items.push({
         id: 'channel-dropped-scheduled',
         severity: 'alert',
         label:
-          names.length === 1
-            ? `${plural(total, 'post', 'posts')} ${total === 1 ? 'is' : 'are'} scheduled on ${names[0]}, which is no longer a campaign channel`
-            : `${plural(total, 'scheduled post', 'scheduled posts')} target channels the campaign no longer includes: ${names.join(', ')}`,
-        actionLabel: 'Review posts',
+          ids.length === 1
+            ? t('campaigns.attention.droppedScheduled', {
+                ...counted(total),
+                channel: channelName(ids[0]),
+              })
+            : t('campaigns.attention.droppedScheduledSeveral', {
+                ...counted(total),
+                channels: channelNames(ids),
+              }),
+        actionLabel: t('campaigns.attention.action.reviewPosts'),
         fix: 'posts',
       })
     }
 
     if (droppedOpen.size > 0) {
-      const names = [...droppedOpen.keys()].map(channelName)
+      const ids = [...droppedOpen.keys()]
       const total = [...droppedOpen.values()].reduce((a, b) => a + b, 0)
       items.push({
         id: 'channel-dropped',
         severity: 'todo',
         label:
-          names.length === 1
-            ? `${plural(total, 'post', 'posts')} ${total === 1 ? 'targets' : 'target'} ${names[0]}, which is no longer a campaign channel`
-            : `${plural(total, 'post', 'posts')} target channels the campaign no longer includes: ${names.join(', ')}`,
-        actionLabel: 'Review posts',
+          ids.length === 1
+            ? t('campaigns.attention.dropped', {
+                ...counted(total),
+                channel: channelName(ids[0]),
+              })
+            : t('campaigns.attention.droppedSeveral', {
+                ...counted(total),
+                channels: channelNames(ids),
+              }),
+        actionLabel: t('campaigns.attention.action.reviewPosts'),
         fix: 'posts',
       })
     }
 
     // With no end date only the start bounds the schedule.
-    if (startMs != null && (endMs != null || runsOn)) {
+    if (startDay != null && (endDay != null || runsOn)) {
       const outside = posts.filter((p) => {
         const slot = slotOf(p)
-        return (
-          isOpen(p.status) &&
-          slot != null &&
-          (slot < startMs || (endMs != null && slot > endMs))
-        )
+        if (!isOpen(p.status) || slot == null || Number.isNaN(slot))
+          return false
+        const day = campaignDay(new Date(slot), campaign.timezone)
+        return day < startDay || (endDay != null && day > endDay)
       }).length
       if (outside > 0) {
         items.push({
           id: 'scheduled-outside-window',
           severity: 'todo',
-          label: `${plural(outside, 'post', 'posts')} ${outside === 1 ? 'is' : 'are'} scheduled outside the campaign dates`,
-          actionLabel: 'Review posts',
+          label: t('campaigns.attention.outsideDates', counted(outside)),
+          actionLabel: t('campaigns.attention.action.reviewPosts'),
           fix: 'posts',
         })
       }
@@ -724,8 +790,8 @@ export function attentionItems(
       items.push({
         id: 'post-type-dropped',
         severity: 'todo',
-        label: `${plural(wrongType, 'post', 'posts')} ${wrongType === 1 ? 'uses' : 'use'} a post type the campaign no longer includes`,
-        actionLabel: 'Review posts',
+        label: t('campaigns.attention.postTypeDropped', counted(wrongType)),
+        actionLabel: t('campaigns.attention.action.reviewPosts'),
         fix: 'posts',
       })
     }
@@ -735,8 +801,9 @@ export function attentionItems(
   // with no phases (evergreen) is a normal setup, not a gap, so nothing here
   // fires for it. Switching type is what leaves posts pointing at phases the
   // plan no longer contains.
-  const phases = campaign.campaign_type?.phases ?? []
-  if (phases.length > 0) {
+  const type = campaign.campaign_type
+  const phases = type?.phases ?? []
+  if (type && phases.length > 0) {
     const phaseIds = new Set(phases.map((ph) => ph.id))
     const orphaned = posts.filter(
       (p) =>
@@ -748,8 +815,11 @@ export function attentionItems(
       items.push({
         id: 'phase-orphaned',
         severity: 'todo',
-        label: `${plural(orphaned, 'post', 'posts')} ${orphaned === 1 ? 'sits' : 'sit'} in a phase the ${campaign.campaign_type ? campaignTypeInfo(campaign.campaign_type.name).label : 'campaign'} plan doesn't have`,
-        actionLabel: 'Reassign posts',
+        label: t('campaigns.attention.phaseOrphaned', {
+          ...counted(orphaned),
+          type: campaignTypeInfo(t, type.name).label,
+        }),
+        actionLabel: t('campaigns.attention.action.reassignPosts'),
         fix: 'posts',
       })
     }
@@ -761,16 +831,18 @@ export function attentionItems(
     items.push({
       id: 'brief-empty',
       severity: 'todo',
-      label: 'The brief is not filled in',
-      actionLabel: 'Start the brief',
+      label: t('campaigns.attention.briefEmpty'),
+      actionLabel: t('campaigns.attention.action.startBrief'),
       fix: 'strategy',
     })
   } else if (brief.state === 'partial') {
     items.push({
       id: 'brief-partial',
       severity: 'todo',
-      label: `Brief is missing: ${brief.missing.map((f) => BRIEF_FIELD_LABELS[f].toLowerCase()).join(', ')}`,
-      actionLabel: 'Complete the brief',
+      label: t('campaigns.attention.briefPartial', {
+        fields: briefFieldNames(t, brief.missing),
+      }),
+      actionLabel: t('campaigns.attention.action.completeBrief'),
       fix: 'strategy',
     })
   }
@@ -780,16 +852,16 @@ export function attentionItems(
     items.push({
       id: 'dates',
       severity: 'todo',
-      label: 'Campaign dates are not set',
-      actionLabel: 'Set dates',
+      label: t('campaigns.attention.noDates'),
+      actionLabel: t('campaignOverview.setup.strategy.action'),
       fix: 'strategy',
     })
   } else if (needsEndDate(campaign)) {
     items.push({
       id: 'dates',
       severity: 'todo',
-      label: 'Set an end date to plan this campaign',
-      actionLabel: 'Set end date',
+      label: t('campaigns.attention.noEndDate'),
+      actionLabel: t('campaigns.attention.action.setEndDate'),
       fix: 'strategy',
     })
   }
@@ -800,8 +872,8 @@ export function attentionItems(
     items.push({
       id: 'channels',
       severity: 'todo',
-      label: 'No channels selected',
-      actionLabel: 'Choose channels',
+      label: t('campaigns.attention.noChannels'),
+      actionLabel: t('campaignOverview.setup.channels.action'),
       fix: 'strategy',
     })
   }
@@ -819,8 +891,8 @@ export function attentionItems(
     items.push({
       id: 'no-posts',
       severity: 'todo',
-      label: 'No posts yet',
-      actionLabel: 'Add posts',
+      label: t('campaignOverview.doors.posts.none'),
+      actionLabel: t('campaigns.attention.action.addPosts'),
       fix: 'posts',
     })
   } else {
@@ -828,8 +900,11 @@ export function attentionItems(
       items.push({
         id: 'ready-not-scheduled',
         severity: 'todo',
-        label: `${plural(snapshot.byStatus.ready_for_publish, 'post', 'posts')} ${snapshot.byStatus.ready_for_publish === 1 ? 'is' : 'are'} ready but not scheduled`,
-        actionLabel: 'Schedule posts',
+        label: t(
+          'campaigns.attention.readyNotScheduled',
+          counted(snapshot.byStatus.ready_for_publish),
+        ),
+        actionLabel: t('campaigns.attention.action.schedulePosts'),
         fix: 'posts',
       })
     }
@@ -844,8 +919,11 @@ export function attentionItems(
       items.push({
         id: 'nothing-scheduled',
         severity: 'todo',
-        label: `${plural(snapshot.byStatus.draft, 'draft', 'drafts')}, nothing scheduled yet`,
-        actionLabel: 'Schedule posts',
+        label: t(
+          'campaigns.attention.nothingScheduled',
+          counted(snapshot.byStatus.draft),
+        ),
+        actionLabel: t('campaigns.attention.action.schedulePosts'),
         fix: 'posts',
       })
     }
@@ -858,13 +936,15 @@ export function attentionItems(
           (viewById.get(tp.id)?.connectedPublishers.length ?? 0) > 0 &&
           !posts.some((p) => p.platform_id === tp.id),
       )
-      .map((tp) => channelName(tp.id))
+      .map((tp) => tp.id)
     if (uncovered.length > 0) {
       items.push({
         id: 'channel-uncovered',
         severity: 'todo',
-        label: `No posts for ${uncovered.join(', ')} yet`,
-        actionLabel: 'Add posts',
+        label: t('campaigns.attention.channelUncovered', {
+          channels: channelNames(uncovered),
+        }),
+        actionLabel: t('campaigns.attention.action.addPosts'),
         fix: 'posts',
       })
     }
@@ -873,16 +953,19 @@ export function attentionItems(
     // target is deliberately not consulted: it is being reworked into a goal
     // (CON-156) and nothing here may depend on it in the meantime.
     // A share of the way through needs an end to be a share of.
-    if (isLive && endMs != null && endMs > startMs!) {
+    if (isLive && endDay != null) {
       const planned = snapshot.total
-      const elapsed = ((nowMs - startMs!) / (endMs - startMs!)) * 100
+      const elapsed = shareElapsed(startDay, endDay, nowMs) * 100
       const done = (snapshot.byStatus.published / planned) * 100
       if (elapsed - done > PACE_LAG_POINTS) {
         items.push({
           id: 'behind-pace',
           severity: 'risk',
-          label: `Campaign is ${Math.round(elapsed)}% through, ${Math.round(done)}% published`,
-          actionLabel: 'Review posts',
+          label: t('campaigns.attention.behindPace', {
+            elapsed: percent(elapsed),
+            done: percent(done),
+          }),
+          actionLabel: t('campaigns.attention.action.reviewPosts'),
           fix: 'posts',
         })
       }
@@ -891,14 +974,14 @@ export function attentionItems(
 
   // --- Hygiene --------------------------------------------------------------
 
-  if (endMs != null && nowMs > endMs) {
+  if (endDay != null && today > endDay) {
     const open = posts.filter((p) => isOpen(p.status)).length
     if (open > 0) {
       items.push({
         id: 'campaign-ended-open-items',
         severity: 'todo',
-        label: `Campaign ended with ${plural(open, 'unpublished post', 'unpublished posts')}`,
-        actionLabel: 'Review posts',
+        label: t('campaigns.attention.endedOpenItems', counted(open)),
+        actionLabel: t('campaigns.attention.action.reviewPosts'),
         fix: 'posts',
       })
     }
@@ -913,8 +996,8 @@ export function attentionItems(
     items.push({
       id: 'stale-drafts',
       severity: 'info',
-      label: `${plural(staleDrafts, 'draft', 'drafts')} untouched for two weeks`,
-      actionLabel: 'Review drafts',
+      label: t('campaigns.attention.staleDrafts', counted(staleDrafts)),
+      actionLabel: t('campaigns.attention.action.reviewDrafts'),
       fix: 'posts',
     })
   }

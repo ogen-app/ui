@@ -8,9 +8,56 @@ export const campaigns = {
     },
     use: 'Use',
     activate: 'Activate',
+    /** The row's accessible names: what pressing it does. */
+    activateLabel: 'Activate {{name}} for this campaign',
+    postTypesLabel: '{{name}} — post types',
+    useLabel: 'Use {{name}} instead of the placeholder',
+    noneActive: 'No accounts active — this campaign has nowhere to publish.',
+    /** Over the list: `accountCount`, and `platforms.postTypeCount`. */
+    summary: '{{accounts}} active with {{postTypes}}.',
+    accountCount_one: '{{formatted}} account',
+    accountCount_other: '{{formatted}} accounts',
+    /** After `summary`: the platforms chosen before anyone connected them. */
+    placeholders_one: '{{formatted}} of them has no account behind it yet.',
+    placeholders_other:
+      '{{formatted}} of them have no account behind them yet.',
+    noPostTypes: 'No post types selected',
+    noPostTypesAccount:
+      'No post types selected — this account won’t publish anything.',
+    noPostTypesPlatform:
+      'No post types selected — this platform won’t publish anything.',
+    /** Accounts connected since the platform was chosen; the row is open… */
+    found_one: 'Account available.',
+    found_other: 'Accounts available.',
+    /** …or folded, when the line also says where they are. */
+    foundInside_one: 'Account available — open the row to use it.',
+    foundInside_other: 'Accounts available — open the row to use one.',
+    notConnected: 'No account connected.',
+    addPlaceholder: 'No account connected — add it as a placeholder.',
+    deactivateAccount: 'Deactivate account',
+    deactivatePlatform: 'Deactivate platform',
+    staysConnected: 'The account stays connected to the workspace.',
+    removesPlatform: 'Removes this platform from the campaign.',
   },
   platforms: {
     deactivateAll: 'Deactivate all',
+    none: 'No platforms available',
+    noneSelected:
+      'No platforms selected — this campaign has nowhere to publish.',
+    /** Over the list. The two counts are `platformCount` and `postTypeCount`. */
+    summary: '{{platforms}} added with {{postTypes}}.',
+    platformCount_one: '{{formatted}} platform',
+    platformCount_other: '{{formatted}} platforms',
+    postTypeCount_one: '{{formatted}} post type',
+    postTypeCount_other: '{{formatted}} post types',
+    postTypesChosen_one: '{{chosen}} of {{formatted}} post type',
+    postTypesChosen_other: '{{chosen}} of {{formatted}} post types',
+    postTypesAvailable_one: '{{formatted}} post type available',
+    postTypesAvailable_other: '{{formatted}} post types available',
+    manualOnly: 'Manual publishing only',
+    notConnected: 'Not connected to the workspace.',
+    add: 'Add {{platform}}',
+    addToCampaign: 'Add {{platform}} to the campaign',
   },
   create: {
     title: 'New campaign',
@@ -43,6 +90,54 @@ export const campaigns = {
     clear: 'Clear',
     deleted_one: '{{formatted}} post deleted',
     deleted_other: '{{formatted}} posts deleted',
+    updated_one: '{{formatted}} post updated',
+    updated_other: '{{formatted}} posts updated',
+    /** Posts an edit left alone, by why; listed in the dialog and the toast. */
+    skipped: {
+      scheduled_one: '{{formatted}} already scheduled',
+      scheduled_other: '{{formatted}} already scheduled',
+      published_one: '{{formatted}} already published',
+      published_other: '{{formatted}} already published',
+      undated_one: '{{formatted}} has no date yet',
+      undated_other: '{{formatted}} have no date yet',
+    },
+    /** What each action says before it does it. */
+    dialog: {
+      date: {
+        title: 'Change publication date',
+        field: 'New date',
+        placeholder: 'Pick a date',
+        help: 'Each post keeps its own time of day. Posts with no date yet get 09:00.',
+      },
+      time: {
+        title: 'Change publication time',
+        field: 'New time ({{zone}})',
+        help: 'Each post keeps its own date. Posts with no date are left alone.',
+      },
+      unschedule: {
+        title: 'Unschedule posts',
+        body: 'The publication date and time are cleared. The posts stay as drafts and go nowhere until they are scheduled again.',
+      },
+      delete: {
+        title: 'Delete posts',
+        body: 'These posts are permanently deleted from Ogen. This cannot be undone.',
+        confirm: 'Delete posts',
+      },
+      moved_one: '{{formatted}} post will be moved.',
+      moved_other: '{{formatted}} posts will be moved.',
+      noneMoved: 'No posts will be moved.',
+      unscheduled_one: '{{formatted}} post will be unscheduled.',
+      unscheduled_other: '{{formatted}} posts will be unscheduled.',
+      noneUnscheduled: 'No posts will be unscheduled.',
+      deleted_one: '{{formatted}} post will be deleted.',
+      deleted_other: '{{formatted}} posts will be deleted.',
+      /** After any of these: the posts left alone, as `skipped` lists them. */
+      leftAlone: 'Left alone: {{reasons}}.',
+      deleteBlocked_one:
+        'Left alone: {{formatted}} scheduled or published, which has to be cancelled first.',
+      deleteBlocked_other:
+        'Left alone: {{formatted}} scheduled or published, which have to be cancelled first.',
+    },
   },
   add: 'Add campaign',
   error: 'Failed to load campaigns',
@@ -202,12 +297,48 @@ export const campaigns = {
      */
     removedByAssistant: '{{what}} removed by the assistant',
     undoInThread: 'UNDO is in the thread',
+    /** The card of accounts or platforms, by what the campaign can choose. */
+    targets: {
+      accountsTitle: 'Accounts & Post Types',
+      platformsTitle: 'Platforms & Post Types',
+      noAccounts: 'No accounts selected',
+      noPlatforms: 'No platforms selected',
+      updateFailed: 'Unable to update platforms',
+    },
+    scheduling: {
+      title: 'Scheduling',
+      explainer:
+        'The assistant places every post at the publishing time, then nudges each one a little either side of it so a week of posts doesn’t all land on the same minute. Days you switch off are skipped entirely.',
+      time: 'Publishing time',
+      timeHelp:
+        'Posts are placed around this time, in this zone, on every publishing day.',
+      spread: 'Spread',
+      spreadHelp: 'How far a post may drift from the publishing time.',
+      spreadNone: 'Exactly on time',
+      spreadMinutes_one: '± {{formatted}} minute',
+      spreadMinutes_other: '± {{formatted}} minutes',
+      spreadHours_one: '± {{formatted}} hour',
+      spreadHours_other: '± {{formatted}} hours',
+      days: 'Publishing days',
+      everyDay: 'Publishing on every day of the week.',
+      skipping: 'Skipping {{days}}.',
+    },
     /**
      * Strategy for all campaigns: every campaign, with what each commits to
      * and the voice it writes in.
      */
     /** The Goals card's one action: it opens or closes the section. */
     goals: {
+      title: 'Goals',
+      off: 'No post goal — Ogen plans the campaign without a number to hit.',
+      explainer:
+        'The post goal is what Ogen plans against — how much content it drafts for the campaign, and what the overview measures progress against. You set the rate, and Ogen works out the campaign total from how long the campaign runs.',
+      posts: 'Posts',
+      postsPlaceholder: 'e.g. 3',
+      notANumber: 'Must be a number',
+      counted: 'Counted',
+      everyWeek: 'Every week',
+      everyMonth: 'Every month',
       switchOn: 'Switch on',
       switchOff: 'Switch off',
       /**
@@ -238,6 +369,21 @@ export const campaigns = {
     },
     /** The Messaging card's one action, which asks the assistant. */
     messaging: {
+      title: 'Messaging',
+      description: 'Description',
+      descriptionPlaceholder:
+        'What is this campaign about and why does it matter?',
+      keyMessages: 'Key messages',
+      keyMessagesPlaceholder:
+        'The core points every piece of content should land.',
+      /** Written into the campaign's composer; the send is the user's. */
+      askImprove:
+        'Improve the campaign brief — tighten it and make it more specific.',
+      askWrite:
+        'Write the campaign brief: the description, target persona, key messages and tone guidelines.',
+      /** `fields` is `campaigns.briefField`, listed. */
+      askFinish:
+        'Finish the campaign brief — fill in the {{fields}}, and leave what is already written alone.',
       generateBrief: 'Generate brief',
       improveBrief: 'Improve brief',
     },
@@ -270,6 +416,10 @@ export const campaigns = {
       "Locked — {{count}} posts are planned against this type's phases.",
     lockedUncounted: "Locked — posts are planned against this type's phases.",
     lockedToastTitle: "The campaign type can't change any more",
+    required: 'Campaign type is required',
+    /** The card, where a campaign has none. */
+    none: 'No type set',
+    noneHint: "Pick one so the campaign's content has a plan to follow.",
     lockedToastBody:
       'Posts are now planned against its phases, so the type has been put back. Your other changes are still unsaved.',
   },
@@ -319,6 +469,7 @@ export const campaigns = {
   },
   settings: {
     record: 'The record',
+    tags: 'Tags',
     /** The card beside the campaign's settings that leads to the workspace's. */
     workspace: {
       title: 'Workspace settings',
@@ -357,5 +508,173 @@ export const campaigns = {
   attachFailed: {
     title: 'Unable to add to this campaign',
     body: 'The document was saved but is not attached to the campaign.',
+  },
+  notFound: 'Campaign not found',
+  /**
+   * The campaign types, by the API's name for each (`campaignTypeInfo`). One
+   * clause each, about as long as the others: they are read as a set.
+   */
+  types: {
+    evergreen: {
+      label: 'Evergreen',
+      description:
+        'Timeless content that holds its value for months and years — guides and reference material.',
+    },
+    awareness: {
+      label: 'Awareness',
+      description:
+        "Put the brand in front of people who haven't come across it yet.",
+    },
+    engagement: {
+      label: 'Engagement',
+      description:
+        'Give the audience something to reply to, share, and come back for.',
+    },
+    conversion: {
+      label: 'Conversion',
+      description:
+        'Drive one specific action — a purchase, a signup, a demo, a subscription.',
+    },
+    retention: {
+      label: 'Retention',
+      description:
+        'Keep current customers active and getting more out of what they have.',
+    },
+  },
+  /** The brief's fields inside a sentence, so lower case. */
+  briefField: {
+    description: 'description',
+    key_messages: 'key messages',
+  },
+  /** A targeted platform the API no longer returns: nothing names it. */
+  unknownChannel: 'Unknown channel',
+  /**
+   * What wants the user in a campaign, one sentence per rule of
+   * `docs/attention-rules.md` (`lib/campaignReadiness`): the Overview's list,
+   * the Campaigns list's third column and Activity's Needs you card.
+   */
+  attention: {
+    failedPosts_one: '{{formatted}} post failed to publish',
+    failedPosts_other: '{{formatted}} posts failed to publish',
+    manualPublishDue_one: '{{formatted}} post is waiting for you to publish',
+    manualPublishDue_other:
+      '{{formatted}} posts are waiting for you to publish',
+    autoPublishOverdue_one: '{{formatted}} post missed its publishing slot',
+    autoPublishOverdue_other:
+      '{{formatted}} posts missed their publishing slot',
+    notPublished_one: '{{formatted}} post was never published',
+    notPublished_other: '{{formatted}} posts were never published',
+    plannedTodayUnscheduled_one:
+      "{{formatted}} post planned for today isn't scheduled yet",
+    plannedTodayUnscheduled_other:
+      "{{formatted}} posts planned for today aren't scheduled yet",
+    pipelineGap: 'Nothing scheduled for the next 7 days',
+    slotCollision_one: '{{formatted}} post shares a slot on {{channels}}',
+    slotCollision_other: '{{formatted}} posts share a slot on {{channels}}',
+    /** Scheduled posts and no account, on one channel; then on several. */
+    accountMissing_one:
+      '{{channel}} has {{formatted}} scheduled post but no connected account',
+    accountMissing_other:
+      '{{channel}} has {{formatted}} scheduled posts but no connected account',
+    accountsMissing_one:
+      '{{formatted}} scheduled post on {{channels}} has no connected account',
+    accountsMissing_other:
+      '{{formatted}} scheduled posts on {{channels}} have no connected account',
+    accountInactive: "{{channel}}'s account is inactive",
+    accountsInactive: 'Accounts are inactive for {{channels}}',
+    noConnectedChannel: 'No channel has a connected account',
+    noPostTypes: 'No post type selected for {{channels}}',
+    /** Scheduled posts on a channel taken off the campaign; then on several. */
+    droppedScheduled_one:
+      '{{formatted}} post is scheduled on {{channel}}, which is no longer a campaign channel',
+    droppedScheduled_other:
+      '{{formatted}} posts are scheduled on {{channel}}, which is no longer a campaign channel',
+    droppedScheduledSeveral_one:
+      '{{formatted}} scheduled post targets channels the campaign no longer includes: {{channels}}',
+    droppedScheduledSeveral_other:
+      '{{formatted}} scheduled posts target channels the campaign no longer includes: {{channels}}',
+    /** The same, for posts not scheduled yet. */
+    dropped_one:
+      '{{formatted}} post targets {{channel}}, which is no longer a campaign channel',
+    dropped_other:
+      '{{formatted}} posts target {{channel}}, which is no longer a campaign channel',
+    droppedSeveral_one:
+      '{{formatted}} post targets channels the campaign no longer includes: {{channels}}',
+    droppedSeveral_other:
+      '{{formatted}} posts target channels the campaign no longer includes: {{channels}}',
+    outsideDates_one:
+      '{{formatted}} post is scheduled outside the campaign dates',
+    outsideDates_other:
+      '{{formatted}} posts are scheduled outside the campaign dates',
+    postTypeDropped_one:
+      '{{formatted}} post uses a post type the campaign no longer includes',
+    postTypeDropped_other:
+      '{{formatted}} posts use a post type the campaign no longer includes',
+    /** `type` is the campaign type's name, `campaigns.types`. */
+    phaseOrphaned_one:
+      "{{formatted}} post sits in a phase the {{type}} plan doesn't have",
+    phaseOrphaned_other:
+      "{{formatted}} posts sit in a phase the {{type}} plan doesn't have",
+    briefEmpty: 'The brief is not filled in',
+    /** `fields` is `campaigns.briefField`, listed. */
+    briefPartial: 'Brief is missing: {{fields}}',
+    noDates: 'Campaign dates are not set',
+    noEndDate: 'Set an end date to plan this campaign',
+    noChannels: 'No channels selected',
+    readyNotScheduled_one: '{{formatted}} post is ready but not scheduled',
+    readyNotScheduled_other: '{{formatted}} posts are ready but not scheduled',
+    nothingScheduled_one: '{{formatted}} draft, nothing scheduled yet',
+    nothingScheduled_other: '{{formatted}} drafts, nothing scheduled yet',
+    channelUncovered: 'No posts for {{channels}} yet',
+    /** Both are percentages, "48%". */
+    behindPace: 'Campaign is {{elapsed}} through, {{done}} published',
+    endedOpenItems_one: 'Campaign ended with {{formatted}} unpublished post',
+    endedOpenItems_other: 'Campaign ended with {{formatted}} unpublished posts',
+    staleDrafts_one: '{{formatted}} draft untouched for two weeks',
+    staleDrafts_other: '{{formatted}} drafts untouched for two weeks',
+    /** The way to each fix. */
+    action: {
+      reviewPosts: 'Review posts',
+      publishNow: 'Publish now',
+      checkPosts: 'Check posts',
+      schedulePosts: 'Schedule posts',
+      connectAccounts: 'Connect accounts',
+      connectAccount: 'Connect an account',
+      reconnect: 'Reconnect',
+      choosePostTypes: 'Choose post types',
+      reassignPosts: 'Reassign posts',
+      startBrief: 'Start the brief',
+      completeBrief: 'Complete the brief',
+      setEndDate: 'Set end date',
+      addPosts: 'Add posts',
+      reviewDrafts: 'Review drafts',
+    },
+  },
+  /** The campaign's setup, set or not (`setupChecks`): a name and a line. */
+  checks: {
+    dates: 'Campaign dates',
+    datesFrom: 'From {{date}}, no end date',
+    endDateNeeded: 'Campaign needs an end date',
+    endDateNeededDetail_one:
+      'Its type has {{formatted}} phase, which is laid out between the start and end dates.',
+    endDateNeededDetail_other:
+      'Its type has {{formatted}} phases, which are laid out between the start and end dates.',
+    datesIncomplete: 'Campaign dates are incomplete',
+    datesIncompleteDetail:
+      'Only the end is set; the start bounds the schedule.',
+    noDates: 'Campaign dates not set',
+    noDatesDetail:
+      'Dates bound the campaign — scheduling and pace are measured against them.',
+    channels: 'Channels',
+    noChannelsDetail:
+      'Channels decide where this campaign publishes and which post formats it can use.',
+    notConnected: 'No connected account for {{channels}}',
+    notConnectedDetail:
+      'A channel needs a connected account before anything can be published to it.',
+    noPostTypesDetail:
+      'Post types tell Ogen what to write — a text post, an image post, a carousel.',
+    publishing: 'Publishing to {{channels}}',
+    publishingPartly:
+      'Publishing to {{channels}} ({{notReady}} of {{total}} not ready)',
   },
 }

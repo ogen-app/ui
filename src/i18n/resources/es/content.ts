@@ -14,6 +14,17 @@ export const content: Translation['content'] = {
     },
     openedForSource:
       'Abierto por el asistente — la petición espera a que se lea un archivo.',
+    bank: 'el banco de contenido',
+    loadFailed: 'No se ha podido cargar el banco de contenido',
+    loadFailedCampaign: 'No se ha podido cargar el contenido de esta campaña',
+    reading: {
+      title: 'Leyendo esa página',
+      body: 'Aparece en la lista de abajo y se completa cuando termina la lectura.',
+    },
+    rereading: {
+      title: 'Volviendo a leer esa página',
+      body: 'Su contenido se sustituirá por la versión actual de la página.',
+    },
     back: 'Volver',
   },
 
@@ -53,6 +64,18 @@ export const content: Translation['content'] = {
   },
 
   list: {
+    empty: {
+      campaign: {
+        title: 'Esta campaña escribe solo a partir de su brief',
+        subtitle:
+          'Añade los documentos que también debería leer: posicionamiento, transcripciones, un tono de voz, el informe del último trimestre.',
+      },
+      bank: {
+        title: 'No hay nada archivado fuera de una campaña',
+        subtitle:
+          'Los documentos que se añaden aquí no pertenecen a ninguna campaña: una campaña solo lee lo que está en su propia página de contenido.',
+      },
+    },
     start: {
       addWebPage: 'Añadir una página web',
       upload: 'Subir archivos',
@@ -453,4 +476,33 @@ export const content: Translation['content'] = {
     done_other: '{{count}} documentos actualizados',
   },
   updateFailed: 'No se ha podido actualizar el recurso',
+  webPage: {
+    body: {
+      campaign:
+        'Leemos la página y guardamos aquí su texto y sus imágenes como un documento, para que esta campaña pueda escribir a partir de él. Si envías una página que ya guardaste, se sustituye por la versión actual.',
+      bank: 'Leemos la página y guardamos aquí su texto y sus imágenes como un documento, archivado con el resto de tus documentos. Si envías una página que ya guardaste, se sustituye por la versión actual.',
+      post: 'Leemos la página y guardamos aquí su texto y sus imágenes como un documento, para que esta publicación pueda escribirse a partir de él. Si envías una página que ya guardaste, se sustituye por la versión actual.',
+    },
+    addressLabel: 'Dirección de la página',
+    addressPlaceholder: 'https://example.com/articulo',
+    submit: 'Añadir página',
+    problem: {
+      empty: 'Pega primero un enlace.',
+      invalid: 'Eso no parece una dirección web.',
+      scheme: 'Solo se pueden leer enlaces http y https.',
+    },
+  },
+  scrape: {
+    readingTitle: 'Leyendo {{page}}',
+    readingBody:
+      'Tarda hasta un minuto. Puedes irte: la página se completa aquí por sí sola, y la campaña puede usarla en cuanto lo haga.',
+    failedTitle: 'No hemos podido leer esta página',
+    failedBody:
+      '{{page}} ya no existe o no deja entrar a un lector. Inténtalo de nuevo, o elimina esto y pega otro enlace.',
+  },
+  readPage: {
+    notConfigured:
+      'La lectura de páginas web aún no está activada en este espacio.',
+    failed: 'No se ha podido leer esa página',
+  },
 }

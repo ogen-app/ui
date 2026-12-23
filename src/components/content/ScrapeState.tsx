@@ -40,11 +40,10 @@ export function ScrapeState({ sourceUrl, failed, onRetry, retrying }: Props) {
       <Frame>
         <WarningIcon className="size-8 text-destructive" />
         <h2 className="font-display text-2xl/8 font-medium text-foreground">
-          We couldn't read this page
+          {t('content.scrape.failedTitle')}
         </h2>
         <p className="text-sm text-tertiary-foreground">
-          {label} either isn't there any more or won't let a reader in. Try
-          again, or delete this and paste a different link.
+          {t('content.scrape.failedBody', { page: label })}
         </p>
         <Button variant="outline" onClick={onRetry} loading={retrying}>
           <ArrowsClockwiseIcon />
@@ -58,13 +57,12 @@ export function ScrapeState({ sourceUrl, failed, onRetry, retrying }: Props) {
     <Frame>
       <Spinner tone="onSurface" className="w-32" />
       <h2 className="font-display text-2xl/8 font-medium text-foreground">
-        Reading {label}
+        {t('content.scrape.readingTitle', { page: label })}
       </h2>
       <p className="text-sm text-tertiary-foreground">
         {/* The wait is a worker's, not this tab's — worth saying, because the
             instinct with a spinner is to sit and watch it. */}
-        This takes up to a minute. You can leave — the page fills in here on its
-        own, and the campaign can use it as soon as it does.
+        {t('content.scrape.readingBody')}
       </p>
     </Frame>
   )

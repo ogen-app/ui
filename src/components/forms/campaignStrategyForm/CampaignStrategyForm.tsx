@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatList } from '@/lib/intl'
 import {
   targetedBefore,
@@ -112,13 +112,14 @@ type Props = {
  * all of them.
  */
 export function CampaignStrategyForm({ campaign }: Props) {
+  const { t } = useTranslation()
+  const schema = useMemo(() => strategySchema(t), [t])
   const form = useForm<StrategyFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    resolver: zodResolver(strategySchema as any),
+    resolver: zodResolver(schema as any),
     defaultValues: strategyDefaultValues(campaign),
   })
 
-  const { t } = useTranslation()
   const typesQuery = useCampaignTypes()
   const types = typesQuery.data
   // `awaiting`, not `isLoading` — see `lib/fetched`.
@@ -346,7 +347,7 @@ export function CampaignStrategyForm({ campaign }: Props) {
    * target_platforms is re-baselined, leaving the rest dirty.
    */
   const { mutate: updateCampaignNow } = useUpdateCampaign({
-    errorTitle: 'Unable to update platforms',
+    errorTitle: t('campaigns.strategy.targets.updateFailed'),
   })
   const commitPlatforms = useCallback(
     (next: CampaignPlatform[]) => {
@@ -573,8 +574,8 @@ export function CampaignStrategyForm({ campaign }: Props) {
             <Card
               title={
                 accountsEnabled
-                  ? 'Accounts & Post Types'
-                  : 'Platforms & Post Types'
+                  ? t('campaigns.strategy.targets.accountsTitle')
+                  : t('campaigns.strategy.targets.platformsTitle')
               }
               // A status rather than a bare dot: it comes and goes, and after
               // the title it shifts nothing sideways as platforms are added.
@@ -583,8 +584,8 @@ export function CampaignStrategyForm({ campaign }: Props) {
                 noPlatforms
                   ? {
                       label: accountsEnabled
-                        ? 'No accounts selected'
-                        : 'No platforms selected',
+                        ? t('campaigns.strategy.targets.noAccounts')
+                        : t('campaigns.strategy.targets.noPlatforms'),
                       tone: 'warn',
                     }
                   : undefined

@@ -31,24 +31,24 @@ describe('checkPageUrl', () => {
   it('asks for something when the field is empty', () => {
     expect(checkPageUrl('   ')).toEqual({
       ok: false,
-      error: 'Paste a link first.',
+      problem: 'empty',
     })
   })
 
   it('refuses a scheme the scraper cannot fetch', () => {
     expect(checkPageUrl('ftp://example.com/file.txt')).toEqual({
       ok: false,
-      error: 'Only http and https links can be read.',
+      problem: 'scheme',
     })
     expect(checkPageUrl('file:///etc/hosts')).toEqual({
       ok: false,
-      error: 'Only http and https links can be read.',
+      problem: 'scheme',
     })
   })
 
   it('refuses a host that cannot be a public site', () => {
     expect(checkPageUrl('localhost:3000/page').ok).toBe(false)
-    expect(checkPageUrl('not a url').ok).toBe(false)
+    expect(checkPageUrl('not a url')).toEqual({ ok: false, problem: 'invalid' })
   })
 })
 

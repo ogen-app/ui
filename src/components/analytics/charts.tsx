@@ -812,7 +812,9 @@ export function Heatmap({
         {Array.from({ length: 24 }, (_, h) => (
           <span
             key={h}
-            className="min-w-0 flex-1 text-center text-[0.5rem] leading-3 text-tertiary-foreground"
+            // Every sixth hour only, and centred over its column by overflowing
+            // it: a column can be narrower than the figure.
+            className="flex min-w-0 flex-1 justify-center text-xs text-tertiary-foreground"
           >
             {h % 6 === 0 ? h : ''}
           </span>
@@ -820,7 +822,7 @@ export function Heatmap({
       </div>
       {grid.map((row, d) => (
         <div key={days[d]} className="flex items-center gap-1">
-          <span className="w-7 shrink-0 text-[0.625rem] text-secondary-foreground">
+          <span className="w-7 shrink-0 text-xs text-secondary-foreground">
             {days[d]}
           </span>
           {row.map((cell, h) => (
@@ -882,7 +884,9 @@ export function SlotHeatmap({
         {Array.from({ length: 24 }, (_, h) => (
           <span
             key={h}
-            className="min-w-0 flex-1 text-center text-[0.5rem] leading-3 text-tertiary-foreground"
+            // Every sixth hour only, and centred over its column by overflowing
+            // it: a column can be narrower than the figure.
+            className="flex min-w-0 flex-1 justify-center text-xs text-tertiary-foreground"
           >
             {h % 6 === 0 ? h : ''}
           </span>
@@ -890,7 +894,7 @@ export function SlotHeatmap({
       </div>
       {grid.map((row, d) => (
         <div key={days[d] ?? d} className="flex items-center gap-1" aria-hidden>
-          <span className="w-7 shrink-0 text-[0.625rem] text-secondary-foreground">
+          <span className="w-7 shrink-0 text-xs text-secondary-foreground">
             {days[d]}
           </span>
           {row.map((cell, h) =>

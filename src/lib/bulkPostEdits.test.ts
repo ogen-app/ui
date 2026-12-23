@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { i18next } from '@/i18n'
 import type { Post, PostStatus } from '@/types/posts'
 import { toLocalParts } from './postSchedule.ts'
 import {
@@ -102,8 +103,8 @@ describe('planSetDate', () => {
     expect(plan.changes.map((c) => c.post.id)).toEqual(['a'])
     expect(plan.skipped).toEqual(
       expect.arrayContaining([
-        { count: 1, reason: 'already scheduled' },
-        { count: 1, reason: 'already published' },
+        { count: 1, reason: 'scheduled' },
+        { count: 1, reason: 'published' },
       ]),
     )
   })
@@ -135,7 +136,7 @@ describe('planSetTime', () => {
   it('skips posts with no date instead of inventing one', () => {
     const plan = planSetTime([post('a', 'draft', null)], '08:15')
     expect(plan.changes).toHaveLength(0)
-    expect(plan.skipped).toEqual([{ count: 1, reason: 'have no date yet' }])
+    expect(plan.skipped).toEqual([{ count: 1, reason: 'undated' }])
   })
 })
 
@@ -149,7 +150,7 @@ describe('planClearDate', () => {
       expect.objectContaining({ scheduled_at: null }),
     ])
     expect(plan.changes[0].post.id).toBe('a')
-    expect(plan.skipped).toEqual([{ count: 1, reason: 'already scheduled' }])
+    expect(plan.skipped).toEqual([{ count: 1, reason: 'scheduled' }])
   })
 
   it('ignores posts that have no date to clear', () => {
@@ -172,12 +173,12 @@ describe('planDelete', () => {
 
 describe('describeResult', () => {
   it('reads as one line covering both halves', () => {
-    expect(describeResult(3, [{ count: 2, reason: 'already scheduled' }])).toBe(
-      '3 posts updated · 2 already scheduled',
-    )
+    expect(
+      describeResult(i18next.t, 3, [{ count: 2, reason: 'scheduled' }]),
+    ).toBe('3 posts updated · 2 already scheduled')
   })
 
   it('says nothing about skips when there were none', () => {
-    expect(describeResult(1, [])).toBe('1 post updated')
+    expect(describeResult(i18next.t, 1, [])).toBe('1 post updated')
   })
 })

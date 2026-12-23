@@ -8,8 +8,11 @@
  * without a request: nothing pasted, and a bare host with no scheme.
  */
 
+/** Why a link can't be sent: worded by `content.webPage.problem`. */
+export type PageUrlProblem = 'empty' | 'invalid' | 'scheme'
+
 export type PageUrlCheck =
-  { ok: true; url: string } | { ok: false; error: string }
+  { ok: true; url: string } | { ok: false; problem: PageUrlProblem }
 
 /**
  * The URL to submit, or why this one can't be.
@@ -22,7 +25,7 @@ export type PageUrlCheck =
  */
 export function checkPageUrl(input: string): PageUrlCheck {
   const trimmed = input.trim()
-  if (trimmed === '') return { ok: false, error: 'Paste a link first.' }
+  if (trimmed === '') return { ok: false, problem: 'empty' }
 
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)
     ? trimmed
@@ -32,16 +35,16 @@ export function checkPageUrl(input: string): PageUrlCheck {
   try {
     parsed = new URL(withScheme)
   } catch {
-    return { ok: false, error: "That doesn't look like a web address." }
+    return { ok: false, problem: 'invalid' }
   }
 
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return { ok: false, error: 'Only http and https links can be read.' }
+    return { ok: false, problem: 'scheme' }
   }
   // A host with no dot is either a typo or something on this machine's own
   // network, which the backend refuses anyway (`netguard`).
   if (!parsed.hostname.includes('.')) {
-    return { ok: false, error: "That doesn't look like a web address." }
+    return { ok: false, problem: 'invalid' }
   }
 
   return { ok: true, url: parsed.href }

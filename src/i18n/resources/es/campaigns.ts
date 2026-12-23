@@ -10,9 +10,51 @@ export const campaigns: Translation['campaigns'] = {
     },
     use: 'Usar',
     activate: 'Activar',
+    activateLabel: 'Activar {{name}} para esta campaña',
+    postTypesLabel: '{{name}}: tipos de publicación',
+    useLabel: 'Usar {{name}} en lugar del marcador provisional',
+    noneActive: 'Ninguna cuenta activa: esta campaña no tiene dónde publicar.',
+    summary: '{{accounts}} con {{postTypes}}.',
+    accountCount_one: '{{formatted}} cuenta activa',
+    accountCount_other: '{{formatted}} cuentas activas',
+    placeholders_one: '{{formatted}} de ellas aún no tiene una cuenta detrás.',
+    placeholders_other:
+      '{{formatted}} de ellas aún no tienen una cuenta detrás.',
+    noPostTypes: 'Ningún tipo de publicación seleccionado',
+    noPostTypesAccount:
+      'Ningún tipo de publicación seleccionado: esta cuenta no publicará nada.',
+    noPostTypesPlatform:
+      'Ningún tipo de publicación seleccionado: esta plataforma no publicará nada.',
+    found_one: 'Cuenta disponible.',
+    found_other: 'Cuentas disponibles.',
+    foundInside_one: 'Cuenta disponible: abre la fila para usarla.',
+    foundInside_other: 'Cuentas disponibles: abre la fila para usar una.',
+    notConnected: 'Ninguna cuenta conectada.',
+    addPlaceholder:
+      'Ninguna cuenta conectada: añádela como marcador provisional.',
+    deactivateAccount: 'Desactivar cuenta',
+    deactivatePlatform: 'Desactivar plataforma',
+    staysConnected: 'La cuenta sigue conectada al espacio de trabajo.',
+    removesPlatform: 'Quita esta plataforma de la campaña.',
   },
   platforms: {
     deactivateAll: 'Desactivar todas',
+    none: 'No hay plataformas disponibles',
+    noneSelected:
+      'Ninguna plataforma seleccionada: esta campaña no tiene dónde publicar.',
+    summary: '{{platforms}} con {{postTypes}}.',
+    platformCount_one: '{{formatted}} plataforma añadida',
+    platformCount_other: '{{formatted}} plataformas añadidas',
+    postTypeCount_one: '{{formatted}} tipo de publicación',
+    postTypeCount_other: '{{formatted}} tipos de publicación',
+    postTypesChosen_one: '{{chosen}} de {{formatted}} tipo de publicación',
+    postTypesChosen_other: '{{chosen}} de {{formatted}} tipos de publicación',
+    postTypesAvailable_one: '{{formatted}} tipo de publicación disponible',
+    postTypesAvailable_other: '{{formatted}} tipos de publicación disponibles',
+    manualOnly: 'Solo publicación manual',
+    notConnected: 'Sin conectar al espacio de trabajo.',
+    add: 'Añadir {{platform}}',
+    addToCampaign: 'Añadir {{platform}} a la campaña',
   },
   create: {
     title: 'Nueva campaña',
@@ -44,6 +86,51 @@ export const campaigns: Translation['campaigns'] = {
     clear: 'Borrar selección',
     deleted_one: '{{formatted}} publicación eliminada',
     deleted_other: '{{formatted}} publicaciones eliminadas',
+    updated_one: '{{formatted}} publicación actualizada',
+    updated_other: '{{formatted}} publicaciones actualizadas',
+    skipped: {
+      scheduled_one: '{{formatted}} ya programada',
+      scheduled_other: '{{formatted}} ya programadas',
+      published_one: '{{formatted}} ya publicada',
+      published_other: '{{formatted}} ya publicadas',
+      undated_one: '{{formatted}} todavía sin fecha',
+      undated_other: '{{formatted}} todavía sin fecha',
+    },
+    dialog: {
+      date: {
+        title: 'Cambiar la fecha de publicación',
+        field: 'Nueva fecha',
+        placeholder: 'Elige una fecha',
+        help: 'Cada publicación conserva su hora. Las que aún no tienen fecha quedan a las 09:00.',
+      },
+      time: {
+        title: 'Cambiar la hora de publicación',
+        field: 'Nueva hora ({{zone}})',
+        help: 'Cada publicación conserva su fecha. Las que no tienen fecha se quedan como están.',
+      },
+      unschedule: {
+        title: 'Desprogramar publicaciones',
+        body: 'Se borran la fecha y la hora de publicación. Las publicaciones quedan como borradores y no salen hasta que se vuelvan a programar.',
+      },
+      delete: {
+        title: 'Eliminar publicaciones',
+        body: 'Estas publicaciones se eliminan de Ogen de forma permanente. Esta acción no se puede deshacer.',
+        confirm: 'Eliminar publicaciones',
+      },
+      moved_one: 'Se moverá {{formatted}} publicación.',
+      moved_other: 'Se moverán {{formatted}} publicaciones.',
+      noneMoved: 'No se moverá ninguna publicación.',
+      unscheduled_one: 'Se desprogramará {{formatted}} publicación.',
+      unscheduled_other: 'Se desprogramarán {{formatted}} publicaciones.',
+      noneUnscheduled: 'No se desprogramará ninguna publicación.',
+      deleted_one: 'Se eliminará {{formatted}} publicación.',
+      deleted_other: 'Se eliminarán {{formatted}} publicaciones.',
+      leftAlone: 'Se quedan como están: {{reasons}}.',
+      deleteBlocked_one:
+        'Se queda como está {{formatted}} programada o publicada, que hay que cancelar antes.',
+      deleteBlocked_other:
+        'Se quedan como están {{formatted}} programadas o publicadas, que hay que cancelar antes.',
+    },
   },
   add: 'Añadir campaña',
   error: 'No se pudieron cargar las campañas',
@@ -180,8 +267,44 @@ export const campaigns: Translation['campaigns'] = {
       'Este tipo tiene {{formatted}} fases, que necesitan una fecha de fin para repartirse.',
     removedByAssistant: '{{what}} quitado por el asistente',
     undoInThread: 'DESHACER está en la conversación',
+    targets: {
+      accountsTitle: 'Cuentas y tipos de publicación',
+      platformsTitle: 'Plataformas y tipos de publicación',
+      noAccounts: 'Ninguna cuenta seleccionada',
+      noPlatforms: 'Ninguna plataforma seleccionada',
+      updateFailed: 'No se han podido actualizar las plataformas',
+    },
+    scheduling: {
+      title: 'Programación',
+      explainer:
+        'El asistente coloca cada publicación a la hora de publicación y luego la mueve un poco antes o después, para que las de una semana no caigan todas en el mismo minuto. Los días que desactivas se omiten por completo.',
+      time: 'Hora de publicación',
+      timeHelp:
+        'Las publicaciones se colocan en torno a esta hora, en esta zona, todos los días de publicación.',
+      spread: 'Margen',
+      spreadHelp:
+        'Cuánto puede alejarse una publicación de la hora de publicación.',
+      spreadNone: 'A la hora exacta',
+      spreadMinutes_one: '± {{formatted}} minuto',
+      spreadMinutes_other: '± {{formatted}} minutos',
+      spreadHours_one: '± {{formatted}} hora',
+      spreadHours_other: '± {{formatted}} horas',
+      days: 'Días de publicación',
+      everyDay: 'Se publica todos los días de la semana.',
+      skipping: 'Se omiten: {{days}}.',
+    },
     /** The Goals card's one action: it opens or closes the section. */
     goals: {
+      title: 'Objetivos',
+      off: 'Sin objetivo de publicaciones: Ogen planifica la campaña sin una cifra que alcanzar.',
+      explainer:
+        'El objetivo de publicaciones es la referencia con la que Ogen planifica: cuánto contenido redacta para la campaña y con qué mide el progreso el resumen. Tú fijas el ritmo y Ogen calcula el total de la campaña según lo que dure.',
+      posts: 'Publicaciones',
+      postsPlaceholder: 'p. ej., 3',
+      notANumber: 'Tiene que ser un número',
+      counted: 'Se cuentan',
+      everyWeek: 'Cada semana',
+      everyMonth: 'Cada mes',
       switchOn: 'Activar',
       switchOff: 'Desactivar',
       total: {
@@ -207,6 +330,18 @@ export const campaigns: Translation['campaigns'] = {
     },
     /** The Messaging card's one action, which asks the assistant. */
     messaging: {
+      title: 'Mensajes',
+      description: 'Descripción',
+      descriptionPlaceholder: '¿De qué trata esta campaña y por qué importa?',
+      keyMessages: 'Mensajes clave',
+      keyMessagesPlaceholder:
+        'Las ideas centrales que debe transmitir cada contenido.',
+      askImprove:
+        'Mejora el brief de la campaña: hazlo más conciso y más concreto.',
+      askWrite:
+        'Escribe el brief de la campaña: la descripción, la persona objetivo, los mensajes clave y las pautas de tono.',
+      askFinish:
+        'Termina el brief de la campaña: completa lo que falta ({{fields}}) y deja como está lo que ya está escrito.',
       generateBrief: 'Generar briefing',
       improveBrief: 'Mejorar briefing',
     },
@@ -235,6 +370,10 @@ export const campaigns: Translation['campaigns'] = {
     lockedUncounted:
       'Bloqueado: hay publicaciones planificadas en las fases de este tipo.',
     lockedToastTitle: 'El tipo de campaña ya no se puede cambiar',
+    required: 'El tipo de campaña es obligatorio',
+    none: 'Sin tipo',
+    noneHint:
+      'Elige uno para que el contenido de la campaña tenga un plan que seguir.',
     lockedToastBody:
       'Ya hay publicaciones planificadas en sus fases, así que se ha restablecido el tipo. Tus otros cambios siguen sin guardar.',
   },
@@ -279,6 +418,7 @@ export const campaigns: Translation['campaigns'] = {
   },
   settings: {
     record: 'El registro',
+    tags: 'Etiquetas',
     workspace: {
       title: 'Ajustes del espacio',
       body: 'Las cuentas conectadas, las personas, las integraciones y el plan pertenecen al espacio de trabajo, y todas las campañas los comparten.',
@@ -310,5 +450,163 @@ export const campaigns: Translation['campaigns'] = {
   attachFailed: {
     title: 'No se ha podido añadir a esta campaña',
     body: 'El documento se ha guardado, pero no está vinculado a la campaña.',
+  },
+  notFound: 'Campaña no encontrada',
+  types: {
+    evergreen: {
+      label: 'Atemporal',
+      description:
+        'Contenido que conserva su valor durante meses y años: guías y material de referencia.',
+    },
+    awareness: {
+      label: 'Notoriedad',
+      description:
+        'Presenta la marca a personas que todavía no se la han encontrado.',
+    },
+    engagement: {
+      label: 'Interacción',
+      description:
+        'Da al público algo a lo que responder, que compartir y por lo que volver.',
+    },
+    conversion: {
+      label: 'Conversión',
+      description:
+        'Impulsa una acción concreta: una compra, un registro, una demo, una suscripción.',
+    },
+    retention: {
+      label: 'Fidelización',
+      description:
+        'Mantén activos a los clientes actuales y ayúdales a sacar más partido a lo que tienen.',
+    },
+  },
+  briefField: {
+    description: 'descripción',
+    key_messages: 'mensajes clave',
+  },
+  unknownChannel: 'Canal desconocido',
+  attention: {
+    failedPosts_one: 'No se pudo publicar {{formatted}} publicación',
+    failedPosts_other: 'No se pudieron publicar {{formatted}} publicaciones',
+    manualPublishDue_one: '{{formatted}} publicación espera a que la publiques',
+    manualPublishDue_other:
+      '{{formatted}} publicaciones esperan a que las publiques',
+    autoPublishOverdue_one:
+      '{{formatted}} publicación no salió a la hora prevista',
+    autoPublishOverdue_other:
+      '{{formatted}} publicaciones no salieron a la hora prevista',
+    notPublished_one: '{{formatted}} publicación no llegó a publicarse',
+    notPublished_other: '{{formatted}} publicaciones no llegaron a publicarse',
+    plannedTodayUnscheduled_one:
+      '{{formatted}} publicación prevista para hoy sigue sin programar',
+    plannedTodayUnscheduled_other:
+      '{{formatted}} publicaciones previstas para hoy siguen sin programar',
+    pipelineGap: 'Nada programado para los próximos 7 días',
+    slotCollision_one:
+      '{{formatted}} publicación comparte hora en {{channels}}',
+    slotCollision_other:
+      '{{formatted}} publicaciones comparten hora en {{channels}}',
+    accountMissing_one:
+      '{{channel}} tiene {{formatted}} publicación programada, pero ninguna cuenta conectada',
+    accountMissing_other:
+      '{{channel}} tiene {{formatted}} publicaciones programadas, pero ninguna cuenta conectada',
+    accountsMissing_one:
+      '{{formatted}} publicación programada en {{channels}} no tiene cuenta conectada',
+    accountsMissing_other:
+      '{{formatted}} publicaciones programadas en {{channels}} no tienen cuenta conectada',
+    accountInactive: 'La cuenta de {{channel}} está inactiva',
+    accountsInactive: 'Las cuentas de {{channels}} están inactivas',
+    noConnectedChannel: 'Ningún canal tiene una cuenta conectada',
+    noPostTypes: 'Ningún tipo de publicación seleccionado para {{channels}}',
+    droppedScheduled_one:
+      '{{formatted}} publicación está programada en {{channel}}, que ya no es un canal de la campaña',
+    droppedScheduled_other:
+      '{{formatted}} publicaciones están programadas en {{channel}}, que ya no es un canal de la campaña',
+    droppedScheduledSeveral_one:
+      '{{formatted}} publicación programada va a canales que la campaña ya no incluye: {{channels}}',
+    droppedScheduledSeveral_other:
+      '{{formatted}} publicaciones programadas van a canales que la campaña ya no incluye: {{channels}}',
+    dropped_one:
+      '{{formatted}} publicación va a {{channel}}, que ya no es un canal de la campaña',
+    dropped_other:
+      '{{formatted}} publicaciones van a {{channel}}, que ya no es un canal de la campaña',
+    droppedSeveral_one:
+      '{{formatted}} publicación va a canales que la campaña ya no incluye: {{channels}}',
+    droppedSeveral_other:
+      '{{formatted}} publicaciones van a canales que la campaña ya no incluye: {{channels}}',
+    outsideDates_one:
+      '{{formatted}} publicación está programada fuera de las fechas de la campaña',
+    outsideDates_other:
+      '{{formatted}} publicaciones están programadas fuera de las fechas de la campaña',
+    postTypeDropped_one:
+      '{{formatted}} publicación usa un tipo que la campaña ya no incluye',
+    postTypeDropped_other:
+      '{{formatted}} publicaciones usan un tipo que la campaña ya no incluye',
+    phaseOrphaned_one:
+      '{{formatted}} publicación está en una fase que el plan «{{type}}» no tiene',
+    phaseOrphaned_other:
+      '{{formatted}} publicaciones están en una fase que el plan «{{type}}» no tiene',
+    briefEmpty: 'El brief está sin rellenar',
+    briefPartial: 'Al brief le falta: {{fields}}',
+    noDates: 'La campaña no tiene fechas',
+    noEndDate: 'Fija una fecha de fin para planificar esta campaña',
+    noChannels: 'Ningún canal seleccionado',
+    readyNotScheduled_one:
+      '{{formatted}} publicación está lista pero sin programar',
+    readyNotScheduled_other:
+      '{{formatted}} publicaciones están listas pero sin programar',
+    nothingScheduled_one: '{{formatted}} borrador, nada programado todavía',
+    nothingScheduled_other: '{{formatted}} borradores, nada programado todavía',
+    channelUncovered: 'Todavía no hay publicaciones para {{channels}}',
+    behindPace:
+      'Ha pasado el {{elapsed}} de la campaña y se ha publicado el {{done}}',
+    endedOpenItems_one:
+      'La campaña terminó con {{formatted}} publicación sin publicar',
+    endedOpenItems_other:
+      'La campaña terminó con {{formatted}} publicaciones sin publicar',
+    staleDrafts_one: '{{formatted}} borrador sin tocar desde hace dos semanas',
+    staleDrafts_other:
+      '{{formatted}} borradores sin tocar desde hace dos semanas',
+    action: {
+      reviewPosts: 'Revisar publicaciones',
+      publishNow: 'Publicar ahora',
+      checkPosts: 'Comprobar publicaciones',
+      schedulePosts: 'Programar publicaciones',
+      connectAccounts: 'Conectar cuentas',
+      connectAccount: 'Conectar una cuenta',
+      reconnect: 'Volver a conectar',
+      choosePostTypes: 'Elegir tipos de publicación',
+      reassignPosts: 'Reasignar publicaciones',
+      startBrief: 'Empezar el brief',
+      completeBrief: 'Completar el brief',
+      setEndDate: 'Fijar fecha de fin',
+      addPosts: 'Añadir publicaciones',
+      reviewDrafts: 'Revisar borradores',
+    },
+  },
+  checks: {
+    dates: 'Fechas de la campaña',
+    datesFrom: 'Desde el {{date}}, sin fecha de fin',
+    endDateNeeded: 'La campaña necesita una fecha de fin',
+    endDateNeededDetail_one:
+      'Su tipo tiene {{formatted}} fase, que se reparte entre las fechas de inicio y de fin.',
+    endDateNeededDetail_other:
+      'Su tipo tiene {{formatted}} fases, que se reparten entre las fechas de inicio y de fin.',
+    datesIncomplete: 'Las fechas de la campaña están incompletas',
+    datesIncompleteDetail:
+      'Solo está fijado el final; el inicio delimita el calendario.',
+    noDates: 'Fechas de la campaña sin fijar',
+    noDatesDetail:
+      'Las fechas delimitan la campaña: la programación y el ritmo se miden con ellas.',
+    channels: 'Canales',
+    noChannelsDetail:
+      'Los canales deciden dónde publica esta campaña y qué formatos puede usar.',
+    notConnected: 'Ninguna cuenta conectada para {{channels}}',
+    notConnectedDetail:
+      'Un canal necesita una cuenta conectada antes de poder publicar en él.',
+    noPostTypesDetail:
+      'Los tipos de publicación le dicen a Ogen qué escribir: un texto, una imagen, un carrusel.',
+    publishing: 'Publica en {{channels}}',
+    publishingPartly:
+      'Publica en {{channels}} ({{notReady}} de {{total}} sin preparar)',
   },
 }
