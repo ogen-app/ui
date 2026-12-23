@@ -5,7 +5,7 @@ import {
 } from '@/services/api/campaigns'
 import { queryAssetIds } from '@/services/api/content'
 import { campaignKey } from '@/hooks/useCampaigns'
-import { isActiveWorkspace } from '@/lib/activeWorkspace'
+import { getActiveWorkspaceId, isActiveWorkspace } from '@/lib/activeWorkspace'
 import { seedsWholeBank } from '@/lib/campaignSources'
 import { queryClient } from '@/lib/queryClient'
 import type { Campaign } from '@/types/campaigns'
@@ -98,7 +98,8 @@ function staleLists(): void {
  *
  * `workspaceId` names the campaign's workspace, for an upload that may finish
  * after the tab has switched away from it. The write still lands there, but
- * not in the cache, which by then is another workspace's.
+ * not in the cache, which by then is another workspace's. A tab with no pin
+ * can't tell, so there the campaigns are only marked stale.
  */
 export async function addToCampaign(
   campaignId: string,
@@ -117,6 +118,9 @@ export async function addToCampaign(
     )
     if (isActiveWorkspace(workspaceId)) {
       land(campaign)
+      staleLists()
+    } else if (getActiveWorkspaceId() === null) {
+      void queryClient.invalidateQueries({ queryKey: ['campaigns'] })
       staleLists()
     }
     return true

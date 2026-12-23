@@ -1,6 +1,6 @@
 import { addPostAssets, getPost, removePostAsset } from '@/services/api/posts'
 import { postKey } from '@/hooks/usePost'
-import { isActiveWorkspace } from '@/lib/activeWorkspace'
+import { getActiveWorkspaceId, isActiveWorkspace } from '@/lib/activeWorkspace'
 import { landSavedPost } from '@/lib/postCache'
 import { queryClient } from '@/lib/queryClient'
 import { toast } from '@/stores/toastStore'
@@ -130,7 +130,9 @@ function repairSources(postId: string): void {
  *
  * `workspaceId` names the post's workspace, for an upload that may finish after
  * the tab has switched away. Then the cache is left alone: it is another
- * workspace's by that point, and has no such post to land or repair.
+ * workspace's by that point, and has no such post to land or repair. A tab
+ * with no pin can't tell, so a post it holds is read again rather than given
+ * the answer.
  */
 export function attachToPost(
   postId: string,
@@ -138,9 +140,14 @@ export function attachToPost(
   workspaceId?: string,
 ): Promise<void> {
   return addPostAssets(postId, assetIds, workspaceId)
-    .then((post) =>
-      isActiveWorkspace(workspaceId) ? landPostSources(post) : undefined,
-    )
+    .then((post) => {
+      if (isActiveWorkspace(workspaceId)) return landPostSources(post)
+      if (
+        getActiveWorkspaceId() === null &&
+        queryClient.getQueryData(postKey(postId))
+      )
+        repairSources(postId)
+    })
     .catch((error: unknown) => {
       toast.error('Unable to add this to the post', {
         description:
