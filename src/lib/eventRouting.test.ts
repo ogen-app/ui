@@ -8,7 +8,8 @@ import {
   RECONCILE_FILTERS,
 } from './eventRouting'
 import { localWriteKey, postAttachmentsKey } from './queryKeys'
-import type { AppEvent } from '@/types/events'
+import type { AppEvent, EventSubject } from '@/types/events'
+import eventRoutingSource from './eventRouting.ts?raw'
 
 const event = (
   topic: string,
@@ -315,6 +316,75 @@ describe('invalidationsFor', () => {
       invalidationsFor(event('entity:post:p1', 'post_teleported')),
     ).toEqual([])
     expect(invalidationsFor(event('job:j1', 'anything'))).toEqual([])
+  })
+})
+
+describe('RECONCILE_FILTERS', () => {
+  /** One topic per kind of subject; the type fails on a kind left out. */
+  const TOPICS: Record<EventSubject['kind'], string[]> = {
+    post: ['entity:post:p1'],
+    campaign: ['entity:campaign:c1'],
+    asset: ['entity:asset:a1'],
+    zernioAccount: ['entity:zernio_account:z1'],
+    zernioSync: ['zernio:sync'],
+    ideaLists: ['entity:ideas:list'],
+    savedViews: ['entity:saved_views:ideas', 'entity:saved_views:assets'],
+    plan: ['entity:billing:t1'],
+    brandDistill: ['entity:brand_distill:r1'],
+    unknown: ['job:j1'],
+  }
+
+  /**
+   * Every event type the router matches on, read off its source, so a new
+   * case is walked here without anybody remembering to list it.
+   */
+  const TYPES = [
+    ...new Set(
+      [...eventRoutingSource.matchAll(/'([a-z_]+(?:\.[a-z_]+)+)'/g)].map(
+        (m) => m[1],
+      ),
+    ),
+    // Matched by prefix, so never spelled out there.
+    'zernio.account.updated',
+  ]
+
+  it('cover every target an event can have', async () => {
+    // The stream has no replay: a target missing here stays stale for good
+    // when its event falls in a gap.
+    expect(TYPES).toContain('assistant.completed')
+    const client = new QueryClient()
+    const targets = Object.values(TOPICS)
+      .flat()
+      .flatMap((topic) =>
+        TYPES.flatMap((type) => invalidationsFor(event(topic, type))),
+      )
+    // A filter that names no key matches by shape: a campaign's post list.
+    const postList = ['campaigns', 'c1', 'posts']
+    for (const target of targets) {
+      if (!target.queryKey)
+        expect(target.predicate?.({ queryKey: postList } as never)).toBe(true)
+      client.setQueryData(target.queryKey ?? postList, {})
+    }
+
+    await Promise.all(
+      RECONCILE_FILTERS.map((filters) => client.invalidateQueries(filters)),
+    )
+
+    const missed = client
+      .getQueryCache()
+      .getAll()
+      .filter((query) => !query.state.isInvalidated)
+      .map((query) => query.queryKey)
+    expect(missed).toEqual([])
+  })
+
+  it('leave the starter questions alone, which no event moves', () => {
+    const client = new QueryClient()
+    const key = ['brandDistills', 'starter-questions']
+    client.setQueryData(key, [])
+    for (const filters of RECONCILE_FILTERS)
+      void client.invalidateQueries(filters)
+    expect(client.getQueryState(key)?.isInvalidated).toBe(false)
   })
 })
 

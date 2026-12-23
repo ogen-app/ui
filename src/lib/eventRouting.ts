@@ -7,7 +7,11 @@ import { ASSET_VIEWS_KEY, IDEA_VIEWS_KEY } from '@/hooks/useSavedViews'
 import { PLATFORMS_KEY } from '@/hooks/usePlatforms'
 import { ENTITLEMENTS_KEY } from '@/hooks/useEntitlements'
 import { BILLING_KEY } from '@/hooks/useBilling'
-import { DISTILL_LIST_KEY, distillRunKey } from '@/hooks/useBrandDistill'
+import {
+  DISTILL_LIST_KEY,
+  DISTILLS_KEY,
+  distillRunKey,
+} from '@/hooks/useBrandDistill'
 import { ZERNIO_ACCOUNTS_KEY, ZERNIO_HEALTH_KEY } from '@/hooks/useZernio'
 import { ASSISTANT_THREADS_KEY } from '@/hooks/useAssistantThreads'
 import { localRunKey } from '@/lib/localRuns'
@@ -392,13 +396,17 @@ export function heldByLocalWrite(
  * There is no replay — the server holds no log — so a reconnect can't ask what
  * it missed, and the gap has no upper bound. The only correct move is to assume
  * everything the stream covers is stale. This list is therefore the union of
- * every target above, and it has to be updated alongside them.
+ * every target above, and it has to be updated alongside them — a test walks
+ * every event through `invalidationsFor` and fails on a target left out.
  *
  * Deliberately not `invalidateQueries()` with no filter: that would sweep in
  * settings, tags and the session, none of which this stream reports on.
  */
 export const RECONCILE_FILTERS: QueryFilters[] = [
   { queryKey: ['post'] },
+  // Outside the post's own key, so an autosave doesn't refetch them.
+  { queryKey: ['postVersions'] },
+  { queryKey: ['postNotes'] },
   // Covers the list and every open document — `assetKey` nests under it.
   { queryKey: ASSETS_KEY },
   { queryKey: ['postAssessment'] },
@@ -412,4 +420,8 @@ export const RECONCILE_FILTERS: QueryFilters[] = [
   // A checkout or a plan change that landed while the stream was down.
   { queryKey: ENTITLEMENTS_KEY },
   { queryKey: BILLING_KEY },
+  // A brand read that finished meanwhile. The runs and their list, not the
+  // starter questions beside them, which no event moves.
+  { queryKey: [...DISTILLS_KEY, 'run'] },
+  { queryKey: DISTILL_LIST_KEY },
 ]
