@@ -144,6 +144,19 @@ describe('the newest turn', () => {
     expect(el.scrollTop).toBe(100)
   })
 
+  it('isn’t gone to when older turns load during a reply', async () => {
+    const { container } = await renderWithProviders(<AssistantPanel />)
+    const { el, scrollTo } = measure(container)
+    setTurns([asked, reply('a1', 'One')])
+    scrollTo(100)
+    setTurns([
+      { id: 'm0', role: 'user', content: 'Earlier' },
+      asked,
+      reply('a1', 'One'),
+    ])
+    expect(el.scrollTop).toBe(100)
+  })
+
   it('is gone to when the user sends one, wherever they were', async () => {
     const { container } = await renderWithProviders(<AssistantPanel />)
     const { el, scrollTo } = measure(container)
