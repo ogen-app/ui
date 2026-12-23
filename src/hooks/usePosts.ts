@@ -5,7 +5,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   clonePost,
@@ -241,8 +241,12 @@ export function useAddPost(campaignId: string) {
 export function useAddPostTo() {
   const createPost = useCreatePost()
   const navigate = useNavigate()
+  // One post per press: a double click lands before the button can redraw.
+  const creating = useRef(false)
   return useCallback(
     (campaignId: string, day?: Date) => {
+      if (creating.current) return
+      creating.current = true
       const scheduled_at = day ? atDefaultTime(day) : undefined
       createPost.mutate(
         { campaign_id: campaignId, scheduled_at },
@@ -252,6 +256,9 @@ export function useAddPostTo() {
               to: '/campaigns/$campaignId/posts/$postId',
               params: { campaignId, postId: post.id },
             })
+          },
+          onSettled: () => {
+            creating.current = false
           },
         },
       )
