@@ -4,8 +4,14 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react'
-import { useDeletePost, useUpdatePost } from '@/hooks/usePosts'
+import { useQueryClient } from '@tanstack/react-query'
+import {
+  refreshAfterDelete,
+  useDeletePost,
+  useUpdatePost,
+} from '@/hooks/usePosts'
 import type { BulkPlan } from '@/lib/bulkPostEdits'
+import { invalidateCampaignPosts } from '@/lib/postCache'
 import { postToPayload } from '@/services/api/posts'
 import type { Post } from '@/types/posts'
 
@@ -23,10 +29,17 @@ export function useBulkPostActions(
   campaignId: string,
   setSelectedIds: Dispatch<SetStateAction<Set<string>>>,
 ) {
+  const qc = useQueryClient()
+  // The bar's own delete dialog, for one post.
   const { mutateAsync: deletePost, isPending: deleting } =
     useDeletePost(campaignId)
-  const { mutateAsync: updatePost, isPending: applying } =
-    useUpdatePost(campaignId)
+  const { mutateAsync: deleteOne } = useDeletePost(campaignId, {
+    partOfSweep: true,
+  })
+  const { mutateAsync: updatePost, isPending: applying } = useUpdatePost(
+    campaignId,
+    { partOfSweep: true },
+  )
   // The mutations' own pending flags follow the latest call only, so one that
   // finishes before an earlier one would free the bar mid-sweep. Each sweep
   // counts itself in and out instead.
@@ -51,17 +64,19 @@ export function useBulkPostActions(
             }),
           ),
         )
+        invalidateCampaignPosts(qc, campaignId)
         return results.filter((r) => r.status === 'rejected').length
       }),
-    [updatePost, sweep],
+    [updatePost, sweep, qc, campaignId],
   )
 
   const deletePosts = useCallback(
     (targets: Post[]) =>
       sweep(async () => {
         const results = await Promise.allSettled(
-          targets.map((post) => deletePost(post.id)),
+          targets.map((post) => deleteOne(post.id)),
         )
+        refreshAfterDelete(qc, campaignId)
         const deleted = targets.filter(
           (_, i) => results[i].status === 'fulfilled',
         )
@@ -72,7 +87,7 @@ export function useBulkPostActions(
         })
         return targets.length - deleted.length
       }),
-    [deletePost, setSelectedIds, sweep],
+    [deleteOne, setSelectedIds, sweep, qc, campaignId],
   )
 
   // A delete sweep in flight must hold the bar just like an update sweep, or

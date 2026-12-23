@@ -20,6 +20,11 @@ export type BulkPlan = {
   skipped: { count: number; reason: string }[]
 }
 
+function sameMoment(a: string | null, b: string | null): boolean {
+  if (!a || !b) return !a && !b
+  return new Date(a).getTime() === new Date(b).getTime()
+}
+
 function plan(
   posts: Post[],
   next: (post: Post) => string | null | undefined,
@@ -44,7 +49,9 @@ function plan(
     }
     const scheduled_at = next(post)
     if (scheduled_at === undefined) continue
-    if (scheduled_at === post.scheduled_at) continue
+    // By moment, not by spelling: ours carries milliseconds and the server's
+    // doesn't, so the two strings never match.
+    if (sameMoment(scheduled_at, post.scheduled_at)) continue
     changes.push({ post, scheduled_at })
   }
 

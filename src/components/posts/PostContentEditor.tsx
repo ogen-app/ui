@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   type MutableRefObject,
@@ -122,6 +123,16 @@ type PostContentEditorProps = {
    * edit's Update). It also reports that text through `onContentChange`.
    */
   flushRef?: MutableRefObject<(() => string) | null>
+  /**
+   * Set to a function that hands over the keystrokes the debounce is still
+   * holding, and does nothing when there are none — so a save can call it
+   * without turning an untouched body into an edit. `usePost` calls it ahead
+   * of everything it writes, and leaving the editor hands over the same way.
+   *
+   * Not given for a live edit, whose words belong to no document until Update:
+   * handing them over on the way out would undo its Cancel.
+   */
+  draftRef?: MutableRefObject<(() => void) | null>
 }
 
 const DEFAULT_CONTENT = [{ type: 'paragraph' as const }]
@@ -145,6 +156,7 @@ export function PostContentEditor({
   telegram = false,
   plain = false,
   flushRef,
+  draftRef,
 }: PostContentEditorProps) {
   const frozen = readOnly || busy
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -316,17 +328,36 @@ export function PostContentEditor({
     if (!readyRef.current || frozen) return
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => {
+      timerRef.current = null
       const markdown = editor.blocksToMarkdownLossy()
       appliedRef.current = markdown
       onContentChange(markdown)
     }, 500)
   }, [editor, onContentChange, frozen])
 
-  useEffect(() => {
+  const handOver = useCallback(() => {
+    if (!timerRef.current) return
+    clearTimeout(timerRef.current)
+    timerRef.current = null
+    const markdown = editor.blocksToMarkdownLossy()
+    appliedRef.current = markdown
+    onContentChange(markdown)
+  }, [editor, onContentChange])
+
+  // The latest one, for the unmount below to call.
+  const leaveRef = useRef<(() => void) | null>(null)
+  useLayoutEffect(() => {
+    leaveRef.current = draftRef ? handOver : null
+    if (!draftRef) return
+    draftRef.current = handOver
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current)
+      if (draftRef.current === handOver) draftRef.current = null
     }
-  }, [])
+  }, [draftRef, handOver])
+
+  // Leaving hands over what is held rather than dropping it. A layout effect,
+  // so it runs before `usePost` flushes the post being left.
+  useLayoutEffect(() => () => leaveRef.current?.(), [])
 
   useEffect(() => {
     if (!flushRef) return
