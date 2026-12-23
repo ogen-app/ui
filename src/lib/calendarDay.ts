@@ -12,7 +12,13 @@ import type { Campaign } from '@/types/campaigns'
  */
 export function localDay(value: string): Date {
   const [y, m, d] = value.slice(0, 10).split('-').map(Number)
-  return new Date(y, m - 1, d)
+  const day = new Date(y, m - 1, d)
+  // `Date` rolls an impossible day over: month 13 is next January.
+  const real =
+    /^\d{4}-\d{2}-\d{2}/.test(value) &&
+    day.getMonth() === m - 1 &&
+    day.getDate() === d
+  return real ? day : new Date(NaN)
 }
 
 /** The campaign's window as one span, or null when it isn't fully dated. */
