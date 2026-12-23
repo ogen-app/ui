@@ -92,4 +92,5 @@ export const calendar: Translation['calendar'] = {
     workspaceListSubtitle:
       'Las publicaciones se escriben dentro de una campaña. Añade una allí y aparecerá aquí, sea cual sea la campaña a la que pertenezca.',
   },
+  saveFailed: 'No se han podido guardar tus preferencias del calendario',
 }

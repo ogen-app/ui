@@ -4,6 +4,7 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query'
+import { i18next } from '@/i18n'
 import {
   listCampaigns,
   listCampaignSummaries,
@@ -118,7 +119,7 @@ export function useCampaignSummaries() {
 export function useCreateCampaign() {
   const qc = useQueryClient()
   return useMutation({
-    meta: { errorTitle: 'Unable to create the campaign' },
+    meta: { errorTitle: i18next.t('campaigns.createFailed') },
     mutationFn: (payload: CreateCampaignPayload) => createCampaign(payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: CAMPAIGNS_KEY })

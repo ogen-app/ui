@@ -3,7 +3,6 @@ import folderEmptyImage from '@/assets/illustrations/folder-empty.webp'
 
 type PageGridEmptyStateProps = {
   image?: string
-  imageAlt?: string
   title: string
   subtitle?: string
   actions?: ReactNode
@@ -11,7 +10,6 @@ type PageGridEmptyStateProps = {
 
 export function PageGridEmptyState({
   image = folderEmptyImage,
-  imageAlt = 'Empty state',
   title,
   subtitle,
   actions,
@@ -28,7 +26,8 @@ export function PageGridEmptyState({
       >
         <div className="flex flex-col gap-5 justify-center items-center">
           <div className={'mb-5'}>
-            <img src={image} alt={imageAlt} className="w-40 h-auto" />
+            {/* Decoration: the title says what the picture does. */}
+            <img src={image} alt="" className="w-40 h-auto" />
           </div>
           <div className="text-tertiary-foreground text-center space-y-2">
             <div

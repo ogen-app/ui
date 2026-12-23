@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useId, type ReactNode, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib'
 import { Backdrop } from '@/components/ui/backdrop'
@@ -134,6 +135,8 @@ export function ModalContainer({
   zIndex = 'default',
   zIndexOverride,
 }: ModalContainerProps) {
+  const { t } = useTranslation()
+  const titleId = useId()
   const modalRef = useRef<HTMLDivElement>(null)
   const previousActiveElement = useRef<Element | null>(null)
   const idRef = useRef(Symbol('modal'))
@@ -274,7 +277,7 @@ export function ModalContainer({
       zIndex={resolvedZIndex}
       role="dialog"
       aria-modal={true}
-      aria-labelledby={title ? 'modal-title' : undefined}
+      aria-labelledby={title ? titleId : undefined}
       aria-label={title ? undefined : label}
       className={cn(
         'flex',
@@ -305,7 +308,7 @@ export function ModalContainer({
         {title && (
           <div className="flex flex-col gap-1.5 px-6 py-4 border-b">
             <h2
-              id="modal-title"
+              id={titleId}
               className="font-semibold text-foreground leading-7"
             >
               {title}
@@ -320,10 +323,9 @@ export function ModalContainer({
             size="smIcon"
             onClick={onClose}
             className="absolute top-4 right-4"
-            aria-label="Close modal"
+            aria-label={t('common.close')}
           >
             <XIcon className="size-5" />
-            <span className="sr-only">Close</span>
           </Button>
         )}
 

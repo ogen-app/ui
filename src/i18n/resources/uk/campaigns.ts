@@ -412,4 +412,10 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
       confirm: 'Видалити кампанію',
     },
   },
+  accountsSaveFailed: 'Не вдалося зберегти акаунти кампанії',
+  createFailed: 'Не вдалося створити кампанію',
+  attachFailed: {
+    title: 'Не вдалося додати до цієї кампанії',
+    body: 'Документ збережено, але до кампанії його не додано.',
+  },
 }

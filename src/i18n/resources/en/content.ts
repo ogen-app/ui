@@ -554,6 +554,7 @@ export const content = {
    * row first.
    */
   tagging: {
+    failed: 'Unable to tag those documents',
     action: 'Tag',
     title_one: 'Tag this document',
     title_other: 'Tag {{count}} documents',
@@ -571,4 +572,5 @@ export const content = {
     done_one: '{{count}} document updated',
     done_other: '{{count}} documents updated',
   },
+  updateFailed: 'Unable to update asset',
 }

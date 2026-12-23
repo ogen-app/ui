@@ -96,4 +96,5 @@ export const calendar: UkrainianTranslation['calendar'] = {
     workspaceListSubtitle:
       'Дописи створюються всередині кампанії. Додайте допис там — і він зʼявиться тут, хоч би до якої кампанії належав.',
   },
+  saveFailed: 'Не вдалося зберегти налаштування календаря',
 }

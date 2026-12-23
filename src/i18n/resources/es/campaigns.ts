@@ -305,4 +305,10 @@ export const campaigns: Translation['campaigns'] = {
       confirm: 'Eliminar campaña',
     },
   },
+  accountsSaveFailed: 'No se han podido guardar las cuentas de la campaña',
+  createFailed: 'No se ha podido crear la campaña',
+  attachFailed: {
+    title: 'No se ha podido añadir a esta campaña',
+    body: 'El documento se ha guardado, pero no está vinculado a la campaña.',
+  },
 }

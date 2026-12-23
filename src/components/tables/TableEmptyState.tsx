@@ -5,8 +5,6 @@ import { FunnelSimpleIcon } from '@phosphor-icons/react'
 import { useTranslation } from 'react-i18next'
 
 type TableEmptyStateProps = {
-  message?: string
-  actionLabel?: string
   onAction?: () => void
   className?: string
 }
@@ -22,19 +20,15 @@ export function TableEmptyState({ onAction, className }: TableEmptyStateProps) {
     >
       <div className="flex flex-col gap-5 justify-center items-center">
         <div className={'mb-5'}>
-          <img
-            src={portfolioEmptyImage}
-            alt="Nothing left to view"
-            className="w-40 h-auto"
-          />
+          <img src={portfolioEmptyImage} alt="" className="w-40 h-auto" />
         </div>
         <div className="text-tertiary-foreground text-center space-y-2">
           <div
             className={'text-2xl/8 text-foreground font-display font-medium'}
           >
-            Nothing left to view
+            {t('tables.empty.title')}
           </div>
-          <div>Try to relax your filtration criteria</div>
+          <div>{t('tables.empty.body')}</div>
         </div>
         {onAction ? (
           <Button variant={'defaultInverted'} onClick={onAction}>

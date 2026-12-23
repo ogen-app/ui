@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { ComponentProps, ReactNode } from 'react'
 import * as ToastPrimitives from '@radix-ui/react-toast'
 import { cva, type VariantProps } from 'class-variance-authority'
@@ -187,10 +188,11 @@ function ToastClose({
   className,
   ...props
 }: ComponentProps<typeof ToastPrimitives.Close>) {
+  const { t } = useTranslation()
   return (
     <ToastPrimitives.Close
       data-slot="toast-close"
-      aria-label="Dismiss"
+      aria-label={t('common.dismiss')}
       className={cn(
         'ml-auto shrink-0 rounded-sm p-1 text-tertiary-foreground transition-colors hover:text-foreground',
         className,

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useTranslation } from 'react-i18next'
 import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/lib'
@@ -88,7 +89,7 @@ function formatDisplay(d: Date, locale: string): string {
 function DatePicker({
   value,
   onChange,
-  placeholder = 'Pick a date',
+  placeholder,
   disabled,
   className,
   id,
@@ -106,6 +107,7 @@ function DatePicker({
   // The trigger's label is a formatted date and nothing else here reads the
   // catalogue, so this is what re-renders it when the language changes.
   const locale = useLocale()
+  const { t } = useTranslation()
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -125,7 +127,9 @@ function DatePicker({
                 selected ? 'text-foreground' : 'text-tertiary-foreground',
               )}
             >
-              {selected ? formatDisplay(selected, locale) : placeholder}
+              {selected
+                ? formatDisplay(selected, locale)
+                : (placeholder ?? t('common.pickDate'))}
             </span>
             <CalendarDotsIcon className="size-4 text-tertiary-foreground" />
           </>

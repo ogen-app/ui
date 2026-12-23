@@ -65,8 +65,6 @@ export type VirtualTableProps<TData extends Record<string, unknown>> = {
   overscan?: number
   showFooter?: boolean
   fillHeight?: boolean
-  emptyStateMessage?: string
-  emptyStateActionLabel?: string
   onEmptyStateAction?: () => void
   /** Drawn instead of the generic empty state, for a table that can say why. */
   emptyState?: ReactNode

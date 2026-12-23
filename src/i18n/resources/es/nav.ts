@@ -44,4 +44,14 @@ export const nav: Translation['nav'] = {
     activity: 'Actividad',
     settings: 'Ajustes',
   },
+  sidebar: 'Barra lateral',
+  sidebarDescription: 'Muestra la barra lateral en el móvil.',
+  toggleSidebar: 'Mostrar u ocultar la barra lateral',
+  live: {
+    catchingUp: 'Poniéndose al día…',
+    catchingUpDetail: 'Actualizando lo que cambió mientras no había conexión.',
+    reconnecting: 'Reconectando…',
+    reconnectingDetail:
+      'No llegan actualizaciones en directo. Lo que ves puede estar desactualizado.',
+  },
 }

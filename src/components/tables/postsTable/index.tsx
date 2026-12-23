@@ -46,9 +46,6 @@ type PostsTableProps = {
    */
   onShowWarnings: (postId: string) => void
   warningsOpenFor?: string | null
-  emptyStateMessage?: string
-  emptyStateActionLabel?: string
-  onEmptyStateAction?: () => void
   loading?: boolean
   /** Ids currently ticked. Omitted entirely turns the select column off. */
   selectedIds?: Set<string>
@@ -167,9 +164,6 @@ function PostsTableComponent({
   onDelete,
   onShowWarnings,
   warningsOpenFor = null,
-  emptyStateMessage,
-  emptyStateActionLabel,
-  onEmptyStateAction,
   loading = false,
   selectedIds,
   selectAllLabel,
@@ -509,9 +503,6 @@ function PostsTableComponent({
       overscan={5}
       showFooter={false}
       fillHeight={false}
-      emptyStateMessage={emptyStateMessage ?? t('postsTable.noPosts')}
-      emptyStateActionLabel={emptyStateActionLabel}
-      onEmptyStateAction={onEmptyStateAction}
       loading={loading}
       groupOf={groupOf}
       listKeys={listKeys}

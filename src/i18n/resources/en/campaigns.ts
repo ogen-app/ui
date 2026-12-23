@@ -352,4 +352,10 @@ export const campaigns = {
       confirm: 'Delete campaign',
     },
   },
+  accountsSaveFailed: "Couldn't save the campaign's accounts",
+  createFailed: 'Unable to create the campaign',
+  attachFailed: {
+    title: 'Unable to add to this campaign',
+    body: 'The document was saved but is not attached to the campaign.',
+  },
 }

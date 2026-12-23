@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from 'react-i18next'
 import * as React from 'react'
 import * as SheetPrimitive from '@radix-ui/react-dialog'
 
@@ -61,6 +62,7 @@ function SheetContent({
   side?: 'top' | 'right' | 'bottom' | 'left' | 'fullscreen'
   ariaTitle?: string
 }) {
+  const { t } = useTranslation()
   const contentRef = React.useRef<HTMLDivElement>(null)
 
   const handleOpenAutoFocus = React.useCallback(
@@ -102,7 +104,7 @@ function SheetContent({
         {...props}
       >
         <SheetPrimitive.Title className="sr-only">
-          {ariaTitle ?? 'Sheet'}
+          {ariaTitle ?? t('common.panel')}
         </SheetPrimitive.Title>
         {children}
         {side === 'fullscreen' ? (
@@ -113,7 +115,7 @@ function SheetContent({
               className="absolute top-5 right-4 lg:top-10 lg:right-10"
             >
               <XIcon className="size-6" />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{t('common.close')}</span>
             </Button>
           </SheetPrimitive.Close>
         ) : (
@@ -124,7 +126,7 @@ function SheetContent({
               className="absolute top-3 right-3 lg:top-8 lg:right-8"
             >
               <XIcon className="size-5" />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{t('common.close')}</span>
             </Button>
           </SheetPrimitive.Close>
         )}

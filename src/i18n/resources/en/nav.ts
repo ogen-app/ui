@@ -104,4 +104,15 @@ export const nav = {
     activity: 'Activity',
     settings: 'Settings',
   },
+  sidebar: 'Sidebar',
+  sidebarDescription: 'Displays the mobile sidebar.',
+  toggleSidebar: 'Toggle sidebar',
+  /** The rail's foot, when live updates have dropped. */
+  live: {
+    catchingUp: 'Catching up…',
+    catchingUpDetail: 'Refreshing what changed while the connection was down.',
+    reconnecting: 'Reconnecting…',
+    reconnectingDetail:
+      "Not receiving live updates. What's on screen may be out of date.",
+  },
 }

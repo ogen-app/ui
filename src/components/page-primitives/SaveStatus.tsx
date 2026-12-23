@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { CloudIcon } from '@phosphor-icons/react'
 
 /**
@@ -18,15 +19,18 @@ import { CloudIcon } from '@phosphor-icons/react'
  * meant for the title or an action behind it.
  */
 export function SaveStatus({ saving }: { saving: boolean }) {
+  const { t } = useTranslation()
   if (!saving) return null
   return (
     <span
       className="flex h-8 items-center gap-1.5 px-1 text-secondary-foreground"
       role="status"
-      aria-label="Saving…"
+      aria-label={t('common.saving')}
     >
       <CloudIcon className="size-5 animate-pulse-opacity" />
-      <span className="text-xs text-tertiary-foreground">Saving…</span>
+      <span className="text-xs text-tertiary-foreground">
+        {t('common.saving')}
+      </span>
     </span>
   )
 }

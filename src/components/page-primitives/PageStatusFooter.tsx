@@ -1,5 +1,5 @@
 export type PageStatusFooterProps = {
-  message?: string
+  message: string
 }
 
 /**
@@ -19,7 +19,7 @@ export type PageStatusFooterProps = {
 const WORD =
   'font-display font-black uppercase tracking-[0.05em] opacity-50 text-senary-foreground text-center text-[140px] leading-none pt-2 whitespace-nowrap shrink-0'
 
-export function PageStatusFooter({ message = 'ERROR' }: PageStatusFooterProps) {
+export function PageStatusFooter({ message }: PageStatusFooterProps) {
   return (
     // `aria-hidden`: the band is a watermark — the page has already said what
     // happened in its own copy, and three decorative repeats of the same word

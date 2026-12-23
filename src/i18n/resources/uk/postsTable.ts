@@ -28,8 +28,6 @@ export const postsTable: UkrainianTranslation['postsTable'] = {
   notSet: 'Не заплановано',
   dateNotRecorded: 'Дату не записано',
 
-  noPosts: 'Немає дописів',
-
   selectAll: 'Вибрати всі дописи',
   selectAllCount_one: 'Вибрати {{formatted}} допис',
   selectAllCount_few: 'Вибрати всі {{formatted}} дописи',

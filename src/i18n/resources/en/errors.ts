@@ -20,4 +20,21 @@ export const errors = {
     type: 'ERROR',
     reload: 'Reload',
   },
+  /** The error page's own words, for a caller that gives it none. */
+  generic: {
+    title: 'Something went wrong',
+    message: 'An error has occurred. Please try this once more.',
+    type: 'ERROR',
+  },
+  /** Toasts for a connected account, sent by the event stream. */
+  accounts: {
+    disconnected: {
+      title: 'A social account disconnected',
+      body: "Posts scheduled to it won't publish until it's reconnected in Workspace Settings.",
+    },
+    attachFailed: {
+      title: "Couldn't connect that social account",
+      body: 'Try connecting it again from Workspace Settings.',
+    },
+  },
 }

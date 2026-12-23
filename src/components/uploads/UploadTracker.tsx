@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useLocation } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { ZIndex } from '@/config/zIndex'
@@ -17,6 +18,7 @@ import { UploadRow } from './UploadRow'
  * longer looking.
  */
 export function UploadTracker() {
+  const { t } = useTranslation()
   const all = useWorkspaceUploads()
   const clearFinished = useUploadStore((s) => s.clearFinished)
   const pathname = useLocation({ select: (l) => l.pathname })
@@ -45,10 +47,12 @@ export function UploadTracker() {
     >
       <div className="flex items-center justify-between bg-quaternary px-4 py-3">
         <span className="text-sm font-medium text-foreground">
-          {active > 0 ? `Uploading ${active}…` : 'Uploads'}
+          {active > 0
+            ? t('uploads.tray.active', { count: active })
+            : t('uploads.tray.title')}
         </span>
         <Button variant="ghost" size="sm" onClick={clearFinished}>
-          Clear
+          {t('common.clear')}
         </Button>
       </div>
       <div className="flex flex-col overflow-y-auto px-4 py-1">

@@ -434,6 +434,7 @@ export const content: Translation['content'] = {
   },
 
   tagging: {
+    failed: 'No se han podido etiquetar esos documentos',
     action: 'Etiquetar',
     title_one: 'Etiquetar este documento',
     title_other: 'Etiquetar {{count}} documentos',
@@ -451,4 +452,5 @@ export const content: Translation['content'] = {
     done_one: '{{count}} documento actualizado',
     done_other: '{{count}} documentos actualizados',
   },
+  updateFailed: 'No se ha podido actualizar el recurso',
 }

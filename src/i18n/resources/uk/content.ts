@@ -505,6 +505,7 @@ export const content: UkrainianTranslation['content'] = {
   },
 
   tagging: {
+    failed: 'Не вдалося позначити тегами ці документи',
     action: 'Позначити тегами',
     title_one: 'Позначити тегами {{count}} документ',
     title_few: 'Позначити тегами {{count}} документи',
@@ -525,4 +526,5 @@ export const content: UkrainianTranslation['content'] = {
     done_many: '{{count}} документів оновлено',
     done_other: '{{count}} документа оновлено',
   },
+  updateFailed: 'Не вдалося оновити матеріал',
 }

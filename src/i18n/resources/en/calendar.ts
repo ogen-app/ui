@@ -185,4 +185,5 @@ export const calendar = {
     workspaceListSubtitle:
       'Posts are written inside a campaign. Add one there and it will show up here, whichever campaign it belongs to.',
   },
+  saveFailed: "Couldn't save your calendar preferences",
 }

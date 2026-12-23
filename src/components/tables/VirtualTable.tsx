@@ -82,8 +82,6 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
   overscan = 5,
   showFooter = true,
   fillHeight = false,
-  emptyStateMessage,
-  emptyStateActionLabel,
   onEmptyStateAction,
   emptyState,
   loading = false,
@@ -608,13 +606,7 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
           {/* Empty state */}
           {!hasData && !loading && (
             <div className="flex flex-1 items-center justify-center w-full">
-              {emptyState ?? (
-                <TableEmptyState
-                  message={emptyStateMessage}
-                  actionLabel={emptyStateActionLabel}
-                  onAction={onEmptyStateAction}
-                />
-              )}
+              {emptyState ?? <TableEmptyState onAction={onEmptyStateAction} />}
             </div>
           )}
 

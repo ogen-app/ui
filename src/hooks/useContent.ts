@@ -376,7 +376,9 @@ export function useUpdateAsset() {
         qc.invalidateQueries({ queryKey: assetKey(id) })
         return
       }
-      toast.error(err instanceof Error ? err.message : 'Unable to update asset')
+      toast.error(
+        err instanceof Error ? err.message : i18next.t('content.updateFailed'),
+      )
     },
     mutationFn: ({
       id,
@@ -402,7 +404,7 @@ export function useUpdateAsset() {
 export function useBulkTagAssets() {
   const qc = useQueryClient()
   return useMutation({
-    meta: { errorTitle: 'Unable to tag those documents' },
+    meta: { errorTitle: i18next.t('content.tagging.failed') },
     mutationFn: (payload: BulkTagPayload) => bulkTagAssets(payload),
     onSuccess: (assets) => {
       qc.invalidateQueries({ queryKey: ASSETS_KEY })
