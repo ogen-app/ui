@@ -42,6 +42,11 @@ type UploadOptions = {
    * purpose is — the analysis is queued the moment ingestion finishes.
    */
   ideasOff?: boolean
+  /**
+   * The workspace the upload belongs to, so a recording finalized after the
+   * tab switched still lands where it was started. Absent means the tab's.
+   */
+  workspaceId?: string
 }
 
 /**
@@ -67,7 +72,10 @@ export function uploadAssetFile(
     // The upload takes a different transport but lands in the same workspace
     // as everything else this tab does (CON-147). `setRequestHeader` has to
     // come after `open`, which is why it isn't part of the options above.
-    for (const [key, value] of Object.entries(workspaceHeader(UPLOAD_URL))) {
+    const scope: Record<string, string> = opts.workspaceId
+      ? { 'X-Workspace-Id': opts.workspaceId }
+      : workspaceHeader(UPLOAD_URL)
+    for (const [key, value] of Object.entries(scope)) {
       xhr.setRequestHeader(key, value)
     }
 
@@ -153,6 +161,7 @@ export async function uploadAudioFile(
   file: File,
   opts: UploadOptions = {},
 ): Promise<UploadResult> {
+  const { workspaceId } = opts
   const failed = (code: string | undefined, error: string): UploadResult => ({
     filename: file.name,
     status: 'failed',
@@ -172,6 +181,7 @@ export async function uploadAudioFile(
           ...(opts.purpose ? { purpose: opts.purpose } : {}),
           ...(opts.ideasOff ? { ideas_off: true } : {}),
         },
+        workspaceId,
       },
     )
   } catch (err) {
@@ -187,7 +197,7 @@ export async function uploadAudioFile(
       signal: opts.signal,
     })
   } catch (err) {
-    void discard(assetId)
+    void discard(assetId, workspaceId)
     if (err instanceof StorageUploadError) {
       return failed(STORAGE_UPLOAD_FAILED_CODE, err.message)
     }
@@ -201,6 +211,7 @@ export async function uploadAudioFile(
       {
         method: 'POST',
         body: { asset_id: assetId },
+        workspaceId,
       },
     )
     return {
@@ -211,7 +222,7 @@ export async function uploadAudioFile(
     }
   } catch (err) {
     if (err instanceof ApiError) {
-      void discard(assetId)
+      void discard(assetId, workspaceId)
       return failed(audioCode(err), err.message)
     }
     throw err
@@ -241,6 +252,6 @@ function audioCode(err: ApiError): string | undefined {
 }
 
 /** Best-effort: an orphan that outlives this is a row somebody can delete. */
-function discard(assetId: string): Promise<void> {
-  return deleteAsset(assetId).catch(() => {})
+function discard(assetId: string, workspaceId?: string): Promise<void> {
+  return deleteAsset(assetId, workspaceId).catch(() => {})
 }

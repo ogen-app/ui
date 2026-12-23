@@ -1,5 +1,6 @@
 import { addPostAssets, getPost, removePostAsset } from '@/services/api/posts'
 import { postKey } from '@/hooks/usePost'
+import { isActiveWorkspace } from '@/lib/activeWorkspace'
 import { landSavedPost } from '@/lib/postCache'
 import { queryClient } from '@/lib/queryClient'
 import { toast } from '@/stores/toastStore'
@@ -126,13 +127,20 @@ function repairSources(postId: string): void {
  * that toasts everything else. A post that is already `scheduled` or
  * `published` answers 409, its sources being locked content (CON-251), and the
  * server's message is what the toast says.
+ *
+ * `workspaceId` names the post's workspace, for an upload that may finish after
+ * the tab has switched away. Then the cache is left alone: it is another
+ * workspace's by that point, and has no such post to land or repair.
  */
 export function attachToPost(
   postId: string,
   assetIds: string[],
+  workspaceId?: string,
 ): Promise<void> {
-  return addPostAssets(postId, assetIds)
-    .then(landPostSources)
+  return addPostAssets(postId, assetIds, workspaceId)
+    .then((post) =>
+      isActiveWorkspace(workspaceId) ? landPostSources(post) : undefined,
+    )
     .catch((error: unknown) => {
       toast.error('Unable to add this to the post', {
         description:
@@ -140,7 +148,7 @@ export function attachToPost(
             ? error.message
             : 'The document was saved but the post is not reading from it.',
       })
-      repairSources(postId)
+      if (isActiveWorkspace(workspaceId)) repairSources(postId)
     })
 }
 

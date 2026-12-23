@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { useBlocker } from '@tanstack/react-router'
 import { renderWithProviders } from '@/test/renderWithProviders'
 import {
   useDeleteWorkspace,
   useSwitchWorkspace,
+  useUpdateWorkspace,
   useWorkspace,
+  WORKSPACE_KEY,
+  WORKSPACES_KEY,
 } from './useWorkspaces'
 import {
   getActiveWorkspaceId,
@@ -15,6 +19,7 @@ import {
   getWorkspace,
   listWorkspaces,
   switchWorkspace,
+  updateWorkspace,
 } from '@/services/api/workspaces'
 import { reconnectEvents } from '@/stores/eventStreamStore'
 import type { WorkspaceChoice } from '@/types/workspace'
@@ -111,9 +116,24 @@ function SwitchProbe() {
   )
 }
 
+/** A settings page with edits that haven't been saved: it asks before leaving. */
+function UnsavedSwitchProbe() {
+  useBlocker({
+    shouldBlockFn: () => true,
+    enableBeforeUnload: false,
+    withResolver: true,
+  })
+  return <SwitchProbe />
+}
+
 function DeleteProbe() {
   const { mutate } = useDeleteWorkspace()
   return <button onClick={() => mutate('ws-1')}>delete-ws-1</button>
+}
+
+function RenameProbe() {
+  const { mutate } = useUpdateWorkspace('ws-2')
+  return <button onClick={() => mutate({ name: 'Renamed' })}>rename</button>
 }
 
 beforeEach(() => {
@@ -160,6 +180,24 @@ describe('useWorkspace', () => {
   })
 })
 
+describe('useUpdateWorkspace', () => {
+  it('refreshes the workspace menu along with the header', async () => {
+    vi.mocked(updateWorkspace).mockResolvedValue({ ...TENANT, name: 'Renamed' })
+    const { queryClient } = await renderWithProviders(<RenameProbe />)
+    queryClient.setQueryData(WORKSPACE_KEY, TENANT)
+    queryClient.setQueryData(WORKSPACES_KEY, [choice('ws-2')])
+
+    fireEvent.click(screen.getByText('rename'))
+
+    await waitFor(() =>
+      expect(queryClient.getQueryState(WORKSPACE_KEY)?.isInvalidated).toBe(
+        true,
+      ),
+    )
+    expect(queryClient.getQueryState(WORKSPACES_KEY)?.isInvalidated).toBe(true)
+  })
+})
+
 describe('useSwitchWorkspace', () => {
   it('sends only the newest default, one request at a time', async () => {
     const first = deferred<void>()
@@ -190,6 +228,19 @@ describe('useSwitchWorkspace', () => {
     act(() => second.resolve())
     await settle()
     expect(switchWorkspace).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('leaving unsaved edits by switching', () => {
+  it('isn’t held up on a page of the workspace already left', async () => {
+    const { router } = await renderWithProviders(<UnsavedSwitchProbe />, {
+      path: '/workspace-settings',
+    })
+
+    fireEvent.click(screen.getByText('switch-a'))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(getActiveWorkspaceId()).toBe('ws-a')
   })
 })
 

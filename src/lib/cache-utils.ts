@@ -2,6 +2,7 @@
  * Cache and storage utilities for the application
  */
 
+import { useAssistantStore } from '@/stores/assistantStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { resetConsoleErrors } from '@/lib/feedbackContext'
 import { queryClient } from '@/lib/queryClient'
@@ -69,6 +70,9 @@ export async function clearAllApplicationData(): Promise<void> {
   try {
     // Reset all Zustand in-memory state including auth
     useSettingsStore.getState().resetAllSettings()
+    // This account's conversations. They live in memory only, so nothing
+    // above reaches them, and logging out never reloads the page.
+    useAssistantStore.getState().reset()
 
     results.push({ type: 'zustandStores', success: true })
   } catch (error) {

@@ -86,6 +86,7 @@ export async function queryAssets(
  */
 export async function queryAssetIds(
   params: AssetQueryParams,
+  workspaceId?: string,
 ): Promise<string[]> {
   const rest = Object.fromEntries(
     Object.entries(params).filter(
@@ -101,6 +102,7 @@ export async function queryAssetIds(
   const body = await apiJson<{ ids: string[] | null }>(
     listUrl({ ...rest, ids_only: 'true' }),
     'Unable to fetch assets',
+    { workspaceId },
   )
   return body.ids ?? []
 }
@@ -318,9 +320,10 @@ export function bulkTagAssets(payload: BulkTagPayload): Promise<Asset[]> {
   })
 }
 
-export function deleteAsset(id: string): Promise<void> {
+export function deleteAsset(id: string, workspaceId?: string): Promise<void> {
   return apiVoid(`${BASE}/${id}`, 'Unable to delete asset', {
     method: 'DELETE',
+    workspaceId,
   })
 }
 

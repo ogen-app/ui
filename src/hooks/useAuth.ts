@@ -18,6 +18,7 @@ import { queryClient } from '@/lib/queryClient'
 import type { LoginPayload, Session } from '@/types/session'
 import type { SignupPayload } from '@/types/tenant'
 import type { User } from '@/types/user'
+import { useAssistantStore } from '@/stores/assistantStore'
 import { useAuthStore } from '@/stores/authStore'
 
 /**
@@ -40,8 +41,11 @@ export function useLogin() {
       // directions — a pinned workspace the new account can't reach 403s
       // everything, and one it *can* reach silently lands them in the other
       // user's chosen workspace. Drop both; the root guard re-seeds the pin.
+      // The assistant's threads go too: they are the last account's
+      // conversations, in a store the cache reset can't reach.
       setActiveWorkspaceId(null)
       queryClient.clear()
+      useAssistantStore.getState().reset()
       // Re-probe through the same cached path the root guard uses: one
       // GET /api/current_user resolves the user + tenant and primes the cache.
       invalidateSession()
@@ -115,7 +119,8 @@ export function useResetPassword() {
  *
  * Either way the tab is moved into the workspace just joined: landing anywhere
  * else after accepting an invitation would be answering a question nobody
- * asked. The cache goes with it, since it belongs to wherever this tab was.
+ * asked. The cache and the assistant's threads go with it, since they belong to
+ * wherever this tab was.
  */
 export function useAcceptInvitation(token: string) {
   const setUser = useAuthStore((s) => s.setUser)
@@ -134,6 +139,7 @@ export function useAcceptInvitation(token: string) {
       if (user.tenant?.id) {
         setActiveWorkspaceId(user.tenant.id)
         queryClient.clear()
+        useAssistantStore.getState().reset()
       }
     },
   })

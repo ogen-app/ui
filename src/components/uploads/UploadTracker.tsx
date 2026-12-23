@@ -1,7 +1,7 @@
 import { useLocation } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { ZIndex } from '@/config/zIndex'
-import { useUploadStore } from '@/stores/uploadStore'
+import { useUploadStore, useWorkspaceUploads } from '@/stores/uploadStore'
 import { UploadRow } from './UploadRow'
 
 /**
@@ -17,7 +17,7 @@ import { UploadRow } from './UploadRow'
  * longer looking.
  */
 export function UploadTracker() {
-  const all = useUploadStore((s) => s.items)
+  const all = useWorkspaceUploads()
   const clearFinished = useUploadStore((s) => s.clearFinished)
   const pathname = useLocation({ select: (l) => l.pathname })
 

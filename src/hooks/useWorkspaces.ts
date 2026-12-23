@@ -104,7 +104,13 @@ export function useUpdateWorkspace(id: string) {
   return useMutation({
     mutationFn: (payload: UpdateWorkspacePayload) =>
       updateWorkspace(id, payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: WORKSPACE_KEY }),
+    // Both reads carry the name: the tab's own workspace, and the account's
+    // list behind the workspace menu and the chooser.
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: WORKSPACE_KEY }),
+        qc.invalidateQueries({ queryKey: WORKSPACES_KEY }),
+      ]),
   })
 }
 
@@ -325,7 +331,9 @@ export function useSwitchWorkspace() {
       // *next* tab. Coalesced rather than fired directly — see
       // `rememberAccountDefault` for the race that requires it.
       rememberAccountDefault(id)
-      await navigate({ to: '/' })
+      // Past any "leave with unsaved changes?" question: the tab is in the new
+      // workspace already, so staying would save the old page's edits into it.
+      await navigate({ to: '/', ignoreBlocker: true })
     },
   })
 }

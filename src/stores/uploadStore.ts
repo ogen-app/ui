@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 import {
@@ -10,6 +11,11 @@ import {
   type UploadFailure,
   type UploadKind,
 } from '@/lib/assetStatus'
+import {
+  getActiveWorkspaceId,
+  isActiveWorkspace,
+  useActiveWorkspaceId,
+} from '@/lib/activeWorkspace'
 import { addToCampaign } from '@/lib/campaignMembership'
 import { attachToPost } from '@/lib/postSources'
 import { queryClient } from '@/lib/queryClient'
@@ -45,6 +51,12 @@ export type UploadTarget = {
 
 export type UploadItem = UploadTarget & {
   id: string
+  /**
+   * The workspace the tab was in when the file was added. The transfer can
+   * outlive a switch, so every request it leads to names this one rather than
+   * the tab's, and only this workspace lists it.
+   */
+  workspaceId?: string
   file: File
   filename: string
   sizeBytes: number
@@ -65,7 +77,7 @@ type UploadState = {
   setStatus: (id: string, status: AssetStatus) => void
   /** Drop a single item from the tracker. */
   remove: (id: string) => void
-  /** Drop every item that has reached a terminal phase. */
+  /** Drop this workspace's items that have reached a terminal phase. */
   clearFinished: () => void
 }
 
@@ -92,8 +104,9 @@ export const useUploadStore = create<UploadState>()(
         id: string,
         file: File,
         kind: UploadKind,
-        target: UploadTarget,
+        target: UploadTarget & Pick<UploadItem, 'workspaceId'>,
       ) => {
+        const { workspaceId } = target
         patch(id, { phase: 'uploading', progress: 0, error: undefined })
         // A recording goes presign → storage → finalize rather than through
         // the multipart endpoint, which refuses it; both answer in one shape.
@@ -102,6 +115,7 @@ export const useUploadStore = create<UploadState>()(
           onProgress: (p) => patch(id, { progress: p }),
           purpose: target.purpose,
           ideasOff: target.ideasOff,
+          workspaceId,
         })
           .then((result) => {
             if (result.status === 'failed') {
@@ -130,9 +144,13 @@ export const useUploadStore = create<UploadState>()(
             // between the two, and the campaign writes the next post.
             if (result.asset_id) {
               if (target.campaignId)
-                void addToCampaign(target.campaignId, [result.asset_id])
+                void addToCampaign(
+                  target.campaignId,
+                  [result.asset_id],
+                  workspaceId,
+                )
               if (target.postId)
-                void attachToPost(target.postId, [result.asset_id])
+                void attachToPost(target.postId, [result.asset_id], workspaceId)
               queryClient.invalidateQueries({ queryKey: ['assets'] })
               // One more row against `content_bank_assets` (CON-295).
               invalidateEntitlements(queryClient)
@@ -152,10 +170,12 @@ export const useUploadStore = create<UploadState>()(
         items: [],
 
         enqueue: (files, target) => {
+          const workspaceId = getActiveWorkspaceId() ?? undefined
           const items: UploadItem[] = Array.from(files).map((file) => {
             const validation = validateUploadFile(file)
             const base = {
               id: newId(),
+              workspaceId,
               campaignId: target.campaignId,
               postId: target.postId,
               purpose: target.purpose,
@@ -184,6 +204,7 @@ export const useUploadStore = create<UploadState>()(
                 postId: item.postId,
                 purpose: item.purpose,
                 ideasOff: item.ideasOff,
+                workspaceId: item.workspaceId,
               })
           }
         },
@@ -202,6 +223,7 @@ export const useUploadStore = create<UploadState>()(
             postId: item.postId,
             purpose: item.purpose,
             ideasOff: item.ideasOff,
+            workspaceId: item.workspaceId,
           })
         },
 
@@ -213,7 +235,10 @@ export const useUploadStore = create<UploadState>()(
         clearFinished: () =>
           set((state) => ({
             items: state.items.filter(
-              (it) => it.phase === 'uploading' || it.phase === 'processing',
+              (it) =>
+                it.phase === 'uploading' ||
+                it.phase === 'processing' ||
+                !isActiveWorkspace(it.workspaceId),
             ),
           })),
       }
@@ -221,3 +246,20 @@ export const useUploadStore = create<UploadState>()(
     { name: 'upload-store' },
   ),
 )
+
+/**
+ * The uploads that belong to the workspace on screen. A switch leaves the
+ * others running, to be found again on the way back, because one client's
+ * files have no place in another's lists.
+ */
+export function useWorkspaceUploads(): UploadItem[] {
+  const items = useUploadStore((s) => s.items)
+  const active = useActiveWorkspaceId()
+  return useMemo(
+    () =>
+      items.filter(
+        (it) => it.workspaceId === undefined || it.workspaceId === active,
+      ),
+    [items, active],
+  )
+}

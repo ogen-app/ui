@@ -69,6 +69,8 @@ function tracePropagationTargets(): (string | RegExp)[] {
 const PATH_TOKEN_PREFIXES = [
   '/api/invitations/accept/',
   '/api/security/login-alerts/',
+  '/api/auth/google/pending/',
+  '/api/tenant-invites/',
 ]
 
 /**
