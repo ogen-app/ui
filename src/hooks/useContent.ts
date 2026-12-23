@@ -26,6 +26,7 @@ import {
 } from '@/services/api/content'
 import { i18next } from '@/i18n'
 import { retrievability } from '@/lib/campaignSources'
+import { assetSavesSettled } from '@/lib/assetSaves'
 import { isSessionExpiring } from '@/lib/sessionExpiry'
 import { ApiError } from '@/services/api/errors'
 import { toast } from '@/stores/toastStore'
@@ -186,7 +187,11 @@ export function assetCountQuery(params: AssetQueryParams) {
 export function useAsset(id: string) {
   return useQuery({
     queryKey: assetKey(id),
-    queryFn: () => getAsset(id),
+    // Behind any save still out, or it would read the text from before it.
+    queryFn: async () => {
+      await assetSavesSettled(id)
+      return getAsset(id)
+    },
     enabled: !!id,
     refetchInterval: (query) =>
       query.state.data && retrievability(query.state.data.status) === 'waiting'
@@ -369,11 +374,13 @@ export function useUpdateAsset() {
       // The default toast's own guard, which opting out skips: a 401 has
       // already started the redirect to the login screen.
       if (isSessionExpiring()) return
+      // The page put the edit in the cache as it sent it: back to what the
+      // server holds.
+      qc.invalidateQueries({ queryKey: assetKey(id) })
       if (err instanceof ApiError && err.code === 'content_locked') {
         toast.error(i18next.t('content.locked.title'), {
           description: i18next.t('content.locked.body'),
         })
-        qc.invalidateQueries({ queryKey: assetKey(id) })
         return
       }
       toast.error(err instanceof Error ? err.message : 'Unable to update asset')

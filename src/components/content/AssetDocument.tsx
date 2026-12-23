@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { PageContainer } from '@/components/page-primitives/PageContainer'
 import { PageLoader } from '@/components/page-primitives/PageLoader'
@@ -10,15 +11,21 @@ import { AssetImageView } from '@/components/content/AssetImageView'
 import { DeleteAssetDialog } from '@/components/content/DeleteAssetDialog'
 import { ScrapeState } from '@/components/content/ScrapeState'
 import { UnsupportedAsset } from '@/components/content/UnsupportedAsset'
-import { useAsset, useCreateUrlAsset, useUpdateAsset } from '@/hooks/useContent'
+import {
+  assetKey,
+  useAsset,
+  useCreateUrlAsset,
+  useUpdateAsset,
+} from '@/hooks/useContent'
 import { useCampaign } from '@/hooks/useCampaigns'
 import { downloadMarkdown } from '@/lib/downloadMarkdown'
 import { assetScreen } from '@/lib/assetKind'
+import { queueAssetSave } from '@/lib/assetSaves'
 import { isTerminalStatus } from '@/lib/assetStatus'
 import { readPageErrorMessage } from '@/lib/scrapeErrors'
 import { toast } from '@/stores/toastStore'
 import { threadIdFor, useAssistantStore } from '@/stores/assistantStore'
-import type { UpdateAssetPayload } from '@/types/content'
+import type { Asset, UpdateAssetPayload } from '@/types/content'
 import { awaiting } from '@/lib/fetched'
 import { AssetPage } from '@/components/content/asset-page/AssetPage'
 import { AssetBar } from '@/components/content/asset-page/AssetBar'
@@ -147,7 +154,7 @@ export function AssetDocument({
     title: null,
     content: null,
   })
-  const saveChainRef = useRef<Promise<unknown>>(Promise.resolve())
+  const qc = useQueryClient()
   const { mutateAsync: saveAsset } = updateAsset
 
   const enqueueSave = useCallback(
@@ -171,7 +178,20 @@ export function AssetDocument({
         ...(draftContent !== null && { content: draftContent }),
         ...overrides,
       }
-      saveChainRef.current = saveChainRef.current.then(() =>
+      // Into the cache as it is sent, not once it is saved: left and come
+      // back to before the save is in, the page would open on the old text.
+      const { title: sentTitle, content: sentContent } = payload
+      void qc.cancelQueries({ queryKey: assetKey(assetId), exact: true })
+      qc.setQueryData<Asset>(
+        assetKey(assetId),
+        (held) =>
+          held && {
+            ...held,
+            ...(sentTitle !== undefined && { title: sentTitle }),
+            ...(sentContent !== undefined && { content: sentContent }),
+          },
+      )
+      return queueAssetSave(assetId, () =>
         saveAsset({ id: assetId, payload }).then(
           () => {
             if (v !== null) setSavedVersion(v)
@@ -183,9 +203,8 @@ export function AssetDocument({
           },
         ),
       )
-      return saveChainRef.current
     },
-    [asset, assetId, saveAsset],
+    [asset, assetId, qc, saveAsset],
   )
 
   /*

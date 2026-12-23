@@ -40,15 +40,16 @@ function carried(assets: Asset[]) {
 const BRAND = tag('t1', 'Brand')
 const RESEARCH = tag('t2', 'Research')
 
-function open(assets: Asset[], onConfirm = vi.fn()) {
+function open(assets: Asset[], onConfirm = vi.fn(), onClose = vi.fn()) {
   return {
     onConfirm,
+    onClose,
     ui: (
       <TagDocumentsDialog
         count={assets.length}
         present={carried(assets)}
         isOpen
-        onClose={() => {}}
+        onClose={onClose}
         onConfirm={onConfirm}
         saving={false}
       />
@@ -105,6 +106,31 @@ describe('TagDocumentsDialog', () => {
     expect(
       screen.getByText('Nothing in this selection is tagged yet.'),
     ).toBeInTheDocument()
+  })
+
+  it('stays open when Escape puts the suggestions away', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify([BRAND, RESEARCH]), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    )
+    const { onClose, ui } = open([asset('a1', [BRAND])])
+    await renderWithProviders(ui)
+    await userEvent.type(
+      await screen.findByPlaceholderText('Add a tag…'),
+      'Res',
+    )
+    const suggestion = { name: 'Research' }
+    expect(await screen.findByRole('button', suggestion)).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('button', suggestion)).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledOnce()
   })
 
   it('applies nothing until a tag is marked, then reports it as a removal', async () => {

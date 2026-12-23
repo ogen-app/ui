@@ -190,6 +190,36 @@ describe('going from one asset to another', () => {
   )
 })
 
+describe('coming back before the save is in', () => {
+  it.each(['/assets', '/campaigns/c1/assets'])(
+    'under %s, opens on what was typed, and saves after the first save',
+    async (base) => {
+      const { router } = await open(`${base}/a`, [asset('a'), asset('b')])
+      let land = () => {}
+      api.updateAsset.mockImplementationOnce(
+        () => new Promise<void>((resolve) => (land = resolve)),
+      )
+      type(body(), 'Typed body')
+      await act(() => router.navigate({ to: `${base}/b` } as never))
+      await waitFor(() => expect(body()).toHaveValue('Body b'))
+      await act(() => router.navigate({ to: `${base}/a` } as never))
+      await waitFor(() => expect(body()).toHaveValue('Typed body'))
+
+      type(title(), 'New title')
+      await waitFor(() => expect(title()).toHaveValue('New title'))
+      await act(() => new Promise((resolve) => setTimeout(resolve, 700)))
+      // The first is still out, so the second waits its turn.
+      expect(api.updateAsset).toHaveBeenCalledTimes(1)
+      await act(async () => land())
+      await waitFor(() =>
+        expect(api.updateAsset).toHaveBeenLastCalledWith('a', {
+          title: 'New title',
+        }),
+      )
+    },
+  )
+})
+
 describe('downloading as Markdown', () => {
   const downloadNow = () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'More options' }), {

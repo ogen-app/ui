@@ -145,8 +145,11 @@ export function TagsInput({
     }
     if (e.key === 'Escape') {
       // Used here when there is a list to close, so a dialog around the field
-      // stays open.
-      if (open) e.preventDefault()
+      // stays open: it listens on the document, which this doesn't reach.
+      if (open && optionCount > 0) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
       setOpen(false)
       return
     }
