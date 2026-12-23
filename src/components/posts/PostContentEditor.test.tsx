@@ -464,6 +464,8 @@ describe('the keystrokes the editor is still holding', () => {
   it('are dropped when a live edit is cancelled', async () => {
     const { onContentChange, unmount } = await edited()
     unmount()
+    // Past the debounce too: a timer left running would bring the edit back.
+    await new Promise((resolve) => setTimeout(resolve, 600))
     expect(onContentChange).not.toHaveBeenCalled()
   })
 })
