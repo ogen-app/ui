@@ -12,12 +12,15 @@ const retry: AssistantProposal = {
   status: 'pending',
 }
 
-function reply(answered: AssistantTurn['answered']): AssistantTurn {
+function reply(
+  answered: AssistantTurn['answered'],
+  offer: AssistantProposal = retry,
+): AssistantTurn {
   return {
     id: 'a1',
     role: 'assistant',
     content: 'Done in part.',
-    proposals: [retry],
+    proposals: [offer],
     answered,
   }
 }
@@ -36,6 +39,24 @@ describe('a confirm’s retry offer (CON-467)', () => {
     )
     expect(screen.getByText('Retry 1')).toBeTruthy()
     expect(screen.queryByText(retry.summary)).toBeNull()
+  })
+
+  it('asks again in one place once it has lapsed', async () => {
+    await renderWithProviders(
+      <AssistantReply
+        threadId="campaign:c1"
+        turn={reply(
+          {
+            reoffered: false,
+            notMade: [{ id: 'i1', title: 'Six rooms', reason: 'timed out' }],
+            retryProposalId: 'pr9',
+          },
+          { ...retry, status: 'expired' },
+        )}
+      />,
+    )
+    expect(screen.getAllByText('Ask again')).toHaveLength(1)
+    expect(screen.queryByText('EXPIRED')).toBeNull()
   })
 
   it('keeps its card when there is no list to put RETRY under', async () => {
