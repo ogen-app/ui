@@ -155,6 +155,10 @@ export function CampaignSeriesCard({ campaign }: { campaign: Campaign }) {
           !library.some((entry) => entry.scope.kind === 'workspace')
         }
         onClose={() => setAdding(false)}
+        onRhythmRefused={(seriesId) => {
+          setAdding(false)
+          setOpen(seriesId)
+        }}
       />
 
       {openRun && openSeries && (
@@ -211,6 +215,7 @@ function AddSeriesDialog({
   available,
   libraryEmpty,
   onClose,
+  onRhythmRefused,
 }: {
   open: boolean
   campaign: Campaign
@@ -218,6 +223,8 @@ function AddSeriesDialog({
   /** Nothing to pick because the workspace has none, not because all run here. */
   libraryEmpty: boolean
   onClose: () => void
+  /** The series was added, but at its own rhythm rather than the one picked. */
+  onRhythmRefused: (seriesId: string) => void
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -233,13 +240,21 @@ function AddSeriesDialog({
   }
 
   // An attach starts the run at the series' own rhythm (the server's rule), so
-  // a different one is a second write once the first has landed.
-  const add = async () => {
+  // a different one is a second write once the first has landed. A refused
+  // attach leaves the dialog as it was, to try again; a refused rhythm opens
+  // the run, which shows the rhythm it did start at and can set it again.
+  const add = () => {
     if (!picked) return
-    await attach.mutateAsync(picked.id)
-    if (JSON.stringify(rhythm) !== JSON.stringify(picked.defaultRhythm))
-      setRhythm.mutate({ seriesId: picked.id, rhythm })
-    close()
+    attach.mutate(picked.id, {
+      onSuccess: () => {
+        if (JSON.stringify(rhythm) !== JSON.stringify(picked.defaultRhythm))
+          setRhythm.mutate(
+            { seriesId: picked.id, rhythm },
+            { onError: () => onRhythmRefused(picked.id) },
+          )
+        close()
+      },
+    })
   }
 
   return (
@@ -345,7 +360,7 @@ function AddSeriesDialog({
             variant="defaultInverted"
             disabled={!picked}
             loading={attach.isPending}
-            onClick={() => void add()}
+            onClick={add}
           >
             {t('series.campaign.add')}
           </Button>

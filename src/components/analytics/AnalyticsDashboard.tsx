@@ -148,6 +148,16 @@ export function AnalyticsDashboard({
   const overview = useAnalyticsOverview(period, slugs, campaignId)
   const performers = useAnalyticsPerformers(period, by, slugs, campaignId)
 
+  // A tick lasts as long as its row is on the board. Another campaign, period,
+  // platform or ranking brings other rows, and a tick on a post that isn't
+  // among them couldn't be seen or taken off, yet would go with the next turn.
+  const board = performers.isError ? undefined : performers.view
+  const onBoard = new Set(
+    [...(board?.best ?? []), ...(board?.worst ?? [])].map((row) => row.id),
+  )
+  if ([...picked].some((id) => !onBoard.has(id)))
+    setPicked(new Set([...picked].filter((id) => onBoard.has(id))))
+
   // The assistant reads the period and platforms the overview on screen
   // answered for (CON-451) — the server's resolved dates, never ones worked out
   // here, so "this month" means what the card shows even near midnight UTC —

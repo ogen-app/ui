@@ -36,6 +36,8 @@ export function CalendarDrawer({ campaignId }: { campaignId?: string }) {
   return (
     <aside
       aria-hidden={open === null}
+      // The panel is still in the page at no width; this keeps Tab out of it.
+      inert={open === null}
       className={cn(
         'shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out',
         open === null ? 'w-0' : DRAWER_WIDTH,

@@ -44,6 +44,8 @@ export function PostsListFrame({
       </div>
       <aside
         aria-hidden={!open}
+        // The panel is still in the page at no width; this keeps Tab out of it.
+        inert={!open}
         className={cn(
           'shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out',
           open ? 'w-90' : 'w-0',

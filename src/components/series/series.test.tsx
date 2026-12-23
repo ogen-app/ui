@@ -6,6 +6,7 @@ import {
   renderHook,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import {
   afterAll,
@@ -317,5 +318,69 @@ describe('a series made in a campaign, once stopped', () => {
     fireEvent.click(adds[adds.length - 1])
     await waitFor(() => expect(attach).toHaveBeenCalled())
     expect(attach.mock.calls[0]).toContain('s2')
+  })
+})
+
+describe('adding a series that is refused', () => {
+  const RUNNING = {
+    campaignId: 'c1',
+    runs: [{ seriesId: DIGEST.id, rhythm: DIGEST.defaultRhythm }],
+  }
+
+  /** Add series, with the digest picked and `Occasional` chosen for it. */
+  async function pickDigest() {
+    vi.mocked(useFeatureFlag).mockReturnValue(true)
+    vi.spyOn(api, 'listSeries').mockResolvedValue([DIGEST])
+    vi.spyOn(api, 'getCampaignSeries').mockResolvedValue({
+      campaignId: 'c1',
+      runs: [],
+    })
+    await renderWithProviders(
+      <CampaignSeriesCard campaign={{ id: 'c1' } as Campaign} />,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Add series' }))
+    fireEvent.click(screen.getByRole('radio'))
+    // By keyboard: jsdom has no pointer capture for the select to open with,
+    // nor a scrollIntoView for it to land on its value.
+    Element.prototype.scrollIntoView ??= () => {}
+    fireEvent.keyDown(screen.getAllByRole('combobox')[0], { key: 'Enter' })
+    fireEvent.keyDown(
+      await screen.findByRole('option', { name: 'Occasional' }),
+      {
+        key: 'Enter',
+      },
+    )
+  }
+  const confirm = () => {
+    const adds = screen.getAllByRole('button', { name: 'Add series' })
+    fireEvent.click(adds[adds.length - 1])
+  }
+
+  it('keeps the dialog and its choice when the series itself is', async () => {
+    const attach = vi
+      .spyOn(api, 'attachSeries')
+      .mockRejectedValue(new Error('no'))
+    const setRhythm = vi.spyOn(api, 'setSeriesRhythm')
+    await pickDigest()
+    confirm()
+    await waitFor(() => expect(attach).toHaveBeenCalled())
+    // Vitest fails the run on a rejection nobody handled, given a beat to
+    // surface.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(screen.getByRole('radio')).toBeChecked()
+    expect(setRhythm).not.toHaveBeenCalled()
+  })
+
+  it('opens the run, at the rhythm it has, when only the rhythm is', async () => {
+    vi.spyOn(api, 'attachSeries').mockResolvedValue(RUNNING)
+    vi.spyOn(api, 'setSeriesRhythm').mockRejectedValue(new Error('no'))
+    await pickDigest()
+    confirm()
+
+    const dialog = await screen.findByRole('dialog', { name: DIGEST.name })
+    expect(
+      within(dialog).getByRole('button', { name: 'Stop running' }),
+    ).toBeInTheDocument()
   })
 })
