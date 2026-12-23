@@ -69,6 +69,20 @@ describe('uploadAudioFile', () => {
     expect(api.deleteAsset).not.toHaveBeenCalled()
   })
 
+  it('stays in the workspace it was started in, to the last step', async () => {
+    api.apiJson
+      .mockResolvedValueOnce(presigned)
+      .mockRejectedValueOnce(new ApiError(413, 'too big'))
+
+    await uploadAudioFile(file, { workspaceId: 'ws-a' })
+
+    expect(api.apiJson.mock.calls.map((call) => call[2].workspaceId)).toEqual([
+      'ws-a',
+      'ws-a',
+    ])
+    expect(api.deleteAsset).toHaveBeenCalledWith('aud1', 'ws-a')
+  })
+
   it('words a plan limit at presign as a quota refusal', async () => {
     api.apiJson.mockRejectedValueOnce(new ApiError(402, 'entitlement_exceeded'))
     expect(await uploadAudioFile(file)).toMatchObject({
@@ -88,7 +102,7 @@ describe('uploadAudioFile', () => {
       status: 'failed',
       code: 'storage_upload_failed',
     })
-    expect(api.deleteAsset).toHaveBeenCalledWith('aud1')
+    expect(api.deleteAsset).toHaveBeenCalledWith('aud1', undefined)
   })
 
   it('deletes the asset when finalize refuses it', async () => {
@@ -103,7 +117,7 @@ describe('uploadAudioFile', () => {
       code: 'too_large',
       error: 'audio exceeds the maximum size of 5 GiB',
     })
-    expect(api.deleteAsset).toHaveBeenCalledWith('aud1')
+    expect(api.deleteAsset).toHaveBeenCalledWith('aud1', undefined)
   })
 
   // A finalize that never answered may have started the run.

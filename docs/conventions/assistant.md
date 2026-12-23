@@ -22,7 +22,8 @@ keep it accurate when these rules change.
   the store as a copy of the list: the store holds only what this tab has open.
   A row has no close: the history survives, so it would come back on the next
   read. A workspace switch calls the store's `reset()`, because clearing the
-  Query cache doesn't reach it.
+  Query cache doesn't reach it, and so does anything else that changes who or
+  where the tab is without a page load: login, logout, an accepted invitation.
 
 - **A turn carries what the user sees, as references only** (D3). The
   location is read once off the router (`useViewLocation`, mapping the deepest

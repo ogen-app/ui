@@ -20,8 +20,10 @@ type ApiRequestOptions = {
    * Act in this workspace instead of the tab's pin. For the one screen that
    * lets the user choose where a thing is created without moving the tab
    * there — approving a Figma plugin pairing (CON-339), whose token is minted
-   * in whichever workspace the request names. A 403 on such a call says
-   * nothing about the tab's own pin, so it never reaches `handleForbidden`.
+   * in whichever workspace the request names — and for an upload's follow-up
+   * writes, which belong to the workspace it was started in even when the tab
+   * has switched since (`uploadStore`). A 403 on such a call says nothing
+   * about the tab's own pin, so it never reaches `handleForbidden`.
    */
   workspaceId?: string
 }

@@ -5,6 +5,7 @@ import {
 } from '@/services/api/campaigns'
 import { queryAssetIds } from '@/services/api/content'
 import { campaignKey } from '@/hooks/useCampaigns'
+import { isActiveWorkspace } from '@/lib/activeWorkspace'
 import { seedsWholeBank } from '@/lib/campaignSources'
 import { queryClient } from '@/lib/queryClient'
 import type { Campaign } from '@/types/campaigns'
@@ -49,11 +50,14 @@ import { toast } from '@/stores/toastStore'
  * All of this dies with a backfill of those rows; there is nothing here a
  * migration wouldn't do better, once we know how many exist outside dev.
  */
-async function wholeBankIds(campaignId: string): Promise<string[] | null> {
+async function wholeBankIds(
+  campaignId: string,
+  workspaceId?: string,
+): Promise<string[] | null> {
   const cached = queryClient.getQueryData<Campaign>(campaignKey(campaignId))
   if (cached && !seedsWholeBank(cached)) return null
-  if (!seedsWholeBank(await getCampaign(campaignId))) return null
-  return queryAssetIds({})
+  if (!seedsWholeBank(await getCampaign(campaignId, workspaceId))) return null
+  return queryAssetIds({}, workspaceId)
 }
 
 /**
@@ -91,23 +95,30 @@ function staleLists(): void {
  * two callers act ahead of the write and must be able to stop or take it
  * back: the Content page navigates into the campaign's copy, and a post
  * keeps the id in its own reading list.
+ *
+ * `workspaceId` names the campaign's workspace, for an upload that may finish
+ * after the tab has switched away from it. The write still lands there, but
+ * not in the cache, which by then is another workspace's.
  */
 export async function addToCampaign(
   campaignId: string,
   assetIds: string[],
+  workspaceId?: string,
 ): Promise<boolean> {
   // An empty attach is a round trip that can only fail: the server answers it
   // with a plain read of the campaign, having nothing to union.
   if (assetIds.length === 0) return true
   try {
-    const bank = await wholeBankIds(campaignId)
-    land(
-      await addCampaignAssets(
-        campaignId,
-        bank ? [...bank, ...assetIds] : assetIds,
-      ),
+    const bank = await wholeBankIds(campaignId, workspaceId)
+    const campaign = await addCampaignAssets(
+      campaignId,
+      bank ? [...bank, ...assetIds] : assetIds,
+      workspaceId,
     )
-    staleLists()
+    if (isActiveWorkspace(workspaceId)) {
+      land(campaign)
+      staleLists()
+    }
     return true
   } catch (error: unknown) {
     toast.error('Unable to add to this campaign', {

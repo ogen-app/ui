@@ -5,6 +5,7 @@ import {
   seedFromWholeBank,
 } from './campaignMembership'
 import { campaignKey } from '@/hooks/useCampaigns'
+import { setActiveWorkspaceId } from '@/lib/activeWorkspace'
 import { queryClient } from '@/lib/queryClient'
 import type { Campaign } from '@/types/campaigns'
 
@@ -49,7 +50,12 @@ describe('attaching documents', () => {
   it('is one atomic union, with no read first', async () => {
     await expect(addToCampaign('c1', ['a1', 'a2'])).resolves.toBe(true)
 
-    expect(addCampaignAssets).toHaveBeenCalledWith('c1', ['a1', 'a2'])
+    // No workspace named, so it goes out under the tab's own.
+    expect(addCampaignAssets).toHaveBeenCalledWith(
+      'c1',
+      ['a1', 'a2'],
+      undefined,
+    )
     // The point of CON-233: no read-modify-write, so nothing here restates a
     // set it read a moment ago and no queue is needed to stop two of these
     // losing each other.
@@ -71,7 +77,7 @@ describe('attaching documents', () => {
     await addToCampaign('c1', ['a1'])
 
     expect(getCampaign).not.toHaveBeenCalled()
-    expect(addCampaignAssets).toHaveBeenCalledWith('c1', ['a1'])
+    expect(addCampaignAssets).toHaveBeenCalledWith('c1', ['a1'], undefined)
   })
 
   it('lands the campaign the server answered with', async () => {
@@ -94,6 +100,27 @@ describe('attaching documents', () => {
   })
 })
 
+describe('a campaign in a workspace the tab has left', () => {
+  beforeEach(() => setActiveWorkspaceId('ws-b'))
+  afterEach(() => setActiveWorkspaceId(null))
+
+  it('is read, pinned and written there, and stays out of the cache', async () => {
+    vi.mocked(getCampaign).mockResolvedValue(campaign(true, []))
+    vi.mocked(queryAssetIds).mockResolvedValue(bank('old1'))
+
+    await expect(addToCampaign('c1', ['new1'], 'ws-a')).resolves.toBe(true)
+
+    expect(getCampaign).toHaveBeenCalledWith('c1', 'ws-a')
+    expect(queryAssetIds).toHaveBeenCalledWith({}, 'ws-a')
+    expect(addCampaignAssets).toHaveBeenCalledWith(
+      'c1',
+      ['old1', 'new1'],
+      'ws-a',
+    )
+    expect(queryClient.getQueryData(campaignKey('c1'))).toBeUndefined()
+  })
+})
+
 describe('a campaign left in the old whole-bank mode', () => {
   // `use_assets: true` over an empty set means every asset in the workspace.
   // Attaching to one without pinning it first would take the campaign from
@@ -108,11 +135,11 @@ describe('a campaign left in the old whole-bank mode', () => {
     await addToCampaign('c1', ['new1'])
 
     expect(addCampaignAssets).toHaveBeenCalledTimes(1)
-    expect(addCampaignAssets).toHaveBeenCalledWith('c1', [
-      'old1',
-      'old2',
-      'new1',
-    ])
+    expect(addCampaignAssets).toHaveBeenCalledWith(
+      'c1',
+      ['old1', 'old2', 'new1'],
+      undefined,
+    )
   })
 
   it('writes a detach as the pin that leaves the document out', async () => {
@@ -146,8 +173,8 @@ describe('a campaign left in the old whole-bank mode', () => {
 
     await addToCampaign('c1', ['new1'])
 
-    expect(getCampaign).toHaveBeenCalledWith('c1')
-    expect(addCampaignAssets).toHaveBeenCalledWith('c1', ['new1'])
+    expect(getCampaign).toHaveBeenCalledWith('c1', undefined)
+    expect(addCampaignAssets).toHaveBeenCalledWith('c1', ['new1'], undefined)
     expect(queryAssetIds).not.toHaveBeenCalled()
   })
 

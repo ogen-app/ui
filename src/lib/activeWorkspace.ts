@@ -54,6 +54,15 @@ export function getActiveWorkspaceId(): string | null {
 }
 
 /**
+ * Whether something begun in `workspaceId` is still in the workspace on screen.
+ * `undefined` was begun before the tab had a pin, or never named one, and
+ * belongs wherever the tab is.
+ */
+export function isActiveWorkspace(workspaceId: string | undefined): boolean {
+  return workspaceId === undefined || workspaceId === current
+}
+
+/**
  * Pins this tab to a workspace. Callers are responsible for the cache: every
  * scoped query in memory belongs to the *previous* workspace, so a switch is
  * this call plus a `queryClient.clear()` — see `useSwitchWorkspace`.

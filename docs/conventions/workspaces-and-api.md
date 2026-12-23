@@ -94,7 +94,11 @@ keep it accurate when these rules change.
   more consequences: `user.role` from `/api/current_user` is the role in the
   *default* workspace, so read the active one through `useWorkspace()`; and a
   403 is not proof of a stale pin (owner-only routes answer 403 too), which is
-  why `lib/staleWorkspace.ts` verifies before it acts.
+  why `lib/staleWorkspace.ts` verifies before it acts. **An upload keeps the
+  workspace it was started in**: it can finish after a switch, so
+  `uploadStore` holds the id on the item and passes it to every request that
+  follows (`apiJson`'s `workspaceId`), and screens list uploads through
+  `useWorkspaceUploads`, never the store's `items`.
 
 - **Switching workspace is client-side.** `useSwitchWorkspace` re-pins the tab,
   clears *this tab's* Query cache and navigates; it does not reload, does not
