@@ -154,8 +154,8 @@ export function AssetDocument({
     (
       overrides: Partial<UpdateAssetPayload>,
       // Whether this save answers for the edits made so far. A save that
-      // isn't an edit's — the ideas switch — may run inside an edit's
-      // debounce, before that edit's text is in the draft, so it must not
+      // isn't an edit's — the ideas switch — may run inside the title's
+      // debounce, before the title typed is in the draft, so it must not
       // mark the header saved.
       { acknowledges = true }: { acknowledges?: boolean } = {},
     ): Promise<unknown> => {
@@ -215,6 +215,16 @@ export function AssetDocument({
     [asset, enqueueSave],
   )
 
+  // The body as it stands in the editor, kept before its debounce runs: a
+  // download, or a save of another field, takes what is on screen.
+  const handleContentEdited = useCallback(
+    (content: string) => {
+      draftRef.current.content = content
+      markDirty()
+    },
+    [markDirty],
+  )
+
   const handleContentChange = useCallback(
     (content: string) => {
       if (!asset) return
@@ -250,8 +260,26 @@ export function AssetDocument({
 
   const handleDownloadMarkdown = useCallback(() => {
     if (!asset) return
-    downloadMarkdown(title ?? asset.title, asset.content)
+    downloadMarkdown(
+      title ?? asset.title,
+      draftRef.current.content ?? asset.content,
+    )
   }, [asset, title])
+
+  // A page the worker hasn't finished with has no body to edit, and a failed one
+  // never will — both stand in for the editor rather than sitting above it. The
+  // URL doubles as the condition so the panel can be handed one that exists.
+  const readingFrom =
+    asset?.type === 'URL' &&
+    sourceUrl !== null &&
+    (!isTerminalStatus(asset.status) || asset.status === 'failed')
+      ? sourceUrl
+      : null
+  // Reading the page again replaces its body, so the one edited here is no
+  // longer what the editor will show, nor what a later save may send.
+  useEffect(() => {
+    if (readingFrom !== null) draftRef.current.content = null
+  }, [readingFrom])
 
   // `awaiting`, not `isLoading` — see `lib/fetched`. Without it a read
   // paused mid-retry falls through to "Document not found", which is a
@@ -271,16 +299,6 @@ export function AssetDocument({
       </PageContainer>
     )
   }
-
-  // A page the worker hasn't finished with has no body to edit, and a failed one
-  // never will — both stand in for the editor rather than sitting above it. The
-  // URL doubles as the condition so the panel can be handed one that exists.
-  const readingFrom =
-    asset.type === 'URL' &&
-    sourceUrl !== null &&
-    (!isTerminalStatus(asset.status) || asset.status === 'failed')
-      ? sourceUrl
-      : null
 
   // Which screen, asked before the editor is reached rather than after:
   // falling through to it is what writes an empty body over an asset whose
@@ -318,7 +336,7 @@ export function AssetDocument({
       <AssetEditor
         initialContent={asset.content}
         onContentChange={handleContentChange}
-        onDirty={markDirty}
+        onDirty={handleContentEdited}
       />
     )
 

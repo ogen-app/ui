@@ -108,8 +108,15 @@ export function IdeaCapture({
    * ever overwritten.
    */
   const keep = async (title: string, note: string, text: string) => {
+    saving.current += 1
     const saved = await onCapture(title, note, writer)
-    if (saved !== false) return
+    saving.current -= 1
+    if (saved !== false) {
+      if (saving.current === 0) closing.current?.()
+      return
+    }
+    // Stays open, whoever asked to close it: the words are back to look at.
+    closing.current = null
     // The field as it is now — the DOM's value, not this render's copy.
     if (field.current && field.current.value === '') {
       setValue(text)
@@ -127,6 +134,19 @@ export function IdeaCapture({
   const retry = (draft: (typeof unsaved)[number]) => {
     setUnsaved((all) => all.filter((d) => d.id !== draft.id))
     void keep(draft.title, draft.note, draft.text)
+  }
+
+  /*
+   * Closes, once every idea on its way is kept. The field is cleared before
+   * the server has answered, so closing at once would leave a failed save
+   * nowhere to give the words back.
+   */
+  const saving = useRef(0)
+  const closing = useRef<(() => void) | null>(null)
+  const close = () => {
+    if (!onClose) return
+    if (saving.current === 0) onClose()
+    else closing.current = onClose
   }
 
   const typed = value.trim().length > 0
@@ -163,18 +183,23 @@ export function IdeaCapture({
           autoFocus
           placeholder={t(prompt)}
           aria-label={t('ideas.capture.label')}
+          // Back in the field: whatever asked to close it no longer holds.
+          onFocus={() => {
+            closing.current = null
+          }}
           onChange={(event) => {
+            closing.current = null
             setValue(event.target.value)
             fit()
           }}
           onBlur={(event) => {
             // Pressed elsewhere with nothing typed: fold back to the button.
-            if (onClose && idle && !event.relatedTarget) onClose()
+            if (idle && !event.relatedTarget) close()
           }}
           onKeyDown={(event) => {
             if (event.key === 'Escape' && onClose && idle) {
               event.preventDefault()
-              onClose()
+              close()
               return
             }
             if (
@@ -225,7 +250,7 @@ export function IdeaCapture({
             <Button
               variant="ghost"
               size="smIcon"
-              onClick={onClose}
+              onClick={close}
               aria-label={t('ideas.capture.close')}
               className="text-secondary-foreground hover:text-foreground"
             >

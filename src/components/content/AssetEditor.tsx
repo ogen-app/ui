@@ -9,7 +9,8 @@ import { uploadImage } from '@/services/api/images'
 type AssetEditorProps = {
   initialContent: string
   onContentChange: (content: string) => void
-  onDirty?: () => void
+  /** On every edit, ahead of the debounced `onContentChange`. */
+  onDirty?: (content: string) => void
 }
 
 const DEFAULT_CONTENT: Block[] = [
@@ -70,10 +71,10 @@ export function AssetEditor({
     const markdown = editor.blocksToMarkdownLossy()
     if (markdown === lastMarkdownRef.current) return
     lastMarkdownRef.current = markdown
-    onDirty?.()
     // A document emptied on purpose still has to be saved, and the API has
     // no way to say "no body" — the single space a blank title falls back to.
     const value = markdown === '' ? ' ' : markdown
+    onDirty?.(value)
     pendingContentRef.current = value
     if (contentTimerRef.current) clearTimeout(contentTimerRef.current)
     contentTimerRef.current = setTimeout(() => {

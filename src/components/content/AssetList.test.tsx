@@ -694,6 +694,46 @@ describe('the next page', () => {
     observed[0].fire()
     expect(onEndReached).toHaveBeenCalledTimes(1)
   })
+
+  /*
+   * An observer reports only changes. A page that lands in a folded group
+   * draws nothing, so the foot never leaves the view and only a fresh
+   * observer says it is there.
+   */
+  it('is asked for again when the last one landed in a folded group', async () => {
+    useSettingsStore.setState({ collapsedAssetBands: ['created:1d'] })
+    const page = (from: number) =>
+      [0, 1].map((i) => asset({ id: `a${from + i}`, group_key: '1d' }))
+    function Harness() {
+      const [rows, setRows] = useState(page(0))
+      return (
+        <>
+          <button onClick={() => setRows([...rows, ...page(rows.length)])}>
+            land
+          </button>
+          <AssetList
+            head={null}
+            rows={rows}
+            groups={[{ key: '1d', count: 9 }]}
+            grouping="created"
+            groupLabel={(key) => key}
+            campaignId={null}
+            selectedIds={new Set()}
+            selecting={false}
+            onToggleRow={() => {}}
+            onToggleBand={() => {}}
+            asOf={AS_OF}
+            onEndReached={() => {}}
+            loadingMore={false}
+          />
+        </>
+      )
+    }
+    await renderWithProviders(<Harness />)
+    expect(observed).toHaveLength(1)
+    await userEvent.click(screen.getByText('land'))
+    expect(observed).toHaveLength(2)
+  })
 })
 
 /**

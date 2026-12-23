@@ -165,6 +165,8 @@ export const content: Translation['content'] = {
     loadingMore: 'Cargando más…',
     loadFailed:
       'No se han podido cargar estos recursos. Prueba a quitar un filtro.',
+    moreFailed: 'No se han podido cargar más recursos.',
+    retry: 'Reintentar',
     keys: {
       move: 'mover',
       pick: 'elegir',

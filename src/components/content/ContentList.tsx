@@ -506,10 +506,18 @@ export function ContentList({
         onToggleBand={toggleBand}
         asOf={query.dataUpdatedAt}
         onEndReached={() => {
-          if (query.hasNextPage && !query.isFetchingNextPage)
+          // Not after a page failed: re-observing the foot would ask again
+          // at once, and again. The list's retry is the way on.
+          if (
+            query.hasNextPage &&
+            !query.isFetchingNextPage &&
+            !query.isFetchNextPageError
+          )
             void query.fetchNextPage()
         }}
         loadingMore={query.isFetchingNextPage}
+        moreFailed={query.isFetchNextPageError}
+        onRetryMore={() => void query.fetchNextPage()}
         emptyState={
           query.isError ? (
             <p className="px-6 py-12 text-center text-sm/5 text-destructive">
