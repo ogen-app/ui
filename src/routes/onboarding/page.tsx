@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -17,7 +17,8 @@ import {
   type NeedId,
 } from '@/components/onboarding/needs'
 import { AccountsStep } from '@/components/onboarding/steps/AccountsStep'
-import { BrandStep } from '@/components/onboarding/steps/BrandStep'
+import { SetupBrand } from '@/components/onboarding/SetupBrand'
+import { useSetupRun } from '@/components/onboarding/useSetupRun'
 import {
   ANSWERS_ID,
   SourcesStep,
@@ -32,7 +33,6 @@ import {
   DISTILL_LIST_KEY,
   distillRunKey,
   refusalOf,
-  useCommitDistill,
   useStarterQuestions,
 } from '@/hooks/useBrandDistill'
 import { ASSET_LIST_KEY } from '@/hooks/useContent'
@@ -41,12 +41,7 @@ import { useOnboarding, useSaveOnboarding } from '@/hooks/useOnboarding'
 import { usePlatformViews } from '@/hooks/usePlatforms'
 import { useUpdateWorkspace, useWorkspace } from '@/hooks/useWorkspaces'
 import { useCreateConnectLink, useZernioAccounts } from '@/hooks/useZernio'
-import {
-  buildCommit,
-  commitIsEmpty,
-  isRunOpen,
-  siteHost,
-} from '@/lib/brandDistill'
+import { isRunOpen, siteHost } from '@/lib/brandDistill'
 import { filledAnswers, questionText } from '@/lib/brandDistillCopy'
 import { formatList } from '@/lib/intl'
 import { denialReason } from '@/lib/queryClient'
@@ -54,7 +49,6 @@ import {
   addDistillRead,
   composeDistill,
   discardDistill,
-  getDistillRun,
   openRunOf,
   requestDistill,
   stopDistillRead,
@@ -62,10 +56,7 @@ import {
 import { ApiError } from '@/services/api/errors'
 import type { OnboardingState } from '@/services/api/onboarding'
 import { uploadAssetFile } from '@/services/api/uploads'
-import {
-  useBrandDistillStore,
-  useDistillReview,
-} from '@/stores/brandDistillStore'
+import { useBrandDistillStore } from '@/stores/brandDistillStore'
 import { toast } from '@/stores/toastStore'
 import { TelegramConnectDialog } from '@/components/workspace-settings/TelegramConnectDialog'
 import type {
@@ -175,26 +166,15 @@ function Setup({
   }
 
   // ---- The brand read ------------------------------------------------------
-  const run = useQuery({
-    queryKey: distillRunKey(runId ?? ''),
-    queryFn: () => getDistillRun(runId as string),
-    enabled: runId !== null,
-    refetchInterval: (query) =>
-      query.state.data && isRunOpen(query.state.data.status) ? 5000 : false,
-  })
-
-  // Answering the read's gap questions makes a child run; follow it there,
-  // carrying the review, as Foundation's read page does.
+  // Answering the read's gap questions makes a child run; setup follows it
+  // here, carrying the review, as Foundation's read page does on its own.
   const carryReview = useBrandDistillStore((s) => s.carryReview)
-  const child = run.data?.status === 'superseded' ? run.data.childRunId : null
-  useEffect(() => {
-    if (!child || !runId) return
-    carryReview(runId, child)
-    setRunId(child)
-    save.mutate({ status: 'pending', step, reached, role, runId: child })
-    // Once per child; the rest is the state it was found in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [child])
+  const follow = (from: string, to: string) => {
+    carryReview(from, to)
+    setRunId(to)
+    persist({ runId: to })
+  }
+  const run = useSetupRun(runId, follow)
 
   const collecting = isCollecting(run.data) ? run.data : undefined
   // A read still taking sources has nothing to review: its step is sources.
@@ -294,7 +274,7 @@ function Setup({
         />
       )}
       {shown === 'brand' && runId && run.data && (
-        <Brand
+        <SetupBrand
           run={run.data}
           name={name}
           siteName={website?.siteName || undefined}
@@ -304,6 +284,7 @@ function Setup({
             renameIfChanged()
             go('accounts')
           }}
+          onFollow={follow}
         />
       )}
       {shown === 'brand' && runId && !run.data && <PageLoader />}
@@ -850,63 +831,6 @@ function Sources({
         onLater={later}
       />
     </>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Brand
-
-function Brand({
-  run,
-  name,
-  siteName,
-  onName,
-  onBack,
-  onDone,
-}: {
-  run: DistillRun
-  name: string
-  /** What the website calls the business, once its homepage is read. */
-  siteName?: string
-  onName: (name: string) => void
-  onBack: () => void
-  onDone: () => void
-}) {
-  const { t } = useTranslation()
-  const review = useDistillReview(run.id)
-  const forgetReview = useBrandDistillStore((s) => s.forgetReview)
-  const commit = useCommitDistill(run.id)
-
-  const save = () => {
-    if (run.status !== 'ready' || !run.proposal) {
-      onDone()
-      return
-    }
-    const body = buildCommit(run.proposal, review)
-    if (commitIsEmpty(body)) {
-      onDone()
-      return
-    }
-    commit.mutate(body, {
-      onSuccess: () => {
-        forgetReview(run.id)
-        onDone()
-      },
-    })
-  }
-
-  return (
-    <BrandStep
-      run={run}
-      name={name}
-      nameFrom={null}
-      siteName={siteName}
-      onName={onName}
-      onBack={onBack}
-      onSave={save}
-      saving={commit.isPending}
-      error={commit.isError ? t('onboarding.brand.saveFailed') : undefined}
-    />
   )
 }
 
