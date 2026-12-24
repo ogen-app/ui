@@ -58,8 +58,8 @@ export function ReviewScreen({
   /** The workspace's brand as it is — for the default, and "yours". */
   brand: BrandData | undefined
   /**
-   * Shows the run the gap answers make in place. Left out, answering goes to
-   * that run's read page.
+   * Shows the run the gap answers make in place, if this screen is still
+   * shown when they land. Left out, answering goes to that run's read page.
    */
   onAnswered?: (child: DistillRun) => void
 }) {
@@ -71,7 +71,7 @@ export function ReviewScreen({
   const closeQuestions = useBrandDistillStore((s) => s.closeQuestions)
   const openQuestions = useBrandDistillStore((s) => s.openQuestions)
 
-  const answer = useAnswerDistill(run.id, onAnswered)
+  const answer = useAnswerDistill(run.id, { inPlace: onAnswered !== undefined })
 
   const route = runRoute(run)
   const g = proposal.guardrails
@@ -95,7 +95,11 @@ export function ReviewScreen({
           answered={run.answers}
           route={route}
           busy={answer.isPending}
-          onAsk={(answers) => answer.mutate(answers)}
+          onAsk={(answers) =>
+            answer.mutate(answers, {
+              onSuccess: (child) => onAnswered?.(child),
+            })
+          }
           onClose={() => closeQuestions(run.id)}
         />
       )}

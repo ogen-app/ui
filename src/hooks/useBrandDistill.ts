@@ -183,12 +183,13 @@ export function useRequestDistill() {
 
 /**
  * A round of gap answers. The page follows the child run it answers with:
- * Foundation's read page by going to it, and a page that passes `onAnswered`
- * (setup) by showing it where it is.
+ * Foundation's read page by going to it, and an `inPlace` caller (setup) by
+ * showing it where it is — from `mutate`'s own `onSuccess`, which does not
+ * run once the screen that asked is gone.
  */
 export function useAnswerDistill(
   runId: string,
-  onAnswered?: (child: DistillRun) => void,
+  { inPlace = false }: { inPlace?: boolean } = {},
 ) {
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -200,10 +201,7 @@ export function useAnswerDistill(
       qc.setQueryData(distillRunKey(child.id), child)
       void qc.invalidateQueries({ queryKey: distillRunKey(runId) })
       void qc.invalidateQueries({ queryKey: DISTILL_LIST_KEY })
-      if (onAnswered) {
-        onAnswered(child)
-        return
-      }
+      if (inPlace) return
       void navigate({
         to: '/foundation/read/$runId',
         params: { runId: child.id },
@@ -246,7 +244,8 @@ export function childRunOf(err: unknown): string | null {
   return typeof child === 'string' && child !== '' ? child : null
 }
 
-function refreshAfterCommit(qc: QueryClient, runId: string) {
+/** What a commit changes: the brand, the run and the list of runs. */
+export function refreshAfterCommit(qc: QueryClient, runId: string) {
   void qc.invalidateQueries({ queryKey: BRAND_KEY })
   void qc.invalidateQueries({ queryKey: distillRunKey(runId) })
   void qc.invalidateQueries({ queryKey: DISTILL_LIST_KEY })

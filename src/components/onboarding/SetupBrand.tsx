@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import {
   childRunOf,
   distillRunKey,
+  refreshAfterCommit,
   useCommitDistill,
 } from '@/hooks/useBrandDistill'
 import { buildCommit, commitIsEmpty } from '@/lib/brandDistill'
@@ -13,6 +14,8 @@ import {
   useDistillReview,
 } from '@/stores/brandDistillStore'
 import type { DistillRun } from '@/types/brandDistill'
+import { Button } from '@/components/ui/button'
+import { StepCard, StepFooter } from './OnboardingFrame'
 import { BrandStep } from './steps/BrandStep'
 
 /**
@@ -52,7 +55,9 @@ export function SetupBrand({
   const review = useDistillReview(run.id)
   const forgetReview = useBrandDistillStore((s) => s.forgetReview)
   const commit = useCommitDistill(run.id, { errorToast: false })
-  const [failed, setFailed] = useState(false)
+  // The run whose save failed: the note is about it, not about the newer run
+  // the step may follow next.
+  const [failedRun, setFailedRun] = useState<string | null>(null)
 
   const refused = (err: Error) => {
     const child = childRunOf(err)
@@ -61,7 +66,10 @@ export function SetupBrand({
       return
     }
     switch (err instanceof ApiError ? err.code : undefined) {
+      // Saved already — in another tab, or by a save whose answer was lost:
+      // the brand, the run and the list are as after a save of this one.
       case 'run_committed':
+        refreshAfterCommit(qc, run.id)
         forgetReview(run.id)
         onDone()
         return
@@ -74,7 +82,7 @@ export function SetupBrand({
         void qc.invalidateQueries({ queryKey: distillRunKey(run.id) })
         return
     }
-    setFailed(true)
+    setFailedRun(run.id)
   }
 
   const save = () => {
@@ -87,7 +95,7 @@ export function SetupBrand({
       onDone()
       return
     }
-    setFailed(false)
+    setFailedRun(null)
     commit.mutate(body, {
       onSuccess: () => {
         forgetReview(run.id)
@@ -108,7 +116,42 @@ export function SetupBrand({
       onSave={save}
       onAnswered={(child) => onFollow(run.id, child.id)}
       saving={commit.isPending}
-      error={failed ? t('onboarding.brand.saveFailed') : undefined}
+      error={
+        failedRun === run.id ? t('onboarding.brand.saveFailed') : undefined
+      }
+    />
+  )
+}
+
+/**
+ * The brand step when its run could not be read — the newer run a refused
+ * save named, or the saved one after a reload — instead of a loader that
+ * never ends.
+ */
+export function SetupBrandUnloaded({
+  onRetry,
+  retrying,
+  onBack,
+}: {
+  onRetry: () => void
+  retrying: boolean
+  onBack: () => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <StepCard
+      title={t('onboarding.brand.loadFailedTitle')}
+      lead={t('onboarding.brand.loadFailedLead')}
+      footer={
+        <StepFooter
+          onBack={onBack}
+          next={
+            <Button variant="accent" loading={retrying} onClick={onRetry}>
+              {t('common.tryAgain')}
+            </Button>
+          }
+        />
+      }
     />
   )
 }

@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/renderWithProviders'
 import { getBrand } from '@/services/api/brand'
@@ -8,7 +9,7 @@ import { ApiError } from '@/services/api/errors'
 import { useBrandDistillStore } from '@/stores/brandDistillStore'
 import type { BrandData } from '@/components/brand/types'
 import type { DistillRun } from '@/types/brandDistill'
-import { SetupBrand } from './SetupBrand'
+import { SetupBrand, SetupBrandUnloaded } from './SetupBrand'
 
 vi.mock('@/services/api/brand', async (actual) => ({
   ...(await actual<typeof import('@/services/api/brand')>()),
@@ -70,21 +71,41 @@ const CHILD = {
   proposal: null,
 } as unknown as DistillRun
 
+/** The newer run, ready, as setup shows it once it has followed. */
+const READY_CHILD = { ...RUN, id: 'r2', parentRunId: 'r1' } as DistillRun
+
 const refusal = (code: string, body: Record<string, unknown> = {}) =>
   new ApiError(409, 'the run has no proposal waiting', code, { code, ...body })
+
+/** Setup's part: the run shown, which `next run` swaps for the newer one. */
+function Harness({
+  onFollow,
+  onDone,
+}: {
+  onFollow: (from: string, to: string) => void
+  onDone: () => void
+}) {
+  const [run, setRun] = useState(RUN)
+  return (
+    <>
+      <button onClick={() => setRun(READY_CHILD)}>next run</button>
+      <SetupBrand
+        run={run}
+        name="Acme"
+        onName={() => {}}
+        onBack={() => {}}
+        onDone={onDone}
+        onFollow={onFollow}
+      />
+    </>
+  )
+}
 
 function show() {
   const onFollow = vi.fn()
   const onDone = vi.fn()
   const rendered = renderWithProviders(
-    <SetupBrand
-      run={RUN}
-      name="Acme"
-      onName={() => {}}
-      onBack={() => {}}
-      onDone={onDone}
-      onFollow={onFollow}
-    />,
+    <Harness onFollow={onFollow} onDone={onDone} />,
     { path: '/onboarding' },
   )
   return { onFollow, onDone, rendered }
@@ -108,6 +129,24 @@ it('shows the run the gap answers make here, without leaving setup', async () =>
 
   await waitFor(() => expect(onFollow).toHaveBeenCalledWith('r1', 'r2'))
   expect(router.state.location.pathname).toBe('/onboarding')
+})
+
+it('lets answers that land after the step is gone pass', async () => {
+  let land: (run: DistillRun) => void = () => {}
+  vi.mocked(answerDistill).mockReturnValue(
+    new Promise((resolve) => (land = resolve)),
+  )
+  const { onFollow, rendered } = show()
+  const { unmount } = await rendered
+  const user = userEvent.setup()
+
+  await user.type(screen.getByLabelText('Who is it not for?'), 'Families')
+  await user.click(screen.getByRole('button', { name: /Ask again with these/ }))
+  // Back, or Skip, while the answers are on their way.
+  unmount()
+  await act(async () => land(CHILD))
+
+  expect(onFollow).not.toHaveBeenCalled()
 })
 
 describe('a refused save', () => {
@@ -146,14 +185,23 @@ describe('a refused save', () => {
     await waitFor(() => expect(onFollow).toHaveBeenCalledWith('r1', 'r2'))
   })
 
-  it('goes on past a run saved already', async () => {
+  it('goes on past a run saved already, with the saved brand', async () => {
     vi.mocked(commitDistill).mockRejectedValue(refusal('run_committed'))
     const { onFollow, onDone, rendered } = show()
-    await rendered
+    const { queryClient } = await rendered
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
     await keep()
 
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(onFollow).not.toHaveBeenCalled()
+    // As after a save of this run: the brand, the run and the list.
+    for (const queryKey of [
+      ['brand'],
+      ['brandDistills', 'run', 'r1'],
+      ['brandDistills', 'list'],
+    ]) {
+      expect(invalidate).toHaveBeenCalledWith({ queryKey })
+    }
   })
 
   it.each(['run_not_ready', 'run_superseded', 'distill_in_progress'])(
@@ -191,5 +239,24 @@ describe('a refused save', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText('pq: connection reset')).toBeNull()
     expect(onDone).not.toHaveBeenCalled()
+
+    // The note is about that run's save, not the newer run shown next.
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'next run' }))
+    expect(await screen.findByText('Save to the brand')).toBeInTheDocument()
+    expect(screen.queryByText('The brand wasn’t saved. Try again.')).toBeNull()
   })
+})
+
+it('offers to try again when the run did not load', async () => {
+  const onRetry = vi.fn()
+  await renderWithProviders(
+    <SetupBrandUnloaded onRetry={onRetry} retrying={false} onBack={() => {}} />,
+  )
+  expect(screen.getByText('The read didn’t load')).toBeInTheDocument()
+  await userEvent
+    .setup()
+    .click(screen.getByRole('button', { name: 'Try again' }))
+  expect(onRetry).toHaveBeenCalled()
 })

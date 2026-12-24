@@ -114,6 +114,9 @@ export const onboarding: Translation['onboarding'] = {
     closedLead:
       'Se guardó, se descartó o se quedó sin tiempo. Fundamentos tiene lo que se conservó.',
     saveFailed: 'La marca no se guardó. Inténtalo de nuevo.',
+    loadFailedTitle: 'La lectura no se cargó',
+    loadFailedLead:
+      'Ogen no pudo acceder a ella ahora mismo. No se perdió nada; inténtalo de nuevo.',
   },
   accounts: {
     title: '¿Dónde publica {{name}}?',

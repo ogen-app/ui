@@ -25,6 +25,11 @@ export function setupPollInterval(run: DistillRun | undefined): number | false {
  * The brand read setup shows. Once answers supersede it — answers given
  * here, in another tab or on Foundation — `onFollow` moves setup to the
  * newer run, once per child.
+ *
+ * A settled run is not polled, so it is asked again whenever the tab comes
+ * back into focus, however recently it was read: that is how answers given in
+ * another tab are found. Answers from another browser are found by the save,
+ * which the server refuses with the newer run's id.
  */
 export function useSetupRun(
   runId: string | null,
@@ -35,6 +40,7 @@ export function useSetupRun(
     queryFn: () => getDistillRun(runId as string),
     enabled: runId !== null,
     refetchInterval: (query) => setupPollInterval(query.state.data),
+    refetchOnWindowFocus: 'always',
   })
 
   const child = run.data?.status === 'superseded' ? run.data.childRunId : null

@@ -115,6 +115,9 @@ export const onboarding = {
     closedLead:
       'It was saved, discarded or ran out of time. Foundation has whatever was kept.',
     saveFailed: 'The brand wasn’t saved. Try again.',
+    loadFailedTitle: 'The read didn’t load',
+    loadFailedLead:
+      'Ogen couldn’t reach it just now. Nothing was lost; try again.',
   },
   accounts: {
     title: 'Where does {{name}} post?',
