@@ -29,6 +29,7 @@ import { isSubmitted } from '@/lib/postStatusMachine'
 import { usePostVersions } from '@/hooks/usePostVersions'
 import type { PostVersion } from '@/services/api/posts'
 import type { Post } from '@/types/posts'
+import { formatNumber } from '@/lib/intl'
 import { relativeTime } from '@/lib/relativeTime'
 import { cn } from '@/lib'
 
@@ -63,7 +64,11 @@ function versionNote(t: TFunction, version: PostVersion): string {
     const key = SYSTEM_NOTE_KEY[version.note]
     if (key) return t(key)
   }
-  return version.note.replace(/\bv(\d+)\b/g, 'version $1')
+  const from = /^Restored from v(\d+)$/.exec(version.note)
+  if (from) return t('posts.versions.restoredFrom', { n: from[1] })
+  return version.note.replace(/\bv(\d+)\b/g, (_, n: string) =>
+    t('posts.versions.inNote', { n }),
+  )
 }
 
 /**
@@ -117,6 +122,7 @@ function buildEntries(doc: Post, versions: PostVersion[]): Entry[] {
  * navigation rather than as an edit.
  */
 export function PostVersionsPanel({ doc, onClose }: Props) {
+  const { t } = useTranslation()
   const {
     versions,
     loading,
@@ -166,10 +172,10 @@ export function PostVersionsPanel({ doc, onClose }: Props) {
 
   return (
     <RailPanel
-      title="Versions"
+      title={t('posts.versions.title')}
       titleAdornment={
         <span className="text-sm text-tertiary-foreground">
-          {entries.length}
+          {formatNumber(entries.length)}
         </span>
       }
       onClose={onClose}
@@ -282,13 +288,17 @@ function EntryRow({
       <div className="flex items-center gap-2 min-w-0">
         <span className="text-sm font-medium shrink-0">
           {version
-            ? `Version ${version.version_number}`
+            ? t('posts.versions.number', { n: version.version_number })
             : locked
               ? t('posts.versions.liveSubmitted')
               : t('posts.versions.liveDraft')}
         </span>
         {live && (
-          <StatusBadge tone="positive" label="Current" className="shrink-0" />
+          <StatusBadge
+            tone="positive"
+            label={t('posts.versions.current')}
+            className="shrink-0"
+          />
         )}
         <span className="ml-auto shrink-0 text-xs text-tertiary-foreground">
           {version
@@ -306,21 +316,20 @@ function EntryRow({
                 variant="ghost"
                 size="xsIcon"
                 className="shrink-0"
-                aria-label={`More options for version ${entry.kind === 'saved' ? entry.version.version_number : ''}`}
+                aria-label={t('posts.versions.more', {
+                  n: entry.kind === 'saved' ? entry.version.version_number : '',
+                })}
               >
                 <DotsThreeVerticalIcon weight="regular" className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {/* Sentence case, unlike the DELETE confirm below it: the
-                  literal-capitals rule is for the button that does the thing,
-                  and no menu in the app shouts at its own items. */}
               <DropdownMenuItem
                 variant="destructive"
                 onSelect={() => setConfirming(true)}
               >
                 <TrashIcon />
-                <span>Delete version</span>
+                <span>{t('posts.versions.deleteThis')}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -357,8 +366,7 @@ function EntryRow({
       {confirming ? (
         <div className="flex flex-col gap-2">
           <p className="text-xs text-secondary-foreground">
-            Delete this snapshot? The post keeps its text — you just lose the
-            ability to come back to this one.
+            {t('posts.versions.deleteConfirm')}
           </p>
           <div className="flex items-center gap-2">
             <Button
@@ -377,7 +385,7 @@ function EntryRow({
               size="sm"
               onClick={() => setConfirming(false)}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
           </div>
         </div>
@@ -394,7 +402,7 @@ function EntryRow({
             onClick={onView}
           >
             <EyeIcon />
-            <span>View</span>
+            <span>{t('posts.versions.view')}</span>
           </Button>
           {onRestore && (
             <Button
@@ -406,7 +414,7 @@ function EntryRow({
               onClick={onRestore}
             >
               <ArrowUUpLeftIcon />
-              <span>Restore</span>
+              <span>{t('posts.versions.restoreShort')}</span>
             </Button>
           )}
         </div>
@@ -438,7 +446,11 @@ function VersionReader({
 
   return (
     <RailPanel
-      title={version ? `Version ${version.version_number}` : 'Current draft'}
+      title={
+        version
+          ? t('posts.versions.number', { n: version.version_number })
+          : t('posts.versions.currentDraft')
+      }
       onClose={onClose}
       className="h-full"
       bodyClassName="flex-1"
@@ -448,7 +460,7 @@ function VersionReader({
           variant="ghost"
           size="smIcon"
           onClick={onBack}
-          aria-label="Back to all versions"
+          aria-label={t('posts.versions.back')}
         >
           <CaretLeftIcon className="size-5" />
         </Button>
@@ -471,8 +483,7 @@ function VersionReader({
               <span>{t('posts.versions.restore')}</span>
             </Button>
             <p className="text-xs text-tertiary-foreground">
-              Saved as a new version on top — nothing is overwritten, and you
-              can come back to where you are now.
+              {t('posts.versions.restoreHint')}
             </p>
           </div>
         ) : undefined
@@ -488,7 +499,7 @@ function VersionReader({
           </>
         ) : (
           <span className="shrink-0 text-xs text-tertiary-foreground">
-            The post as it stands — not snapshotted yet
+            {t('posts.versions.liveNote')}
           </span>
         )}
         {version?.note && (
@@ -502,7 +513,7 @@ function VersionReader({
       </div>
       {content.trim() === '' ? (
         <p className="text-sm text-tertiary-foreground">
-          There is no text here yet.
+          {t('posts.versions.empty')}
         </p>
       ) : (
         // Preserving the author's line breaks: this is the post as written, not
@@ -570,7 +581,7 @@ function SaveVersionForm({
         variant="ghost"
         size="defaultIcon"
         onClick={close}
-        aria-label="Cancel"
+        aria-label={t('common.cancel')}
       >
         <CaretLeftIcon className="size-5" />
       </Button>
@@ -578,8 +589,8 @@ function SaveVersionForm({
         autoFocus
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        placeholder="What changed? (optional)"
-        aria-label="Version note"
+        placeholder={t('posts.versions.notePlaceholder')}
+        aria-label={t('posts.versions.noteLabel')}
         className="flex-1 min-w-0"
       />
       {/* Default size, not `sm`: the input beside it is h-10, and an h-8
@@ -591,7 +602,7 @@ function SaveVersionForm({
         loading={saving}
       >
         <FloppyDiskIcon />
-        <span>Save</span>
+        <span>{t('common.save')}</span>
       </Button>
     </form>
   )

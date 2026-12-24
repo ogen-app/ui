@@ -97,6 +97,83 @@ export const brand: Translation['brand'] = {
     duplicate: 'Este espacio de trabajo ya tiene esa afirmación como dato.',
     gone: 'Alguien eliminó este dato mientras estaba abierto. El registro se ha actualizado.',
     saveFailed: 'No se pudo guardar el dato. Inténtalo de nuevo.',
+    refused:
+      'Este dato no se puede guardar tal como está. O la afirmación o la fuente es demasiado larga, o el registro está lleno.',
+    saved: 'El registro se ha guardado.',
+    loadFailedHeader: 'No se pudieron cargar los datos',
+    loadFailedMessage:
+      'Lo que este espacio de trabajo afirma como cierto no está accesible en este momento, y editar el registro sin verlo lo sobrescribiría. El resto de la aplicación no se ve afectado.',
+    searchPlaceholder: 'Buscar afirmaciones',
+    searchLabel: 'Buscar en el registro de datos',
+    all: 'Todos',
+    add: {
+      us: { start: 'Añadir un dato', commit: 'Añadir dato' },
+      problem: { start: 'Añadir un problema', commit: 'Añadir problema' },
+      opportunity: {
+        start: 'Añadir una oportunidad',
+        commit: 'Añadir oportunidad',
+      },
+    },
+    editTitle: 'Editar esta afirmación',
+    empty: {
+      all: 'No se afirma nada como cierto, así que cada cifra de cada publicación generada es inventada: de forma verosímil y con tu propia voz, que es lo que la hace difícil de detectar.',
+      us: 'No se afirma nada sobre este negocio en sí: ninguna cifra, ningún compromiso, nada que una publicación pueda decir de nosotros y que se pueda comprobar.',
+      problem:
+        'No hay ningún problema escrito, así que nada de lo que se genere aquí puede empezar nombrando uno. Las publicaciones parten de lo que vendemos y no de lo que tiene atascado a alguien.',
+      opportunity:
+        'No hay ninguna oportunidad escrita: nada dice qué falta ahí fuera, que es la frase desde la que se defiende una posición.',
+    },
+    fields: {
+      statementHint:
+        'Escrita tal como debe repetirse, con el periodo y la unidad incluidos.',
+      sourceHint:
+        'Dónde podría comprobarlo otra persona: un enlace, un documento, alguien a quien preguntar.',
+      sourcePlaceholder: 'Exportación de soporte, T4',
+      lastChecked: 'Última comprobación',
+      lastCheckedHint: 'Cuándo lo confirmó alguien por última vez.',
+      expiresHint: 'Déjalo vacío si no puede quedar desactualizado.',
+    },
+    subjects: {
+      us: {
+        label: 'Sobre nosotros',
+        plural: 'Sobre este negocio',
+        hint: 'Algo cierto sobre este negocio: lo que hace, lo que ha contado, lo que ha prometido.',
+        example:
+          'Soporte respondió al 94 % de las consultas en un día laborable en 2026.',
+      },
+      problem: {
+        label: 'Problema',
+        plural: 'Problemas',
+        hint: 'La dificultad de otra persona, escrita como ella la reconocería y no como aquello que le vendemos para resolverla.',
+        example:
+          'La mitad de las oficinas familiares todavía concilia sus posiciones en hojas de cálculo.',
+      },
+      opportunity: {
+        label: 'Oportunidad',
+        plural: 'Oportunidades',
+        hint: 'Un hueco en el mundo tal como es: lo que nadie hace todavía y lo que eso hace posible.',
+        example:
+          'No hay ningún asistente de despliegue privado creado para las finanzas familiares.',
+      },
+    },
+    kinds: {
+      measured: {
+        label: 'Medido',
+        hint: 'Una cifra que alguien midió, durante un periodo, en un sistema que la conserva.',
+      },
+      documented: {
+        label: 'Documentado',
+        hint: 'Escrito en algún sitio al que podemos remitir: un contrato, una especificación, una licencia.',
+      },
+      commitment: {
+        label: 'Compromiso',
+        hint: 'Cierto porque lo decidimos, y cierto exactamente mientras lo cumplamos.',
+      },
+      judgement: {
+        label: 'Valoración',
+        hint: 'Nuestra propia lectura. Defendible, no comprobable: nunca la escribas como una cifra.',
+      },
+    },
     table: {
       statement: 'Afirmación',
       about: 'Sobre',
@@ -560,6 +637,19 @@ export const brand: Translation['brand'] = {
     coloursWithRoles: '{{count}} con rol',
     bannedWordCount: '{{count}} palabras',
     written: 'escrito',
+    freshness: {
+      expired: 'Fuera de fecha',
+      due: 'Hay que volver a comprobarlos',
+      expiredCount_one: '{{formatted}} caducado',
+      expiredCount_other: '{{formatted}} caducados',
+      dueCount_one: '{{formatted}} caduca en menos de un mes',
+      dueCount_other: '{{formatted}} caducan en menos de un mes',
+    },
+    stance: {
+      title: 'Nada que restringir, a propósito',
+      decided: 'Decidido',
+      decidedOn: 'Decidido el {{date}}',
+    },
     guardrails: {
       mayClaim: 'Se puede afirmar',
       mayClaimEmpty:
@@ -905,6 +995,17 @@ export const brand: Translation['brand'] = {
   },
 
   guardrails: {
+    stance: {
+      title: '¿Nada que restringir?',
+      body: 'Algunos espacios de trabajo no tienen afirmaciones que valga la pena vigilar: ningún producto regulado, ninguna cifra, nada que una publicación pueda prometer. Decirlo es una respuesta distinta de dejar esto vacío, y esa diferencia es la que lee el resto de la aplicación.',
+      decide: 'Este espacio de trabajo ha decidido que no necesita límites.',
+      recorded:
+        'Registrado. Fundamentos dice que la decisión se tomó en lugar de avisar de que nada está prohibido, y basta con escribir una sola regla abajo para retirarla.',
+      recordedOn:
+        'Registrado el {{date}}. Fundamentos dice que la decisión se tomó en lugar de avisar de que nada está prohibido, y basta con escribir una sola regla abajo para retirarla.',
+      unanswered:
+        'Mientras no se responda, Fundamentos considera la sección sin terminar y lo dice en cada visita.',
+    },
     cleared:
       'Se ha borrado todo. Unos límites que no indican nada son lo mismo que no tener ninguno: elimínalos abajo en su lugar.',
     forkedNote:
@@ -1018,5 +1119,17 @@ export const brand: Translation['brand'] = {
     },
     default: 'Predeterminada',
     makeDefault: 'Hacer predeterminada',
+  },
+
+  saveErrors: {
+    voiceSave: 'No se pudo guardar la voz',
+    voiceDelete: 'No se pudo eliminar la voz',
+    audienceSave: 'No se pudo guardar la audiencia',
+    audienceDelete: 'No se pudo eliminar la audiencia',
+    guardrailsSave: 'No se pudieron guardar los límites',
+    guardrailsClear: 'No se pudieron borrar los límites',
+    stance: 'No se pudo registrar la decisión',
+    factRemove: 'No se pudo eliminar el dato',
+    postVoice: 'No se pudo asignar la voz',
   },
 }

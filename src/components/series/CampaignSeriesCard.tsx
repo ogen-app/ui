@@ -309,7 +309,7 @@ function AddSeriesDialog({
                           {series.promise}
                         </span>
                       )}
-                      <span className="text-[13px] leading-5 text-secondary-foreground">
+                      <span className="text-control leading-5 text-secondary-foreground">
                         {capital(
                           [
                             formats && series.formatId

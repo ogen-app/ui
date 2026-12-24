@@ -270,13 +270,13 @@ export function CampaignSettingsForm({ campaign }: Props) {
                 name="name"
                 render={({ field }) => (
                   <FormItem className="lg:col-span-2">
-                    <FormLabel>Campaign name</FormLabel>
+                    <FormLabel>{t('campaigns.create.name')}</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
                         name="campaign-name"
                         autoComplete="off"
-                        placeholder="e.g. Spring product launch"
+                        placeholder={t('campaigns.create.namePlaceholder')}
                       />
                     </FormControl>
                     <FormMessage />
@@ -288,7 +288,7 @@ export function CampaignSettingsForm({ campaign }: Props) {
                 name="tag_ids"
                 render={({ field }) => (
                   <FormItem className="lg:col-span-2">
-                    <FormLabel>Tags</FormLabel>
+                    <FormLabel>{t('campaigns.settings.tags')}</FormLabel>
                     <TagsInput value={field.value} onChange={field.onChange} />
                     <FormMessage />
                   </FormItem>

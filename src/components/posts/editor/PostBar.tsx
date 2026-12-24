@@ -213,7 +213,7 @@ export function PostBar({
                     onSelect={() => runOrReport(action, onBlocked)}
                   >
                     {iconFor(action)}
-                    <span>{action.menuLabel}</span>
+                    <span>{action.label}</span>
                   </DropdownMenuItem>
                 ))}
                 {others.length > 0 && <DropdownMenuSeparator />}
@@ -403,7 +403,7 @@ function PrimaryAction({
       onClick={() => runOrReport(action, onBlocked)}
     >
       {blocker ? <WarningCircleIcon weight="fill" /> : iconFor(action)}
-      <span>{action.buttonLabel}</span>
+      <span>{action.label}</span>
     </Button>
   )
   if (!blocker) return button

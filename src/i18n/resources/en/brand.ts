@@ -137,6 +137,96 @@ export const brand = {
     duplicate: 'This workspace already has that statement as a fact.',
     gone: 'Someone removed this fact while it was open. The ledger has been refreshed.',
     saveFailed: 'The fact could not be saved. Try again.',
+    /** A 422, which carries no code: too long, or one fact too many. */
+    refused:
+      'This fact can’t be saved as it is. Either the statement or the source is too long, or the ledger is full.',
+    saved: 'The ledger is saved.',
+    loadFailedHeader: 'The facts could not be loaded',
+    loadFailedMessage:
+      'What this workspace states as true is not reachable right now, and editing the ledger without seeing it would overwrite it. Everything else in the app is unaffected.',
+    searchPlaceholder: 'Search statements',
+    searchLabel: 'Search the facts ledger',
+    /** The tab that is every ledger at once. */
+    all: 'All',
+    /**
+     * Per ledger, written out rather than assembled from the subject and an
+     * article: *an* opportunity and *a* problem is exactly the kind of
+     * sentence a template gets wrong. `start` is the page's button and the
+     * modal it opens; `commit` is the modal's own button.
+     */
+    add: {
+      us: { start: 'Add a fact', commit: 'Add fact' },
+      problem: { start: 'Add a problem', commit: 'Add problem' },
+      opportunity: { start: 'Add an opportunity', commit: 'Add opportunity' },
+    },
+    editTitle: 'Edit this statement',
+    /** What an absence means, in the terms of the ledger being looked at. */
+    empty: {
+      all: 'Nothing is stated as true, so every number in every generated post is invented — plausibly, in your own voice, which is what makes it hard to catch.',
+      us: 'Nothing is stated about this business itself: no figure, no commitment, nothing a post could say about us and be checked on.',
+      problem:
+        'No problem is written down, so nothing generated here can open by naming one. Posts start from what we sell rather than from what somebody is stuck with.',
+      opportunity:
+        'No opening is written down — nothing states what is missing out there, which is the sentence a position is argued from.',
+    },
+    /** The modal's fields; the labels it shares with the table are `table`'s. */
+    fields: {
+      statementHint:
+        'Written as it should be repeated, with the period and the unit in it.',
+      sourceHint:
+        'Where somebody else could check it — a link, a document, a person.',
+      sourcePlaceholder: 'Helpdesk export, Q4',
+      lastChecked: 'Last checked',
+      lastCheckedHint: 'When somebody last confirmed it.',
+      expiresHint: 'Leave empty if it cannot go out of date.',
+    },
+    /**
+     * Who a fact is about — `FACT_SUBJECTS`. `label` is one row's, `plural`
+     * the tab's and the Overview's line; `example` is the empty statement's
+     * placeholder, one sentence of the shape that ledger wants.
+     */
+    subjects: {
+      us: {
+        label: 'About us',
+        plural: 'About this business',
+        hint: 'Something true about this business — what it does, what it has counted, what it has promised.',
+        example:
+          'Support answered 94% of tickets within one working day in 2026.',
+      },
+      problem: {
+        label: 'Problem',
+        plural: 'Problems',
+        hint: 'Somebody else’s difficulty, written as they would recognise it rather than as the thing we sell against it.',
+        example:
+          'Half of family offices still reconcile their positions in spreadsheets.',
+      },
+      opportunity: {
+        label: 'Opportunity',
+        plural: 'Opportunities',
+        hint: 'A gap in the world as it is — what nobody is doing yet, and what that makes possible.',
+        example:
+          'No privately deployed assistant is built for family finances.',
+      },
+    },
+    /** How checkable a fact is — `FACT_KINDS`. */
+    kinds: {
+      measured: {
+        label: 'Measured',
+        hint: 'A number somebody measured, over a period, from a system that holds it.',
+      },
+      documented: {
+        label: 'Documented',
+        hint: 'Written down somewhere we can point at — a contract, a spec, a licence.',
+      },
+      commitment: {
+        label: 'Commitment',
+        hint: 'True because we decided it, and true for exactly as long as we keep it.',
+      },
+      judgement: {
+        label: 'Judgement',
+        hint: 'Our own reading of it. Defensible, not checkable — never write it as a figure.',
+      },
+    },
     /** The ledger's table. */
     table: {
       statement: 'Statement',
@@ -663,6 +753,21 @@ export const brand = {
     coloursWithRoles: '{{count}} with roles',
     bannedWordCount: '{{count}} words',
     written: 'written',
+    /** The facts card's one row that can be bad. */
+    freshness: {
+      expired: 'Past its date',
+      due: 'Needs re-checking',
+      expiredCount_one: '{{formatted}} expired',
+      expiredCount_other: '{{formatted}} expired',
+      dueCount_one: '{{formatted}} within a month',
+      dueCount_other: '{{formatted}} within a month',
+    },
+    /** No guardrails, on purpose — and when that was decided. */
+    stance: {
+      title: 'Nothing to restrict, deliberately',
+      decided: 'Decided',
+      decidedOn: 'Decided {{date}}',
+    },
     guardrails: {
       mayClaim: 'May claim',
       mayClaimEmpty: 'Nothing has a form we know is safe to repeat.',
@@ -1049,6 +1154,18 @@ export const brand = {
 
   /** The singleton with real weight — `GuardrailsEditor.tsx`. */
   guardrails: {
+    /** Deciding the section needs nothing, while it is empty (CON-316). */
+    stance: {
+      title: 'Nothing to restrict?',
+      body: 'Some workspaces have no claims worth guarding — no regulated product, no figures, nothing a post could promise. Saying so is a different answer from leaving this empty, and the difference is what the rest of the app reads.',
+      decide: 'This workspace has decided it needs no guardrails.',
+      recorded:
+        'Recorded. Foundation says the decision was taken rather than warning that nothing is off limits — and writing a single rule below takes it back.',
+      recordedOn:
+        'Recorded on {{date}}. Foundation says the decision was taken rather than warning that nothing is off limits — and writing a single rule below takes it back.',
+      unanswered:
+        'Until this is answered, Foundation reads the section as unfinished and says so on every visit.',
+    },
     cleared:
       'Everything has been cleared. Guardrails that state nothing are the same as none — delete them below instead.',
     forkedNote:
@@ -1183,5 +1300,18 @@ export const brand = {
     },
     default: 'Default',
     makeDefault: 'Make default',
+  },
+
+  /** Toast titles for a write that failed — the hooks in `useBrand` and beside it. */
+  saveErrors: {
+    voiceSave: 'Unable to save the voice',
+    voiceDelete: 'Unable to delete the voice',
+    audienceSave: 'Unable to save the audience',
+    audienceDelete: 'Unable to delete the audience',
+    guardrailsSave: 'Unable to save the guardrails',
+    guardrailsClear: 'Unable to clear the guardrails',
+    stance: 'Unable to record the decision',
+    factRemove: 'Unable to remove the fact',
+    postVoice: 'Unable to set the voice',
   },
 }

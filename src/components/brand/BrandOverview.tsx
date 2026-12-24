@@ -13,7 +13,7 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatDate, formatList } from '@/lib/intl'
+import { counted, formatDate, formatList } from '@/lib/intl'
 import { cn } from '@/lib'
 import type { Fetched } from '@/lib/fetched'
 import { isFeatureEnabled } from '@/config/featureFlags'
@@ -28,6 +28,7 @@ import {
 import {
   FACT_SUBJECTS,
   countBySubject,
+  factSubjectCopy,
   factTally,
   todayISO,
   type BrandFact,
@@ -511,7 +512,7 @@ function sectionBody(
       const rows: OneLine[] = FACT_SUBJECTS.map((subject) => ({
         key: subject.id,
         mark: glyph(subject.icon),
-        name: subject.plural,
+        name: factSubjectCopy(t, subject.id).plural,
         meta: statedCount(t, countBySubject(facts, subject.id)),
         place: { section: 'facts', tab: subject.id },
       }))
@@ -525,13 +526,26 @@ function sectionBody(
             tally.expired > 0 ? WarningIcon : ClockCountdownIcon,
             true,
           ),
-          name: tally.expired > 0 ? 'Past its date' : 'Needs re-checking',
-          meta: [
-            tally.expired > 0 ? `${tally.expired} expired` : null,
-            tally.due > 0 ? `${tally.due} within a month` : null,
-          ]
-            .filter(Boolean)
-            .join(', '),
+          name:
+            tally.expired > 0
+              ? t('brand.overview.freshness.expired')
+              : t('brand.overview.freshness.due'),
+          meta: formatList(
+            [
+              ...(tally.expired > 0
+                ? [
+                    t(
+                      'brand.overview.freshness.expiredCount',
+                      counted(tally.expired),
+                    ),
+                  ]
+                : []),
+              ...(tally.due > 0
+                ? [t('brand.overview.freshness.dueCount', counted(tally.due))]
+                : []),
+            ],
+            'unit',
+          ),
           place: { section: 'facts' },
         })
       }
@@ -550,8 +564,8 @@ function sectionBody(
               {
                 key: 'stance',
                 mark: glyph(ShieldCheckIcon),
-                name: 'Nothing to restrict, deliberately',
-                meta: decidedLine(stance.decidedAt),
+                name: t('brand.overview.stance.title'),
+                meta: decidedLine(t, stance.decidedAt),
               },
             ])
           : null
@@ -693,11 +707,15 @@ function glyph(Glyph: Icon, alarming = false): ReactNode {
 }
 
 /** When the decision was taken — the whole content of a stance. */
-function decidedLine(iso: string | null): string {
-  const shown = iso
-    ? formatDate(iso, { day: 'numeric', month: 'long', year: 'numeric' })
-    : null
-  return shown ? `Decided ${shown}` : 'Decided'
+function decidedLine(t: TFunction, iso: string | null): string {
+  const date = formatDate(iso, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+  return date
+    ? t('brand.overview.stance.decidedOn', { date })
+    : t('brand.overview.stance.decided')
 }
 
 function countOrNone(t: TFunction, n: number): string {

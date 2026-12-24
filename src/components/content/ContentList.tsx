@@ -592,21 +592,14 @@ function EmptyBank({
   onAddWebPage: () => void
 }) {
   const { t } = useTranslation()
+  const place = campaignId ? 'campaign' : 'bank'
   return (
     <PageGridEmptyState
-      title={
-        campaignId
-          ? 'This campaign writes from its brief alone'
-          : 'Nothing is filed outside a campaign'
-      }
-      subtitle={
-        campaignId
-          ? "Add the documents it should also read — positioning, transcripts, a tone of voice, last quarter's report."
-          : // The bank's job is showing what campaigns don't: a document lands
-            // here when it was added here, or when the campaign that held it
-            // was deleted. Nothing added here reaches a campaign by itself.
-            'Documents added here belong to no campaign — a campaign reads only what is on its own Content page.'
-      }
+      // The bank's job is showing what campaigns don't: a document lands there
+      // when it was added there, or when the campaign that held it was deleted.
+      // Nothing added there reaches a campaign by itself.
+      title={t(`content.list.empty.${place}.title`)}
+      subtitle={t(`content.list.empty.${place}.subtitle`)}
       actions={
         <div className="flex items-center gap-2">
           <Button variant="defaultInverted" onClick={onWrite}>

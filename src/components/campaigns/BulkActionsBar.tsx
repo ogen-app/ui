@@ -52,7 +52,7 @@ export function PostSelectionLine({
   const applyPlan = (plan: BulkPlan) => {
     void onApply(plan).then((failed) => {
       const applied = plan.changes.length - failed
-      if (applied > 0) toast.success(describeResult(applied, plan.skipped))
+      if (applied > 0) toast.success(describeResult(t, applied, plan.skipped))
     })
   }
 

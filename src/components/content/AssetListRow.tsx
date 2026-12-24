@@ -164,13 +164,13 @@ function AssetListRowComponent({
         ) : state === 'failed' ? (
           // Why it failed and what to do, where the summary would be: a
           // failed file has nothing else to say.
-          <p className="mt-1 line-clamp-2 text-sm/5 text-secondary-foreground">
+          <p className="mt-1 line-clamp-2 text-sm/5 text-foreground">
             {ingestFailureMessage(t, row)} {t('content.list.failedNext')}
           </p>
         ) : (
           gist &&
           !muted && (
-            <p className="mt-1 line-clamp-2 text-sm/5 text-secondary-foreground">
+            <p className="mt-1 line-clamp-2 text-sm/5 text-foreground">
               {gist}
             </p>
           )

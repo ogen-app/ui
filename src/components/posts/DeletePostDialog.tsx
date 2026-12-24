@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { ModalContainer } from '@/components/ui/modal'
 import { formatAnchor } from '@/components/campaigns/calendar/date'
@@ -29,53 +30,54 @@ function formatWhen(iso: string | null): string | null {
  * living on the social network, a scheduled one loses a pending publish,
  * and a draft is just gone.
  */
-function warningFor(status: PostStatus, when: string | null) {
+function warningFor(t: TFunction, status: PostStatus, when: string | null) {
   switch (status) {
     case 'published':
       return {
-        confirmLabel: 'DELETE ANYWAY',
+        confirmLabel: t('posts.delete.published.confirm'),
         body: (
           <>
             <p>
-              This post has already been published. Deleting it removes it from
-              Ogen only —{' '}
-              <strong>
-                the published post stays live on the social network
-              </strong>{' '}
-              and will not be taken down.
+              <Trans
+                t={t}
+                i18nKey="posts.delete.published.body"
+                components={{ strong: <strong /> }}
+              />
             </p>
-            <p>
-              You'll lose the content, settings and history we keep for it here.
-              This cannot be undone.
-            </p>
+            <p>{t('posts.delete.published.loses')}</p>
           </>
         ),
       }
     case 'scheduled':
     case 'scheduled_for_manual_publishing':
       return {
-        confirmLabel: 'CANCEL SCHEDULE AND DELETE',
+        confirmLabel: t('posts.delete.scheduled.confirm'),
         body: (
           <>
             <p>
-              This post is{' '}
-              <strong>
-                scheduled to publish
-                {when ? ` on ${when}` : ''}
-              </strong>
-              . Deleting it cancels the scheduled publish — it will never go
-              out.
+              {when ? (
+                <Trans
+                  t={t}
+                  i18nKey="posts.delete.scheduled.body"
+                  values={{ when }}
+                  components={{ strong: <strong /> }}
+                />
+              ) : (
+                <Trans
+                  t={t}
+                  i18nKey="posts.delete.scheduled.bodyNoDate"
+                  components={{ strong: <strong /> }}
+                />
+              )}
             </p>
-            <p>Please confirm. This cannot be undone.</p>
+            <p>{t('posts.delete.scheduled.sure')}</p>
           </>
         ),
       }
     default:
       return {
-        confirmLabel: 'DELETE POST',
-        body: (
-          <p>This post will be permanently deleted. This cannot be undone.</p>
-        ),
+        confirmLabel: t('posts.editor.delete'),
+        body: <p>{t('posts.delete.body')}</p>,
       }
   }
 }
@@ -89,6 +91,7 @@ export function DeletePostDialog({ post, isOpen, onClose, onDeleted }: Props) {
 
   const title = post.title.trim()
   const { confirmLabel, body } = warningFor(
+    t,
     post.status,
     formatWhen(post.scheduled_at),
   )
@@ -96,7 +99,7 @@ export function DeletePostDialog({ post, isOpen, onClose, onDeleted }: Props) {
   const handleConfirm = () => {
     deletePost(post.id, {
       onSuccess: () => {
-        toast.success('Post deleted')
+        toast.success(t('posts.delete.done'))
         onClose()
         if (onDeleted) {
           onDeleted()
@@ -128,7 +131,11 @@ export function DeletePostDialog({ post, isOpen, onClose, onDeleted }: Props) {
     <ModalContainer
       isOpen={isOpen}
       onClose={deleting ? () => {} : onClose}
-      title={title ? `Delete "${title}"?` : 'Delete this post?'}
+      title={
+        title
+          ? t('posts.delete.title', { title })
+          : t('posts.delete.titleUntitled')
+      }
       size="small"
       closeOnBackdropClick={!deleting}
       closeOnEscape={!deleting}

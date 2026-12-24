@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 
 import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/ui/date-picker'
@@ -7,12 +8,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ModalContainer } from '@/components/ui/modal'
 import {
+  describeSkipped,
   planClearDate,
   planDelete,
   planSetDate,
   planSetTime,
   type BulkPlan,
 } from '@/lib/bulkPostEdits'
+import { counted } from '@/lib/intl'
 import { getLocalTimezoneLabel } from '@/lib/postSchedule'
 import type { Post } from '@/types/posts'
 
@@ -31,28 +34,29 @@ type Props = {
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
 
-const TITLES: Record<BulkAction, string> = {
-  date: 'Change publication date',
-  time: 'Change publication time',
-  unschedule: 'Unschedule posts',
-  delete: 'Delete posts',
-}
-
 /**
  * What the action will do, said before it does it: how many posts it reaches
  * and how many it will refuse. The refusals are the point — a bulk action
  * that quietly skips half the selection is indistinguishable from one that
  * worked, so the count is on screen before the user commits.
  */
-function planSummary(plan: BulkPlan, verb: string): string {
+function planSummary(
+  t: TFunction,
+  plan: BulkPlan,
+  verb: 'moved' | 'unscheduled',
+): string {
   const n = plan.changes.length
   const head =
-    n === 0
-      ? `No posts will be ${verb}`
-      : `${n} ${n === 1 ? 'post' : 'posts'} will be ${verb}`
-  if (plan.skipped.length === 0) return `${head}.`
-  const tail = plan.skipped.map((s) => `${s.count} ${s.reason}`).join(', ')
-  return `${head}. Left alone: ${tail}.`
+    n > 0
+      ? t(`campaigns.bulk.dialog.${verb}`, counted(n))
+      : t(
+          verb === 'moved'
+            ? 'campaigns.bulk.dialog.noneMoved'
+            : 'campaigns.bulk.dialog.noneUnscheduled',
+        )
+  if (plan.skipped.length === 0) return head
+  const reasons = describeSkipped(t, plan.skipped)
+  return `${head} ${t('campaigns.bulk.dialog.leftAlone', { reasons })}`
 }
 
 export function BulkActionDialog({
@@ -63,6 +67,7 @@ export function BulkActionDialog({
   onDelete,
   busy,
 }: Props) {
+  const { t } = useTranslation()
   const [date, setDate] = useState<string | null>(null)
   const [time, setTime] = useState('')
   const tzLabel = getLocalTimezoneLabel()
@@ -88,21 +93,20 @@ export function BulkActionDialog({
           <>
             <div className="flex flex-col gap-2">
               <Label asChild>
-                <span>New date</span>
+                <span>{t('campaigns.bulk.dialog.date.field')}</span>
               </Label>
               <DatePicker
                 value={date}
                 onChange={setDate}
-                placeholder="Pick a date"
+                placeholder={t('campaigns.bulk.dialog.date.placeholder')}
               />
               <p className="text-xs text-tertiary-foreground">
-                Each post keeps its own time of day. Posts with no date yet get
-                09:00.
+                {t('campaigns.bulk.dialog.date.help')}
               </p>
             </div>
-            <Summary text={plan ? planSummary(plan, 'moved') : null} />
+            <Summary text={plan ? planSummary(t, plan, 'moved') : null} />
             <Actions
-              confirmLabel="CHANGE DATE"
+              confirmLabel={t('campaigns.bulk.changeDate')}
               disabled={!plan || plan.changes.length === 0}
               busy={busy}
               onCancel={close}
@@ -117,7 +121,9 @@ export function BulkActionDialog({
           <>
             <div className="flex flex-col gap-2">
               <Label asChild>
-                <span>New time ({tzLabel})</span>
+                <span>
+                  {t('campaigns.bulk.dialog.time.field', { zone: tzLabel })}
+                </span>
               </Label>
               <Input
                 type="time"
@@ -126,12 +132,12 @@ export function BulkActionDialog({
                 onChange={(e) => setTime(e.target.value)}
               />
               <p className="text-xs text-tertiary-foreground">
-                Each post keeps its own date. Posts with no date are left alone.
+                {t('campaigns.bulk.dialog.time.help')}
               </p>
             </div>
-            <Summary text={plan ? planSummary(plan, 'moved') : null} />
+            <Summary text={plan ? planSummary(t, plan, 'moved') : null} />
             <Actions
-              confirmLabel="CHANGE TIME"
+              confirmLabel={t('campaigns.bulk.changeTime')}
               disabled={!plan || plan.changes.length === 0}
               busy={busy}
               onCancel={close}
@@ -145,12 +151,11 @@ export function BulkActionDialog({
         return (
           <>
             <p className="text-sm text-secondary-foreground">
-              The publication date and time are cleared. The posts stay as
-              drafts and go nowhere until they are scheduled again.
+              {t('campaigns.bulk.dialog.unschedule.body')}
             </p>
-            <Summary text={planSummary(plan, 'unscheduled')} />
+            <Summary text={planSummary(t, plan, 'unscheduled')} />
             <Actions
-              confirmLabel="UNSCHEDULE"
+              confirmLabel={t('campaigns.bulk.unschedule')}
               disabled={plan.changes.length === 0}
               busy={busy}
               onCancel={close}
@@ -164,19 +169,19 @@ export function BulkActionDialog({
         return (
           <>
             <p className="text-sm text-secondary-foreground">
-              These posts are permanently deleted from Ogen. This cannot be
-              undone.
+              {t('campaigns.bulk.dialog.delete.body')}
             </p>
             <Summary
-              text={
-                `${deletable.length} ${deletable.length === 1 ? 'post' : 'posts'} will be deleted.` +
-                (blocked > 0
-                  ? ` Left alone: ${blocked} scheduled or published, which have to be cancelled first.`
-                  : '')
-              }
+              text={[
+                t('campaigns.bulk.dialog.deleted', counted(deletable.length)),
+                blocked > 0 &&
+                  t('campaigns.bulk.dialog.deleteBlocked', counted(blocked)),
+              ]
+                .filter(Boolean)
+                .join(' ')}
             />
             <Actions
-              confirmLabel="DELETE POSTS"
+              confirmLabel={t('campaigns.bulk.dialog.delete.confirm')}
               destructive
               disabled={deletable.length === 0}
               busy={busy}
@@ -196,7 +201,7 @@ export function BulkActionDialog({
     <ModalContainer
       isOpen
       onClose={busy ? () => {} : close}
-      title={TITLES[action]}
+      title={t(`campaigns.bulk.dialog.${action}.title`)}
       size="small"
       closeOnBackdropClick={!busy}
       closeOnEscape={!busy}

@@ -110,7 +110,9 @@ export function PublishedUrlDialog({
     setVerifying(false)
     if (result.ok) {
       toast.success(
-        alreadyPublished ? 'Post link added' : 'Post marked as published',
+        alreadyPublished
+          ? t('posts.publishedLink.added')
+          : t('posts.publishedLink.published'),
       )
       onClose()
       return
@@ -148,18 +150,18 @@ export function PublishedUrlDialog({
     if (result.ok) {
       toast.success(
         alreadyPublished
-          ? 'Post link saved'
+          ? t('posts.publishedLink.saved')
           : typedUrl
-            ? 'Post marked as published, link saved unverified'
-            : 'Post marked as published',
+            ? t('posts.publishedLink.publishedUnverified')
+            : t('posts.publishedLink.published'),
       )
       onClose()
       return
     }
     toast.error(
       alreadyPublished
-        ? 'Unable to save the link'
-        : 'Unable to mark the post as published',
+        ? t('posts.publishedLink.saveFailed')
+        : t('posts.publishedLink.publishFailed'),
       { description: result.error },
     )
   }
@@ -169,7 +171,9 @@ export function PublishedUrlDialog({
       isOpen={isOpen}
       onClose={busy ? () => {} : onClose}
       title={
-        alreadyPublished ? 'Add the post link' : 'Where did you publish it?'
+        alreadyPublished
+          ? t('posts.publishedLink.addTitle')
+          : t('posts.publishedLink.title')
       }
       size="small"
       closeOnBackdropClick={!busy}
@@ -185,24 +189,24 @@ export function PublishedUrlDialog({
         className="flex flex-col gap-4"
       >
         <p className="text-sm text-secondary-foreground">
-          {alreadyPublished ? (
-            <>
-              Paste the link to this post
-              {platformName ? ` on ${platformName}` : ''} and we'll match it up,
-              so its performance shows up in Ogen.
-            </>
-          ) : (
-            <>
-              Paste the link to the post you just published
-              {platformName ? ` on ${platformName}` : ''}. We'll check it's
-              really there before marking this one as published — and it's what
-              lets us track how it performs.
-            </>
-          )}
+          {platformName
+            ? t(
+                alreadyPublished
+                  ? 'posts.publishedLink.addBody'
+                  : 'posts.publishedLink.body',
+                { platform: platformName },
+              )
+            : t(
+                alreadyPublished
+                  ? 'posts.publishedLink.addBodyUnnamed'
+                  : 'posts.publishedLink.bodyUnnamed',
+              )}
         </p>
 
         <div className="flex flex-col gap-2">
-          <Label htmlFor="published-url">Post link</Label>
+          <Label htmlFor="published-url">
+            {t('posts.publishedLink.field')}
+          </Label>
           <Input
             id="published-url"
             name="published-url"
@@ -225,10 +229,9 @@ export function PublishedUrlDialog({
           */}
           {stage.kind === 'notFound' && (
             <p id="published-url-problem" className="text-sm text-destructive">
-              We couldn't find that post
-              {platformName ? ` on ${platformName}` : ''}. Check the link is the
-              published post itself and try again — a just-published post can
-              also take a moment to show up.
+              {platformName
+                ? t('posts.publishedLink.notFound', { platform: platformName })
+                : t('posts.publishedLink.notFoundUnnamed')}
             </p>
           )}
           {stage.kind === 'error' && (
@@ -272,13 +275,15 @@ export function PublishedUrlDialog({
             >
               {typedUrl
                 ? alreadyPublished
-                  ? 'SAVE WITHOUT CHECKING'
-                  : 'PUBLISH WITHOUT CHECKING'
-                : "I DON'T HAVE THE LINK"}
+                  ? t('posts.publishedLink.saveUnchecked')
+                  : t('posts.publishedLink.publishUnchecked')
+                : t('posts.publishedLink.noLink')}
             </Button>
           )}
           <Button type="submit" disabled={!canSubmit} loading={verifying}>
-            {alreadyPublished ? 'ADD LINK' : 'CONFIRM PUBLISHED'}
+            {alreadyPublished
+              ? t('posts.publishedLink.addLink')
+              : t('posts.publishedLink.confirm')}
           </Button>
         </div>
       </form>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import * as React from 'react'
 
 import { cn } from '@/lib'
@@ -24,11 +25,12 @@ type TagsInputProps = {
 export function TagsInput({
   value,
   onChange,
-  placeholder = 'Add a tag…',
+  placeholder,
   disabled,
   id,
   className,
 }: TagsInputProps) {
+  const { t } = useTranslation()
   const { data: tags, isPending: tagsPending } = useTags()
   const { mutateAsync: createTag, isPending: isCreating } = useCreateTag()
 
@@ -39,13 +41,13 @@ export function TagsInput({
 
   const byId = React.useMemo(() => {
     const m = new Map<string, Tag>()
-    for (const t of tags ?? []) m.set(t.id, t)
+    for (const tag of tags ?? []) m.set(tag.id, tag)
     return m
   }, [tags])
 
   const selected: Tag[] = value
     .map((id) => byId.get(id))
-    .filter((t): t is Tag => !!t)
+    .filter((tag): tag is Tag => !!tag)
 
   const q = query.trim()
   const qLower = q.toLowerCase()
@@ -54,7 +56,8 @@ export function TagsInput({
     () =>
       q === ''
         ? null
-        : ((tags ?? []).find((t) => t.name.toLowerCase() === qLower) ?? null),
+        : ((tags ?? []).find((tag) => tag.name.toLowerCase() === qLower) ??
+          null),
     [tags, q, qLower],
   )
   // The tag typed in full is on the field already, so there is nothing to add.
@@ -62,11 +65,11 @@ export function TagsInput({
 
   const suggestions = React.useMemo(() => {
     const selectedSet = new Set(value)
-    const all = (tags ?? []).filter((t) => !selectedSet.has(t.id))
+    const all = (tags ?? []).filter((tag) => !selectedSet.has(tag.id))
     if (q === '') return all.slice(0, 8)
     // The tag typed in full leads, so Enter takes it over one containing it.
     return all
-      .filter((t) => t.name.toLowerCase().includes(qLower))
+      .filter((tag) => tag.name.toLowerCase().includes(qLower))
       .sort((a, b) => Number(b === exactMatch) - Number(a === exactMatch))
       .slice(0, 8)
   }, [tags, value, q, qLower, exactMatch])
@@ -101,7 +104,7 @@ export function TagsInput({
   const handleCreate = async () => {
     if (q === '' || isCreating) return
     // If a selected tag already has this name, just clear the query.
-    if (selected.some((t) => t.name.toLowerCase() === qLower)) {
+    if (selected.some((tag) => tag.name.toLowerCase() === qLower)) {
       setQuery('')
       return
     }
@@ -184,12 +187,12 @@ export function TagsInput({
         )}
         onClick={() => inputRef.current?.focus()}
       >
-        {selected.map((t, i) => (
+        {selected.map((tag, i) => (
           <span
-            key={t.id}
+            key={tag.id}
             className="inline-flex items-center gap-1.5 rounded-full bg-quaternary text-primary-foreground text-xs font-medium pl-2.5 pr-1 py-0.5"
           >
-            {t.name}
+            {tag.name}
             <Button
               variant="ghost"
               size="xsIcon"
@@ -198,7 +201,7 @@ export function TagsInput({
                 e.stopPropagation()
                 removeAt(i)
               }}
-              aria-label={`Remove ${t.name}`}
+              aria-label={t('common.tags.remove', { name: tag.name })}
               disabled={disabled}
             >
               <XIcon className="size-3" />
@@ -210,7 +213,9 @@ export function TagsInput({
           id={id}
           type="text"
           value={query}
-          placeholder={selected.length === 0 ? placeholder : ''}
+          placeholder={
+            selected.length === 0 ? (placeholder ?? t('common.tags.add')) : ''
+          }
           onChange={(e) => {
             setQuery(e.target.value)
             setOpen(true)
@@ -231,13 +236,13 @@ export function TagsInput({
           style={{ zIndex: ZIndex.popover }}
           className="absolute left-0 right-0 top-[calc(100%+2px)] bg-popover text-popover-foreground rounded-sm shadow-md py-1 max-h-64 overflow-y-auto"
         >
-          {suggestions.map((t, i) => (
-            <li key={t.id}>
+          {suggestions.map((tag, i) => (
+            <li key={tag.id}>
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  addId(t.id)
+                  addId(tag.id)
                   setQuery('')
                   inputRef.current?.focus()
                 }}
@@ -249,7 +254,7 @@ export function TagsInput({
                     : 'hover:bg-secondary',
                 )}
               >
-                {t.name}
+                {tag.name}
               </button>
             </li>
           ))}
@@ -271,7 +276,7 @@ export function TagsInput({
                     : 'hover:bg-secondary',
                 )}
               >
-                Create “{q}”
+                {t('common.tags.create', { name: q })}
               </button>
             </li>
           )}

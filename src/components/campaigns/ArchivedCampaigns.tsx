@@ -107,7 +107,7 @@ function ArchivedRow({
 
   const title = campaign.name.trim() || t('campaigns.untitled')
   const typeName = campaign.campaign_type?.name
-  const typeLabel = typeName ? campaignTypeInfo(typeName).label : null
+  const typeLabel = typeName ? campaignTypeInfo(t, typeName).label : null
   // Null only for a row the server sent into the wrong list; the date is
   // context rather than the point of the line, so it simply doesn't draw.
   const archivedOn = formatDate(

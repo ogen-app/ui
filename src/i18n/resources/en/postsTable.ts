@@ -40,7 +40,6 @@ export const postsTable = {
   dateNotRecorded: 'Date not recorded',
 
   /** The table with no rows in it — the campaign has posts, this filter doesn't. */
-  noPosts: 'No posts',
 
   /**
    * The select column. The header's name changes with what pressing it will

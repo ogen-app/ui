@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { t } from '@/test/i18n'
 import type {
   PostEvaluation,
   QualityDimension,
@@ -265,14 +266,14 @@ describe('automaticTrigger', () => {
 describe('stepLabel', () => {
   it('names every stage the flow emits', () => {
     for (const { step, label } of ASSESS_STEPS) {
-      expect(stepLabel(step)).toBe(label)
+      expect(stepLabel(t, step)).toBe(t(label))
     }
   })
 
   // A stage added to the flow before this file knows about it should read as
   // prose, not as a raw identifier.
   it('spaces out a stage it has no copy for', () => {
-    expect(stepLabel('rerankSuggestions')).toBe('Rerank suggestions')
+    expect(stepLabel(t, 'rerankSuggestions')).toBe('Rerank suggestions')
   })
 })
 

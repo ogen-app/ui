@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { PageStatusFooter } from '@/components/page-primitives/PageStatusFooter.tsx'
 import type { ReactNode } from 'react'
 
@@ -12,18 +13,13 @@ type PageErrorProps = {
 
 export function PageError({
   children,
-  subHeader = 'ERROR',
-  header = 'Something went wrong',
-  message = (
-    <>
-      An error has occurred
-      <br />
-      Please try this once more
-    </>
-  ),
+  subHeader,
+  header,
+  message,
   action,
-  errorType = 'ERROR',
+  errorType,
 }: PageErrorProps) {
+  const { t } = useTranslation()
   return (
     <div
       className={
@@ -34,23 +30,23 @@ export function PageError({
         {children ?? (
           <div className="flex flex-col gap-4 items-center justify-stretch max-w-xl px-4">
             <span className="text-xs leading-4 font-medium font-sans tracking-[0.03em] text-tertiary-foreground">
-              {subHeader}
+              {subHeader ?? t('errors.generic.type')}
             </span>
             <span className="text-[2rem] leading-[46px] font-medium font-display tracking-tight">
-              {header}
+              {header ?? t('errors.generic.title')}
             </span>
             {/* A step up from the 14px/tertiary we use for asides elsewhere.
                 On a page with nothing else to read, this sentence is the whole
                 explanation, and at that size and weight it was closer to a
                 watermark than to copy. */}
             <p className="text-base leading-7 text-secondary-foreground">
-              {message}
+              {message ?? t('errors.generic.message')}
             </p>
             {action && <div className="mt-4">{action}</div>}
           </div>
         )}
       </div>
-      <PageStatusFooter message={errorType} />
+      <PageStatusFooter message={errorType ?? t('errors.generic.type')} />
     </div>
   )
 }

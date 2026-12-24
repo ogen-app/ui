@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ListIcon } from '@phosphor-icons/react'
 import { useRouterState } from '@tanstack/react-router'
@@ -74,6 +75,7 @@ export function PageHeader({
   overlay,
   scrollAway,
 }: PageHeaderProps) {
+  const { t } = useTranslation()
   const { toggleSidebar } = useSidebar()
   const isMobile = useIsMobile()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -123,7 +125,7 @@ export function PageHeader({
             onClick={toggleSidebar}
             className="relative"
             style={{ zIndex: ZIndex.sidebarOverlay + 1 }}
-            aria-label="Toggle sidebar"
+            aria-label={t('nav.toggleSidebar')}
           >
             <ListIcon className="size-5" />
           </Button>

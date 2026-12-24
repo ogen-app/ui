@@ -24,4 +24,19 @@ export const errors: Translation['errors'] = {
     type: 'ERROR',
     reload: 'Recargar',
   },
+  generic: {
+    title: 'Algo ha salido mal',
+    message: 'Se ha producido un error. Inténtalo una vez más.',
+    type: 'ERROR',
+  },
+  accounts: {
+    disconnected: {
+      title: 'Se ha desconectado una cuenta social',
+      body: 'Las publicaciones programadas en ella no saldrán hasta que la vuelvas a conectar en los ajustes del espacio.',
+    },
+    attachFailed: {
+      title: 'No se ha podido conectar esa cuenta social',
+      body: 'Intenta conectarla de nuevo desde los ajustes del espacio.',
+    },
+  },
 }

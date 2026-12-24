@@ -50,6 +50,10 @@ export type TaskSource =
 
 export type Task = {
   id: string
+  /**
+   * Text, whoever wrote it: a raised task keeps the rule's sentence in the
+   * language of the browser that raised it, and doesn't follow a switch.
+   */
   title: string
   /**
    * The task in more than a line — what the work actually is.

@@ -78,8 +78,8 @@ export function AccountRow({
         onToggle={selected ? () => setExpanded((v) => !v) : activate}
         label={
           selected
-            ? `${name} — post types`
-            : `Activate ${name} for this campaign`
+            ? t('campaigns.accounts.postTypesLabel', { name })
+            : t('campaigns.accounts.activateLabel', { name })
         }
         expanded={selected ? expanded : undefined}
       >
@@ -148,8 +148,9 @@ export function AccountRow({
                 is not this. */}
             {selected && postTypes.length === 0 && (
               <p className="ml-3 mr-5 mb-2 border border-warning/40 px-3 py-2 text-sm text-warning">
-                No post types selected — this {account ? 'account' : 'platform'}{' '}
-                won’t publish anything.
+                {account
+                  ? t('campaigns.accounts.noPostTypesAccount')
+                  : t('campaigns.accounts.noPostTypesPlatform')}
               </p>
             )}
             {[...available, ...unavailable].map((pt) => (
@@ -183,12 +184,14 @@ export function AccountRow({
                 // region on its own, and reactivating opens it again.
                 onClick={onDeactivate}
               >
-                {account ? 'DEACTIVATE ACCOUNT' : 'DEACTIVATE PLATFORM'}
+                {account
+                  ? t('campaigns.accounts.deactivateAccount')
+                  : t('campaigns.accounts.deactivatePlatform')}
               </Button>
               <span className="text-right text-xs text-tertiary-foreground">
                 {account
-                  ? 'The account stays connected to the workspace.'
-                  : 'Removes this platform from the campaign.'}
+                  ? t('campaigns.accounts.staysConnected')
+                  : t('campaigns.accounts.removesPlatform')}
               </span>
             </div>
           </div>

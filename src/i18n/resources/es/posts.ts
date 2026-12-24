@@ -60,9 +60,103 @@ export const posts: Translation['posts'] = {
       approximation:
         'Todo lo demás es una aproximación: la publicación real depende del dispositivo del lector y de lo que {{platform}} haya cambiado esta semana.',
     },
+    placeholderPage: 'Tu página',
+    noPoster: 'Sin fotograma de portada',
+    imageUnavailable: 'Imagen no disponible',
+    previousImage: 'Imagen anterior',
+    nextImage: 'Imagen siguiente',
+    imageNumber: 'Imagen {{n}}',
+    facebook: {
+      seeMore: 'Ver más',
+      like: 'Me gusta',
+      comment: 'Comentar',
+      share: 'Compartir',
+    },
+    linkedin: {
+      seeMore: 'ver más',
+      like: 'Recomendar',
+      comment: 'Comentar',
+      repost: 'Compartir',
+      send: 'Enviar',
+    },
+    instagram: {
+      noMedia:
+        'Las publicaciones de Instagram necesitan una imagen o un vídeo, y esta no tiene ninguno.',
+    },
+    story: {
+      noMedia:
+        'Una historia es una foto o un vídeo a pantalla completa. Esta publicación no tiene ninguno.',
+      sendMessage: 'Enviar mensaje',
+      reply: 'Responder a la historia',
+    },
+    youtube: {
+      placeholderName: 'Tu canal',
+      placeholderHandle: 'tucanal',
+      subscribe: 'Suscribirse',
+      share: 'Compartir',
+      noVideo: 'Todavía no hay ningún vídeo adjunto.',
+      noDescription: 'Todavía no hay descripción.',
+      noShort:
+        'Un Short es un vídeo vertical a pantalla completa. Esta publicación no tiene ninguno.',
+      originalAudio: 'audio original · {{when}}',
+    },
+  },
+  transition: {
+    actions: {
+      backToDraft: 'Volver a borrador',
+      markReady: 'Marcar como lista',
+      schedule: 'Programar',
+      unschedule: 'Desprogramar',
+      unscheduleToDraft: 'Desprogramar y pasar a borrador',
+      switchToManual: 'Cambiar a publicación manual',
+      markPublished: 'Marcar como publicada',
+      markNotPublished: 'Marcar como no publicada',
+      markFailed: 'Marcar como fallida',
+      retry: 'Reintentar la publicación',
+      reschedule: 'Reprogramar',
+      moveToReady: 'Pasar a lista para publicar',
+    },
+    blockers: {
+      platform: 'Elige primero una plataforma',
+      postType: 'Elige primero un tipo de publicación',
+      date: 'Fija primero una fecha de publicación',
+      datePast: 'La fecha de publicación tiene que ser futura',
+      accountGone: 'Elige una cuenta conectada con la que publicar',
+      accountUnchosen: 'Elige con qué cuenta se publica',
+    },
+    notReady: 'Aún no está lista',
+    scheduled: 'Publicación programada',
+    scheduledManual: 'Programada para publicación manual',
+    scheduledManualBody:
+      'Esta plataforma no tiene configurada la publicación automática, así que tendrás que publicarla tú cuando llegue el aviso.',
+    failed: {
+      notLoaded: 'La publicación no se ha cargado',
+      update: 'No se pudo actualizar la publicación',
+      schedule: 'No se pudo programar la publicación',
+      unschedule: 'No se pudo desprogramar la publicación',
+      verify: 'No se pudo verificar la publicación',
+    },
   },
   delete: {
     keep: 'Conservar publicación',
+    title: '¿Eliminar «{{title}}»?',
+    titleUntitled: '¿Eliminar esta publicación?',
+    done: 'Publicación eliminada',
+    failed: 'No se pudo eliminar la publicación',
+    body: 'Esta publicación se eliminará definitivamente. No se puede deshacer.',
+    published: {
+      confirm: 'Eliminar de todos modos',
+      body: 'Esta publicación ya salió. Eliminarla solo la quita de Ogen: <strong>lo publicado sigue visible en la red social</strong> y no se retirará.',
+      loses:
+        'Perderás el contenido, los ajustes y el historial que guardamos aquí. No se puede deshacer.',
+    },
+    scheduled: {
+      confirm: 'Cancelar la programación y eliminar',
+      body: 'Esta publicación está <strong>programada para el {{when}}</strong>. Eliminarla cancela la publicación programada: no llegará a salir.',
+      bodyNoDate:
+        'Esta publicación está <strong>programada</strong>. Eliminarla cancela la publicación programada: no llegará a salir.',
+      sure: 'Confírmalo. No se puede deshacer.',
+    },
   },
   publishStatus: {
     auto: 'Publicación automática {{when}}',
@@ -74,6 +168,32 @@ export const posts: Translation['posts'] = {
   publishedLink: {
     view: 'Ver publicación',
     add: 'Añadir enlace a la publicación',
+    added: 'Enlace añadido',
+    saved: 'Enlace guardado',
+    published: 'Publicación marcada como publicada',
+    publishedUnverified:
+      'Publicación marcada como publicada, con el enlace guardado sin verificar',
+    saveFailed: 'No se pudo guardar el enlace',
+    publishFailed: 'No se pudo marcar la publicación como publicada',
+    title: '¿Dónde la publicaste?',
+    addTitle: 'Añade el enlace a la publicación',
+    body: 'Pega el enlace a lo que acabas de publicar en {{platform}}. Comprobaremos que está ahí antes de marcar esta como publicada, y es lo que nos permite medir cómo funciona.',
+    bodyUnnamed:
+      'Pega el enlace a lo que acabas de publicar. Comprobaremos que está ahí antes de marcar esta como publicada, y es lo que nos permite medir cómo funciona.',
+    addBody:
+      'Pega el enlace a esta publicación en {{platform}} y la vincularemos, para que sus resultados aparezcan en Ogen.',
+    addBodyUnnamed:
+      'Pega el enlace a esta publicación y la vincularemos, para que sus resultados aparezcan en Ogen.',
+    field: 'Enlace a la publicación',
+    notFound:
+      'No encontramos esa publicación en {{platform}}. Comprueba que el enlace lleva a la propia publicación e inténtalo de nuevo: si acaba de salir, también puede tardar un momento en aparecer.',
+    notFoundUnnamed:
+      'No encontramos esa publicación. Comprueba que el enlace lleva a la propia publicación e inténtalo de nuevo: si acaba de salir, también puede tardar un momento en aparecer.',
+    saveUnchecked: 'Guardar sin comprobar',
+    publishUnchecked: 'Publicar sin comprobar',
+    noLink: 'No tengo el enlace',
+    addLink: 'Añadir enlace',
+    confirm: 'Confirmar publicación',
   },
 
   sequence: {
@@ -281,6 +401,10 @@ export const posts: Translation['posts'] = {
         'No hay ninguna cuenta de {{platform}} conectada: se quedará en un recordatorio.',
       methodNoAccountUnnamed:
         'No hay ninguna cuenta para publicar conectada: se quedará en un recordatorio.',
+      methodHint: {
+        auto: 'Ogen la publica por ti a la hora programada.',
+        manual: 'Ogen te avisa a la hora programada y la publicas tú.',
+      },
     },
     overview: {
       publishing: 'Publicación',
@@ -351,10 +475,82 @@ export const posts: Translation['posts'] = {
       notPublished: 'Sin publicar',
       plannedAt: 'Prevista para el {{when}}',
       notScheduled: 'Aún sin programar',
+      localTime: 'hora local',
     },
     checks: {
       notAssessed: 'Aún sin evaluar.',
+      pickPlatform: 'Elige una plataforma',
+      pickPostType: 'Elige un tipo de publicación',
+      videoUnsupported:
+        '{{type}} necesita vídeo, y esta plataforma no lo publica',
+      videoTitle: '{{platform}} rechaza los vídeos sin título',
+      videoTitleUnnamed: 'Esta plataforma rechaza los vídeos sin título',
+      titleLength: 'Longitud del título',
+      copy: 'Texto',
+      copyNeeded: 'Este tipo de publicación necesita texto',
+      copyEmpty: 'Aún no hay texto',
+      length: 'Longitud',
+      noLimit_one: '{{formatted}} carácter: esta plataforma no tiene límite',
+      noLimit_other:
+        '{{formatted}} caracteres: esta plataforma no tiene límite',
+      need: {
+        video: 'Este tipo de publicación necesita un vídeo',
+        image: 'Este tipo de publicación necesita una imagen',
+        file: 'Este tipo de publicación necesita un archivo',
+      },
+      needAtLeast: {
+        video_one:
+          'Este tipo de publicación necesita al menos {{formatted}} vídeo; adjuntos: {{attached}}',
+        video_other:
+          'Este tipo de publicación necesita al menos {{formatted}} vídeos; adjuntos: {{attached}}',
+        image_one:
+          'Este tipo de publicación necesita al menos {{formatted}} imagen; adjuntas: {{attached}}',
+        image_other:
+          'Este tipo de publicación necesita al menos {{formatted}} imágenes; adjuntas: {{attached}}',
+        file_one:
+          'Este tipo de publicación necesita al menos {{formatted}} archivo; adjuntos: {{attached}}',
+        file_other:
+          'Este tipo de publicación necesita al menos {{formatted}} archivos; adjuntos: {{attached}}',
+      },
+      attached: 'Adjuntos: {{n}}',
+      noneAttached: 'Sin adjuntos',
+      tooManyAttached: 'Adjuntos: {{n}}; esta plataforma admite {{max}}',
+      unwanted:
+        'Adjuntos: {{n}}, pero este tipo de publicación sale sin archivos',
+      mediaType: 'Tipo de archivo',
+      wrongKind_one:
+        '{{formatted}} adjunto que este tipo de publicación no puede publicar',
+      wrongKind_other:
+        '{{formatted}} adjuntos que este tipo de publicación no puede publicar',
+      mediaRules: 'Reglas de archivos',
+      described_one: 'La imagen tiene descripción',
+      described_other: 'Las {{formatted}} imágenes tienen descripción',
+      altMissingOnly: 'La imagen no tiene texto alternativo',
+      altMissing_one:
+        '{{formatted}} de {{total}} imágenes no tiene texto alternativo',
+      altMissing_other:
+        '{{formatted}} de {{total}} imágenes no tienen texto alternativo',
+      heading: {
+        full: 'Requisitos de {{platform}} · {{postType}}',
+        platform: 'Requisitos de {{platform}}',
+        generic: 'Requisitos de la plataforma',
+      },
+      summary: {
+        noPlatform: 'Elige una plataforma para ver los requisitos',
+        pending: 'Comprobando esta publicación…',
+        toFix_one: '{{formatted}} problema por corregir',
+        toFix_other: '{{formatted}} problemas por corregir',
+        toFixAndLook_one:
+          '{{formatted}} problema por corregir, {{more}} por revisar',
+        toFixAndLook_other:
+          '{{formatted}} problemas por corregir, {{more}} por revisar',
+        toLook_one: '{{formatted}} problema por revisar',
+        toLook_other: '{{formatted}} problemas por revisar',
+        met: 'La publicación cumple los requisitos de la plataforma',
+      },
     },
+    notFound: 'No se encontró la publicación',
+    saveFailed: 'No se pudieron guardar tus cambios',
   },
 
   hasProblem: 'Esta publicación tiene un problema',
@@ -417,6 +613,7 @@ export const posts: Translation['posts'] = {
       video: 'Vídeo',
       noPreview: 'Sin vista previa',
       remove: 'Quitar adjunto',
+      pdf: 'PDF · {{size}}',
     },
     /**
      * Descripción accesible de una imagen, que se publica con ella.
@@ -435,7 +632,59 @@ export const posts: Translation['posts'] = {
       save: 'Guardar',
       cancel: 'Cancelar',
       close: 'Cerrar',
+      saveFailed: 'No se pudo guardar el texto alternativo',
     },
+    title: 'Medios',
+    unwanted:
+      'Este tipo de publicación sale sin archivos. Estos se quedan adjuntos: quítalos o elige un tipo de publicación que los use.',
+    videoUnsupported:
+      'Este tipo de publicación necesita vídeo, y esta plataforma no lo publica.',
+    need: {
+      video:
+        'Este tipo de publicación necesita un vídeo para poder publicarse.',
+      image:
+        'Este tipo de publicación necesita una imagen para poder publicarse.',
+      file: 'Este tipo de publicación necesita un archivo para poder publicarse.',
+    },
+    needAtLeast: {
+      video_one:
+        'Este tipo de publicación necesita al menos {{formatted}} vídeo para poder publicarse.',
+      video_other:
+        'Este tipo de publicación necesita al menos {{formatted}} vídeos para poder publicarse.',
+      image_one:
+        'Este tipo de publicación necesita al menos {{formatted}} imagen para poder publicarse.',
+      image_other:
+        'Este tipo de publicación necesita al menos {{formatted}} imágenes para poder publicarse.',
+      file_one:
+        'Este tipo de publicación necesita al menos {{formatted}} archivo para poder publicarse.',
+      file_other:
+        'Este tipo de publicación necesita al menos {{formatted}} archivos para poder publicarse.',
+    },
+    refused: {
+      unsupported: '{{name}}: solo se admiten imágenes, PDF y vídeo',
+      pdf: '{{name}}: este tipo de publicación no admite PDF',
+      video: '{{name}}: este tipo de publicación no admite vídeo',
+      image: '{{name}}: este tipo de publicación no admite imágenes',
+      platformVideo: '{{name}}: esta plataforma no publica vídeo',
+      videoTooBig: '{{name}} supera el límite de {{size}} para vídeos',
+      tooBigFor:
+        '{{name}} pesa más de lo que admite esta plataforma ({{size}})',
+      tooBig: '{{name}} pesa más de lo que admite esta plataforma',
+      videoFormat: '{{name}}: esta plataforma no admite vídeo {{format}}',
+      format: '{{name}}: esta plataforma no admite ese formato',
+    },
+    limits: {
+      size: 'hasta {{size}}',
+      sizeWithGif: 'hasta {{size}} (GIF hasta {{gif}})',
+      perPost: 'máx. {{n}} por publicación',
+      longest: 'hasta {{duration}}',
+      shortest: 'mínimo {{duration}}',
+      hours: '{{n}} h',
+      seconds: '{{n}} s',
+    },
+    uploadFailed: 'No se pudo subir {{name}}',
+    removeFailed: 'No se pudo quitar el archivo',
+    reorderFailed: 'No se pudieron reordenar los archivos',
   },
 
   /**
@@ -473,6 +722,14 @@ export const posts: Translation['posts'] = {
   },
 
   sources: {
+    attachFailed: {
+      title: 'No se ha podido añadir a la publicación',
+      body: 'El documento se ha guardado, pero la publicación no lo usa como fuente.',
+    },
+    detachFailed: {
+      title: 'No se ha podido quitar de la publicación',
+      body: 'La publicación sigue usando ese documento como fuente.',
+    },
     heading: 'Fuentes',
     sectionTitle: 'FUENTES',
     add: 'Añadir una fuente',
@@ -491,6 +748,18 @@ export const posts: Translation['posts'] = {
       'No se extrajo nada de este documento, así que la recuperación lo omite.',
     reading: 'Leyendo todavía',
     remove: 'Quitar {{title}} de esta publicación',
+    picker: {
+      title: 'Elegir del banco de contenido',
+      explainer:
+        'La publicación se basa en lo que elijas aquí, y su asistente también. Todo lo que elijas se añade además a la campaña.',
+      search: 'Buscar documentos',
+      searchLabel: 'Buscar en el banco de contenido',
+      error: 'No se pudo leer el banco de contenido.',
+      noMatch: 'Ningún documento coincide',
+      empty: 'Todavía no hay nada en el banco de contenido',
+      addCount: 'Añadir ({{n}})',
+      alreadyAdded: 'Ya añadido',
+    },
   },
 
   locked: {
@@ -691,6 +960,16 @@ export const posts: Translation['posts'] = {
       notScoredAuto:
         'También se evalúa automáticamente cuando la marcas como lista para publicar.',
     },
+    steps: {
+      validateInput: 'Revisando la publicación',
+      buildContext: 'Reuniendo el contexto de la campaña',
+      evaluate: 'Puntuando las cuatro dimensiones',
+      validateOutput: 'Validando el resultado',
+      composeScore: 'Calculando la puntuación global',
+      persist: 'Guardando',
+    },
+    stepsNote:
+      'La evaluación usa un modelo pequeño y suele tardar menos de un minuto. Puedes seguir editando: se evalúa la publicación tal como estaba al empezar.',
   },
 
   versions: {
@@ -712,6 +991,33 @@ export const posts: Translation['posts'] = {
       submitted: 'Enviada para su publicación programada',
       published: 'Publicada',
     },
+    title: 'Versiones',
+    number: 'Versión {{n}}',
+    current: 'Actual',
+    currentDraft: 'Borrador actual',
+    more: 'Más opciones de la versión {{n}}',
+    deleteThis: 'Eliminar versión',
+    deleteConfirm:
+      '¿Eliminar esta instantánea? La publicación conserva su texto; solo pierdes la posibilidad de volver a esta.',
+    view: 'Ver',
+    restoreShort: 'Restaurar',
+    back: 'Volver a todas las versiones',
+    restoreHint:
+      'Se guarda como una versión nueva encima: no se sobrescribe nada y puedes volver a donde estás ahora.',
+    liveNote: 'La publicación tal como está, todavía sin instantánea',
+    empty: 'Aquí todavía no hay texto.',
+    notePlaceholder: '¿Qué ha cambiado? (opcional)',
+    noteLabel: 'Nota de la versión',
+    restoredFrom: 'Restaurada desde la versión {{n}}',
+    inNote: 'versión {{n}}',
+    saved: 'Versión guardada',
+    restored: 'Versión {{n}} restaurada',
+    restoredBody:
+      'Se guardó como una versión nueva; las anteriores siguen aquí.',
+    deleted: 'Versión {{n}} eliminada',
+    saveFailed: 'No se pudo guardar una versión',
+    restoreFailed: 'No se pudo restaurar la versión',
+    deleteFailed: 'No se pudo eliminar la versión',
   },
 
   firstComment: {
@@ -834,5 +1140,10 @@ export const posts: Translation['posts'] = {
       draftThesis: 'Tesis del borrador',
       imagePrompt: 'Prompt de imagen',
     },
+    added: 'Nota añadida',
+    deleted: 'Nota eliminada',
+    addFailed: 'No se pudo añadir la nota',
+    saveFailed: 'No se pudo guardar la nota',
+    deleteFailed: 'No se pudo eliminar la nota',
   },
 }

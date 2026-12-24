@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
+import { i18next } from '@/i18n'
 import { queryClient } from '@/lib/queryClient'
 import { flushAllPendingSaves } from '@/lib/pendingSaves'
 import { isLocalRun } from '@/lib/localRuns'
@@ -53,17 +54,10 @@ export const QUIET_ATTEMPTS = 2
  * whatever screen they're on. Only the publishing integration clears it —
  * everything else is either already on screen or too frequent to be welcome.
  */
-const TOASTED: Record<string, { title: string; description: string }> = {
-  'zernio.account.disconnected': {
-    title: 'A social account disconnected',
-    description:
-      "Posts scheduled to it won't publish until it's reconnected in Workspace Settings.",
-  },
-  'zernio.account.attach_failed': {
-    title: "Couldn't connect that social account",
-    description: 'Try connecting it again from Workspace Settings.',
-  },
-}
+const TOASTED = {
+  'zernio.account.disconnected': 'errors.accounts.disconnected',
+  'zernio.account.attach_failed': 'errors.accounts.attachFailed',
+} as const
 
 type EventStreamState = {
   status: EventStreamStatus
@@ -201,8 +195,12 @@ export function handleEvent(event: AppEvent): void {
     void queryClient.invalidateQueries(filters)
   }
 
-  const notice = TOASTED[event.type]
-  if (notice) toast.warning(notice.title, { description: notice.description })
+  if (event.type in TOASTED) {
+    const key = TOASTED[event.type as keyof typeof TOASTED]
+    toast.warning(i18next.t(`${key}.title`), {
+      description: i18next.t(`${key}.body`),
+    })
+  }
 }
 
 /**

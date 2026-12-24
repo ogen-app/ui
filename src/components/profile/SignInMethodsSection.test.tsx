@@ -116,11 +116,37 @@ describe('SignInMethodsSection', () => {
     await screen.findByRole('button', { name: /email me a reset link/i })
     await sendReset(user)
     await screen.findByText(/on its way to/i)
-    requestPasswordReset.mockRejectedValue(new Error('Too many requests'))
+    const throttled = new ApiError(429, 'rate limit exceeded')
+    throttled.retryAfter = 90
+    requestPasswordReset.mockRejectedValue(throttled)
     await user.click(screen.getByRole('button', { name: /send it again/i }))
 
-    expect(await screen.findByText(/too many requests/i)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/too many attempts\. try again in 2 minutes/i),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/rate limit exceeded/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/sent again/i)).not.toBeInTheDocument()
+  })
+
+  it('words a failure itself rather than printing what the server said', async () => {
+    getAuthMethods.mockResolvedValue({
+      has_password: true,
+      identities: [GOOGLE],
+    })
+    requestPasswordReset.mockRejectedValue(new ApiError(500, 'boom'))
+    disconnectIdentity.mockRejectedValue(new ApiError(500, 'boom'))
+    const user = userEvent.setup()
+    await render()
+
+    await user.click(await screen.findByRole('button', { name: 'Disconnect' }))
+    await sendReset(user)
+    expect(
+      await screen.findByText(/couldn't disconnect google/i),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText(/reset link couldn’t be sent/i),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('boom')).not.toBeInTheDocument()
   })
 
   it('renders nothing without a session to mail', async () => {

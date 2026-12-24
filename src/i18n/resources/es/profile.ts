@@ -18,6 +18,8 @@ export const profile: Translation['profile'] = {
     send: 'Enviarme un enlace de restablecimiento',
     resend: 'Enviarlo de nuevo',
     resentNote: 'Enviado de nuevo — dale un minuto.',
+    failed:
+      'No hemos podido enviar el enlace de restablecimiento. Inténtalo de nuevo.',
   },
   signInMethods: {
     title: 'Formas de iniciar sesión',
@@ -35,6 +37,16 @@ export const profile: Translation['profile'] = {
       'Google es tu única forma de entrar. Elige primero una contraseña y después podrás desconectarlo.',
     connectedToast: 'Google conectado',
     connectFailedToast: 'No hemos podido conectar Google',
+    disconnectFailed: 'No hemos podido desconectar Google. Inténtalo de nuevo.',
+  },
+  emailPreferences: {
+    title: 'Correo electrónico',
+    marketing: 'Correos de marketing',
+    marketingBody:
+      'Consejos para empezar y novedades del producto. Los correos de la cuenta —como los de restablecer la contraseña— se envían en cualquier caso y no se pueden desactivar.',
+    loadFailed: 'No hemos podido cargar tus preferencias de correo.',
+    blocked:
+      'Los correos a esta dirección rebotaron o se marcaron como spam, así que no se le entrega nada, ni de marketing ni de otro tipo. El bloqueo va con la dirección y no con la cuenta: si cambias tu correo arriba, volverás a recibirlos; para desbloquear esta dirección hace falta contactar con soporte.',
   },
   keyboard: {
     title: 'Teclado',
@@ -57,5 +69,8 @@ export const profile: Translation['profile'] = {
     confirmLabel: 'Escribe <email>{{email}}</email> para confirmar',
     keep: 'Quedarme en este espacio',
     confirm: 'Salir de este espacio',
+    failed: 'No hemos podido sacarte del espacio. Inténtalo de nuevo.',
+    onlyOwner:
+      'Eres la única persona propietaria de este espacio. Nombra antes a otra y después podrás salir.',
   },
 }

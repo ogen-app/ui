@@ -17,4 +17,17 @@ export const common = {
     stay: 'Keep editing',
     discard: 'Discard',
   },
+  dismiss: 'Dismiss',
+  saving: 'Saving…',
+  /** A whole screen on its way, in capitals like the rest of the status copy. */
+  loadingPage: 'LOADING',
+  hideExplanation: 'Hide this explanation',
+  /** What a side panel is called when its caller gives it no name. */
+  panel: 'Panel',
+  tags: {
+    add: 'Add a tag…',
+    remove: 'Remove {{name}}',
+    create: 'Create “{{name}}”',
+  },
+  pickDate: 'Pick a date',
 }

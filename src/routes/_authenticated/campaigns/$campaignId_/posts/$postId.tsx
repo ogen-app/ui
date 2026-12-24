@@ -160,6 +160,7 @@ export const Route = createFileRoute(
 })
 
 function PostPage() {
+  const { t } = useTranslation()
   const { campaignId, postId } = Route.useParams()
   const {
     doc,
@@ -188,7 +189,7 @@ function PostPage() {
   if (error || !doc) {
     return (
       <PageContainer>
-        <PageError header="Post not found" />
+        <PageError header={t('posts.editor.notFound')} />
       </PageContainer>
     )
   }
@@ -302,7 +303,7 @@ function PostEditorSurface({
   const [titleDraft, setTitleDraft] = useTitleDraft(doc.title)
   const titleRef = useRef<HTMLTextAreaElement | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
-  // Opened by MARK AS PUBLISHED (the 'verify' mechanism), and by the
+  // Opened by Mark as published (the 'verify' mechanism), and by the
   // Settings tab for a post that published without a link.
   const [publishedUrlOpen, setPublishedUrlOpen] = useState(false)
   // When a status action was last pressed while blocked; the Settings tab
@@ -310,7 +311,7 @@ function PostEditorSurface({
   const [attention, setAttention] = useState(0)
 
   // Auto vs manual publishing. Page-local on purpose: the server has no
-  // field for it — it's expressed by which status SCHEDULE lands on — so it
+  // field for it — it's expressed by which status Schedule lands on — so it
   // only has to survive until the button is pressed.
   const [publishMethod, setPublishMethod] = useState<PublishMethod>('auto')
 
@@ -359,7 +360,7 @@ function PostEditorSurface({
 
   // Which of the platform's connected accounts this post publishes as
   // (CON-150). Resolved here because two consumers must agree: the
-  // quick-settings bar offers the choice, and SCHEDULE is blocked without
+  // quick-settings bar offers the choice, and Schedule is blocked without
   // one when the platform has more than a single account.
   const account = usePublishingAccount(
     doc.platform_id,
@@ -622,8 +623,8 @@ function PostEditorSurface({
     async (next: PostStatus, extra?: TransitionExtras) => {
       // Every edge but the way back in, rather than a list of the ones that
       // commit the post: the server's rule is about the status the PUT carries,
-      // not about how final it is, so MARK AS READY and the manual-publish
-      // SCHEDULE (a plain PUT, unlike its auto-publish twin) need the slug just
+      // not about how final it is, so Mark as ready and the manual-publish
+      // Schedule (a plain PUT, unlike its auto-publish twin) need the slug just
       // as much as publishing does. Reopening to draft must not pin — that move
       // exists to make the post editable again, and freezing its format on the
       // way back in would be the opposite.
@@ -665,14 +666,14 @@ function PostEditorSurface({
 
   // The bottom bar's slot once there are no transitions left to put in it.
   // Offered on `published` alone, not on every locked status: a scheduled post
-  // still has UNSCHEDULE to make, and duplicating one would be a second copy
+  // still has Unschedule to make, and duplicating one would be a second copy
   // of something that has not happened yet.
   const { run: runDuplicate, running: duplicating } =
     useDuplicatePost(campaignId)
   // ← / → step to the neighbouring post, unless the keypress belongs to a
   // field the user is typing in.
   usePostArrowNavigation(campaignId, doc.id)
-  // The allowlist decides whether SCHEDULE lands on auto or manual, so the
+  // The allowlist decides whether Schedule lands on auto or manual, so the
   // status actions wait for it too — scheduling a post the wrong way is not
   // something the user can see happening, let alone undo.
   const statusBusy = pending || cancelling || allowlistPending

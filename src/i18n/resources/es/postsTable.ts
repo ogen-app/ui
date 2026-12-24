@@ -28,8 +28,6 @@ export const postsTable: Translation['postsTable'] = {
   notSet: 'Sin programar',
   dateNotRecorded: 'Fecha no registrada',
 
-  noPosts: 'No hay publicaciones',
-
   selectAll: 'Seleccionar todas las publicaciones',
   selectAllCount_one: 'Seleccionar la {{formatted}} publicación',
   selectAllCount_other: 'Seleccionar las {{formatted}} publicaciones',

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { CloudSlashIcon, CloudArrowDownIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib'
 import { QUIET_ATTEMPTS, useEventStreamStore } from '@/stores/eventStreamStore'
@@ -17,6 +18,7 @@ import { QUIET_ATTEMPTS, useEventStreamStore } from '@/stores/eventStreamStore'
  * is what makes the warning mean something.
  */
 export function LiveStatus({ isCollapsed }: { isCollapsed: boolean }) {
+  const { t } = useTranslation()
   const status = useEventStreamStore((s) => s.status)
   const attempts = useEventStreamStore((s) => s.attempts)
   const reconciling = useEventStreamStore((s) => s.reconciling)
@@ -27,10 +29,12 @@ export function LiveStatus({ isCollapsed }: { isCollapsed: boolean }) {
   if (!dropped && !reconciling) return null
 
   const Icon = reconciling ? CloudArrowDownIcon : CloudSlashIcon
-  const label = reconciling ? 'Catching up…' : 'Reconnecting…'
+  const label = reconciling
+    ? t('nav.live.catchingUp')
+    : t('nav.live.reconnecting')
   const detail = reconciling
-    ? 'Refreshing what changed while the connection was down.'
-    : "Not receiving live updates. What's on screen may be out of date."
+    ? t('nav.live.catchingUpDetail')
+    : t('nav.live.reconnectingDetail')
 
   return (
     <div

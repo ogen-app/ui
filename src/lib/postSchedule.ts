@@ -9,6 +9,7 @@
  */
 
 /** Time of day given to a post whose date was picked without one. */
+import { i18next } from '@/i18n'
 import { offsetLabel } from '@/lib/timeZones'
 
 export const DEFAULT_HOUR = 9
@@ -71,9 +72,9 @@ export function getLocalTimezoneLabel(): string {
   try {
     return (
       offsetLabel(Intl.DateTimeFormat().resolvedOptions().timeZone) ||
-      'local time'
+      i18next.t('posts.editor.schedule.localTime')
     )
   } catch {
-    return 'local time'
+    return i18next.t('posts.editor.schedule.localTime')
   }
 }

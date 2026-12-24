@@ -45,4 +45,14 @@ export const nav: UkrainianTranslation['nav'] = {
     activity: 'Активність',
     settings: 'Налаштування',
   },
+  sidebar: 'Бічна панель',
+  sidebarDescription: 'Показує бічну панель на мобільному.',
+  toggleSidebar: 'Показати або сховати бічну панель',
+  live: {
+    catchingUp: 'Надолужуємо…',
+    catchingUpDetail: 'Оновлюємо те, що змінилося, поки не було зʼєднання.',
+    reconnecting: 'Відновлюємо зʼєднання…',
+    reconnectingDetail:
+      'Оновлення наживо не надходять. Те, що на екрані, може бути застарілим.',
+  },
 }

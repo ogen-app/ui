@@ -27,6 +27,9 @@
 //
 // Keyed by `zernio_id` — see `platformDictionary.ts`.
 
+import type { TFunction } from 'i18next'
+import { formatList, formatNumber } from '@/lib/intl'
+
 export type ImageMediaConstraints = {
   maxFileSizeBytes: number
   /**
@@ -202,17 +205,29 @@ export function formatBytes(bytes: number): string {
 }
 
 /** "JPEG, PNG · up to 8 MB · max 10" — the hint under the dropzone. */
-export function describeImageConstraints(c: ImageMediaConstraints): string {
-  const formats = c.allowedMimes
-    .map((m) => m.replace('image/', '').toUpperCase())
-    .join(', ')
+export function describeImageConstraints(
+  t: TFunction,
+  c: ImageMediaConstraints,
+): string {
+  const formats = formatList(
+    c.allowedMimes.map((m) => m.replace('image/', '').toUpperCase()),
+    'unit',
+  )
   // The GIF ceiling is called out only where it differs, so the common case
   // keeps the short hint. Silently showing the still-image number would read
   // as a limit on GIFs that is off by an order of magnitude.
-  const gif =
+  const size = formatBytes(c.maxFileSizeBytes)
+  const limit =
     c.maxGifFileSizeBytes !== undefined &&
     c.maxGifFileSizeBytes !== c.maxFileSizeBytes
-      ? ` (GIF up to ${formatBytes(c.maxGifFileSizeBytes)})`
-      : ''
-  return `${formats} · up to ${formatBytes(c.maxFileSizeBytes)}${gif} · max ${c.maxPerPost} per post`
+      ? t('posts.media.limits.sizeWithGif', {
+          size,
+          gif: formatBytes(c.maxGifFileSizeBytes),
+        })
+      : t('posts.media.limits.size', { size })
+  return [
+    formats,
+    limit,
+    t('posts.media.limits.perPost', { n: formatNumber(c.maxPerPost) }),
+  ].join(' · ')
 }

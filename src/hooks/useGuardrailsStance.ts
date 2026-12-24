@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { BRAND_KEY, useBrand } from './useBrand'
 import { setGuardrailsStance } from '@/services/api/brand'
 import type { BrandData, GuardrailsStance } from '@/components/brand/types'
@@ -25,11 +26,12 @@ export function useGuardrailsStance(): GuardrailsStance | undefined {
  * and the refetch puts the rules on screen.
  */
 export function useSetGuardrailsStance() {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: setGuardrailsStance,
     scope: { id: 'brand-guardrails' },
-    meta: { errorTitle: 'Unable to record the decision' },
+    meta: { errorTitle: t('brand.saveErrors.stance') },
     onSuccess: (stance) => {
       qc.setQueryData<BrandData>(BRAND_KEY, (current) =>
         current ? { ...current, guardrailsStance: stance } : current,

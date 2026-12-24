@@ -1,4 +1,5 @@
 import { addPostAssets, getPost, removePostAsset } from '@/services/api/posts'
+import { i18next } from '@/i18n'
 import { postKey } from '@/hooks/usePost'
 import { getActiveWorkspaceId, isActiveWorkspace } from '@/lib/activeWorkspace'
 import { landSavedPost } from '@/lib/postCache'
@@ -152,11 +153,11 @@ export function attachToPost(
         repairSources(postId)
     })
     .catch((error: unknown) => {
-      toast.error('Unable to add this to the post', {
+      toast.error(i18next.t('posts.sources.attachFailed.title'), {
         description:
           error instanceof Error
             ? error.message
-            : 'The document was saved but the post is not reading from it.',
+            : i18next.t('posts.sources.attachFailed.body'),
       })
       if (isActiveWorkspace(workspaceId)) repairSources(postId)
     })
@@ -173,11 +174,11 @@ export function detachFromPost(postId: string, assetId: string): Promise<void> {
   return removePostAsset(postId, assetId)
     .then(landPostSources)
     .catch((error: unknown) => {
-      toast.error('Unable to remove this from the post', {
+      toast.error(i18next.t('posts.sources.detachFailed.title'), {
         description:
           error instanceof Error
             ? error.message
-            : 'The post is still reading from that document.',
+            : i18next.t('posts.sources.detachFailed.body'),
       })
       repairSources(postId)
     })

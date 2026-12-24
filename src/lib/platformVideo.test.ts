@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { t } from '@/test/i18n'
 import type { Platform, VideoConstraints } from '@/types/campaigns'
 import {
   makePlatform,
@@ -129,7 +130,7 @@ describe('describeVideoConstraints', () => {
         }),
       ),
     )!
-    expect(describeVideoConstraints(c)).toBe(
+    expect(describeVideoConstraints(t, c)).toBe(
       'MP4 · up to 500 MB · up to 15:00 · at least 3s',
     )
   })
@@ -138,6 +139,6 @@ describe('describeVideoConstraints', () => {
     const c = resolveVideoConstraints(
       platform(constraints({ allowed_formats: ['mp4', 'mov'] })),
     )!
-    expect(describeVideoConstraints(c)).toBe('MP4, MOV · up to 500 MB')
+    expect(describeVideoConstraints(t, c)).toBe('MP4, MOV · up to 500 MB')
   })
 })

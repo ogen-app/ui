@@ -19,4 +19,15 @@ export const common: UkrainianTranslation['common'] = {
     stay: 'Продовжити редагування',
     discard: 'Відкинути',
   },
+  dismiss: 'Закрити сповіщення',
+  saving: 'Збереження…',
+  loadingPage: 'ЗАВАНТАЖЕННЯ',
+  hideExplanation: 'Сховати це пояснення',
+  panel: 'Панель',
+  tags: {
+    add: 'Додати тег…',
+    remove: 'Прибрати {{name}}',
+    create: 'Створити «{{name}}»',
+  },
+  pickDate: 'Виберіть дату',
 }

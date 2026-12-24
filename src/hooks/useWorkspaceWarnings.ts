@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useCampaigns, useCampaignSummaries } from '@/hooks/useCampaigns'
 import { usePlatformViews } from '@/hooks/usePlatforms'
 import {
@@ -24,6 +25,7 @@ export function useWorkspaceWarnings(): {
   isLoading: boolean
   isError: boolean
 } {
+  const { t } = useTranslation()
   const campaignsQuery = useCampaigns()
   const summariesQuery = useCampaignSummaries()
   const platformViews = usePlatformViews()
@@ -38,6 +40,7 @@ export function useWorkspaceWarnings(): {
     () =>
       settled
         ? workspaceWarnings(
+            t,
             campaignsQuery.data ?? [],
             summariesQuery.data ?? {},
             platformViews,
@@ -48,6 +51,7 @@ export function useWorkspaceWarnings(): {
           )
         : [],
     [
+      t,
       settled,
       dataUpdatedAt,
       campaignsQuery.data,

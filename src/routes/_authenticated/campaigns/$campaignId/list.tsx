@@ -289,9 +289,6 @@ function CampaignListView() {
               onDelete={handleDelete}
               onShowWarnings={showWarnings}
               warningsOpenFor={warningsFor}
-              emptyStateMessage={t('postsTable.noPosts')}
-              emptyStateActionLabel={t('calendar.addPost')}
-              onEmptyStateAction={addPost}
               selectAllLabel={selectAllLabel}
               loading={isLoading || sortPending}
               selectedIds={selectedIds}

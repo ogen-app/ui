@@ -49,7 +49,7 @@ export function DeleteAssetDialog({
     deleteAsset(asset.id, {
       onSuccess: () => {
         if (campaignId) void removeFromCampaign(campaignId, [asset.id])
-        toast.success('Document deleted')
+        toast.success(t('content.delete.done', { count: 1 }))
         onClose()
         // This route would 404 on the deleted id, so leaving is not optional.
         void (campaignId
@@ -67,7 +67,11 @@ export function DeleteAssetDialog({
     <ModalContainer
       isOpen={isOpen}
       onClose={deleting ? () => {} : onClose}
-      title={title ? `Delete "${title}"?` : 'Delete this document?'}
+      title={
+        title
+          ? t('content.delete.titleNamed', { title })
+          : t('content.delete.title', { count: 1 })
+      }
       size="small"
       closeOnBackdropClick={!deleting}
       closeOnEscape={!deleting}
@@ -75,8 +79,8 @@ export function DeleteAssetDialog({
       <div className="flex flex-col gap-4">
         <p className="text-sm text-secondary-foreground">
           {campaignId
-            ? 'This document will be permanently deleted, and this campaign will stop writing from it. This cannot be undone.'
-            : 'This document will be permanently deleted, and any campaign using it will stop writing from it. This cannot be undone.'}
+            ? t('content.delete.bodyCampaign', { count: 1 })
+            : t('content.delete.bodyBank', { count: 1 })}
         </p>
         <div className="flex justify-end gap-2">
           <Button

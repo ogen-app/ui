@@ -1,5 +1,6 @@
 import { useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 
 import { Card, type CardAction } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
@@ -10,7 +11,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { BRIEF_FIELD_LABELS, briefPosture } from '@/lib/campaignReadiness.ts'
+import { briefFieldNames, briefPosture } from '@/lib/campaignReadiness.ts'
 import { useSettingsStore } from '@/stores/settingsStore.ts'
 import { threadIdFor, useAssistantStore } from '@/stores/assistantStore.ts'
 import type { Campaign } from '@/types/campaigns'
@@ -29,11 +30,16 @@ import type { StrategyFormValues } from './schema'
  * Goal and Scheduling cards, so the header's single Save applies all of it.
  */
 export function MessagingCard({ campaign }: { campaign: Campaign }) {
+  const { t } = useTranslation()
   const form = useFormContext<StrategyFormValues>()
   const generateBrief = useGenerateBriefAction(campaign)
 
   return (
-    <Card title="Messaging" action={generateBrief} capped>
+    <Card
+      title={t('campaigns.strategy.messaging.title')}
+      action={generateBrief}
+      capped
+    >
       {/* Single column, but the same row rhythm as the settings grids. */}
       <div className="grid grid-cols-1 gap-y-5">
         <FormField
@@ -41,11 +47,15 @@ export function MessagingCard({ campaign }: { campaign: Campaign }) {
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel>
+                {t('campaigns.strategy.messaging.description')}
+              </FormLabel>
               <FormControl>
                 <Textarea
                   {...field}
-                  placeholder="What is this campaign about and why does it matter?"
+                  placeholder={t(
+                    'campaigns.strategy.messaging.descriptionPlaceholder',
+                  )}
                 />
               </FormControl>
               <FormMessage />
@@ -57,11 +67,15 @@ export function MessagingCard({ campaign }: { campaign: Campaign }) {
           name="key_messages"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Key messages</FormLabel>
+              <FormLabel>
+                {t('campaigns.strategy.messaging.keyMessages')}
+              </FormLabel>
               <FormControl>
                 <Textarea
                   {...field}
-                  placeholder="The core points every piece of content should land."
+                  placeholder={t(
+                    'campaigns.strategy.messaging.keyMessagesPlaceholder',
+                  )}
                 />
               </FormControl>
               <FormMessage />
@@ -99,7 +113,7 @@ function useGenerateBriefAction(campaign: Campaign): CardAction {
     openRightPanel('assistant')
     askFor(
       threadIdFor({ kind: 'campaign', campaignId: campaign.id }),
-      instruction(posture),
+      instruction(t, posture),
     )
   }
 
@@ -118,18 +132,17 @@ function useGenerateBriefAction(campaign: Campaign): CardAction {
  * in the partial case: without them the assistant rewrites the fields the user
  * already filled in, which is not what "generate the rest" meant.
  */
-function instruction({
-  state,
-  missing,
-}: ReturnType<typeof briefPosture>): string {
+function instruction(
+  t: TFunction,
+  { state, missing }: ReturnType<typeof briefPosture>,
+): string {
   if (state === 'complete') {
-    return 'Improve the campaign brief — tighten it and make it more specific.'
+    return t('campaigns.strategy.messaging.askImprove')
   }
   if (state === 'empty') {
-    return 'Write the campaign brief: the description, target persona, key messages and tone guidelines.'
+    return t('campaigns.strategy.messaging.askWrite')
   }
-  const gaps = missing
-    .map((f) => BRIEF_FIELD_LABELS[f].toLowerCase())
-    .join(', ')
-  return `Finish the campaign brief — fill in the ${gaps}, and leave what is already written alone.`
+  return t('campaigns.strategy.messaging.askFinish', {
+    fields: briefFieldNames(t, missing),
+  })
 }

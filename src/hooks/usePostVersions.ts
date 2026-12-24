@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createPostVersion,
@@ -44,6 +45,7 @@ type UsePostVersionsResult = {
  * afterwards and overwrite the restored content with pre-restore edits.
  */
 export function usePostVersions(postId: string): UsePostVersionsResult {
+  const { t } = useTranslation()
   const qc = useQueryClient()
 
   const query = useQuery({
@@ -56,7 +58,7 @@ export function usePostVersions(postId: string): UsePostVersionsResult {
   })
 
   const saveMutation = useMutation({
-    meta: { errorTitle: 'Unable to save a version' },
+    meta: { errorTitle: t('posts.versions.saveFailed') },
     mutationFn: async (note: string) => {
       await flushPendingSave(postId)
       return createPostVersion(postId, note)
@@ -66,7 +68,7 @@ export function usePostVersions(postId: string): UsePostVersionsResult {
   })
 
   const restoreMutation = useMutation({
-    meta: { errorTitle: 'Unable to restore the version' },
+    meta: { errorTitle: t('posts.versions.restoreFailed') },
     mutationFn: async (versionNumber: number) => {
       await flushPendingSave(postId)
       return restorePost(postId, versionNumber)
@@ -86,7 +88,7 @@ export function usePostVersions(postId: string): UsePostVersionsResult {
   })
 
   const removeMutation = useMutation({
-    meta: { errorTitle: 'Unable to delete the version' },
+    meta: { errorTitle: t('posts.versions.deleteFailed') },
     mutationFn: (version: PostVersion) => deletePostVersion(postId, version.id),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: postVersionsKey(postId) }),
@@ -96,30 +98,29 @@ export function usePostVersions(postId: string): UsePostVersionsResult {
   const save = useCallback(
     async (note: string) => {
       await saveVersion(note)
-      toast.success('Version saved')
+      toast.success(t('posts.versions.saved'))
     },
-    [saveVersion],
+    [saveVersion, t],
   )
 
   const { mutateAsync: restoreVersion } = restoreMutation
   const restore = useCallback(
     async (versionNumber: number) => {
       await restoreVersion(versionNumber)
-      toast.success(`Restored version ${versionNumber}`, {
-        description:
-          'Saved as a new version — the earlier ones are still here.',
+      toast.success(t('posts.versions.restored', { n: versionNumber }), {
+        description: t('posts.versions.restoredBody'),
       })
     },
-    [restoreVersion],
+    [restoreVersion, t],
   )
 
   const { mutateAsync: removeVersion } = removeMutation
   const remove = useCallback(
     async (version: PostVersion) => {
       await removeVersion(version)
-      toast.success(`Version ${version.version_number} deleted`)
+      toast.success(t('posts.versions.deleted', { n: version.version_number }))
     },
-    [removeVersion],
+    [removeVersion, t],
   )
 
   return {

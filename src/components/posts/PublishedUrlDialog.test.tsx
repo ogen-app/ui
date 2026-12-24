@@ -50,7 +50,7 @@ describe('publishing without verification', () => {
     const user = userEvent.setup()
 
     await user.type(screen.getByLabelText('Post link'), LINK)
-    await user.click(screen.getByRole('button', { name: /WITHOUT CHECKING/ }))
+    await user.click(screen.getByRole('button', { name: /without checking/ }))
 
     expect(save).toHaveBeenCalledWith(LINK)
   })
@@ -65,7 +65,7 @@ describe('publishing without verification', () => {
     const user = userEvent.setup()
 
     await user.click(
-      screen.getByRole('button', { name: "I DON'T HAVE THE LINK" }),
+      screen.getByRole('button', { name: "I don't have the link" }),
     )
 
     expect(save).toHaveBeenCalledWith('')
@@ -82,7 +82,7 @@ describe('publishing without verification', () => {
 
     await user.type(screen.getByLabelText('Post link'), 'linkedin')
     await user.click(
-      screen.getByRole('button', { name: "I DON'T HAVE THE LINK" }),
+      screen.getByRole('button', { name: "I don't have the link" }),
     )
 
     expect(save).toHaveBeenCalledWith('')
@@ -100,7 +100,7 @@ describe('publishing without verification', () => {
 
     await user.type(screen.getByLabelText('Post link'), LINK)
     await user.click(
-      screen.getByRole('button', { name: 'SAVE WITHOUT CHECKING' }),
+      screen.getByRole('button', { name: 'Save without checking' }),
     )
 
     expect(save).toHaveBeenCalledWith(LINK)
@@ -111,7 +111,7 @@ describe('publishing without verification', () => {
 
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: /WITHOUT CHECKING/ }),
+      screen.queryByRole('button', { name: /without checking/ }),
     ).not.toBeInTheDocument()
   })
 })
@@ -143,7 +143,7 @@ describe('a refusal the page has already explained', () => {
     )
     const user = userEvent.setup()
     await user.click(
-      screen.getByRole('button', { name: "I DON'T HAVE THE LINK" }),
+      screen.getByRole('button', { name: "I don't have the link" }),
     )
     expect(onClose).toHaveBeenCalledOnce()
     expect(
@@ -175,7 +175,7 @@ describe('a refusal the page has already explained', () => {
     await renderWithProviders(<Harness />)
     const user = userEvent.setup()
     await user.type(screen.getByLabelText('Post link'), LINK)
-    await user.click(screen.getByRole('button', { name: /WITHOUT CHECKING/ }))
+    await user.click(screen.getByRole('button', { name: /without checking/ }))
     expect(save).toHaveBeenCalledWith(LINK)
     expect(screen.queryByLabelText('Post link')).not.toBeInTheDocument()
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { i18next } from '@/i18n'
 import type { Campaign, CampaignTypePhase, Platform } from '@/types/campaigns'
 import type { Post, PostSummary } from '@/types/posts'
 import type { PlatformInfo, PlatformView } from '@/lib/platformDictionary'
@@ -192,11 +193,13 @@ describe('briefPosture', () => {
 describe('setupChecks', () => {
   /** The channels row, which carries the composite channel logic. */
   function channelsCheck(campaign: Campaign, views: PlatformView[]) {
-    return setupChecks(campaign, views).find((c) => c.id === 'channels')!
+    return setupChecks(i18next.t, campaign, views).find(
+      (c) => c.id === 'channels',
+    )!
   }
 
   it('fails dates and channels on a fresh campaign', () => {
-    const checks = setupChecks(makeCampaign(), [])
+    const checks = setupChecks(i18next.t, makeCampaign(), [])
     expect(checks.map((c) => c.id)).toEqual(['dates', 'channels'])
     expect(checks.every((c) => !c.ok)).toBe(true)
     // A gap names itself in the label; the detail says what the setting is for.
@@ -209,6 +212,7 @@ describe('setupChecks', () => {
 
   it('flags only the end date being set', () => {
     const checks = setupChecks(
+      i18next.t,
       makeCampaign({ end_date: '2026-06-01T00:00:00Z' }),
       [],
     )
@@ -219,6 +223,7 @@ describe('setupChecks', () => {
   it('passes a start with no end date on a type with one phase', () => {
     // CON-514: Evergreen runs on, so the missing end is not a gap.
     const [dates] = setupChecks(
+      i18next.t,
       makeCampaign({
         start_date: '2026-06-01T00:00:00Z',
         campaign_type: typeWith(1),
@@ -232,6 +237,7 @@ describe('setupChecks', () => {
 
   it('asks for an end date where the type has several phases', () => {
     const [dates] = setupChecks(
+      i18next.t,
       makeCampaign({
         start_date: '2026-06-01T00:00:00Z',
         campaign_type: typeWith(3),
@@ -248,7 +254,9 @@ describe('setupChecks', () => {
       end_date: '2026-08-31T00:00:00Z',
       target_platforms: [{ id: 'p1', post_types: ['text-post'] }],
     })
-    const checks = setupChecks(campaign, [makeView('p1', 'LinkedIn', true)])
+    const checks = setupChecks(i18next.t, campaign, [
+      makeView('p1', 'LinkedIn', true),
+    ])
     expect(checks.map((c) => c.id)).toEqual(['dates', 'channels'])
     expect(checks.every((c) => c.ok)).toBe(true)
     expect(checks[1].detail).toBe('Publishing to LinkedIn')
@@ -265,7 +273,7 @@ describe('setupChecks', () => {
       makeView('p1', 'LinkedIn', true),
       makeView('p2', 'Threads', false),
     ]
-    expect(channelReadiness(campaign, views)).toMatchObject({
+    expect(channelReadiness(i18next.t, campaign, views)).toMatchObject({
       connected: ['LinkedIn'],
       ready: ['LinkedIn'],
     })
@@ -288,7 +296,7 @@ describe('setupChecks', () => {
     ]
     const check = channelsCheck(campaign, views)
     expect(check.ok).toBe(false)
-    expect(check.label).toBe('No connected account for LinkedIn, Threads')
+    expect(check.label).toBe('No connected account for LinkedIn and Threads')
     // Connecting an account happens outside the campaign.
     expect(check.fix).toBe('workspace-settings')
   })
@@ -304,9 +312,9 @@ describe('setupChecks', () => {
       makeView('p1', 'LinkedIn', true),
       makeView('p2', 'Threads', false),
     ]
-    expect(channelReadiness(campaign, views).missingPostTypes).toEqual([
-      'LinkedIn',
-    ])
+    expect(
+      channelReadiness(i18next.t, campaign, views).missingPostTypes,
+    ).toEqual(['LinkedIn'])
     const check = channelsCheck(campaign, views)
     expect(check.ok).toBe(false)
     expect(check.label).toBe('No post type selected for LinkedIn')
@@ -409,12 +417,12 @@ function healthyPosts(): Post[] {
 }
 
 function ids(campaign: Campaign, posts: Post[], views = connected): string[] {
-  return attentionItems(campaign, posts, views, NOW).map((i) => i.id)
+  return attentionItems(i18next.t, campaign, posts, views, NOW).map((i) => i.id)
 }
 
 describe('attentionItems', () => {
   it('walks a fresh campaign through brief → dates → channels → posts', () => {
-    const items = attentionItems(makeCampaign(), [], [], NOW)
+    const items = attentionItems(i18next.t, makeCampaign(), [], [], NOW)
     expect(items.map((i) => i.id)).toEqual([
       'brief-empty',
       'dates',
@@ -428,7 +436,13 @@ describe('attentionItems', () => {
     const open = (phases: number) =>
       liveCampaign({ end_date: null, campaign_type: typeWith(phases) })
     expect(ids(open(1), healthyPosts())).not.toContain('dates')
-    const items = attentionItems(open(3), healthyPosts(), connected, NOW)
+    const items = attentionItems(
+      i18next.t,
+      open(3),
+      healthyPosts(),
+      connected,
+      NOW,
+    )
     expect(items.find((i) => i.id === 'dates')).toMatchObject({
       label: 'Set an end date to plan this campaign',
       actionLabel: 'Set end date',
@@ -448,7 +462,7 @@ describe('attentionItems', () => {
 
   it('is empty for a healthy mid-campaign', () => {
     expect(
-      attentionItems(liveCampaign(), healthyPosts(), connected, NOW),
+      attentionItems(i18next.t, liveCampaign(), healthyPosts(), connected, NOW),
     ).toEqual([])
   })
 
@@ -459,7 +473,7 @@ describe('attentionItems', () => {
       makePost({ status: 'draft', scheduled_at: iso(3 * HOUR) }),
       makePost({ status: 'draft', updated_at: iso(-30 * DAY) }),
     ]
-    const items = attentionItems(campaign, posts, connected, NOW)
+    const items = attentionItems(i18next.t, campaign, posts, connected, NOW)
     const ranks = items.map((i) =>
       ['alert', 'risk', 'todo', 'info'].indexOf(i.severity),
     )
@@ -471,6 +485,7 @@ describe('attentionItems', () => {
 
   it('puts failed posts first, as an alert', () => {
     const items = attentionItems(
+      i18next.t,
       makeCampaign(),
       [makePost({ status: 'failed' })],
       [],
@@ -481,6 +496,7 @@ describe('attentionItems', () => {
 
   it('separates a manual publish that is due from an auto slot that was missed', () => {
     const manual = attentionItems(
+      i18next.t,
       liveCampaign(),
       [
         ...healthyPosts(),
@@ -496,6 +512,7 @@ describe('attentionItems', () => {
     expect(manual!.label).toContain('waiting for you')
 
     const auto = attentionItems(
+      i18next.t,
       liveCampaign(),
       [
         ...healthyPosts(),
@@ -556,9 +573,13 @@ describe('attentionItems', () => {
         scheduled_at: iso(3 * DAY + 5 * MINUTE),
       }),
     ]
-    const item = attentionItems(liveCampaign(), posts, connected, NOW).find(
-      (i) => i.id === 'slot-collision',
-    )
+    const item = attentionItems(
+      i18next.t,
+      liveCampaign(),
+      posts,
+      connected,
+      NOW,
+    ).find((i) => i.id === 'slot-collision')
     expect(item).toMatchObject({ severity: 'info' })
     expect(item!.label).toBe('2 posts share a slot on LinkedIn')
   })
@@ -568,6 +589,7 @@ describe('attentionItems', () => {
   it('escalates a missing account to an alert once posts are scheduled against it', () => {
     const unconnected = [makeView('p1', 'LinkedIn', false)]
     const blocking = attentionItems(
+      i18next.t,
       liveCampaign(),
       healthyPosts(),
       unconnected,
@@ -599,7 +621,7 @@ describe('attentionItems', () => {
 
   it('flags that nothing at all is connected', () => {
     const views = [makeView('p1', 'LinkedIn', false)]
-    const item = attentionItems(liveCampaign(), [], views, NOW).find(
+    const item = attentionItems(i18next.t, liveCampaign(), [], views, NOW).find(
       (i) => i.id === 'no-connected-channel',
     )
     expect(item).toMatchObject({ severity: 'todo', fix: 'workspace-settings' })
@@ -609,9 +631,13 @@ describe('attentionItems', () => {
     const campaign = liveCampaign({
       target_platforms: [{ id: 'p1', post_types: [] }],
     })
-    const item = attentionItems(campaign, healthyPosts(), connected, NOW).find(
-      (i) => i.id === 'no-post-types',
-    )
+    const item = attentionItems(
+      i18next.t,
+      campaign,
+      healthyPosts(),
+      connected,
+      NOW,
+    ).find((i) => i.id === 'no-post-types')
     expect(item).toMatchObject({ severity: 'todo', fix: 'strategy' })
     expect(item!.label).toBe('No post type selected for LinkedIn')
   })
@@ -642,6 +668,7 @@ describe('attentionItems', () => {
 
   it('escalates a de-selected channel to an alert while posts are still queued on it', () => {
     const item = attentionItems(
+      i18next.t,
       droppedLinkedIn(),
       healthyPosts(),
       twoChannels,
@@ -658,7 +685,13 @@ describe('attentionItems', () => {
       ...healthyPosts().filter((p) => p.status === 'published'),
       makePost({ status: 'draft', updated_at: iso(-1 * DAY) }),
     ]
-    const items = attentionItems(droppedLinkedIn(), posts, twoChannels, NOW)
+    const items = attentionItems(
+      i18next.t,
+      droppedLinkedIn(),
+      posts,
+      twoChannels,
+      NOW,
+    )
     expect(items.find((i) => i.id === 'channel-dropped')).toMatchObject({
       severity: 'todo',
       label: '1 post targets LinkedIn, which is no longer a campaign channel',
@@ -699,11 +732,56 @@ describe('attentionItems', () => {
     expect(ids(liveCampaign(), posts)).not.toContain('scheduled-outside-window')
   })
 
+  it('counts the campaign’s days in its own timezone, not UTC', () => {
+    // Los Angeles is UTC-7 in summer: 05:00Z on 1 September is still the
+    // evening of 31 August there, the campaign's last day.
+    const la = liveCampaign({ timezone: 'America/Los_Angeles' })
+    const at = (scheduled_at: string) => [
+      ...healthyPosts(),
+      makePost({ status: 'scheduled', scheduled_at }),
+    ]
+    expect(ids(la, at('2026-09-01T05:00:00Z'))).not.toContain(
+      'scheduled-outside-window',
+    )
+    expect(ids(la, at('2026-09-01T08:00:00Z'))).toContain(
+      'scheduled-outside-window',
+    )
+    // And 05:00Z on 1 June is still May there, before the first day.
+    expect(ids(la, at('2026-06-01T05:00:00Z'))).toContain(
+      'scheduled-outside-window',
+    )
+  })
+
+  it('ends the campaign at its own midnight', () => {
+    const la = liveCampaign({ timezone: 'America/Los_Angeles' })
+    const kyiv = liveCampaign({ timezone: 'Europe/Kyiv' })
+    const open = [makePost({ status: 'draft' })]
+    const idsAt = (campaign: Campaign, now: string) =>
+      attentionItems(i18next.t, campaign, open, connected, new Date(now)).map(
+        (i) => i.id,
+      )
+    // Past UTC midnight, but still the last day in Los Angeles.
+    expect(idsAt(la, '2026-09-01T05:00:00Z')).not.toContain(
+      'campaign-ended-open-items',
+    )
+    expect(idsAt(la, '2026-09-01T08:00:00Z')).toContain(
+      'campaign-ended-open-items',
+    )
+    // Before UTC midnight, but already the day after in Kyiv.
+    expect(idsAt(kyiv, '2026-08-31T22:00:00Z')).toContain(
+      'campaign-ended-open-items',
+    )
+    // The first day starts at the campaign's midnight too.
+    expect(idsAt(kyiv, '2026-05-31T22:00:00Z')).toContain('pipeline-gap')
+    expect(idsAt(la, '2026-06-01T05:00:00Z')).not.toContain('pipeline-gap')
+  })
+
   it('flags a post type the campaign no longer includes, and treats an empty selection as no restriction', () => {
     const restricted = liveCampaign({
       target_platforms: [{ id: 'p1', post_types: ['image-post'] }],
     })
     const item = attentionItems(
+      i18next.t,
       restricted,
       healthyPosts(),
       connected,
@@ -737,7 +815,7 @@ describe('attentionItems', () => {
         updated_at: iso(-1 * DAY),
       }),
     ]
-    const items = attentionItems(campaign, posts, connected, NOW)
+    const items = attentionItems(i18next.t, campaign, posts, connected, NOW)
     expect(items.find((i) => i.id === 'phase-orphaned')).toMatchObject({
       severity: 'todo',
       label: "1 post sits in a phase the Launch plan doesn't have",
@@ -810,9 +888,13 @@ describe('attentionItems', () => {
       makeView('p1', 'LinkedIn', true),
       makeView('p2', 'Threads', true),
     ]
-    const item = attentionItems(campaign, healthyPosts(), views, NOW).find(
-      (i) => i.id === 'channel-uncovered',
-    )
+    const item = attentionItems(
+      i18next.t,
+      campaign,
+      healthyPosts(),
+      views,
+      NOW,
+    ).find((i) => i.id === 'channel-uncovered')
     expect(item!.label).toBe('No posts for Threads yet')
 
     // Nowhere to publish it — asking for content there is premature.
@@ -830,9 +912,13 @@ describe('attentionItems', () => {
       makePost({ status: 'scheduled', scheduled_at: iso(2 * DAY) }),
       makePost({ status: 'draft', updated_at: iso(-1 * DAY) }),
     ]
-    const item = attentionItems(liveCampaign(), posts, connected, NOW).find(
-      (i) => i.id === 'behind-pace',
-    )
+    const item = attentionItems(
+      i18next.t,
+      liveCampaign(),
+      posts,
+      connected,
+      NOW,
+    ).find((i) => i.id === 'behind-pace')
     expect(item).toMatchObject({ severity: 'risk' })
     // 48, not 49: the end day itself counts, so the window is a day longer
     // than the raw timestamp difference.
@@ -860,9 +946,13 @@ describe('attentionItems', () => {
       ...healthyPosts(),
       makePost({ status: 'draft', updated_at: iso(-30 * DAY) }),
     ]
-    const item = attentionItems(liveCampaign(), posts, connected, NOW).find(
-      (i) => i.id === 'stale-drafts',
-    )
+    const item = attentionItems(
+      i18next.t,
+      liveCampaign(),
+      posts,
+      connected,
+      NOW,
+    ).find((i) => i.id === 'stale-drafts')
     expect(item).toMatchObject({ severity: 'info' })
     expect(
       ids(liveCampaign(), [
@@ -910,8 +1000,9 @@ describe('PostSummary parity', () => {
     const campaign = liveCampaign()
     const posts = messy()
 
-    const fromFull = attentionItems(campaign, posts, connected, NOW)
+    const fromFull = attentionItems(i18next.t, campaign, posts, connected, NOW)
     const fromSlim = attentionItems(
+      i18next.t,
       campaign,
       posts.map(toSummary),
       connected,
@@ -957,7 +1048,13 @@ describe('PostSummary parity', () => {
     }
     expect(Object.keys(bare)).toHaveLength(11)
 
-    const items = attentionItems(liveCampaign(), [bare], connected, NOW)
+    const items = attentionItems(
+      i18next.t,
+      liveCampaign(),
+      [bare],
+      connected,
+      NOW,
+    )
     expect(items.map((i) => i.id)).toContain('failed-posts')
     expect(contentSnapshot([bare]).byStatus.failed).toBe(1)
   })

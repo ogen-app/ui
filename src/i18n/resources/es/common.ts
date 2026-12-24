@@ -19,4 +19,15 @@ export const common: Translation['common'] = {
     stay: 'Seguir editando',
     discard: 'Descartar',
   },
+  dismiss: 'Cerrar aviso',
+  saving: 'Guardando…',
+  loadingPage: 'CARGANDO',
+  hideExplanation: 'Ocultar esta explicación',
+  panel: 'Panel',
+  tags: {
+    add: 'Añadir una etiqueta…',
+    remove: 'Quitar {{name}}',
+    create: 'Crear «{{name}}»',
+  },
+  pickDate: 'Elige una fecha',
 }

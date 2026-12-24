@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { HeartIcon, PaperPlaneTiltIcon } from '@phosphor-icons/react'
 import { PreviewAvatar, PreviewSurface, VideoChrome } from './previewParts.tsx'
 import type { PreviewProps, StoryNetwork } from './types.ts'
@@ -25,9 +26,11 @@ export function StoryPreview({
   timeLabel,
   network,
 }: PreviewProps & { network: StoryNetwork }) {
+  const { t } = useTranslation()
   // The URL that failed, so a refetched one gets its own try.
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  const handle = author.username ?? author.name ?? 'your.account'
+  const handle =
+    author.username ?? author.name ?? t('posts.preview.placeholderHandle')
   const item = media[0]
   const url = item?.url
   // Most stories are video, so this is the common case rather than the edge
@@ -69,9 +72,9 @@ export function StoryPreview({
           >
             {url
               ? isVideo
-                ? 'No poster frame'
-                : 'Image unavailable'
-              : 'A story is one photo or video, full screen. This post has none.'}
+                ? t('posts.preview.noPoster')
+                : t('posts.preview.imageUnavailable')
+              : t('posts.preview.story.noMedia')}
           </div>
         )}
 
@@ -141,7 +144,9 @@ export function StoryPreview({
               fontSize: 12,
             }}
           >
-            {network === 'instagram' ? 'Send message' : 'Reply to story'}
+            {network === 'instagram'
+              ? t('posts.preview.story.sendMessage')
+              : t('posts.preview.story.reply')}
           </div>
           <HeartIcon className="size-5 shrink-0 text-white" aria-hidden />
           <PaperPlaneTiltIcon

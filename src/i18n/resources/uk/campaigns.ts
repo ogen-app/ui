@@ -12,9 +12,69 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
     },
     use: 'Використати',
     activate: 'Активувати',
+    activateLabel: 'Активувати {{name}} для цієї кампанії',
+    postTypesLabel: '{{name}} — типи дописів',
+    useLabel: 'Використати {{name}} замість тимчасової платформи',
+    noneActive: 'Немає активних акаунтів — цій кампанії нікуди публікувати.',
+    summary: 'Активно {{accounts}}: {{postTypes}}.',
+    accountCount_one: '{{formatted}} акаунт',
+    accountCount_few: '{{formatted}} акаунти',
+    accountCount_many: '{{formatted}} акаунтів',
+    accountCount_other: '{{formatted}} акаунта',
+    placeholders_one: '{{formatted}} з них ще не має акаунта.',
+    placeholders_few: '{{formatted}} з них ще не мають акаунта.',
+    placeholders_many: '{{formatted}} з них ще не мають акаунта.',
+    placeholders_other: '{{formatted}} з них ще не мають акаунта.',
+    noPostTypes: 'Не вибрано жодного типу дописів',
+    noPostTypesAccount:
+      'Не вибрано жодного типу дописів — цей акаунт нічого не публікуватиме.',
+    noPostTypesPlatform:
+      'Не вибрано жодного типу дописів — ця платформа нічого не публікуватиме.',
+    found_one: 'Є доступний акаунт.',
+    found_few: 'Є доступні акаунти.',
+    found_many: 'Є доступні акаунти.',
+    found_other: 'Є доступні акаунти.',
+    foundInside_one:
+      'Є доступний акаунт — відкрийте рядок, щоб його використати.',
+    foundInside_few:
+      'Є доступні акаунти — відкрийте рядок, щоб використати один із них.',
+    foundInside_many:
+      'Є доступні акаунти — відкрийте рядок, щоб використати один із них.',
+    foundInside_other:
+      'Є доступні акаунти — відкрийте рядок, щоб використати один із них.',
+    notConnected: 'Акаунт не підключено.',
+    addPlaceholder: 'Акаунт не підключено — платформу можна додати наперед.',
+    deactivateAccount: 'Вимкнути акаунт',
+    deactivatePlatform: 'Вимкнути платформу',
+    staysConnected: 'Акаунт лишається підключеним до робочого простору.',
+    removesPlatform: 'Прибирає цю платформу з кампанії.',
   },
   platforms: {
     deactivateAll: 'Вимкнути всі',
+    none: 'Немає доступних платформ',
+    noneSelected:
+      'Не вибрано жодної платформи — цій кампанії нікуди публікувати.',
+    summary: 'Додано {{platforms}}: {{postTypes}}.',
+    platformCount_one: '{{formatted}} платформу',
+    platformCount_few: '{{formatted}} платформи',
+    platformCount_many: '{{formatted}} платформ',
+    platformCount_other: '{{formatted}} платформи',
+    postTypeCount_one: '{{formatted}} тип дописів',
+    postTypeCount_few: '{{formatted}} типи дописів',
+    postTypeCount_many: '{{formatted}} типів дописів',
+    postTypeCount_other: '{{formatted}} типу дописів',
+    postTypesChosen_one: '{{chosen}} з {{formatted}} типу дописів',
+    postTypesChosen_few: '{{chosen}} з {{formatted}} типів дописів',
+    postTypesChosen_many: '{{chosen}} з {{formatted}} типів дописів',
+    postTypesChosen_other: '{{chosen}} з {{formatted}} типу дописів',
+    postTypesAvailable_one: 'Доступний {{formatted}} тип дописів',
+    postTypesAvailable_few: 'Доступні {{formatted}} типи дописів',
+    postTypesAvailable_many: 'Доступно {{formatted}} типів дописів',
+    postTypesAvailable_other: 'Доступно {{formatted}} типу дописів',
+    manualOnly: 'Лише ручна публікація',
+    notConnected: 'Не підключено до робочого простору.',
+    add: 'Додати {{platform}}',
+    addToCampaign: 'Додати {{platform}} до кампанії',
   },
   create: {
     title: 'Нова кампанія',
@@ -51,6 +111,69 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
     deleted_few: 'Видалено {{formatted}} дописи',
     deleted_many: 'Видалено {{formatted}} дописів',
     deleted_other: 'Видалено {{formatted}} допису',
+    updated_one: 'Оновлено {{formatted}} допис',
+    updated_few: 'Оновлено {{formatted}} дописи',
+    updated_many: 'Оновлено {{formatted}} дописів',
+    updated_other: 'Оновлено {{formatted}} допису',
+    skipped: {
+      scheduled_one: '{{formatted}} уже заплановано',
+      scheduled_few: '{{formatted}} уже заплановано',
+      scheduled_many: '{{formatted}} уже заплановано',
+      scheduled_other: '{{formatted}} уже заплановано',
+      published_one: '{{formatted}} уже опубліковано',
+      published_few: '{{formatted}} уже опубліковано',
+      published_many: '{{formatted}} уже опубліковано',
+      published_other: '{{formatted}} уже опубліковано',
+      undated_one: '{{formatted}} ще без дати',
+      undated_few: '{{formatted}} ще без дати',
+      undated_many: '{{formatted}} ще без дати',
+      undated_other: '{{formatted}} ще без дати',
+    },
+    dialog: {
+      date: {
+        title: 'Змінити дату публікації',
+        field: 'Нова дата',
+        placeholder: 'Оберіть дату',
+        help: 'Кожен допис зберігає свій час. Дописи, які ще не мають дати, отримають 09:00.',
+      },
+      time: {
+        title: 'Змінити час публікації',
+        field: 'Новий час ({{zone}})',
+        help: 'Кожен допис зберігає свою дату. Дописи без дати лишаються як є.',
+      },
+      unschedule: {
+        title: 'Скасувати планування дописів',
+        body: 'Дату й час публікації буде очищено. Дописи лишаться чернетками й нікуди не вийдуть, доки їх не заплановано знову.',
+      },
+      delete: {
+        title: 'Видалити дописи',
+        body: 'Ці дописи буде остаточно видалено з Ogen. Цю дію неможливо скасувати.',
+        confirm: 'Видалити дописи',
+      },
+      moved_one: 'Буде перенесено {{formatted}} допис.',
+      moved_few: 'Буде перенесено {{formatted}} дописи.',
+      moved_many: 'Буде перенесено {{formatted}} дописів.',
+      moved_other: 'Буде перенесено {{formatted}} допису.',
+      noneMoved: 'Жодного допису не буде перенесено.',
+      unscheduled_one: 'Планування буде скасовано: {{formatted}} допис.',
+      unscheduled_few: 'Планування буде скасовано: {{formatted}} дописи.',
+      unscheduled_many: 'Планування буде скасовано: {{formatted}} дописів.',
+      unscheduled_other: 'Планування буде скасовано: {{formatted}} допису.',
+      noneUnscheduled: 'Планування не буде скасовано для жодного допису.',
+      deleted_one: 'Буде видалено {{formatted}} допис.',
+      deleted_few: 'Буде видалено {{formatted}} дописи.',
+      deleted_many: 'Буде видалено {{formatted}} дописів.',
+      deleted_other: 'Буде видалено {{formatted}} допису.',
+      leftAlone: 'Лишаються як є: {{reasons}}.',
+      deleteBlocked_one:
+        'Лишається як є: {{formatted}} запланований чи опублікований — його спершу треба скасувати.',
+      deleteBlocked_few:
+        'Лишаються як є: {{formatted}} заплановані чи опубліковані — їх спершу треба скасувати.',
+      deleteBlocked_many:
+        'Лишаються як є: {{formatted}} запланованих чи опублікованих — їх спершу треба скасувати.',
+      deleteBlocked_other:
+        'Лишаються як є: {{formatted}} запланованого чи опублікованого — їх спершу треба скасувати.',
+    },
   },
   add: 'Додати кампанію',
   error: 'Не вдалося завантажити кампанії',
@@ -259,7 +382,46 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
       'Цей тип має {{formatted}} етапу, і їм потрібна дата завершення, щоб їх розподілити.',
     removedByAssistant: 'Асистент прибрав: {{what}}',
     undoInThread: 'Скасувати можна в розмові',
+    targets: {
+      accountsTitle: 'Акаунти й типи дописів',
+      platformsTitle: 'Платформи й типи дописів',
+      noAccounts: 'Не вибрано жодного акаунта',
+      noPlatforms: 'Не вибрано жодної платформи',
+      updateFailed: 'Не вдалося оновити платформи',
+    },
+    scheduling: {
+      title: 'Планування',
+      explainer:
+        'Асистент ставить кожен допис на час публікації, а потім трохи зсуває його в той чи інший бік, щоб дописи за тиждень не виходили в ту саму хвилину. Вимкнені дні пропускаються повністю.',
+      time: 'Час публікації',
+      timeHelp:
+        'Дописи ставляться приблизно на цей час, у цьому часовому поясі, кожного дня публікацій.',
+      spread: 'Відхилення',
+      spreadHelp: 'Наскільки допис може відхилитися від часу публікації.',
+      spreadNone: 'Точно вчасно',
+      spreadMinutes_one: '± {{formatted}} хвилина',
+      spreadMinutes_few: '± {{formatted}} хвилини',
+      spreadMinutes_many: '± {{formatted}} хвилин',
+      spreadMinutes_other: '± {{formatted}} хвилини',
+      spreadHours_one: '± {{formatted}} година',
+      spreadHours_few: '± {{formatted}} години',
+      spreadHours_many: '± {{formatted}} годин',
+      spreadHours_other: '± {{formatted}} години',
+      days: 'Дні публікацій',
+      everyDay: 'Публікуємо щодня.',
+      skipping: 'Пропускаємо: {{days}}.',
+    },
     goals: {
+      title: 'Цілі',
+      off: 'Без цілі за дописами — Ogen планує кампанію без цифри, якої треба досягти.',
+      explainer:
+        'Ціль за дописами — це те, на що Ogen орієнтується, коли планує: скільки контенту готувати для кампанії і з чим огляд порівнює поступ. Ви задаєте темп, а Ogen обчислює загальну кількість за тривалістю кампанії.',
+      posts: 'Дописи',
+      postsPlaceholder: 'напр., 3',
+      notANumber: 'Має бути число',
+      counted: 'Рахувати',
+      everyWeek: 'Щотижня',
+      everyMonth: 'Щомісяця',
       switchOn: 'Увімкнути',
       switchOff: 'Вимкнути',
       total: {
@@ -298,6 +460,17 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
       },
     },
     messaging: {
+      title: 'Повідомлення',
+      description: 'Опис',
+      descriptionPlaceholder: 'Про що ця кампанія і чому це важливо?',
+      keyMessages: 'Ключові повідомлення',
+      keyMessagesPlaceholder: 'Головні думки, які має донести кожен матеріал.',
+      askImprove:
+        'Покращте бриф кампанії — зробіть його стислішим і конкретнішим.',
+      askWrite:
+        'Напишіть бриф кампанії: опис, цільову персону, ключові повідомлення й настанови щодо тону.',
+      askFinish:
+        'Допишіть бриф кампанії — заповніть те, чого бракує ({{fields}}), і не змінюйте вже написаного.',
       generateBrief: 'Створити бриф',
       improveBrief: 'Покращити бриф',
     },
@@ -334,6 +507,9 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
     lockedUncounted:
       'Заблоковано — на етапи цього типу вже заплановано дописи.',
     lockedToastTitle: 'Тип кампанії більше не можна змінити',
+    required: 'Оберіть тип кампанії',
+    none: 'Тип не задано',
+    noneHint: 'Оберіть тип, щоб контент кампанії мав план, якого триматися.',
     lockedToastBody:
       'На його етапи вже заплановано дописи, тож тип повернуто. Інші ваші зміни ще не збережено.',
   },
@@ -386,6 +562,7 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
   },
   settings: {
     record: 'Основні дані',
+    tags: 'Теги',
     workspace: {
       title: 'Налаштування простору',
       body: 'Підключені акаунти, люди, інтеграції й тариф належать робочому простору, і всі кампанії користуються ними спільно.',
@@ -411,5 +588,223 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
       keep: 'Залишити кампанію',
       confirm: 'Видалити кампанію',
     },
+  },
+  accountsSaveFailed: 'Не вдалося зберегти акаунти кампанії',
+  createFailed: 'Не вдалося створити кампанію',
+  attachFailed: {
+    title: 'Не вдалося додати до цієї кампанії',
+    body: 'Документ збережено, але до кампанії його не додано.',
+  },
+  notFound: 'Кампанію не знайдено',
+  types: {
+    evergreen: {
+      label: 'Вічнозелений контент',
+      description:
+        'Контент поза часом, який зберігає цінність місяцями й роками: посібники й довідкові матеріали.',
+    },
+    awareness: {
+      label: 'Впізнаваність',
+      description: 'Познайомте з брендом людей, які його ще не зустрічали.',
+    },
+    engagement: {
+      label: 'Залучення',
+      description:
+        'Дайте аудиторії те, на що хочеться відповісти, чим поділитися й до чого повернутися.',
+    },
+    conversion: {
+      label: 'Конверсія',
+      description:
+        'Спонукайте до однієї конкретної дії: покупки, реєстрації, демо, підписки.',
+    },
+    retention: {
+      label: 'Утримання',
+      description:
+        'Підтримуйте активність наявних клієнтів і допомагайте їм отримувати більше від того, що вони вже мають.',
+    },
+  },
+  briefField: {
+    description: 'опис',
+    key_messages: 'ключові повідомлення',
+  },
+  unknownChannel: 'Невідомий канал',
+  attention: {
+    failedPosts_one: 'Не вдалося опублікувати {{formatted}} допис',
+    failedPosts_few: 'Не вдалося опублікувати {{formatted}} дописи',
+    failedPosts_many: 'Не вдалося опублікувати {{formatted}} дописів',
+    failedPosts_other: 'Не вдалося опублікувати {{formatted}} допису',
+    manualPublishDue_one: '{{formatted}} допис чекає на вашу публікацію',
+    manualPublishDue_few: '{{formatted}} дописи чекають на вашу публікацію',
+    manualPublishDue_many: '{{formatted}} дописів чекають на вашу публікацію',
+    manualPublishDue_other: '{{formatted}} допису чекають на вашу публікацію',
+    autoPublishOverdue_one: '{{formatted}} допис не вийшов вчасно',
+    autoPublishOverdue_few: '{{formatted}} дописи не вийшли вчасно',
+    autoPublishOverdue_many: '{{formatted}} дописів не вийшли вчасно',
+    autoPublishOverdue_other: '{{formatted}} допису не вийшли вчасно',
+    notPublished_one: '{{formatted}} допис так і не вийшов',
+    notPublished_few: '{{formatted}} дописи так і не вийшли',
+    notPublished_many: '{{formatted}} дописів так і не вийшли',
+    notPublished_other: '{{formatted}} допису так і не вийшли',
+    plannedTodayUnscheduled_one:
+      '{{formatted}} допис на сьогодні ще не поставлено в розклад',
+    plannedTodayUnscheduled_few:
+      '{{formatted}} дописи на сьогодні ще не поставлено в розклад',
+    plannedTodayUnscheduled_many:
+      '{{formatted}} дописів на сьогодні ще не поставлено в розклад',
+    plannedTodayUnscheduled_other:
+      '{{formatted}} допису на сьогодні ще не поставлено в розклад',
+    pipelineGap: 'На наступні 7 днів нічого не заплановано',
+    slotCollision_one:
+      '{{formatted}} допис припадає на той самий час: {{channels}}',
+    slotCollision_few:
+      '{{formatted}} дописи припадають на той самий час: {{channels}}',
+    slotCollision_many:
+      '{{formatted}} дописів припадають на той самий час: {{channels}}',
+    slotCollision_other:
+      '{{formatted}} допису припадають на той самий час: {{channels}}',
+    accountMissing_one:
+      '{{channel}}: {{formatted}} запланований допис, але акаунт не підключено',
+    accountMissing_few:
+      '{{channel}}: {{formatted}} заплановані дописи, але акаунт не підключено',
+    accountMissing_many:
+      '{{channel}}: {{formatted}} запланованих дописів, але акаунт не підключено',
+    accountMissing_other:
+      '{{channel}}: {{formatted}} запланованого допису, але акаунт не підключено',
+    accountsMissing_one:
+      '{{formatted}} запланований допис без підключеного акаунта: {{channels}}',
+    accountsMissing_few:
+      '{{formatted}} заплановані дописи без підключеного акаунта: {{channels}}',
+    accountsMissing_many:
+      '{{formatted}} запланованих дописів без підключеного акаунта: {{channels}}',
+    accountsMissing_other:
+      '{{formatted}} запланованого допису без підключеного акаунта: {{channels}}',
+    accountInactive: 'Акаунт {{channel}} неактивний',
+    accountsInactive: 'Неактивні акаунти: {{channels}}',
+    noConnectedChannel: 'Жоден канал не має підключеного акаунта',
+    noPostTypes: 'Не вибрано тип дописів: {{channels}}',
+    droppedScheduled_one:
+      '{{formatted}} запланований допис у {{channel}}, але це вже не канал кампанії',
+    droppedScheduled_few:
+      '{{formatted}} заплановані дописи у {{channel}}, але це вже не канал кампанії',
+    droppedScheduled_many:
+      '{{formatted}} запланованих дописів у {{channel}}, але це вже не канал кампанії',
+    droppedScheduled_other:
+      '{{formatted}} запланованого допису у {{channel}}, але це вже не канал кампанії',
+    droppedScheduledSeveral_one:
+      '{{formatted}} запланований допис у каналах, яких у кампанії вже немає: {{channels}}',
+    droppedScheduledSeveral_few:
+      '{{formatted}} заплановані дописи у каналах, яких у кампанії вже немає: {{channels}}',
+    droppedScheduledSeveral_many:
+      '{{formatted}} запланованих дописів у каналах, яких у кампанії вже немає: {{channels}}',
+    droppedScheduledSeveral_other:
+      '{{formatted}} запланованого допису у каналах, яких у кампанії вже немає: {{channels}}',
+    dropped_one:
+      '{{formatted}} допис для {{channel}}, але це вже не канал кампанії',
+    dropped_few:
+      '{{formatted}} дописи для {{channel}}, але це вже не канал кампанії',
+    dropped_many:
+      '{{formatted}} дописів для {{channel}}, але це вже не канал кампанії',
+    dropped_other:
+      '{{formatted}} допису для {{channel}}, але це вже не канал кампанії',
+    droppedSeveral_one:
+      '{{formatted}} допис для каналів, яких у кампанії вже немає: {{channels}}',
+    droppedSeveral_few:
+      '{{formatted}} дописи для каналів, яких у кампанії вже немає: {{channels}}',
+    droppedSeveral_many:
+      '{{formatted}} дописів для каналів, яких у кампанії вже немає: {{channels}}',
+    droppedSeveral_other:
+      '{{formatted}} допису для каналів, яких у кампанії вже немає: {{channels}}',
+    outsideDates_one: '{{formatted}} допис заплановано поза датами кампанії',
+    outsideDates_few: '{{formatted}} дописи заплановано поза датами кампанії',
+    outsideDates_many: '{{formatted}} дописів заплановано поза датами кампанії',
+    outsideDates_other: '{{formatted}} допису заплановано поза датами кампанії',
+    postTypeDropped_one:
+      '{{formatted}} допис має тип, якого в кампанії вже немає',
+    postTypeDropped_few:
+      '{{formatted}} дописи мають тип, якого в кампанії вже немає',
+    postTypeDropped_many:
+      '{{formatted}} дописів мають тип, якого в кампанії вже немає',
+    postTypeDropped_other:
+      '{{formatted}} допису мають тип, якого в кампанії вже немає',
+    phaseOrphaned_one:
+      '{{formatted}} допис належить до етапу, якого немає в плані «{{type}}»',
+    phaseOrphaned_few:
+      '{{formatted}} дописи належать до етапу, якого немає в плані «{{type}}»',
+    phaseOrphaned_many:
+      '{{formatted}} дописів належать до етапу, якого немає в плані «{{type}}»',
+    phaseOrphaned_other:
+      '{{formatted}} допису належать до етапу, якого немає в плані «{{type}}»',
+    briefEmpty: 'Бриф не заповнено',
+    briefPartial: 'У брифі бракує: {{fields}}',
+    noDates: 'Дати кампанії не задано',
+    noEndDate: 'Задайте дату завершення, щоб спланувати цю кампанію',
+    noChannels: 'Не вибрано жодного каналу',
+    readyNotScheduled_one: '{{formatted}} допис готовий, але не запланований',
+    readyNotScheduled_few: '{{formatted}} дописи готові, але не заплановані',
+    readyNotScheduled_many: '{{formatted}} дописів готові, але не заплановані',
+    readyNotScheduled_other: '{{formatted}} допису готові, але не заплановані',
+    nothingScheduled_one: '{{formatted}} чернетка, ще нічого не заплановано',
+    nothingScheduled_few: '{{formatted}} чернетки, ще нічого не заплановано',
+    nothingScheduled_many: '{{formatted}} чернеток, ще нічого не заплановано',
+    nothingScheduled_other: '{{formatted}} чернетки, ще нічого не заплановано',
+    channelUncovered: 'Ще немає дописів для {{channels}}',
+    behindPace: 'Минуло {{elapsed}} кампанії, опубліковано {{done}}',
+    endedOpenItems_one:
+      'Кампанія завершилася, а {{formatted}} допис не опубліковано',
+    endedOpenItems_few:
+      'Кампанія завершилася, а {{formatted}} дописи не опубліковано',
+    endedOpenItems_many:
+      'Кампанія завершилася, а {{formatted}} дописів не опубліковано',
+    endedOpenItems_other:
+      'Кампанія завершилася, а {{formatted}} допису не опубліковано',
+    staleDrafts_one: '{{formatted}} чернетка без змін уже два тижні',
+    staleDrafts_few: '{{formatted}} чернетки без змін уже два тижні',
+    staleDrafts_many: '{{formatted}} чернеток без змін уже два тижні',
+    staleDrafts_other: '{{formatted}} чернетки без змін уже два тижні',
+    action: {
+      reviewPosts: 'Переглянути дописи',
+      publishNow: 'Опублікувати зараз',
+      checkPosts: 'Перевірити дописи',
+      schedulePosts: 'Запланувати дописи',
+      connectAccounts: 'Підключити акаунти',
+      connectAccount: 'Підключити акаунт',
+      reconnect: 'Підключити знову',
+      choosePostTypes: 'Обрати типи дописів',
+      reassignPosts: 'Перерозподілити дописи',
+      startBrief: 'Почати бриф',
+      completeBrief: 'Доповнити бриф',
+      setEndDate: 'Задати дату завершення',
+      addPosts: 'Додати дописи',
+      reviewDrafts: 'Переглянути чернетки',
+    },
+  },
+  checks: {
+    dates: 'Дати кампанії',
+    datesFrom: 'Від {{date}}, без дати завершення',
+    endDateNeeded: 'Кампанії потрібна дата завершення',
+    endDateNeededDetail_one:
+      'Її тип має {{formatted}} етап, який розподіляють між датами початку й завершення.',
+    endDateNeededDetail_few:
+      'Її тип має {{formatted}} етапи, які розподіляють між датами початку й завершення.',
+    endDateNeededDetail_many:
+      'Її тип має {{formatted}} етапів, які розподіляють між датами початку й завершення.',
+    endDateNeededDetail_other:
+      'Її тип має {{formatted}} етапу, які розподіляють між датами початку й завершення.',
+    datesIncomplete: 'Дати кампанії неповні',
+    datesIncompleteDetail:
+      'Задано лише завершення; розклад починається з дати початку.',
+    noDates: 'Дати кампанії не задано',
+    noDatesDetail:
+      'Дати окреслюють кампанію — за ними рахуються розклад і темп.',
+    channels: 'Канали',
+    noChannelsDetail:
+      'Канали визначають, де публікує ця кампанія і які формати дописів їй доступні.',
+    notConnected: 'Акаунт не підключено: {{channels}}',
+    notConnectedDetail:
+      'Щоб публікувати в каналі, до нього треба підключити акаунт.',
+    noPostTypesDetail:
+      'Типи дописів підказують Ogen, що писати: текстовий допис, допис із зображенням, карусель.',
+    publishing: 'Публікує в {{channels}}',
+    publishingPartly:
+      'Публікує в {{channels}} (не готово {{notReady}} з {{total}})',
   },
 }

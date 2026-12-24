@@ -10,7 +10,6 @@ import {
 } from '@phosphor-icons/react'
 import { VirtualTable } from '../VirtualTable'
 import type { ColumnConfig } from '../types'
-import { tableDate } from '../utils'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { TickBox } from '@/components/ui/tick-box'
@@ -21,15 +20,18 @@ import {
 } from '@/components/ui/tooltip'
 import { LIST_OPEN } from '@/hooks/useListKeys'
 import { cn } from '@/lib'
-import { formatRelative } from '@/lib/intl'
+import { localDay } from '@/lib/calendarDay'
+import { formatDate, formatRelative } from '@/lib/intl'
 import {
   FACT_KINDS,
   FACT_SUBJECTS,
   daysBetween,
   expiryDistance,
   factKind,
+  factKindCopy,
   factStatus,
   factSubject,
+  factSubjectCopy,
   type BrandFact,
   type FactStatus,
 } from '@/components/brand/facts'
@@ -208,7 +210,7 @@ function FactsTableComponent({
             <div className={cn(CELL, 'gap-1.5 text-tertiary-foreground')}>
               <Subject className="size-4 shrink-0" aria-hidden />
               <span className="table-text truncate">
-                {factSubject(row.subject).label}
+                {factSubjectCopy(t, row.subject).label}
               </span>
             </div>
           )
@@ -230,7 +232,7 @@ function FactsTableComponent({
             <div className={cn(CELL, 'gap-1.5 text-tertiary-foreground')}>
               <Kind className="size-4 shrink-0" aria-hidden />
               <span className="table-text truncate">
-                {factKind(row.kind).label}
+                {factKindCopy(t, row.kind).label}
               </span>
             </div>
           )
@@ -391,9 +393,24 @@ const COLUMNS = [
 
 const DEFAULT_SORT = [{ id: 'expires', desc: false }]
 
+/**
+ * `01 Aug 26` — one of a fact's dates, in the active language. A calendar day,
+ * not an instant. Day-first is the format the column was asked for, so English
+ * is written the British way; the other languages are day-first already.
+ */
+function factDate(value: string, locale: string): string | null {
+  if (!value) return null
+  return formatDate(
+    localDay(value),
+    { day: '2-digit', month: 'short', year: '2-digit' },
+    locale === 'en' ? 'en-GB' : locale,
+  )
+}
+
 /** A date, or what its absence means. */
 function Stamp({ value, unset = '—' }: { value: string; unset?: string }) {
-  const stamped = tableDate(value)
+  const { i18n } = useTranslation()
+  const stamped = factDate(value, i18n.language)
   return (
     <div className={CELL}>
       <span
@@ -463,7 +480,7 @@ function ExpiryCell({
   today: string
   status: FactStatus
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   if (!fact.expiresAt)
     return (
       <div className={cn(CELL, 'gap-1.5 text-senary-foreground')}>
@@ -501,7 +518,7 @@ function ExpiryCell({
           status === 'expired'
             ? 'brand.factsLedger.table.expiredOn'
             : 'brand.factsLedger.table.expiresOn',
-          { date: tableDate(fact.expiresAt) },
+          { date: factDate(fact.expiresAt, i18n.language) },
         )}
       </TooltipContent>
     </Tooltip>

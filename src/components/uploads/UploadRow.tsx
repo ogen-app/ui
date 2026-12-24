@@ -6,18 +6,16 @@ import { uploadErrorMessage } from '@/lib/uploadError'
 import { Button } from '@/components/ui/button'
 import { ArrowsLeftRightIcon, XIcon } from '@phosphor-icons/react'
 import { StatusBadge, type StatusTone } from '@/components/ui/status-badge'
+import { formatNumber } from '@/lib/intl'
 import { isTerminalStatus } from '@/lib/assetStatus'
 import { useUploadStore, type UploadItem } from '@/stores/uploadStore'
 
-const PHASE_BADGE: Record<
-  UploadItem['phase'],
-  { tone: StatusTone; label: string }
-> = {
-  uploading: { tone: 'progress', label: 'Uploading' },
-  processing: { tone: 'progress', label: 'Processing' },
-  ready: { tone: 'positive', label: 'Ready' },
-  partial: { tone: 'warn', label: 'Partial' },
-  failed: { tone: 'destructive', label: 'Failed' },
+const PHASE_TONE: Record<UploadItem['phase'], StatusTone> = {
+  uploading: 'progress',
+  processing: 'progress',
+  ready: 'positive',
+  partial: 'warn',
+  failed: 'destructive',
 }
 
 const POLL_MS = 2000
@@ -55,10 +53,12 @@ export function UploadRow({ item }: { item: UploadItem }) {
     }
   }, [asset, item.id, setStatus, qc])
 
-  const badge =
+  const label =
     item.phase === 'uploading'
-      ? { tone: 'progress' as const, label: `Uploading ${item.progress}%` }
-      : PHASE_BADGE[item.phase]
+      ? t('uploads.phase.uploading', {
+          progress: formatNumber(item.progress / 100, { style: 'percent' }),
+        })
+      : t(`uploads.phase.${item.phase}`)
 
   return (
     <div className="flex flex-col gap-1 py-2">
@@ -67,7 +67,7 @@ export function UploadRow({ item }: { item: UploadItem }) {
           {item.filename}
         </span>
         <div className="flex items-center gap-1 shrink-0">
-          <StatusBadge tone={badge.tone} label={badge.label} />
+          <StatusBadge tone={PHASE_TONE[item.phase]} label={label} />
           {/* Not for a file refused before it was sent: retrying re-runs the
               same check on the same file. */}
           {item.phase === 'failed' && item.kind !== null && (
@@ -75,7 +75,7 @@ export function UploadRow({ item }: { item: UploadItem }) {
               variant="ghost"
               size="xsIcon"
               onClick={() => retry(item.id)}
-              aria-label="Retry upload"
+              aria-label={t('uploads.retry')}
             >
               <ArrowsLeftRightIcon className="size-4" />
             </Button>
@@ -84,7 +84,7 @@ export function UploadRow({ item }: { item: UploadItem }) {
             variant="ghost"
             size="xsIcon"
             onClick={() => remove(item.id)}
-            aria-label="Dismiss"
+            aria-label={t('common.dismiss')}
           >
             <XIcon className="size-4" />
           </Button>

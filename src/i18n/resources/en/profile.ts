@@ -20,6 +20,7 @@ export const profile = {
     send: 'Email me a reset link',
     resend: 'Send it again',
     resentNote: 'Sent again — give it a minute.',
+    failed: 'The reset link couldn’t be sent. Try again.',
   },
   /** Every way into the account, one row each (CON-396). */
   signInMethods: {
@@ -39,6 +40,17 @@ export const profile = {
       'Google is your only way in. Set a password first, then you can disconnect it.',
     connectedToast: 'Google connected',
     connectFailedToast: "Couldn't connect Google",
+    disconnectFailed: "Couldn't disconnect Google. Try again.",
+  },
+  /** The marketing opt-out (CON-155), behind `email-preferences`. */
+  emailPreferences: {
+    title: 'Email',
+    marketing: 'Marketing emails',
+    marketingBody:
+      "Onboarding tips and product news. Account emails — password resets and the like — are sent either way and can't be turned off.",
+    loadFailed: "Couldn't load your email preferences.",
+    blocked:
+      'Email to this address bounced or was reported as spam, so nothing is being delivered to it — marketing or otherwise. Suppression follows the address, not the account, so changing your email above starts delivery again; clearing the block on this one needs support.',
   },
   keyboard: {
     title: 'Keyboard',
@@ -64,5 +76,9 @@ export const profile = {
     confirmLabel: 'Type <email>{{email}}</email> to confirm',
     keep: 'Stay in this workspace',
     confirm: 'Leave this workspace',
+    failed: 'You couldn’t be removed from the workspace. Try again.',
+    /** The server's 409: a workspace keeps at least one owner. */
+    onlyOwner:
+      'You’re the only owner of this workspace. Appoint another owner first, then leave.',
   },
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib'
 import { useEntitlement } from '@/hooks/useEntitlements'
 import { campaignTypeInfo } from '@/lib/campaignTypeDictionary'
@@ -49,7 +50,8 @@ export function defaultCampaignTypeId(types: CampaignType[]): string | null {
  * in for a type that has already been decided.
  */
 function TypeCardBody({ type }: { type: CampaignType }) {
-  const { label, description, icon: Icon } = campaignTypeInfo(type.name)
+  const { t } = useTranslation()
+  const { label, description, icon: Icon } = campaignTypeInfo(t, type.name)
   return (
     <>
       <span
@@ -108,6 +110,7 @@ export function CampaignTypePicker({
   disabled?: boolean
   className?: string
 }) {
+  const { t } = useTranslation()
   const everyType = useEntitlement('all_campaign_types')
   const evergreenOnly = everyType.state === 'denied'
   const offered = orderCampaignTypes(types).filter(
@@ -118,7 +121,7 @@ export function CampaignTypePicker({
     <div
       className={cn('grid grid-cols-1 gap-3', className)}
       role="radiogroup"
-      aria-label="Campaign type"
+      aria-label={t('campaigns.type.label')}
     >
       {offered.map((type) => {
         const selected = value === type.id
@@ -166,6 +169,7 @@ export function CampaignTypeCard({
   action?: ReactNode
   className?: string
 }) {
+  const { t } = useTranslation()
   return (
     <div
       className={cn(
@@ -177,9 +181,11 @@ export function CampaignTypeCard({
         <TypeCardBody type={type} />
       ) : (
         <span className="flex min-w-0 flex-col gap-0.5 text-left">
-          <span className="text-base font-medium">No type set</span>
+          <span className="text-base font-medium">
+            {t('campaigns.type.none')}
+          </span>
           <span className="text-sm text-secondary-foreground">
-            Pick one so the campaign's content has a plan to follow.
+            {t('campaigns.type.noneHint')}
           </span>
         </span>
       )}

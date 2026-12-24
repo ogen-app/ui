@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { ApiError } from '@/services/api/errors'
 
 /**
@@ -10,9 +11,9 @@ import { ApiError } from '@/services/api/errors'
  * Every other refusal already arrives written for a person: an invalid URL, a
  * blocked host, a server that fell over.
  */
-export function readPageErrorMessage(err: unknown): string {
+export function readPageErrorMessage(t: TFunction, err: unknown): string {
   if (err instanceof ApiError && err.status === 409) {
-    return "Reading web pages isn't switched on for this workspace yet."
+    return t('content.readPage.notConfigured')
   }
-  return err instanceof Error ? err.message : 'Unable to read that page'
+  return err instanceof Error ? err.message : t('content.readPage.failed')
 }

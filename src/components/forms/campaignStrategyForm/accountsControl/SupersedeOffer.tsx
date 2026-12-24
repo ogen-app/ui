@@ -59,7 +59,9 @@ export function SupersedeOffer({
             variant="default"
             size="sm"
             onClick={() => onSupersede(account)}
-            aria-label={`Use ${accountLabel(account)} instead of the placeholder`}
+            aria-label={t('campaigns.accounts.useLabel', {
+              name: accountLabel(account),
+            })}
           >
             {/* The glyph is a swap, which is what this does: the placeholder
                 leaves as the account arrives, carrying its post types. */}

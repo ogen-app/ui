@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { PublishingAccountResolution } from '@/lib/publishingAccount'
 import type { Post, PostStatus } from '@/types/posts'
 
@@ -97,11 +98,24 @@ export type PostStatusActionKind = 'user' | 'system'
 export type PostStatusActionMechanism =
   'transition' | 'schedule' | 'cancel' | 'verify'
 
+/** A move's words, as a key: the caller translates it where it is drawn. */
+export type PostStatusActionLabel =
+  | 'posts.transition.actions.backToDraft'
+  | 'posts.transition.actions.markReady'
+  | 'posts.transition.actions.schedule'
+  | 'posts.transition.actions.unschedule'
+  | 'posts.transition.actions.unscheduleToDraft'
+  | 'posts.transition.actions.switchToManual'
+  | 'posts.transition.actions.markPublished'
+  | 'posts.transition.actions.markNotPublished'
+  | 'posts.transition.actions.markFailed'
+  | 'posts.transition.actions.retry'
+  | 'posts.transition.actions.reschedule'
+  | 'posts.transition.actions.moveToReady'
+
 type ActionMeta = {
-  // ALL CAPS form, used as the prominent header button label.
-  buttonLabel: string
-  // Sentence-case form, used inside the overflow dropdown menu.
-  menuLabel: string
+  // One label for the bar's button and the ⋮ menu's item.
+  label: PostStatusActionLabel
   intent: PostStatusActionIntent
   kind: PostStatusActionKind
   // Omitted means 'transition'. Only set on user-cancel edges.
@@ -125,8 +139,7 @@ type ActionMeta = {
 // simply goes back to being a draft (CON-130, CON-251). A plain status PUT
 // everywhere: none of these edges has a Zernio job to cancel.
 const BACK_TO_DRAFT: ActionMeta = {
-  buttonLabel: 'BACK TO DRAFT',
-  menuLabel: 'Back to draft',
+  label: 'posts.transition.actions.backToDraft',
   intent: 'secondary',
   kind: 'user',
 }
@@ -138,16 +151,14 @@ const ACTION_META: Record<
   planned: {},
   draft: {
     ready_for_publish: {
-      buttonLabel: 'MARK AS READY',
-      menuLabel: 'Mark as ready',
+      label: 'posts.transition.actions.markReady',
       intent: 'primary',
       kind: 'user',
     },
   },
   ready_for_publish: {
     scheduled: {
-      buttonLabel: 'SCHEDULE',
-      menuLabel: 'Schedule',
+      label: 'posts.transition.actions.schedule',
       intent: 'primary',
       kind: 'user',
       mechanism: 'schedule',
@@ -161,8 +172,7 @@ const ACTION_META: Record<
     // fires is decided by the publish-method picker, not by picking a
     // differently-named action. See PublishMethod.
     scheduled_for_manual_publishing: {
-      buttonLabel: 'SCHEDULE',
-      menuLabel: 'Schedule',
+      label: 'posts.transition.actions.schedule',
       intent: 'primary',
       kind: 'user',
     },
@@ -174,22 +184,19 @@ const ACTION_META: Record<
     // System edges: the publisher worker drives these; never shown as
     // buttons. Listed so the machine mirrors the server.
     published: {
-      buttonLabel: 'MARK AS PUBLISHED',
-      menuLabel: 'Mark as published',
+      label: 'posts.transition.actions.markPublished',
       intent: 'primary',
       kind: 'system',
     },
     failed: {
-      buttonLabel: 'MARK AS FAILED',
-      menuLabel: 'Mark as failed',
+      label: 'posts.transition.actions.markFailed',
       intent: 'destructive',
       kind: 'system',
     },
     // User-cancel edges: go through POST /api/posts/:id/cancel so the
     // Zernio job is cancelled before the post leaves `scheduled`.
     ready_for_publish: {
-      buttonLabel: 'UNSCHEDULE',
-      menuLabel: 'Unschedule',
+      label: 'posts.transition.actions.unschedule',
       intent: 'secondary',
       kind: 'user',
       mechanism: 'cancel',
@@ -200,8 +207,7 @@ const ACTION_META: Record<
     // pressing back again. Kept here so the machine still mirrors the
     // server's edge list.
     draft: {
-      buttonLabel: 'UNSCHEDULE TO DRAFT',
-      menuLabel: 'Unschedule & move to draft',
+      label: 'posts.transition.actions.unscheduleToDraft',
       intent: 'secondary',
       kind: 'user',
       mechanism: 'cancel',
@@ -212,16 +218,14 @@ const ACTION_META: Record<
     // so nothing offers it — the cancel endpoint takes only ready_for_publish
     // or draft, so there is no request the UI could send for this edge.
     scheduled_for_manual_publishing: {
-      buttonLabel: 'SWITCH TO MANUAL PUBLISHING',
-      menuLabel: 'Switch to manual publishing',
+      label: 'posts.transition.actions.switchToManual',
       intent: 'secondary',
       kind: 'system',
     },
   },
   scheduled_for_manual_publishing: {
     published: {
-      buttonLabel: 'MARK AS PUBLISHED',
-      menuLabel: 'Mark as published',
+      label: 'posts.transition.actions.markPublished',
       intent: 'primary',
       kind: 'user',
       // Asks for the published post's URL and verifies it, rather than
@@ -232,8 +236,7 @@ const ACTION_META: Record<
     // header should be urging, and admitting it never went out is the way
     // back out of the status.
     not_published: {
-      buttonLabel: 'MARK AS NOT PUBLISHED',
-      menuLabel: 'Mark as not published',
+      label: 'posts.transition.actions.markNotPublished',
       intent: 'destructive',
       kind: 'user',
       reverse: true,
@@ -247,8 +250,7 @@ const ACTION_META: Record<
   },
   failed: {
     ready_for_publish: {
-      buttonLabel: 'RETRY TO PUBLISH',
-      menuLabel: 'Retry to publish',
+      label: 'posts.transition.actions.retry',
       intent: 'primary',
       kind: 'user',
     },
@@ -257,14 +259,12 @@ const ACTION_META: Record<
   published: {},
   not_published: {
     scheduled_for_manual_publishing: {
-      buttonLabel: 'RESCHEDULE',
-      menuLabel: 'Reschedule',
+      label: 'posts.transition.actions.reschedule',
       intent: 'primary',
       kind: 'user',
     },
     ready_for_publish: {
-      buttonLabel: 'MOVE TO READY FOR PUBLISH',
-      menuLabel: 'Move to ready for publish',
+      label: 'posts.transition.actions.moveToReady',
       intent: 'secondary',
       kind: 'user',
       reverse: true,
@@ -284,7 +284,7 @@ export function getActionMeta(
  * How a ready post leaves the gate. The server has no field for this — the
  * choice IS the status you land in, which is why `ready_for_publish` has two
  * outgoing schedule edges carrying the same label. The UI picks one up front
- * (see the quick-settings bar) so only a single SCHEDULE button is ever
+ * (see the quick-settings bar) so only a single Schedule button is ever
  * offered, instead of two identically-named actions in a menu.
  *
  * `auto` is a request, not a guarantee: POST /api/posts/:id/schedule routes
@@ -296,16 +296,6 @@ export type PublishMethod = 'auto' | 'manual'
 export const PUBLISH_METHOD_TARGET: Record<PublishMethod, PostStatus> = {
   auto: 'scheduled',
   manual: 'scheduled_for_manual_publishing',
-}
-
-export const PUBLISH_METHOD_LABELS: Record<PublishMethod, string> = {
-  auto: 'Auto-publish',
-  manual: 'Manual publish',
-}
-
-export const PUBLISH_METHOD_HINTS: Record<PublishMethod, string> = {
-  auto: 'Ogen posts it for you at the scheduled time.',
-  manual: 'Ogen reminds you at the scheduled time — you post it yourself.',
 }
 
 /**
@@ -362,7 +352,7 @@ export type TransitionContext = {
    * when it would not be (CON-360). The server's publish gate refuses a
    * comment over the platform's limit and one on a type that takes none, on
    * every edge out of draft; `lib/firstComment` decides, and the caller words
-   * it because this module holds no `t`.
+   * it because the limit and the target are the comment's to word.
    */
   firstCommentBlocker?: string
   /**
@@ -405,6 +395,7 @@ export type TransitionContext = {
 //   (CON-360), part of the readiness gate every non-draft status passes.
 // - Divider lines in a single post: checkThreadBreaks, beside it (CON-553).
 export function getTransitionBlockers(
+  t: TFunction,
   post: Post,
   next: PostStatus,
   context: TransitionContext,
@@ -412,12 +403,15 @@ export function getTransitionBlockers(
   const blockers: PostStatusBlocker[] = []
   if (next !== 'draft') {
     if (!post.platform_id) {
-      blockers.push({ field: 'platform_id', message: 'Pick a platform first' })
+      blockers.push({
+        field: 'platform_id',
+        message: t('posts.transition.blockers.platform'),
+      })
     }
     if (!(context.postType ?? post.platform_post_type)) {
       blockers.push({
         field: 'platform_post_type',
-        message: 'Pick a post type first',
+        message: t('posts.transition.blockers.postType'),
       })
     }
     // Never on the way out of a submitted post: unscheduling is how a stale
@@ -445,12 +439,12 @@ export function getTransitionBlockers(
     if (!post.scheduled_at) {
       blockers.push({
         field: 'scheduled_at',
-        message: 'Set a publish date first',
+        message: t('posts.transition.blockers.date'),
       })
     } else if (new Date(post.scheduled_at).getTime() <= Date.now()) {
       blockers.push({
         field: 'scheduled_at',
-        message: 'Publish date must be in the future',
+        message: t('posts.transition.blockers.datePast'),
       })
     }
   }
@@ -458,12 +452,12 @@ export function getTransitionBlockers(
     if (context.account.mismatched) {
       blockers.push({
         field: 'social_account_id',
-        message: 'Pick a connected account to publish as',
+        message: t('posts.transition.blockers.accountGone'),
       })
     } else if (context.account.ambiguous) {
       blockers.push({
         field: 'social_account_id',
-        message: 'Choose which account to publish as',
+        message: t('posts.transition.blockers.accountUnchosen'),
       })
     }
   }

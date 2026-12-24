@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   ArrowBendUpRightIcon,
   ThumbsDownIcon,
@@ -32,7 +33,8 @@ export function YouTubePreview({
   author,
   timeLabel,
 }: PreviewProps) {
-  const channel = author.name ?? 'Your channel'
+  const { t } = useTranslation()
+  const channel = author.name ?? t('posts.preview.youtube.placeholderName')
   // Whatever leads the post. Normally a video — but a Community post carries
   // a picture, and stamping a play mark on one would claim something the
   // published post does not do.
@@ -62,7 +64,9 @@ export function YouTubePreview({
             style={{ color: '#aaaaaa' }}
           >
             <VideoCameraIcon className="size-8" aria-hidden />
-            <span style={{ fontSize: 13 }}>No video attached yet.</span>
+            <span style={{ fontSize: 13 }}>
+              {t('posts.preview.youtube.noVideo')}
+            </span>
           </div>
         )}
       </div>
@@ -94,7 +98,7 @@ export function YouTubePreview({
           style={{ background: C.subscribe, fontSize: 13 }}
           aria-hidden
         >
-          Subscribe
+          {t('posts.preview.youtube.subscribe')}
         </span>
       </div>
 
@@ -113,7 +117,7 @@ export function YouTubePreview({
         </Chip>
         <Chip>
           <ArrowBendUpRightIcon className="size-4" aria-hidden />
-          Share
+          {t('posts.preview.youtube.share')}
         </Chip>
       </div>
 
@@ -134,14 +138,14 @@ export function YouTubePreview({
               fold={PLATFORM_FOLDS.youtube}
               /* YouTube writes this as "...more"; `FoldedText` already emits
                  the ellipsis, so the label is just the word. */
-              moreLabel="more"
+              moreLabel={t('posts.preview.more')}
               color={C.text}
               moreColor={C.text}
               style={{ fontSize: 14, lineHeight: 1.4286, marginTop: 4 }}
             />
           ) : (
             <div style={{ color: C.muted, fontSize: 14, marginTop: 4 }}>
-              No description yet.
+              {t('posts.preview.youtube.noDescription')}
             </div>
           )}
         </div>

@@ -10,6 +10,7 @@ import {
   WarningCircleIcon,
 } from '@phosphor-icons/react'
 import { cn } from '@/lib'
+import { counted, formatNumber } from '@/lib/intl'
 import { usePlatformViews } from '@/hooks/usePlatforms'
 import { useAutoPublishState } from '@/hooks/useAutoPublishAllowlist'
 import type { PlatformView } from '@/lib/platformDictionary'
@@ -74,6 +75,7 @@ export function PlatformsControl({
   onCommitPlatforms,
   before,
 }: Props) {
+  const { t } = useTranslation()
   const views = usePlatformViews()
   const selectedById = useMemo(
     () => new Map(value.map((p) => [p.id, p])),
@@ -83,7 +85,7 @@ export function PlatformsControl({
   if (views.length === 0) {
     return (
       <span className="text-xs text-tertiary-foreground">
-        No platforms available
+        {t('campaigns.platforms.none')}
       </span>
     )
   }
@@ -146,6 +148,7 @@ export function PlatformsControl({
  * warning rather than as a neutral count, matching the dot on the card heading.
  */
 function PlatformsSummary({ value }: { value: CampaignPlatform[] }) {
+  const { t } = useTranslation()
   const postTypes = value.reduce((n, p) => n + p.post_types.length, 0)
 
   // Stands off the list rather than sitting one gap above it: it summarises the
@@ -153,15 +156,20 @@ function PlatformsSummary({ value }: { value: CampaignPlatform[] }) {
   if (value.length === 0) {
     return (
       <p className="mb-3 text-sm text-warning">
-        No platforms selected — this campaign has nowhere to publish.
+        {t('campaigns.platforms.noneSelected')}
       </p>
     )
   }
 
   return (
     <p className="mb-3 text-sm text-tertiary-foreground">
-      {value.length} platform{value.length === 1 ? '' : 's'} added with{' '}
-      {postTypes} post type{postTypes === 1 ? '' : 's'}.
+      {t('campaigns.platforms.summary', {
+        platforms: t(
+          'campaigns.platforms.platformCount',
+          counted(value.length),
+        ),
+        postTypes: t('campaigns.platforms.postTypeCount', counted(postTypes)),
+      })}
     </p>
   )
 }
@@ -217,7 +225,7 @@ function PlatformRow({
           alone, at the far end of what it throws away. */}
       <RowShell
         onToggle={selected ? undefined : onAdd}
-        label={`Add ${info.name} to the campaign`}
+        label={t('campaigns.platforms.addToCampaign', { platform: info.name })}
       >
         <div className="flex-1 min-w-0">
           <PlatformLabel
@@ -236,8 +244,8 @@ function PlatformRow({
               variant="ghost"
               size="smIcon"
               onClick={onAdd}
-              aria-label={`Add ${info.name}`}
-              title={`Add ${info.name}`}
+              aria-label={t('campaigns.platforms.add', { platform: info.name })}
+              title={t('campaigns.platforms.add', { platform: info.name })}
               className="group-hover:bg-primary group-hover:text-primary-foreground"
             >
               <PlusIcon className="size-4" />
@@ -363,14 +371,15 @@ function isConnected(view: PlatformView): boolean {
  * carries the warning colour of the sentence it follows.
  */
 function ConnectLink({ platformName }: { platformName: string }) {
+  const { t } = useTranslation()
   return (
     <Link
       to="/workspace-settings"
-      aria-label={`Connect ${platformName}`}
+      aria-label={t('postTo.menu.connectLabel', { platform: platformName })}
       onClick={stopRowClick}
       className="text-warning underline underline-offset-2"
     >
-      Connect
+      {t('postTo.menu.connect')}
     </Link>
   )
 }
@@ -385,6 +394,7 @@ function PlatformLabel({
   /** The assistant just removed it (CON-483). */
   struck?: boolean
 }) {
+  const { t } = useTranslation()
   const { info } = view
   const Icon = info.icon
   // Only the selected block passes a count, so this doubles as "is targeted".
@@ -397,9 +407,15 @@ function PlatformLabel({
   // account gives up the count entirely — how many kinds of post it could take
   // is the wrong thing to answer when the workspace cannot reach it at all.
   const counts = selected
-    ? `${selectedCount} of ${view.allowed.length} post types`
+    ? t('campaigns.platforms.postTypesChosen', {
+        ...counted(view.allowed.length),
+        chosen: formatNumber(selectedCount),
+      })
     : connected
-      ? `${view.allowed.length} post types available`
+      ? t(
+          'campaigns.platforms.postTypesAvailable',
+          counted(view.allowed.length),
+        )
       : null
 
   // Set in Workspace Settings, not here: this is the workspace's decision
@@ -459,8 +475,8 @@ function PlatformLabel({
           {selected && autoPublish !== 'unknown' && (
             <>
               {autoPublish === 'allowed'
-                ? 'Auto-publishing allowed'
-                : 'Manual publishing only'}
+                ? t('workspaceSettings.autoPublish.allowedTitle')
+                : t('campaigns.platforms.manualOnly')}
               {counts && ' · '}
             </>
           )}
@@ -475,12 +491,12 @@ function PlatformLabel({
               <>
                 {counts && ' · '}
                 <span className="text-warning">
-                  Not connected to the workspace.
+                  {t('campaigns.platforms.notConnected')}
                 </span>{' '}
                 <ConnectLink platformName={info.name} />
               </>
             ) : (
-              'Not connected to the workspace.'
+              t('campaigns.platforms.notConnected')
             ))}
         </span>
       </div>

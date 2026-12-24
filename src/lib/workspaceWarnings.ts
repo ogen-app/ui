@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import {
   ATTENTION_SEVERITY_RANK,
   attentionItems,
@@ -44,6 +45,7 @@ export type WorkspaceWarning = {
  * catalogue order of `attention-rules.md`) survives.
  */
 export function workspaceWarnings(
+  t: TFunction,
   campaigns: Campaign[],
   summaries: Record<string, PostSummary[]>,
   platformViews: PlatformView[],
@@ -59,7 +61,7 @@ export function workspaceWarnings(
     // The server omits campaigns with no posts, so a missing id means "none",
     // never "not loaded" — the caller waits for the query before calling here.
     const posts = summaries[campaign.id] ?? []
-    for (const item of attentionItems(campaign, posts, platformViews, now)) {
+    for (const item of attentionItems(t, campaign, posts, platformViews, now)) {
       found.push({
         warning: {
           id: `${campaign.id}:${item.id}`,

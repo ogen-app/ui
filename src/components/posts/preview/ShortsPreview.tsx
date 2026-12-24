@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   ChatCircleIcon,
   DotsThreeOutlineIcon,
@@ -50,9 +51,13 @@ export function ShortsPreview({
   author,
   timeLabel,
 }: PreviewProps) {
+  const { t } = useTranslation()
   // The URL that failed, so a refetched one gets its own try.
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  const channel = author.username ?? author.name ?? 'yourchannel'
+  const channel =
+    author.username ??
+    author.name ??
+    t('posts.preview.youtube.placeholderHandle')
   const item = media[0]
   const isVideo = item?.kind === 'video'
   // A Short's caption is its title — the same field the watch page previews,
@@ -93,9 +98,9 @@ export function ShortsPreview({
           >
             {item
               ? isVideo
-                ? 'No poster frame'
-                : 'Image unavailable'
-              : 'A Short is one vertical video, full screen. This post has none.'}
+                ? t('posts.preview.noPoster')
+                : t('posts.preview.imageUnavailable')
+              : t('posts.preview.youtube.noShort')}
           </div>
         )}
 
@@ -170,14 +175,14 @@ export function ShortsPreview({
               style={{ background: '#ffffff', color: '#0f0f0f', fontSize: 11 }}
               aria-hidden
             >
-              Subscribe
+              {t('posts.preview.youtube.subscribe')}
             </span>
           </div>
 
           <FoldedText
             text={caption}
             fold={SHORTS_FOLD}
-            moreLabel="more"
+            moreLabel={t('posts.preview.more')}
             color="#ffffff"
             moreColor="rgba(255,255,255,0.7)"
             style={{
@@ -202,7 +207,7 @@ export function ShortsPreview({
               className="min-w-0 truncate"
               style={{ fontSize: 11, textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}
             >
-              original audio · {timeLabel}
+              {t('posts.preview.youtube.originalAudio', { when: timeLabel })}
             </span>
           </div>
         </div>

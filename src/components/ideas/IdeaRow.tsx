@@ -231,7 +231,7 @@ export function IdeaRow({
           </h3>
         )}
         {!expanded && summary && (
-          <p className="mt-1 line-clamp-2 text-sm/5 text-secondary-foreground">
+          <p className="mt-1 line-clamp-2 text-sm/5 text-foreground">
             {summary}
           </p>
         )}

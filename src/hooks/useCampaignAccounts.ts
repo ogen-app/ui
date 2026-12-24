@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { i18next } from '@/i18n'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { getSetting, putSetting } from '@/services/api/settings'
@@ -102,7 +103,7 @@ export function useCampaignAccounts(
     pending.current = null
     if (!next) return
     void putSetting(next.key, JSON.stringify(next.value)).catch(() => {
-      toast.error("Couldn't save the campaign's accounts")
+      toast.error(i18next.t('campaigns.accountsSaveFailed'))
     })
     commit.current(deriveTargetPlatforms(next.value, seed.current))
   }, [])

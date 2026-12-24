@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { GlobeSimpleIcon } from '@phosphor-icons/react'
 import { ModalContainer } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
@@ -8,14 +9,8 @@ import { readPageErrorMessage } from '@/lib/scrapeErrors'
 import { checkPageUrl } from '@/lib/webPageUrl'
 import type { Asset } from '@/types/content'
 
-/** Which thing is about to read the page — it is the one line of copy that changes. */
+/** Which thing is about to read the page: `content.webPage.body` has a text for each. */
 export type WebPageDestination = 'campaign' | 'bank' | 'post'
-
-const DESTINATION_COPY: Record<WebPageDestination, string> = {
-  campaign: 'this campaign can write from it',
-  bank: 'it is filed with your other documents',
-  post: 'this post can write from it',
-}
 
 type Props = {
   isOpen: boolean
@@ -49,6 +44,7 @@ export function AddWebPageModal({
   destination,
   onSubmitted,
 }: Props) {
+  const { t } = useTranslation()
   const [url, setUrl] = useState('')
   const [error, setError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -74,7 +70,7 @@ export function AddWebPageModal({
     e.preventDefault()
     const checked = checkPageUrl(url)
     if (!checked.ok) {
-      setError(checked.error)
+      setError(t(`content.webPage.problem.${checked.problem}`))
       return
     }
     setError(null)
@@ -83,17 +79,19 @@ export function AddWebPageModal({
         onSubmitted(asset)
         onClose()
       },
-      onError: (err) => setError(readPageErrorMessage(err)),
+      onError: (err) => setError(readPageErrorMessage(t, err)),
     })
   }
 
   return (
-    <ModalContainer isOpen={isOpen} onClose={onClose} title="Add a web page">
+    <ModalContainer
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('content.page.add.webPage')}
+    >
       <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
         <p className="text-sm text-tertiary-foreground">
-          We read the page and save its text and images here as a document, so{' '}
-          {DESTINATION_COPY[destination]}. Submitting a page you already saved
-          replaces it with the current version.
+          {t(`content.webPage.body.${destination}`)}
         </p>
 
         <div className="flex flex-col gap-1.5">
@@ -108,8 +106,8 @@ export function AddWebPageModal({
                 setUrl(e.target.value)
                 setError(null)
               }}
-              placeholder="https://example.com/article"
-              aria-label="Page address"
+              placeholder={t('content.webPage.addressPlaceholder')}
+              aria-label={t('content.webPage.addressLabel')}
               aria-invalid={error !== null}
               className="px-0"
             />
@@ -121,14 +119,14 @@ export function AddWebPageModal({
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             type="submit"
             loading={submit.isPending}
             disabled={url.trim() === ''}
           >
-            Add page
+            {t('content.webPage.submit')}
           </Button>
         </div>
       </form>

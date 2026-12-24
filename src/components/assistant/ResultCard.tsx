@@ -17,6 +17,7 @@ import { useCampaign } from '@/hooks/useCampaigns'
 import { LanguageTag } from '@/components/language/LanguageTag'
 import { differsFromCampaign } from '@/lib/postLanguage'
 import { startOfDay } from '@/lib/assetFilter'
+import { localDay } from '@/lib/calendarDay'
 
 /**
  * The structured half of a campaign-pack turn. Its two reviews (CON-116) are
@@ -91,6 +92,25 @@ export function ResultCard({
   )
 }
 
+const DAY_FORMAT: Intl.DateTimeFormatOptions = {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+}
+
+/**
+ * The campaign's dates as the reader writes a range. They are calendar days,
+ * and a turn that sent only one of them says that one.
+ */
+function dayRange(startDate: string, endDate: string): string | undefined {
+  const [first, last] = [startDate, endDate]
+    .map((day) => localDay(day))
+    .filter((day) => !Number.isNaN(day.getTime()))
+  if (!first) return undefined
+  if (!last) return formatDate(first, DAY_FORMAT) ?? undefined
+  return formatDateRange(first, last, DAY_FORMAT)
+}
+
 function dates(
   t: TFunction,
   details: AssistantResultDetails,
@@ -102,7 +122,7 @@ function dates(
     <ResultBlock
       status={t('assistant.word.done')}
       title={t('assistant.result.datesUpdated')}
-      meta={`${startDate} → ${endDate}`}
+      meta={dayRange(startDate, endDate)}
       action={<UndoAction t={t} undoId={undoId} undo={undo} />}
     >
       <UndoNote t={t} undoId={undoId} undo={undo} />

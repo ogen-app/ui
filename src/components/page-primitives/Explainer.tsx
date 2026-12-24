@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { XIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
@@ -32,6 +33,7 @@ type Props = {
  * to wait for and no row in the workspace-wide settings table.
  */
 export function Explainer({ id, children, className }: Props) {
+  const { t } = useTranslation()
   const dismissed = useSettingsStore((s) => s.dismissedNotes.includes(id))
   const dismissNote = useSettingsStore((s) => s.dismissNote)
 
@@ -60,7 +62,7 @@ export function Explainer({ id, children, className }: Props) {
         variant="ghost"
         size="smIcon"
         className="absolute top-2 right-2 size-6"
-        aria-label="Hide this explanation"
+        aria-label={t('common.hideExplanation')}
         onClick={() => dismissNote(id)}
       >
         <XIcon />

@@ -4,6 +4,7 @@ import {
   removeCampaignAsset,
 } from '@/services/api/campaigns'
 import { queryAssetIds } from '@/services/api/content'
+import { i18next } from '@/i18n'
 import { campaignKey } from '@/hooks/useCampaigns'
 import { getActiveWorkspaceId, isActiveWorkspace } from '@/lib/activeWorkspace'
 import { seedsWholeBank } from '@/lib/campaignSources'
@@ -125,11 +126,11 @@ export async function addToCampaign(
     }
     return true
   } catch (error: unknown) {
-    toast.error('Unable to add to this campaign', {
+    toast.error(i18next.t('campaigns.attachFailed.title'), {
       description:
         error instanceof Error
           ? error.message
-          : 'The document was saved but is not attached to the campaign.',
+          : i18next.t('campaigns.attachFailed.body'),
     })
     return false
   }

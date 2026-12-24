@@ -272,7 +272,7 @@ export function AssetDocument({
       },
       onError: (err) =>
         toast.error(t('assetInsights.bar.rereadFailed'), {
-          description: readPageErrorMessage(err),
+          description: readPageErrorMessage(t, err),
         }),
     })
   }, [sourceUrl, rescrape, t])

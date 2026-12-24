@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { i18next } from '@/i18n'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CARD_FIELDS,
@@ -186,7 +187,7 @@ export function useCalendarSettings() {
     pending.current = null
     if (!next) return
     void putSetting(next.key, JSON.stringify(next.value)).catch(() => {
-      toast.error("Couldn't save your calendar preferences")
+      toast.error(i18next.t('calendar.saveFailed'))
     })
   }, [])
 

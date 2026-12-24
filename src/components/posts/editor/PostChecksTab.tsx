@@ -102,6 +102,7 @@ export function PostChecksTab({
   const pinBlocks = checks.filter((c) => c.id.startsWith(PIN_BLOCK))
   const pinAdvice = checks.filter((c) => c.id.startsWith(PIN_ADVICE))
   const { heading, rows } = foldChecks(
+    t,
     checks.filter(
       (c) => !c.id.startsWith(PIN_BLOCK) && !c.id.startsWith(PIN_ADVICE),
     ),
@@ -118,7 +119,7 @@ export function PostChecksTab({
           <section className="flex flex-col gap-3">
             <p className="flex items-center gap-2">
               <StatusIcon status={overall} />
-              <span>{checksSummary(checks)}</span>
+              <span>{checksSummary(t, checks)}</span>
             </p>
             {/* Nothing more while the platform is unpicked — the line above
                 has already said the only true thing there is to say. The
@@ -324,7 +325,7 @@ export function PostChecksSummary({
     >
       <SummaryLine onOpen={onOpen} label={label}>
         <StatusIcon status={worstStatus(checks)} />
-        <span className="min-w-0 truncate">{checksSummary(checks)}</span>
+        <span className="min-w-0 truncate">{checksSummary(t, checks)}</span>
       </SummaryLine>
     </SettingRow>
   )

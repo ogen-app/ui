@@ -1,7 +1,9 @@
+import { useTranslation } from 'react-i18next'
 import { PlayIcon } from '@phosphor-icons/react'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib'
+import { formatNumber } from '@/lib/intl'
 import { formatTimecode } from '@/lib/platformVideo.ts'
 import { foldText } from '@/lib/socialText.ts'
 import { fitAspect, type AspectRange } from './frames.ts'
@@ -379,12 +381,17 @@ function CarouselArrow({
   color: string
   onClick: () => void
 }) {
+  const { t } = useTranslation()
   const Icon = side === 'left' ? CaretLeftIcon : CaretRightIcon
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={side === 'left' ? 'Previous image' : 'Next image'}
+      aria-label={
+        side === 'left'
+          ? t('posts.preview.previousImage')
+          : t('posts.preview.nextImage')
+      }
       className={cn(
         'absolute top-1/2 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full',
         'opacity-80 transition-opacity hover:opacity-100',
@@ -407,6 +414,7 @@ export function CarouselDots({
   activeColor: string
   mutedColor: string
 }) {
+  const { t } = useTranslation()
   if (carousel.count < 2) return null
 
   return (
@@ -416,7 +424,9 @@ export function CarouselDots({
           key={i}
           type="button"
           onClick={() => carousel.go(i)}
-          aria-label={`Image ${i + 1}`}
+          aria-label={t('posts.preview.imageNumber', {
+            n: formatNumber(i + 1),
+          })}
           className="size-1.5 shrink-0 cursor-pointer rounded-full"
           style={{
             background: i === carousel.index ? activeColor : mutedColor,
@@ -452,6 +462,7 @@ export function Frame({
    */
   contain?: boolean
 }) {
+  const { t } = useTranslation()
   // The URL that failed, not a flag: the tile is keyed on the attachment, so
   // it outlives a refetch that brings a new URL, and that one gets its own try.
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
@@ -470,7 +481,9 @@ export function Frame({
           className="flex h-full w-full items-center justify-center text-xs"
           style={{ background: '#e4e6eb', color: '#65676b', minHeight: 80 }}
         >
-          {isVideo ? 'No poster frame' : 'Image unavailable'}
+          {isVideo
+            ? t('posts.preview.noPoster')
+            : t('posts.preview.imageUnavailable')}
         </div>
       ) : (
         <img

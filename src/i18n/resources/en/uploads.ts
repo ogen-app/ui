@@ -29,6 +29,25 @@ export const uploads = {
   },
   /** Last resort: the request died without the server wording anything. */
   failed: 'Upload failed',
+  title: {
+    post: 'Add to this post',
+    campaign: 'Add to this campaign',
+    bank: 'Add to the content bank',
+  },
+  /** The tray docked in the corner, and one file's line in it. */
+  tray: {
+    title: 'Uploads',
+    active_one: 'Uploading {{count}}…',
+    active_other: 'Uploading {{count}}…',
+  },
+  phase: {
+    uploading: 'Uploading {{progress}}',
+    processing: 'Processing',
+    ready: 'Ready',
+    partial: 'Partial',
+    failed: 'Failed',
+  },
+  retry: 'Retry upload',
   cancel: 'Cancel',
   submit: 'Upload',
   /** The count is what makes the button worth reading twice before clicking. */

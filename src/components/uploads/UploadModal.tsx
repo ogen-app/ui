@@ -169,10 +169,10 @@ export function UploadModal({
       onClose={close}
       title={
         postId
-          ? 'Add to this post'
+          ? t('uploads.title.post')
           : campaignId
-            ? 'Add to this campaign'
-            : 'Add to the content bank'
+            ? t('uploads.title.campaign')
+            : t('uploads.title.bank')
       }
       size="large"
     >
