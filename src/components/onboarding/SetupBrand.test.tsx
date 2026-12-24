@@ -185,23 +185,31 @@ describe('a refused save', () => {
     await waitFor(() => expect(onFollow).toHaveBeenCalledWith('r1', 'r2'))
   })
 
-  it('goes on past a run saved already, with the saved brand', async () => {
+  it('takes a run saved elsewhere as no save of this draft', async () => {
     vi.mocked(commitDistill).mockRejectedValue(refusal('run_committed'))
+    // This tab's choices — another tab may have saved different ones.
+    useBrandDistillStore.getState().updateReview('r1', (r) => r)
     const { onFollow, onDone, rendered } = show()
     const { queryClient } = await rendered
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
     await keep()
 
-    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    // The brand, the run and the list are read again: the run comes back
+    // committed, and the step says the read is over.
+    await waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({
+        queryKey: ['brandDistills', 'run', 'r1'],
+      }),
+    )
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['brand'] })
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ['brandDistills', 'list'],
+    })
+    // Not taken for this tab's save: the draft stays, and setup stays put.
+    expect(useBrandDistillStore.getState().reviews).toHaveProperty('r1')
+    expect(onDone).not.toHaveBeenCalled()
     expect(onFollow).not.toHaveBeenCalled()
-    // As after a save of this run: the brand, the run and the list.
-    for (const queryKey of [
-      ['brand'],
-      ['brandDistills', 'run', 'r1'],
-      ['brandDistills', 'list'],
-    ]) {
-      expect(invalidate).toHaveBeenCalledWith({ queryKey })
-    }
+    expect(screen.queryByText('The brand wasn’t saved. Try again.')).toBeNull()
   })
 
   it.each(['run_not_ready', 'run_superseded', 'distill_in_progress'])(
