@@ -196,6 +196,8 @@ export const content: UkrainianTranslation['content'] = {
     matchAt: '{{place}} ·',
     loadingMore: 'Завантажуємо ще…',
     loadFailed: 'Не вдалося завантажити матеріали. Спробуйте прибрати фільтр.',
+    moreFailed: 'Не вдалося завантажити більше матеріалів.',
+    retry: 'Спробувати ще раз',
     keys: {
       move: 'перейти',
       pick: 'вибрати',

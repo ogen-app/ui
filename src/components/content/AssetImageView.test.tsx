@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import { QueryWrapper } from '@/test/queryWrapper'
 import type { Asset } from '@/types/content'
 
@@ -113,6 +120,24 @@ describe('AssetImageView', () => {
     })
     await act(() => vi.advanceTimersByTimeAsync(600))
     expect(onChange).toHaveBeenLastCalledWith({ alt_text: 'Mine' })
+  })
+
+  it('saves an edit made just before leaving, once', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const onChange = renderView(asset())
+    fireEvent.change(screen.getByLabelText('Alt text'), {
+      target: { value: 'Mine' },
+    })
+    cleanup()
+    expect(onChange).toHaveBeenCalledWith({ alt_text: 'Mine' })
+    await act(() => vi.advanceTimersByTimeAsync(600))
+    expect(onChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('saves nothing on leaving when nothing was edited', () => {
+    const onChange = renderView(asset())
+    cleanup()
+    expect(onChange).not.toHaveBeenCalled()
   })
 
   // No browser draws a HEIC; image-service's PNG of it is what can be shown.
