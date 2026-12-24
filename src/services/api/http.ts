@@ -1,5 +1,6 @@
 import { handleUnauthorized } from '@/lib/sessionExpiry'
 import { handleForbidden } from '@/lib/staleWorkspace'
+import { isActiveWorkspace } from '@/lib/activeWorkspace'
 import { handleBillingRequired } from '@/lib/billingGate'
 import { apiUrl, workspaceHeader } from './base'
 import { BILLING_REQUIRED, EntitlementError, apiErrorFrom } from './errors'
@@ -20,8 +21,10 @@ type ApiRequestOptions = {
    * Act in this workspace instead of the tab's pin. For the one screen that
    * lets the user choose where a thing is created without moving the tab
    * there — approving a Figma plugin pairing (CON-339), whose token is minted
-   * in whichever workspace the request names. A 403 on such a call says
-   * nothing about the tab's own pin, so it never reaches `handleForbidden`.
+   * in whichever workspace the request names — and for an upload's follow-up
+   * writes, which belong to the workspace it was started in even when the tab
+   * has switched since (`uploadStore`). A 403 on such a call says nothing
+   * about the tab's own pin, so it never reaches `handleForbidden`.
    */
   workspaceId?: string
 }
@@ -62,8 +65,14 @@ async function send(
     // The workspace has no plan (CON-322 §6.4). The root guard normally sends
     // the tab to `/plans` before anything asks; this is the fallback for a tab
     // that was already open when the gate closed, and it goes there once
-    // rather than toasting every refused request in the burst.
-    if (res.status === 402 && error.code === BILLING_REQUIRED) {
+    // rather than toasting every refused request in the burst. Not for a
+    // request that acted in another workspace: its plan says nothing about the
+    // one on screen.
+    if (
+      res.status === 402 &&
+      error.code === BILLING_REQUIRED &&
+      isActiveWorkspace(options.workspaceId)
+    ) {
       handleBillingRequired()
     }
     // A 403 on a request that named a workspace *may* mean this tab is pinned

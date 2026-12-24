@@ -1,5 +1,6 @@
 import { addPostAssets, getPost, removePostAsset } from '@/services/api/posts'
 import { postKey } from '@/hooks/usePost'
+import { getActiveWorkspaceId, isActiveWorkspace } from '@/lib/activeWorkspace'
 import { landSavedPost } from '@/lib/postCache'
 import { queryClient } from '@/lib/queryClient'
 import { toast } from '@/stores/toastStore'
@@ -76,20 +77,23 @@ export function indexAssets(
  * server copy is hydrated, so `used_assets` comes along and the sources card
  * can name the new document without fetching it.
  *
+ * And only onto a post the cache holds. The answer can arrive after a switch of
+ * workspace or account has emptied it, and must not put the post back.
+ *
  * Nothing else has to be done to make the write stick. The membership endpoints
  * are the only writer of `used_asset_ids` — the whole-post PUT stopped carrying
  * the field with CON-233 — so there is no autosave left to race, and no read
  * back to check that there wasn't.
  */
 async function landPostSources(server: Post): Promise<void> {
-  queryClient.setQueryData<Post>(postKey(server.id), (prev) =>
-    prev
-      ? {
-          ...prev,
-          used_asset_ids: server.used_asset_ids,
-          used_assets: server.used_assets,
-        }
-      : server,
+  queryClient.setQueryData<Post>(
+    postKey(server.id),
+    (prev) =>
+      prev && {
+        ...prev,
+        used_asset_ids: server.used_asset_ids,
+        used_assets: server.used_assets,
+      },
   )
   await landSavedPost(queryClient, server)
 }
@@ -126,13 +130,27 @@ function repairSources(postId: string): void {
  * that toasts everything else. A post that is already `scheduled` or
  * `published` answers 409, its sources being locked content (CON-251), and the
  * server's message is what the toast says.
+ *
+ * `workspaceId` names the post's workspace, for an upload that may finish after
+ * the tab has switched away. Then the cache is left alone: it is another
+ * workspace's by that point, and has no such post to land or repair. A tab
+ * with no pin can't tell, so a post it holds is read again rather than given
+ * the answer.
  */
 export function attachToPost(
   postId: string,
   assetIds: string[],
+  workspaceId?: string,
 ): Promise<void> {
-  return addPostAssets(postId, assetIds)
-    .then(landPostSources)
+  return addPostAssets(postId, assetIds, workspaceId)
+    .then((post) => {
+      if (isActiveWorkspace(workspaceId)) return landPostSources(post)
+      if (
+        getActiveWorkspaceId() === null &&
+        queryClient.getQueryData(postKey(postId))
+      )
+        repairSources(postId)
+    })
     .catch((error: unknown) => {
       toast.error('Unable to add this to the post', {
         description:
@@ -140,7 +158,7 @@ export function attachToPost(
             ? error.message
             : 'The document was saved but the post is not reading from it.',
       })
-      repairSources(postId)
+      if (isActiveWorkspace(workspaceId)) repairSources(postId)
     })
 }
 

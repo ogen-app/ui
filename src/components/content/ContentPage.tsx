@@ -67,7 +67,7 @@ import { OpenView } from '@/components/smartFilter/ListStrip'
 import { useSavedViewWriter, useSavedViews } from '@/hooks/useSavedViews'
 import { SAVED_VIEW_NAME_MAX, type SavedView } from '@/services/api/savedViews'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { useUploadStore } from '@/stores/uploadStore'
+import { useUploadStore, useWorkspaceUploads } from '@/stores/uploadStore'
 import { toast } from '@/stores/toastStore'
 import type { Campaign } from '@/types/campaigns'
 import type { Asset } from '@/types/content'
@@ -270,7 +270,7 @@ export function ContentPage({
   }
 
   const enqueueUploads = useUploadStore((s) => s.enqueue)
-  const uploadItems = useUploadStore((s) => s.items)
+  const uploadItems = useWorkspaceUploads()
   const [uploadModalOpen, setUploadModalOpen] = useState(false)
   const [webPageModalOpen, setWebPageModalOpen] = useState(false)
   const [addMenuOpen, setAddMenuOpen] = useState(addSource === 'source')

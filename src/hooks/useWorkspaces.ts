@@ -15,6 +15,7 @@ import {
   updateWorkspace,
 } from '@/services/api/workspaces'
 import { invalidateSession } from '@/services/api/sessions'
+import { mayLeavePage } from '@/lib/leaveQuestion'
 import { flushAllPendingSaves } from '@/lib/pendingSaves'
 import { queryClient } from '@/lib/queryClient'
 import {
@@ -104,7 +105,13 @@ export function useUpdateWorkspace(id: string) {
   return useMutation({
     mutationFn: (payload: UpdateWorkspacePayload) =>
       updateWorkspace(id, payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: WORKSPACE_KEY }),
+    // Both reads carry the name: the tab's own workspace, and the account's
+    // list behind the workspace menu and the chooser.
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: WORKSPACE_KEY }),
+        qc.invalidateQueries({ queryKey: WORKSPACES_KEY }),
+      ]),
   })
 }
 
@@ -298,6 +305,8 @@ export function useSwitchWorkspace() {
   const navigate = useNavigate()
   return useMutation({
     mutationFn: async (id: string) => {
+      // Asked before anything moves, while staying is still possible.
+      if (!(await mayLeavePage())) return
       // A debounced edit still waiting in an editor belongs to the workspace
       // being left. Flush it before the re-pin, or its PUT goes out carrying
       // the *new* workspace's header, 404s against tenant scoping, and the
@@ -325,7 +334,9 @@ export function useSwitchWorkspace() {
       // *next* tab. Coalesced rather than fired directly — see
       // `rememberAccountDefault` for the race that requires it.
       rememberAccountDefault(id)
-      await navigate({ to: '/' })
+      // Past any "leave with unsaved changes?" question: the tab is in the new
+      // workspace already, so staying would save the old page's edits into it.
+      await navigate({ to: '/', ignoreBlocker: true })
     },
   })
 }

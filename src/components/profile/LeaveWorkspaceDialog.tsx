@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ModalContainer } from '@/components/ui/modal'
 import { useLeaveWorkspace } from '@/hooks/useAuth'
+import { useWorkspace } from '@/hooks/useWorkspaces'
 import type { User } from '@/types/user'
 
 type Props = {
@@ -46,7 +47,13 @@ export function LeaveWorkspaceDialog({ user, isOpen, onClose }: Props) {
   }, [isOpen, reset])
 
   const confirmed = typed.trim().toLowerCase() === user.email.toLowerCase()
-  const workspace = user.tenant?.name ?? t('profile.leave.thisWorkspace')
+  // The tab's own workspace, which is the one the request leaves. Never
+  // `user.tenant`: that is the account's default, and another workspace in any
+  // tab that has switched. Until the name is in, the confirm stays shut, since
+  // nobody can agree to leave a workspace the dialog hasn't named.
+  const leaving = useWorkspace()?.name
+  const workspace = leaving ?? t('profile.leave.thisWorkspace')
+  const armed = confirmed && leaving !== undefined
 
   return (
     <ModalContainer
@@ -109,8 +116,8 @@ export function LeaveWorkspaceDialog({ user, isOpen, onClose }: Props) {
             // On success the hook does a full load of `/` — the cache and the
             // pin belong to the workspace just left — so there is no onSuccess
             // navigation here.
-            onClick={() => confirmed && leave()}
-            disabled={!confirmed || isPending}
+            onClick={() => armed && leave()}
+            disabled={!armed || isPending}
             loading={isPending}
           >
             <span>{t('profile.leave.confirm')}</span>

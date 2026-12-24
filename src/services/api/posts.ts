@@ -241,13 +241,18 @@ export function deletePost(id: string): Promise<void> {
  * no-op add is let through. Returns the post hydrated, so `used_assets` comes
  * back with it and the sources card can name the new document without fetching.
  */
-export function addPostAssets(id: string, assetIds: string[]): Promise<Post> {
+export function addPostAssets(
+  id: string,
+  assetIds: string[],
+  workspaceId?: string,
+): Promise<Post> {
   return apiJson<Post>(
     `${BASE}/${id}/assets`,
     'Unable to add this to the post',
     {
       method: 'POST',
       body: { asset_ids: assetIds },
+      workspaceId,
     },
   )
 }

@@ -29,7 +29,7 @@ export function ProfileIdentitySection({ user }: { user: User }) {
   const lastId = useId()
   const emailId = useId()
 
-  // null = pristine; reseeded from the saved user after every successful save.
+  // null = pristine; reseeded from the saved user after a successful save.
   const [draft, setDraft] = useState<Draft | null>(null)
   const values: Draft = draft ?? {
     firstName: user.firstName,
@@ -64,8 +64,10 @@ export function ProfileIdentitySection({ user }: { user: User }) {
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
         email: values.email.trim(),
-      }).then(() => setDraft(null)),
-    [save, user.id, values.firstName, values.lastName, values.email],
+        // The fields stay editable while the save is out, so only the draft
+        // that was sent is done with. Anything typed since stays, unsaved.
+      }).then(() => setDraft((now) => (now === draft ? null : now))),
+    [save, user.id, draft, values.firstName, values.lastName, values.email],
   )
   useRegisterSettingsSave('profile-identity', dirty, persist, changed)
 

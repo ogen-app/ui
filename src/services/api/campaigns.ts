@@ -30,8 +30,14 @@ export async function listCampaigns(archived = false): Promise<Campaign[]> {
   return campaigns ?? []
 }
 
-export function getCampaign(id: string): Promise<Campaign> {
-  return apiJson<Campaign>(`${BASE}/${id}`, 'Unable to fetch campaign')
+/** `workspaceId` as `apiJson` takes it: only for an upload the tab has left. */
+export function getCampaign(
+  id: string,
+  workspaceId?: string,
+): Promise<Campaign> {
+  return apiJson<Campaign>(`${BASE}/${id}`, 'Unable to fetch campaign', {
+    workspaceId,
+  })
 }
 
 export function createCampaign(
@@ -73,11 +79,12 @@ export function updateCampaign(
 export function addCampaignAssets(
   id: string,
   assetIds: string[],
+  workspaceId?: string,
 ): Promise<Campaign> {
   return apiJson<Campaign>(
     `${BASE}/${id}/assets`,
     'Unable to add to this campaign',
-    { method: 'POST', body: { asset_ids: assetIds } },
+    { method: 'POST', body: { asset_ids: assetIds }, workspaceId },
   )
 }
 

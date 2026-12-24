@@ -1147,6 +1147,26 @@ describe('an offer made again once its source is read (CON-484)', () => {
     ).toEqual(['a', 'b', 'c'])
   })
 
+  it('drops an answer asked for before the store was emptied', async () => {
+    const { listThreadMessages } = await import('@/services/api/assistant')
+    let land = (_rows: never) => {}
+    vi.mocked(listThreadMessages).mockImplementationOnce(
+      () => new Promise((resolve) => (land = resolve)),
+    )
+    thread('idle', [{ id: 'a' }])
+    const read = useAssistantStore.getState().reloadHistory('campaign:c1')
+    // Another workspace, with a thread of the same id.
+    useAssistantStore.getState().reset()
+    thread('idle', [{ id: 'theirs' }])
+    land([{ id: 'ours', role: 'user', content: 'Hello' }] as never)
+    await read
+    expect(
+      useAssistantStore
+        .getState()
+        .threads['campaign:c1'].turns.map((t) => t.id),
+    ).toEqual(['theirs'])
+  })
+
   it('waits for a running turn, then reads it', async () => {
     const { listThreadMessages } = await import('@/services/api/assistant')
     vi.mocked(listThreadMessages).mockClear()
