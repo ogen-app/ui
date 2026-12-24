@@ -222,6 +222,31 @@ describe('Campaign language card', () => {
     })
   })
 
+  it('keeps what is typed while a save is on its way', async () => {
+    let answer!: (saved: Campaign) => void
+    updateCampaign.mockReturnValueOnce(
+      new Promise<Campaign>((resolve) => (answer = resolve)),
+    )
+    renderForm()
+    const field = screen.getByLabelText('Description')
+    await userEvent.type(field, '!')
+    let done!: Promise<unknown>
+    act(() => {
+      done = save()
+    })
+    await userEvent.type(field, '?')
+    await act(async () => {
+      answer({ ...campaign, description: 'About spring!' })
+      await done
+    })
+    expect(field).toHaveValue('About spring!?')
+    // Still unsaved, so the next Save sends it.
+    await act(() => save())
+    expect(updateCampaign.mock.lastCall?.[0].payload.description).toBe(
+      'About spring!?',
+    )
+  })
+
   it('previews what a new language redoes before Save', async () => {
     renderForm()
     await userEvent.selectOptions(screen.getByLabelText('Language'), 'fr')

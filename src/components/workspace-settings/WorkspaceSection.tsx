@@ -72,10 +72,19 @@ function NameField({ workspace }: { workspace: Workspace }) {
 
   const { mutateAsync: update } = useUpdateWorkspace(workspace.id)
   const save = useCallback(
-    () => update({ name: trimmed }).then(() => setDraft(null)),
+    () =>
+      update({ name: trimmed }).then(() =>
+        // Kept when it was typed on since Save was pressed.
+        setDraft((now) => (now?.trim() === trimmed ? null : now)),
+      ),
     [update, trimmed],
   )
-  useRegisterSettingsSave('workspace-name', dirty, save)
+  useRegisterSettingsSave(
+    'workspace-name',
+    dirty,
+    save,
+    trimmed !== workspace.name,
+  )
 
   return (
     <div className="flex flex-col gap-1.5">

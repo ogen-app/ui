@@ -1,3 +1,4 @@
+import { leavePage } from '@/lib/leavePage'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Delete02Icon } from '@hugeicons/core-free-icons'
@@ -63,7 +64,7 @@ export function DeleteWorkspaceCard() {
         // just unpinned it. A full load, not a navigation: the cache is still
         // full of the deleted workspace's content, and the root guard re-seeds
         // the tab from the account's default on the way back in.
-        window.location.assign('/')
+        leavePage('/')
       },
       onError: (err) => {
         // 409 is the server's own last-workspace guard — the same rule as the

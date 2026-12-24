@@ -67,7 +67,7 @@ export function ProfileIdentitySection({ user }: { user: User }) {
       }).then(() => setDraft(null)),
     [save, user.id, values.firstName, values.lastName, values.email],
   )
-  useRegisterSettingsSave('profile-identity', dirty, persist)
+  useRegisterSettingsSave('profile-identity', dirty, persist, changed)
 
   const set = (field: keyof Draft) => (value: string) =>
     setDraft({ ...values, [field]: value })

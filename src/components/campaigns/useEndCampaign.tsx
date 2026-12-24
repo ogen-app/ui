@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { ModalContainer } from '@/components/ui/modal'
@@ -34,6 +34,13 @@ export function useEndCampaign(campaign: Campaign | undefined): {
   const { mutate: deleteCampaign, isPending: deleting } = useDeleteCampaign()
 
   const busy = archiving || deleting
+  const router = useRouter()
+  // Unsaved settings of a campaign that is gone are nothing to ask about. The
+  // menu is on every screen, though, and another screen's edits still are.
+  const onItsPages = () =>
+    `${router.state.location.pathname}/`.startsWith(
+      `/campaigns/${campaign?.id}/`,
+    )
 
   const close = () => {
     if (busy) return
@@ -56,7 +63,11 @@ export function useEndCampaign(campaign: Campaign | undefined): {
     archiveCampaign(campaign.id, {
       onSuccess: () => {
         setPending(null)
-        void navigate({ to: '/campaigns', search: { archived: true } })
+        void navigate({
+          to: '/campaigns',
+          search: { archived: true },
+          ignoreBlocker: onItsPages(),
+        })
       },
     })
 
@@ -64,7 +75,7 @@ export function useEndCampaign(campaign: Campaign | undefined): {
     deleteCampaign(campaign.id, {
       onSuccess: () => {
         setPending(null)
-        void navigate({ to: '/campaigns' })
+        void navigate({ to: '/campaigns', ignoreBlocker: onItsPages() })
       },
     })
 
