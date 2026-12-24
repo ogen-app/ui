@@ -15,11 +15,13 @@ vi.mock('@/services/api/brandDistill', async (actual) => ({
 const CHILD = { id: 'r2', status: 'pending' } as DistillRun
 
 function Answer({ onAnswered }: { onAnswered?: (child: DistillRun) => void }) {
-  const answer = useAnswerDistill('r1', onAnswered)
+  const answer = useAnswerDistill('r1', { inPlace: onAnswered !== undefined })
   return (
     <button
       onClick={() =>
-        answer.mutate([{ questionId: 'q1', question: 'Who?', answer: 'Us' }])
+        answer.mutate([{ questionId: 'q1', question: 'Who?', answer: 'Us' }], {
+          onSuccess: (child) => onAnswered?.(child),
+        })
       }
     >
       answer

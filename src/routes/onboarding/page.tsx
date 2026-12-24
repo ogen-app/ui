@@ -17,7 +17,10 @@ import {
   type NeedId,
 } from '@/components/onboarding/needs'
 import { AccountsStep } from '@/components/onboarding/steps/AccountsStep'
-import { SetupBrand } from '@/components/onboarding/SetupBrand'
+import {
+  SetupBrand,
+  SetupBrandUnloaded,
+} from '@/components/onboarding/SetupBrand'
 import { useSetupRun } from '@/components/onboarding/useSetupRun'
 import {
   ANSWERS_ID,
@@ -156,7 +159,11 @@ function Setup({
     if (typed && typed !== workspace.name) rename.mutate({ name: typed })
   }
 
+  // Set once setup is done or skipped: nothing after may write it back to
+  // pending.
+  const finished = useRef(false)
   const finish = async (status: 'done' | 'skipped') => {
+    finished.current = true
     try {
       await save.mutateAsync({ status, step, reached, role, runId })
     } catch {
@@ -171,6 +178,7 @@ function Setup({
   const carryReview = useBrandDistillStore((s) => s.carryReview)
   const follow = (from: string, to: string) => {
     carryReview(from, to)
+    if (finished.current) return
     setRunId(to)
     persist({ runId: to })
   }
@@ -287,7 +295,18 @@ function Setup({
           onFollow={follow}
         />
       )}
-      {shown === 'brand' && runId && !run.data && <PageLoader />}
+      {shown === 'brand' &&
+        runId &&
+        !run.data &&
+        (run.isError ? (
+          <SetupBrandUnloaded
+            onRetry={() => void run.refetch()}
+            retrying={run.isFetching}
+            onBack={() => go('sources')}
+          />
+        ) : (
+          <PageLoader />
+        ))}
       {shown === 'accounts' && (
         <Accounts
           name={shownName}

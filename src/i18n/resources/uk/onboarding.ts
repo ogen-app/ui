@@ -119,6 +119,9 @@ export const onboarding: UkrainianTranslation['onboarding'] = {
     closedLead:
       'Його збережено, відхилено або час вичерпано. Усе, що залишено, є в розділі «Основа».',
     saveFailed: 'Бренд не збережено. Спробуйте ще раз.',
+    loadFailedTitle: 'Прочитане не завантажилося',
+    loadFailedLead:
+      'Ogen не зміг отримати його зараз. Нічого не втрачено — спробуйте ще раз.',
   },
   accounts: {
     title: 'Де публікується {{name}}?',
