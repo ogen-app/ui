@@ -155,6 +155,10 @@ export function CampaignSeriesCard({ campaign }: { campaign: Campaign }) {
           !library.some((entry) => entry.scope.kind === 'workspace')
         }
         onClose={() => setAdding(false)}
+        onRhythmRefused={(seriesId) => {
+          setAdding(false)
+          setOpen(seriesId)
+        }}
       />
 
       {openRun && openSeries && (
@@ -211,6 +215,7 @@ function AddSeriesDialog({
   available,
   libraryEmpty,
   onClose,
+  onRhythmRefused,
 }: {
   open: boolean
   campaign: Campaign
@@ -218,6 +223,8 @@ function AddSeriesDialog({
   /** Nothing to pick because the workspace has none, not because all run here. */
   libraryEmpty: boolean
   onClose: () => void
+  /** The series was added, but at its own rhythm rather than the one picked. */
+  onRhythmRefused: (seriesId: string) => void
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -233,13 +240,25 @@ function AddSeriesDialog({
   }
 
   // An attach starts the run at the series' own rhythm (the server's rule), so
-  // a different one is a second write once the first has landed.
+  // a different one is a second write once the first has landed. A refused
+  // attach leaves the dialog as it was, to try again; a refused rhythm opens
+  // the run, which shows the rhythm it did start at and can set it again. Both
+  // refusals are toasted by the mutations. Awaited, not callbacks: those don't
+  // run once the page is left, and the series would keep the wrong rhythm.
   const add = async () => {
     if (!picked) return
-    await attach.mutateAsync(picked.id)
-    if (JSON.stringify(rhythm) !== JSON.stringify(picked.defaultRhythm))
-      setRhythm.mutate({ seriesId: picked.id, rhythm })
+    try {
+      await attach.mutateAsync(picked.id)
+    } catch {
+      return
+    }
     close()
+    if (JSON.stringify(rhythm) === JSON.stringify(picked.defaultRhythm)) return
+    try {
+      await setRhythm.mutateAsync({ seriesId: picked.id, rhythm })
+    } catch {
+      onRhythmRefused(picked.id)
+    }
   }
 
   return (

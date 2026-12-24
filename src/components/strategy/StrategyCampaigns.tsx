@@ -119,7 +119,7 @@ function CampaignLabel({
         params={{ campaignId: campaign.id }}
         className="truncate font-medium text-foreground hover:underline"
       >
-        {campaign.name}
+        {campaign.name.trim() || t('nav.untitledCampaign')}
       </Link>
       <p className="truncate text-sm">
         {when
