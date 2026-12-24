@@ -1,3 +1,4 @@
+import { localDay } from '@/lib/calendarDay'
 import type { ColumnConfig } from './types'
 
 /**
@@ -37,7 +38,7 @@ export function calculateTotal<TData extends Record<string, unknown>>(
 }
 
 /**
- * `01 Aug 26` — a date in a table.
+ * `01 Aug 26` — a calendar day in a table, not an instant (`localDay`).
  *
  * Pinned to en-GB rather than the browser's locale: day-first is the format
  * asked for, and an en-US visitor would otherwise read "Aug 01, 26". The app
@@ -50,7 +51,7 @@ export function calculateTotal<TData extends Record<string, unknown>>(
  */
 export function tableDate(value: string | null | undefined): string | null {
   if (!value) return null
-  const date = new Date(value)
+  const date = localDay(value)
   if (Number.isNaN(date.getTime())) return null
   return date.toLocaleDateString('en-GB', {
     day: '2-digit',

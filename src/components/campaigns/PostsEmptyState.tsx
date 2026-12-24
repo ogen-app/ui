@@ -111,7 +111,7 @@ export function PostsEmptyState({
       .map((day, i) => ({
         key: day.toDateString(),
         label: weekdayLabel(day, locale),
-        dateLabel: `${day.getDate()} ${formatDate(day, { month: 'long' }, locale)}`,
+        dateLabel: formatDate(day, { day: 'numeric', month: 'long' }, locale),
         isToday: isSameDay(day, today),
         ghosts: GHOSTS_PER_DAY[i % GHOSTS_PER_DAY.length],
       }))

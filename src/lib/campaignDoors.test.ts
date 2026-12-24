@@ -199,6 +199,18 @@ describe('overviewDoors', () => {
     })
   })
 
+  it('is over the day after the campaign’s last, in its own timezone', () => {
+    // The 1st in UTC is still the 30th, the end day, in Los Angeles.
+    const now = new Date('2026-12-01T02:00:00Z')
+    const line = (timezone: string) =>
+      door(
+        overviewDoors(input({ campaign: campaign({ timezone }), now })),
+        'calendar',
+      ).line.key
+    expect(line('America/Los_Angeles')).toBe('calendar.none')
+    expect(line('UTC')).toBe('calendar.over')
+  })
+
   it('waits on the posts for the three doors that count them', () => {
     const doors = overviewDoors(input({ posts: null }))
     for (const place of ['posts', 'calendar', 'analytics'] as const)

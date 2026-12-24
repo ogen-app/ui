@@ -16,6 +16,9 @@ import type {
 import { FoundationResults } from './FoundationResults'
 import { StarterChips } from './StarterChips'
 
+// West of UTC, where a calendar day read as an instant is the day before.
+vi.hoisted(() => vi.stubEnv('TZ', 'America/Los_Angeles'))
+
 const send = vi.fn(async () => {})
 const askFor = vi.fn()
 const undo = vi.fn(async () => {})
@@ -187,6 +190,7 @@ describe('a fact', () => {
     })
     expect(screen.getByText('Renewed')).toBeTruthy()
     expect(screen.getByText('Spa menu')).toBeTruthy()
+    expect(screen.getByText('Expires Mar 31')).toBeTruthy()
   })
 })
 
@@ -254,6 +258,7 @@ describe('what getBrand read', () => {
     await show({ brand: brand({ factsTotal: 29 }), expiredFacts: expired })
     expect(screen.getByText('2 expired')).toBeTruthy()
     expect(screen.getByText('of 29')).toBeTruthy()
+    expect(screen.getByText('Expired Mar 31 · Pricing annex')).toBeTruthy()
     // A fact with no expiry date says where it came from, and no empty date.
     expect(screen.getByText('Press kit')).toBeTruthy()
     fireEvent.click(screen.getAllByText('Renew')[0])

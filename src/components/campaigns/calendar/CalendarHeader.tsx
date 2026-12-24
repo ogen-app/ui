@@ -27,29 +27,14 @@ import {
   formatAnchor,
   monthLabel,
   startOfWeek,
+  weekLabel,
 } from './date'
-import { formatDate } from '@/lib/intl'
 import { useCalendarSettings } from '@/hooks/useCalendarSettings'
 import { useAddPost } from '@/hooks/usePosts'
 import { UpgradeDialog } from '@/components/entitlements/UpgradeDialog'
 import { useUpgradeGate } from '@/components/entitlements/useUpgradeGate'
 
 type Granularity = 'week' | 'month'
-
-function formatWeekRange(weekStart: Date, locale: string): string {
-  const weekEnd = addDays(weekStart, 6)
-  const startMonth = formatDate(weekStart, { month: 'long' }, locale)
-  const endMonth = formatDate(weekEnd, { month: 'long' }, locale)
-  const sameMonth =
-    startMonth === endMonth && weekStart.getFullYear() === weekEnd.getFullYear()
-  // En dash (–) for the date range, per typographic convention.
-  if (sameMonth) {
-    return `${weekStart.getDate()}–${weekEnd.getDate()} ${endMonth} ${weekEnd.getFullYear()}`
-  }
-  const sameYear = weekStart.getFullYear() === weekEnd.getFullYear()
-  const startLabel = `${weekStart.getDate()} ${startMonth}${sameYear ? '' : ` ${weekStart.getFullYear()}`}`
-  return `${startLabel} – ${weekEnd.getDate()} ${endMonth} ${weekEnd.getFullYear()}`
-}
 
 /**
  * The calendar's one header row, for both calendars: the range it is showing
@@ -139,7 +124,7 @@ export function CalendarHeader({
       ? monthLabel(anchor, i18n.language)
       : settingsPending
         ? null
-        : formatWeekRange(startOfWeek(anchor, firstDayOfWeek), i18n.language)
+        : weekLabel(startOfWeek(anchor, firstDayOfWeek), i18n.language)
 
   return (
     <>

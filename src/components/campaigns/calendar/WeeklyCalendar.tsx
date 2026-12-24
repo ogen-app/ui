@@ -44,7 +44,7 @@ type Column = {
   key: string
   /** Full weekday name, e.g. "Monday". */
   label: string
-  /** Full date, e.g. "20 July 2026". */
+  /** Full date, e.g. "July 20, 2026". */
   dateLabel: string
   day: Date
   isToday: boolean

@@ -8,8 +8,7 @@ import { useUpgradeGate } from '@/components/entitlements/useUpgradeGate'
 import { useCampaigns } from '@/hooks/useCampaigns'
 import { useAddPostTo } from '@/hooks/usePosts'
 import { identityColorVar } from '@/lib/identity'
-import { formatDateRange } from '@/lib/intl'
-import type { Campaign } from '@/types/campaigns'
+import { campaignWindow } from '@/lib/calendarDay'
 
 /**
  * The posts list's ADD POST, in the page header's top-right — a list has
@@ -87,13 +86,4 @@ export function AddPostAction({ campaignId }: { campaignId: string | null }) {
       <UpgradeDialog gate={gate} />
     </>
   )
-}
-
-/** The window as one span, as the campaign switcher writes it. */
-function campaignWindow(campaign: Campaign): string | null {
-  if (!campaign.start_date || !campaign.end_date) return null
-  const start = new Date(campaign.start_date)
-  const end = new Date(campaign.end_date)
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null
-  return formatDateRange(start, end, { month: 'short', day: 'numeric' })
 }

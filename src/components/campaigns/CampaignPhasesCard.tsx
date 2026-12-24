@@ -6,11 +6,13 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib'
 import {
+  useCampaign,
   useCampaignPhases,
   useResetPhasePlan,
   useSavePhasePlan,
 } from '@/hooks/useCampaigns'
 import { useLocale } from '@/hooks/useLocale'
+import { localDay } from '@/lib/calendarDay'
 import { formatDate, formatDateRange } from '@/lib/intl'
 import { fetched } from '@/lib/fetched'
 import {
@@ -21,6 +23,7 @@ import {
   windowDays,
   type DatedPhase,
 } from '@/lib/phasePlan'
+import { campaignDay } from '@/lib/postGoal'
 import type { CampaignPhasePlan } from '@/types/campaigns'
 
 /**
@@ -72,6 +75,7 @@ type Move = NonNullable<ReturnType<typeof moveBoundary>>
 export function CampaignPhasesCard({ campaignId, pending }: Props) {
   const { t } = useTranslation()
   const query = useCampaignPhases(campaignId)
+  const { data: campaign } = useCampaign(campaignId)
   const save = useSavePhasePlan(campaignId, {
     errorTitle: t('campaigns.phases.saveError'),
   })
@@ -110,6 +114,7 @@ export function CampaignPhasesCard({ campaignId, pending }: Props) {
       {plan.status === 'ready' && (
         <PhaseList
           plan={plan.data}
+          timeZone={campaign?.timezone ?? ''}
           pending={pending}
           busy={busy}
           onMove={(next) => save.mutate(next)}
@@ -121,11 +126,14 @@ export function CampaignPhasesCard({ campaignId, pending }: Props) {
 
 function PhaseList({
   plan,
+  timeZone,
   pending,
   busy,
   onMove,
 }: {
   plan: CampaignPhasePlan
+  /** The campaign's; its days are the ones the windows are cut on. */
+  timeZone: string
   pending: PhasePlanPending
   busy: boolean
   onMove: (next: Move) => void
@@ -142,13 +150,13 @@ function PhaseList({
   const editable = splittable && !pending
   const dated = phases.filter(isDated)
   const allDated = dated.length === phases.length
-  // Local, as a calendar day, so it compares with the wire's dates as strings.
-  const today = localISO(new Date())
-  const day = (iso: string) => new Date(`${iso}T00:00:00`)
+  // The campaign's calendar day, not the browser's, so it compares with the
+  // wire's dates as strings.
+  const today = campaignDay(new Date(), timeZone)
   const range = (phase: DatedPhase) =>
     formatDateRange(
-      day(phase.start_date),
-      day(phase.end_date),
+      localDay(phase.start_date),
+      localDay(phase.end_date),
       { month: 'short', day: 'numeric' },
       locale,
     )
@@ -228,7 +236,7 @@ function PhaseList({
                     <p className="text-sm">
                       {t('campaigns.phases.endsWithCampaign', {
                         date: formatDate(
-                          day(phase.end_date),
+                          localDay(phase.end_date),
                           { month: 'short', day: 'numeric' },
                           locale,
                         ),
@@ -272,11 +280,7 @@ function Timeline({ phases, today }: { phases: DatedPhase[]; today: string }) {
   const elapsed = windowDays(first.start_date, today) - 1
   const inside = elapsed >= 0 && elapsed < total
   const edge = (iso: string) =>
-    formatDate(
-      new Date(`${iso}T00:00:00`),
-      { month: 'short', day: 'numeric' },
-      locale,
-    )
+    formatDate(localDay(iso), { month: 'short', day: 'numeric' }, locale)
 
   return (
     <figure
@@ -328,13 +332,6 @@ function standing(phase: DatedPhase, today: string): 'done' | 'now' | 'later' {
   return 'later'
 }
 
-function localISO(date: Date): string {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
-
 /** The day phase `index` ends — and so the day before the next one starts. */
 function BoundaryPicker({
   phases,
@@ -355,9 +352,9 @@ function BoundaryPicker({
       variant="button"
       size="sm"
       aria-label={t('campaigns.phases.endsLabel', { phase: phase.name })}
-      value={`${phase.end_date}T00:00:00`}
-      min={`${min}T00:00:00`}
-      max={`${max}T00:00:00`}
+      value={phase.end_date}
+      min={min}
+      max={max}
       clearable={false}
       disabled={disabled}
       onChange={(next) => {

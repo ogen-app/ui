@@ -5,6 +5,9 @@ import { useAssistantStore } from '@/stores/assistantStore'
 import { ProposalCard } from './ProposalCard'
 import type { AssistantProposal } from '@/types/assistant'
 
+// West of UTC, where a calendar day read as an instant is the day before.
+vi.hoisted(() => vi.stubEnv('TZ', 'America/Los_Angeles'))
+
 const base: AssistantProposal = {
   id: 'pr1',
   tool: 'draftIdeas',

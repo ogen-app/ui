@@ -26,7 +26,8 @@ import { useUpgradeGate } from '@/components/entitlements/useUpgradeGate'
 import { useCampaign, useCampaigns } from '@/hooks/useCampaigns'
 import { identityColorVar } from '@/lib/identity'
 import { cn } from '@/lib'
-import { formatDateRange, formatNumber } from '@/lib/intl'
+import { campaignWindow } from '@/lib/calendarDay'
+import { formatNumber } from '@/lib/intl'
 import { useCampaignScope } from '@/hooks/useCampaignScope'
 import { scopeLink } from '@/lib/campaignScope'
 import { useCampaignScopeStore } from '@/stores/campaignScopeStore'
@@ -210,13 +211,4 @@ function AllCampaignsMark({ className }: { className?: string }) {
       ))}
     </span>
   )
-}
-
-/** The window as one span, or null when the campaign has no dates. */
-function campaignWindow(campaign: Campaign): string | null {
-  if (!campaign.start_date || !campaign.end_date) return null
-  const start = new Date(campaign.start_date)
-  const end = new Date(campaign.end_date)
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null
-  return formatDateRange(start, end, { month: 'short', day: 'numeric' })
 }

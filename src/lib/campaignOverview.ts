@@ -1,3 +1,4 @@
+import { localDay } from '@/lib/calendarDay'
 import { needsEndDate } from '@/lib/campaignEnd'
 import type { AttentionItem, FixTarget } from '@/lib/campaignReadiness'
 import {
@@ -268,12 +269,6 @@ export type OverviewModel = {
 
 const DAY_MS = 86_400_000
 
-/** A `YYYY-MM-DD…` value as that day's local midnight. */
-function dayOf(value: string): Date {
-  const [y, m, d] = value.slice(0, 10).split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
-
 function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate())
 }
@@ -348,16 +343,16 @@ function whenOf(post: OverviewPost): string | null {
  */
 export function overviewStage(campaign: Campaign, now: Date): OverviewStage {
   if (!campaign.start_date || needsEndDate(campaign)) return 'new'
-  const start = dayOf(campaign.start_date)
+  const start = localDay(campaign.start_date)
   // The campaign's own day, as the server reads it, whatever the browser's.
-  const today = dayOf(campaignDay(now, campaign.timezone))
+  const today = localDay(campaignDay(now, campaign.timezone))
   if (today < start) return 'planning'
   // With no end date it runs on: launched for its first week, then running,
   // and it never closes or ends unless an end date is set.
   if (!campaign.end_date) {
     return daysBetween(start, today) + 1 <= LAUNCH_DAYS ? 'launched' : 'running'
   }
-  const end = dayOf(campaign.end_date)
+  const end = localDay(campaign.end_date)
   if (today > end) return 'ended'
   const days = daysBetween(start, end) + 1
   const day = daysBetween(start, today) + 1
@@ -492,12 +487,12 @@ export function overviewModel(input: OverviewInput): OverviewModel {
     }
   }
 
-  const start = dayOf(campaign.start_date!)
-  const end = campaign.end_date ? dayOf(campaign.end_date) : null
+  const start = localDay(campaign.start_date!)
+  const end = campaign.end_date ? localDay(campaign.end_date) : null
   // Today is the campaign's calendar day, so the stage, the day count and the
   // goal period all read the same one.
   const todayDay = campaignDay(now, campaign.timezone)
-  const today = dayOf(todayDay)
+  const today = localDay(todayDay)
   const days = end ? daysBetween(start, end) + 1 : null
   const sinceStart = daysBetween(start, today)
   const all = posts ?? []
@@ -558,8 +553,8 @@ export function overviewModel(input: OverviewInput): OverviewModel {
     phases: (input.phases ?? [])
       .filter((p) => p.start_date && p.end_date)
       .map((p) => {
-        const ps = dayOf(p.start_date!)
-        const pe = dayOf(p.end_date!)
+        const ps = localDay(p.start_date!)
+        const pe = localDay(p.end_date!)
         const current = today >= ps && today <= pe
         return {
           name: p.name,

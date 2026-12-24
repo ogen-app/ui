@@ -4,6 +4,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { GridCell } from '@/components/page-primitives/PageGrid'
 import { usePinterestInsights } from '@/hooks/usePinterest'
 import { usePlatformViews } from '@/hooks/usePlatforms'
+import { localDay } from '@/lib/calendarDay'
 import { formatDateRange, formatNumber } from '@/lib/intl'
 import { connectedAccounts } from '@/lib/platformDictionary'
 import { PINTEREST } from '@/lib/pinterest'
@@ -62,8 +63,8 @@ function AccountCard({
   const span =
     data?.dateRange.since && data.dateRange.until
       ? formatDateRange(
-          new Date(data.dateRange.since),
-          new Date(data.dateRange.until),
+          localDay(data.dateRange.since),
+          localDay(data.dateRange.until),
           { month: 'short', day: 'numeric' },
         )
       : ''
