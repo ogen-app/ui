@@ -181,8 +181,15 @@ export function useRequestDistill() {
   }
 }
 
-/** A round of gap answers. The page follows the child run it answers with. */
-export function useAnswerDistill(runId: string) {
+/**
+ * A round of gap answers. The page follows the child run it answers with:
+ * Foundation's read page by going to it, and a page that passes `onAnswered`
+ * (setup) by showing it where it is.
+ */
+export function useAnswerDistill(
+  runId: string,
+  onAnswered?: (child: DistillRun) => void,
+) {
   const qc = useQueryClient()
   const navigate = useNavigate()
   const carryReview = useBrandDistillStore((s) => s.carryReview)
@@ -193,6 +200,10 @@ export function useAnswerDistill(runId: string) {
       qc.setQueryData(distillRunKey(child.id), child)
       void qc.invalidateQueries({ queryKey: distillRunKey(runId) })
       void qc.invalidateQueries({ queryKey: DISTILL_LIST_KEY })
+      if (onAnswered) {
+        onAnswered(child)
+        return
+      }
       void navigate({
         to: '/foundation/read/$runId',
         params: { runId: child.id },
@@ -202,15 +213,37 @@ export function useAnswerDistill(runId: string) {
   })
 }
 
-/** Saving what was kept. Swaps the brand in behind it. */
-export function useCommitDistill(runId: string) {
+/**
+ * Saving what was kept. Swaps the brand in behind it. `errorToast: false` is
+ * for a caller that answers each refusal itself.
+ */
+export function useCommitDistill(
+  runId: string,
+  { errorToast }: { errorToast?: false } = {},
+) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (commit: DistillCommit) => commitDistill(runId, commit),
+    meta: errorToast === false ? { errorToast } : undefined,
     onSuccess: () => {
       refreshAfterCommit(qc, runId)
     },
   })
+}
+
+/**
+ * The newer run a refused save names: in a 409 `run_superseded` once the
+ * answers' run is ready, in `distill_in_progress` while it is written. Null
+ * for any other refusal, and from a server too old to name it.
+ */
+export function childRunOf(err: unknown): string | null {
+  if (
+    !(err instanceof ApiError) ||
+    (err.code !== 'run_superseded' && err.code !== 'distill_in_progress')
+  )
+    return null
+  const child = err.body?.childRunId
+  return typeof child === 'string' && child !== '' ? child : null
 }
 
 function refreshAfterCommit(qc: QueryClient, runId: string) {

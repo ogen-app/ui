@@ -31,6 +31,7 @@ export function BrandStep({
   onName,
   onBack,
   onSave,
+  onAnswered,
   saving,
   error,
 }: {
@@ -44,6 +45,8 @@ export function BrandStep({
   onBack: () => void
   /** Saves what was kept and goes on; past a failed read, only goes on. */
   onSave: () => void
+  /** The run the gap answers make, to show in this step. */
+  onAnswered?: (child: DistillRun) => void
   saving?: boolean
   error?: string
 }) {
@@ -108,7 +111,12 @@ export function BrandStep({
           onName={onName}
         />
       </StepCard>
-      <ReviewScreen run={run} proposal={run.proposal} brand={brand.data} />
+      <ReviewScreen
+        run={run}
+        proposal={run.proposal}
+        brand={brand.data}
+        onAnswered={onAnswered}
+      />
       <section className={`${SURFACE} px-5 py-5 lg:px-8`}>
         <ReviewFooter
           run={run}

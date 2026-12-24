@@ -246,6 +246,11 @@ export async function answerDistill(
  * already has is changed, except the disclaimer and the positioning statement
  * when one is sent. Repeats and
  * items over a cap come back in `skipped` rather than failing the save.
+ *
+ * Refusals worth knowing (409): `run_superseded` (answers made a newer run;
+ * the body's `childRunId` and `run` are it), `distill_in_progress` (that
+ * newer run is still being written; same fields), `run_committed`, and
+ * `run_not_ready` with the run's `status` for one that has no proposal.
  */
 export async function commitDistill(
   id: string,
