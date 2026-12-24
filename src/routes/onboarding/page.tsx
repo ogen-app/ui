@@ -135,7 +135,13 @@ function Setup({
   // Past the first screen, the workspace's name is the name.
   const [name, setName] = useState(firstStep === 'you' ? '' : workspace.name)
 
-  const persist = (patch: Partial<OnboardingState>) =>
+  // Set once setup is done or skipped. Whatever lands after — a save's or
+  // an answer's reply, a run found superseded — may not move setup on or
+  // write it back to pending.
+  const finished = useRef(false)
+
+  const persist = (patch: Partial<OnboardingState>) => {
+    if (finished.current) return
     save.mutate({
       status: 'pending',
       step,
@@ -144,8 +150,10 @@ function Setup({
       runId,
       ...patch,
     })
+  }
 
   const go = (next: OnboardingStep, patch: { runId?: string | null } = {}) => {
+    if (finished.current) return
     const furthest = at(next) > at(reached) ? next : reached
     setStep(next)
     setReached(furthest)
@@ -159,9 +167,6 @@ function Setup({
     if (typed && typed !== workspace.name) rename.mutate({ name: typed })
   }
 
-  // Set once setup is done or skipped: nothing after may write it back to
-  // pending.
-  const finished = useRef(false)
   const finish = async (status: 'done' | 'skipped') => {
     finished.current = true
     try {

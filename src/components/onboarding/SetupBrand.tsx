@@ -27,9 +27,9 @@ import { BrandStep } from './steps/BrandStep'
  * A refused save answers itself, without the app-wide toast. When the
  * proposal moved to a newer run (`run_superseded`, or `distill_in_progress`
  * while that run is still written), the step follows it. A run saved already
- * goes on as a save would. A run with no proposal any more is asked for
- * again, so the step shows what it became. Anything else is the step's own
- * note.
+ * — perhaps with another tab's choices — or with no proposal any more is
+ * asked for again, so the step shows what it became; the draft is kept.
+ * Anything else is the step's own note.
  */
 export function SetupBrand({
   run,
@@ -66,12 +66,13 @@ export function SetupBrand({
       return
     }
     switch (err instanceof ApiError ? err.code : undefined) {
-      // Saved already — in another tab, or by a save whose answer was lost:
-      // the brand, the run and the list are as after a save of this one.
+      // Saved already, but not necessarily with these choices — another tab
+      // may have saved its own. So this is no save of this draft: the draft
+      // stays, nothing moves on, and the brand, the run and the list are
+      // read again. The run comes back committed, and the step says the read
+      // is over, with its own way on.
       case 'run_committed':
         refreshAfterCommit(qc, run.id)
-        forgetReview(run.id)
-        onDone()
         return
       // A server that does not name the newer run: the run, asked again, is
       // superseded (and followed), still has a refine in flight (and is
