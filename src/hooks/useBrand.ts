@@ -12,6 +12,7 @@ import {
 import { setPostBrand } from '@/services/api/posts'
 import { postKey } from '@/hooks/usePost'
 import { landSavedPost } from '@/lib/postCache'
+import type { Post } from '@/types/posts'
 import type {
   BrandAudience,
   BrandData,
@@ -259,10 +260,12 @@ export function useDeleteGuardrails() {
  * since a binding is an input to the *next* generation rather than a change to
  * what is written.
  *
- * The server answers with the whole post, so the cache takes it: the panel is
- * edited in place and a refetch round-trip would paint one frame of the
- * pre-save selection, which reads as the click not having landed. `postKey` is
- * the editor's own entry, and the list caches follow through `landSavedPost` —
+ * The server answers with the whole post, and the cache takes the two ids from
+ * it: the panel is edited in place and a refetch round-trip would paint one
+ * frame of the pre-save selection, which reads as the click not having landed.
+ * Only the ids, because `postKey` is the editor's own entry and may hold words
+ * its autosave has not sent yet; the rest of the answer is older than those.
+ * The list caches follow through `landSavedPost` —
  * the post row shows nothing about a binding today, but the two caches
  * disagreeing about a post is how they start drifting.
  */
@@ -272,8 +275,16 @@ export function useSetPostBrand(postId: string) {
     mutationFn: (refs: PostBrandRefs) => setPostBrand(postId, refs),
     meta: { errorTitle: 'Unable to set the voice' },
     onSuccess: async (saved) => {
-      qc.setQueryData(postKey(postId), saved)
-      await landSavedPost(qc, saved)
+      const landed = qc.setQueryData<Post>(postKey(postId), (held) =>
+        held
+          ? {
+              ...held,
+              brand_voice_id: saved.brand_voice_id,
+              brand_audience_id: saved.brand_audience_id,
+            }
+          : saved,
+      )
+      await landSavedPost(qc, landed ?? saved)
     },
   })
 }

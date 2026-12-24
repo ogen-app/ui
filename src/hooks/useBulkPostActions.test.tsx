@@ -1,4 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Post } from '@/types/posts'
 import { useBulkPostActions } from './useBulkPostActions'
@@ -8,6 +10,7 @@ const deletes = vi.hoisted(() => ({
   pending: new Map<string, () => void>(),
 }))
 vi.mock('@/hooks/usePosts', () => ({
+  refreshAfterDelete: vi.fn(),
   useDeletePost: () => ({
     mutateAsync: (id: string) =>
       new Promise<void>((resolve) => deletes.pending.set(id, resolve)),
@@ -19,7 +22,12 @@ vi.mock('@/hooks/usePosts', () => ({
 
 describe('useBulkPostActions (CON-472)', () => {
   it('stays busy until every request of a sweep has settled, in any order', async () => {
-    const { result } = renderHook(() => useBulkPostActions('c1', () => {}))
+    const client = new QueryClient()
+    const { result } = renderHook(() => useBulkPostActions('c1', () => {}), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    })
     let sweep!: Promise<number>
     act(() => {
       sweep = result.current.deletePosts([

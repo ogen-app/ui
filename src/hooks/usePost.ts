@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   cancelPost,
@@ -9,10 +16,12 @@ import {
   verifyExternalPost,
   type CancelTarget,
 } from '@/services/api/posts'
+import { registerOpenPostEdit, withChange } from '@/lib/openPostEdits'
 import { registerPendingSave } from '@/lib/pendingSaves'
 import { refusedRules } from '@/services/api/errors'
 import {
   cachedPostFromList,
+  landPolledPost,
   landSavedPost,
   withHeldSources,
 } from '@/lib/postCache'
@@ -125,12 +134,29 @@ type UsePostResult = {
   // needs the stored type to be `thread` already (CON-557). Resolves `false`
   // when the save failed, so the action can stop rather than go on without it.
   saveNow: () => Promise<boolean>
+  // Where the body editor leaves the way to its last keystrokes, which it
+  // holds for a moment before they reach `changeDoc`. Every write here takes
+  // them first, or "flush, then act" would miss the end of the sentence.
+  draftRef: DraftRef
   // A write the server makes to fields it owns, around this editor's
   // autosave — see `serverWrite` below.
   serverWrite: ServerWrite
   loading: boolean
   error: Error | undefined
 }
+
+export type DraftRef = MutableRefObject<(() => void) | null>
+
+/** What scheduling decides: the server routes the status and keeps the date. */
+const SCHEDULE_OWNS = ['status', 'scheduled_at'] as const
+
+/** What verifying a manual publish writes: that it went out, when, and where. */
+const VERIFY_OWNS = [
+  'status',
+  'published_at',
+  'published_url',
+  'publisher_post_id',
+] as const
 
 /**
  * Runs a write the server makes to fields of the post it owns — a split into
@@ -174,6 +200,7 @@ export function usePost(postId: string): UsePostResult {
   const pendingRef = useRef<Post | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const genRef = useRef(0)
+  const draftRef = useRef<(() => void) | null>(null)
   // The posts a server write is out for (`serverWrite`), by id. While one
   // is, that post's debounce holds its PUT rather than send fields the write
   // is replacing. Per post: a split on A and another on B overlap when the
@@ -327,16 +354,39 @@ export function usePost(postId: string): UsePostResult {
     [postId, qc, flush],
   )
 
+  // A change made to this post outside the editor, onto the edit it holds.
+  useEffect(
+    () =>
+      registerOpenPostEdit(postId, (from, to) => {
+        const edit = postIdRef.current === postId ? pendingRef.current : null
+        if (!edit) return false
+        const next = withChange(edit, from, to)
+        pendingRef.current = next
+        genRef.current += 1
+        qc.setQueryData(postKey(postId), next)
+        return true
+      }),
+    [postId, qc],
+  )
+
+  // The keystrokes the body editor is still holding, into the pending edit.
+  // Only while the editor is on this post: after a switch the ref is the next
+  // post's.
+  const takeDraft = useCallback(() => {
+    if (postIdRef.current === postId) draftRef.current?.()
+  }, [postId])
+
   // Cancel the debounce and write immediately. Exposed to the assistant store
   // (which edits this post server-side) so a queued PUT can't land afterwards
   // and overwrite the assistant's edit with pre-edit content.
   const flushNow = useCallback(async () => {
+    takeDraft()
     if (timerRef.current) {
       clearTimeout(timerRef.current)
       timerRef.current = null
     }
     return flush()
-  }, [flush])
+  }, [flush, takeDraft])
 
   // Saves what is pending, then runs the server's write and lands its post.
   // An edit made meanwhile — the first comment, a setting — was built on the
@@ -443,6 +493,14 @@ export function usePost(postId: string): UsePostResult {
     )
   }
 
+  // After a refused move, the server's copy, unless an edit made meanwhile is
+  // waiting to be saved: the refetch would paint over it.
+  function refetchUnlessHeld() {
+    const edit = postIdRef.current === postId ? pendingRef.current : null
+    if (edit || strandedRef.current.has(postId)) return
+    qc.invalidateQueries({ queryKey: postKey(postId) })
+  }
+
   useEffect(
     () =>
       registerPendingSave(postId, async () => {
@@ -471,6 +529,7 @@ export function usePost(postId: string): UsePostResult {
       next: PostStatus,
       extra?: TransitionExtras,
     ): Promise<TransitionStatusResult> => {
+      takeDraft()
       if (timerRef.current) {
         clearTimeout(timerRef.current)
         timerRef.current = null
@@ -528,7 +587,7 @@ export function usePost(postId: string): UsePostResult {
         transitionRef.current = null
       }
     },
-    [postId, qc],
+    [postId, qc, takeDraft],
   )
 
   // Scheduling goes through the dedicated endpoint so the server validates
@@ -537,7 +596,12 @@ export function usePost(postId: string): UsePostResult {
   // server's decision, so we wait for the response. Pending autosave edits
   // are persisted first — the schedule must capture what the user sees,
   // and the schedule endpoint's body carries only the date.
+  //
+  // An edit made while the answer is out was built on the post before it, and
+  // its PUT would carry the old status back. It is held, like one under a
+  // `serverWrite`, and goes on top of the answer.
   const schedule = useCallback(async (): Promise<TransitionStatusResult> => {
+    takeDraft()
     if (timerRef.current) {
       clearTimeout(timerRef.current)
       timerRef.current = null
@@ -550,6 +614,8 @@ export function usePost(postId: string): UsePostResult {
     if (!base.scheduled_at)
       return { ok: false, error: 'Set a publish date first' }
     genRef.current += 1
+    heldRef.current.add(postId)
+    let landed: Post | null = null
     try {
       if (pending) {
         await updatePost(postId, postToPayload(pending))
@@ -561,7 +627,7 @@ export function usePost(postId: string): UsePostResult {
         result.post,
         qc.getQueryData<Post>(postKey(postId)),
       )
-      qc.setQueryData(postKey(postId), scheduled)
+      landed = scheduled
       await landSavedPost(qc, scheduled)
       // The user clicked "Schedule" expecting auto-publish, but the
       // allowlist routed the post to manual publishing. The badge flips
@@ -577,12 +643,16 @@ export function usePost(postId: string): UsePostResult {
       }
       return { ok: true, post: scheduled }
     } catch (err) {
-      qc.invalidateQueries({ queryKey: postKey(postId) })
+      refetchUnlessHeld()
       const message =
         err instanceof Error ? err.message : 'Unable to schedule post'
       return { ok: false, error: message, rules: refusedRules(err) }
+    } finally {
+      heldRef.current.delete(postId)
+      settleHeld(landed, SCHEDULE_OWNS, base.platform_id)
     }
-  }, [postId, qc])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- settleHeld and refetchUnlessHeld read refs
+  }, [postId, qc, takeDraft])
 
   // Cancellation is asynchronous on the server: it enqueues a Zernio
   // cancel job and the post stays `scheduled` until the worker confirms,
@@ -625,6 +695,7 @@ export function usePost(postId: string): UsePostResult {
   // arrives would assert what we're checking.
   const verifyExternal = useCallback(
     async (url: string): Promise<VerifyExternalResult> => {
+      takeDraft()
       if (timerRef.current) {
         clearTimeout(timerRef.current)
         timerRef.current = null
@@ -633,6 +704,11 @@ export function usePost(postId: string): UsePostResult {
       pendingRef.current = null
       setSaving(false)
       genRef.current += 1
+      const platformBefore = (pending ?? qc.getQueryData<Post>(postKey(postId)))
+        ?.platform_id
+      // Held for the same reason as under `schedule`.
+      heldRef.current.add(postId)
+      let landed: Post | null = null
       try {
         // Persist queued edits first. Verification moves the status
         // server-side, so a debounced PUT landing afterwards would carry the
@@ -646,19 +722,23 @@ export function usePost(postId: string): UsePostResult {
         // published_at and publisher the server just wrote come from a
         // refetch rather than being reconstructed here.
         const fresh = await getPost(postId)
-        qc.setQueryData(postKey(postId), fresh)
+        landed = fresh
         await landSavedPost(qc, fresh)
         return { ok: true, post: fresh }
       } catch (err) {
-        qc.invalidateQueries({ queryKey: postKey(postId) })
+        refetchUnlessHeld()
         const message =
           err instanceof Error
             ? err.message
             : 'Unable to verify the published post'
         return { ok: false, reason: 'error', error: message }
+      } finally {
+        heldRef.current.delete(postId)
+        settleHeld(landed, VERIFY_OWNS, platformBefore)
       }
     },
-    [postId, qc],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- settleHeld and refetchUnlessHeld read refs
+    [postId, qc, takeDraft],
   )
 
   // This hook survives a post switch (arrow-key navigation swaps the route
@@ -692,7 +772,7 @@ export function usePost(postId: string): UsePostResult {
   const polled = query.data
   const scheduledAt = polled?.scheduled_at
   useEffect(() => {
-    if (polled) void landSavedPost(qc, polled)
+    if (polled) void landPolledPost(qc, polled)
   }, [qc, status, scheduledAt]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -728,6 +808,7 @@ export function usePost(postId: string): UsePostResult {
     cancelling,
     saving,
     saveNow: flushNow,
+    draftRef,
     serverWrite,
     loading: awaiting(query),
     error: query.error ?? undefined,

@@ -1,6 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   clonePost,
@@ -10,10 +15,20 @@ import {
   listPosts,
   updatePost,
 } from '@/services/api/posts'
-import { invalidateCampaignPosts, invalidatePostLists } from '@/lib/postCache'
+import {
+  invalidateCampaignPosts,
+  invalidatePostLists,
+  withHeldSources,
+} from '@/lib/postCache'
 import { refusedThreadCap, type DuplicateTarget } from '@/lib/threadSplit'
 import { formatNumber } from '@/lib/intl'
 import { atDefaultTime } from '@/lib/postSchedule'
+import {
+  carryOntoOpenEdit,
+  fieldsAltered,
+  withChange,
+} from '@/lib/openPostEdits'
+import { postKey } from '@/hooks/usePost'
 import { forgetFailedCovers } from '@/lib/failedCovers'
 import { PRESIGN_REFRESH_MS } from '@/lib/presignedUrls'
 import {
@@ -231,8 +246,12 @@ export function useAddPost(campaignId: string) {
 export function useAddPostTo() {
   const createPost = useCreatePost()
   const navigate = useNavigate()
+  // One post per press: a double click lands before the button can redraw.
+  const creating = useRef(false)
   return useCallback(
     (campaignId: string, day?: Date) => {
+      if (creating.current) return
+      creating.current = true
       const scheduled_at = day ? atDefaultTime(day) : undefined
       createPost.mutate(
         { campaign_id: campaignId, scheduled_at },
@@ -242,6 +261,9 @@ export function useAddPostTo() {
               to: '/campaigns/$campaignId/posts/$postId',
               params: { campaignId, postId: post.id },
             })
+          },
+          onSettled: () => {
+            creating.current = false
           },
         },
       )
@@ -339,7 +361,39 @@ export function useDuplicatePost(campaignId: string) {
  */
 export const UPDATE_POST_KEY = ['posts', 'update'] as const
 
-export function useUpdatePost(campaignId: string | null) {
+/** Puts a change made outside the editor onto its copy, and its held edit. */
+function changeInEditor(
+  qc: QueryClient,
+  id: string,
+  from: Partial<Post>,
+  to: Partial<Post>,
+): void {
+  if (carryOntoOpenEdit(id, from, to)) return
+  qc.setQueryData<Post>(
+    postKey(id),
+    (held) => held && withChange(held, from, to),
+  )
+}
+
+/** `post`'s own values for the fields `of` has. */
+function pick(post: Partial<Post>, of: Partial<Post>): Partial<Post> {
+  const picked: Partial<Post> = {}
+  for (const key of Object.keys(of) as (keyof Post)[])
+    Object.assign(picked, { [key]: post[key] })
+  return picked
+}
+
+/**
+ * One of many: a bulk action runs a mutation per post and refreshes the lists
+ * itself once the last is in. Left to each, every one would cancel and restart
+ * the refetch the one before it began.
+ */
+type SweepOption = { partOfSweep?: boolean }
+
+export function useUpdatePost(
+  campaignId: string | null,
+  { partOfSweep = false }: SweepOption = {},
+) {
   const qc = useQueryClient()
   const listKey = campaignId
     ? campaignPostsKey(campaignId)
@@ -357,19 +411,54 @@ export function useUpdatePost(campaignId: string | null) {
           prev.map((p) => (p.id === id ? { ...p, ...payload } : p)),
         )
       }
-      return { prev }
+      // The editor's copy at once, not only when the answer is in: opened in
+      // between, it would build its edits on the post from before the change.
+      const row =
+        prev?.find((p) => p.id === id) ?? qc.getQueryData<Post>(postKey(id))
+      const before = row ? fieldsAltered(row, payload) : {}
+      changeInEditor(qc, id, before, payload)
+      return { prev, before }
     },
     // The rollback only. The toast comes from the mutation cache default
     // (CON-164): without it this rollback is the *entire* visible effect of a
     // refused update, so a dragged post snapping back reads as a UI glitch
     // rather than as the server saying no.
-    onError: (_err, _vars, ctx) => {
+    onError: (_err, { id, payload }, ctx) => {
       if (ctx?.prev) qc.setQueryData(listKey, ctx.prev)
+      if (ctx) changeInEditor(qc, id, pick(payload, ctx.before), ctx.before)
+    },
+    // The editor's copy too, when there is one. Its autosave sends the whole
+    // post, so opened on the copy from before a drag it would put the old date
+    // back with the next keystroke. Typed in meanwhile, it keeps the words,
+    // which are newer than this answer, and takes only what changed here.
+    onSuccess: (saved, { id }, ctx) => {
+      if (carryOntoOpenEdit(id, ctx.before, saved)) return
+      qc.setQueryData<Post>(
+        postKey(id),
+        (held) => held && withHeldSources(saved, held),
+      )
     },
     onSettled: (_post, _err, { payload }) => {
+      if (partOfSweep) return
       invalidateCampaignPosts(qc, campaignId ?? payload.campaign_id)
     },
   })
+}
+
+/** Everything that counted a post, or listed it, once it is gone. */
+export function refreshAfterDelete(
+  qc: QueryClient,
+  campaignId: string | null,
+): void {
+  if (campaignId) {
+    invalidateCampaignPosts(qc, campaignId)
+  } else {
+    invalidatePostLists(qc)
+    void qc.invalidateQueries({ queryKey: CAMPAIGN_SUMMARIES_KEY })
+  }
+  // An idea's post count, its used filter and its MADE INTO list all counted
+  // this post (CON-485) — from the dialog and the bulk bar alike.
+  void qc.invalidateQueries({ queryKey: ['ideas'] })
 }
 
 /**
@@ -377,7 +466,10 @@ export function useUpdatePost(campaignId: string | null) {
  * deleted post's campaign isn't known here, so every post list is marked
  * stale instead of one campaign's.
  */
-export function useDeletePost(campaignId: string | null) {
+export function useDeletePost(
+  campaignId: string | null,
+  { partOfSweep = false }: SweepOption = {},
+) {
   const qc = useQueryClient()
   return useMutation({
     // Keeps the wording `DeletePostDialog` used to supply itself: the server's
@@ -386,16 +478,7 @@ export function useDeletePost(campaignId: string | null) {
     meta: { errorTitle: 'Unable to delete post' },
     mutationFn: (id: string) => deletePost(id),
     onSuccess: () => {
-      if (campaignId) {
-        invalidateCampaignPosts(qc, campaignId)
-      } else {
-        invalidatePostLists(qc)
-        void qc.invalidateQueries({ queryKey: CAMPAIGN_SUMMARIES_KEY })
-      }
-      // An idea's post count, its used filter and its MADE INTO list all
-      // counted this post (CON-485) — from the dialog and the bulk bar alike,
-      // which deletes through this mutation one post at a time.
-      void qc.invalidateQueries({ queryKey: ['ideas'] })
+      if (!partOfSweep) refreshAfterDelete(qc, campaignId)
     },
   })
 }
