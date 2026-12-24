@@ -54,6 +54,8 @@ export function useBilling() {
 export function useBillingPortal() {
   return useMutation({
     mutationFn: () => createBillingPortalLink(),
+    // `useOpenBillingPortal` says it, beside closing the tab it opened.
+    meta: { errorToast: false },
     gcTime: 0,
   })
 }

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { isRunOpen, keptTally } from '@/lib/brandDistill'
+import { useBrand } from '@/hooks/useBrand'
 import { useDistillReview } from '@/stores/brandDistillStore'
 import type { DistillRun } from '@/types/brandDistill'
 import { LABEL_TEXT, StepCard, StepFooter, SURFACE } from '../OnboardingFrame'
@@ -47,6 +48,9 @@ export function BrandStep({
   error?: string
 }) {
   const { t } = useTranslation()
+  // A new workspace has no voices, so the first one kept becomes its default,
+  // and the review says which. It can only do so from the brand as it is.
+  const brand = useBrand()
 
   // A read that ended without anything to review — failed, or closed in
   // another tab — says so and lets the person go on; the brand can be read
@@ -104,7 +108,7 @@ export function BrandStep({
           onName={onName}
         />
       </StepCard>
-      <ReviewScreen run={run} proposal={run.proposal} brand={undefined} />
+      <ReviewScreen run={run} proposal={run.proposal} brand={brand.data} />
       <section className={`${SURFACE} px-5 py-5 lg:px-8`}>
         <ReviewFooter
           run={run}
