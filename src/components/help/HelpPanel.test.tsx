@@ -103,6 +103,13 @@ describe('HelpPanel', () => {
     ])
   })
 
+  it('ignores a link cut off inside an escape', async () => {
+    window.location.hash = '#help/campaign%E'
+    render(<HelpPanel onClose={() => {}} />, { wrapper })
+    expect(await screen.findByRole('heading', { name: 'Help' })).toBeVisible()
+    expect(useHelpStore.getState().history).toEqual([])
+  })
+
   describe('with nothing to show', () => {
     it('says help could not load, rather than that none was written, and tries again', async () => {
       vi.mocked(fetchHelpIndex).mockRejectedValueOnce(new Error('offline'))

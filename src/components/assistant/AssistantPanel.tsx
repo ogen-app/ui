@@ -40,6 +40,9 @@ import type { AssistantThread } from '@/types/assistant'
  */
 const SOURCE_READY = /^Source ready: “(.*)”$/
 
+/** How far off the bottom still counts as reading the newest turn, in px. */
+const FOLLOW_WITHIN = 48
+
 /**
  * The assistant, hosted in the right sidebar. It shows either the list of open
  * threads or one thread's conversation; a thread is started from its subject's
@@ -76,6 +79,7 @@ export function AssistantPanel({ onClose }: { onClose?: () => void }) {
     // the thread up while the user edits it.
     setSuggesting(false)
   }, [])
+  const prefilled = useCallback(() => setPrefill(undefined), [])
 
   useEffect(() => {
     if (activeId) void loadHistory(activeId)
@@ -105,8 +109,25 @@ export function AssistantPanel({ onClose }: { onClose?: () => void }) {
     clearPrefillRequest()
   }, [prefillRequest, activeId, pick, clearPrefillRequest])
 
+  // Whether the reader is at the newest turn. Kept from their scrolling rather
+  // than measured as a turn grows, when the bottom has already moved away.
+  const following = useRef(true)
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const onScroll = () => {
+      following.current =
+        el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_WITHIN
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [])
+
   // Pin to the newest turn. Streaming grows the last turn rather than adding
-  // one, so this tracks its length too.
+  // one, so this tracks its length too — but only while the reader is at the
+  // bottom: a reply can take a minute, and one who has scrolled up to an
+  // earlier turn is left there. Opening a thread and starting a turn in it
+  // both go to the bottom regardless.
   //
   // Layout, not passive: a thread's history arrives all at once, and a passive
   // effect runs *after* the browser has painted it — so the panel showed the
@@ -116,12 +137,21 @@ export function AssistantPanel({ onClose }: { onClose?: () => void }) {
   const turns = thread?.turns
   const streamLength =
     turns && turns.length > 0 ? turns[turns.length - 1].content.length : 0
-  useLayoutEffect(() => {
-    const el = scrollRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [activeId, turns?.length, streamLength])
-
+  const turnCount = turns?.length ?? 0
   const running = thread?.status === 'running'
+  const shown = useRef({ activeId, running })
+  useLayoutEffect(() => {
+    const before = shown.current
+    shown.current = { activeId, running }
+    const opened = before.activeId !== activeId
+    // The run starting, not a turn being added: history that loads late adds
+    // turns too, above a reply the reader may have scrolled away from.
+    const started = running && !before.running
+    if (opened || started) following.current = true
+    const el = scrollRef.current
+    if (el && following.current) el.scrollTop = el.scrollHeight
+  }, [activeId, running, turnCount, streamLength])
+
   // An unused thread *is* the starter menu, so the lightbulb starts lit and
   // keeps owning the chips — it just toggles them where they already are.
   const isEmpty = Boolean(thread?.loaded && thread.turns.length === 0)
@@ -206,6 +236,7 @@ export function AssistantPanel({ onClose }: { onClose?: () => void }) {
                   : t(PLACEHOLDER[thread.subject.kind])
               }
               prefill={prefill}
+              onPrefilled={prefilled}
               onToggleSuggestions={() => setSuggesting((s) => !s)}
               suggestionsOpen={suggesting}
             />

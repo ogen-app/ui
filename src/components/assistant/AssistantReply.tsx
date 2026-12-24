@@ -281,10 +281,15 @@ export function AssistantReply({
       )}
 
       {/* Offers this turn made, waiting for a yes — or answered since. A
-          waiting retry is the RETRY above rather than a card of its own. */}
+          waiting retry is the RETRY above rather than a card of its own, and
+          a lapsed one is the ASK AGAIN there. */}
       {settled &&
         turn.proposals
-          ?.filter((p) => p.status !== 'pending' || p.id !== retryId)
+          ?.filter(
+            (p) =>
+              p.id !== retryId ||
+              (p.status !== 'pending' && p.status !== 'expired'),
+          )
           // A finding's fix and the optimise plan draw their own offers, in
           // the row or the plan; a second card would answer the same offer.
           .filter((p) => !drawnElsewhere.has(p.id))

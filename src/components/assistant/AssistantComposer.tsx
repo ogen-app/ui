@@ -29,6 +29,12 @@ type AssistantComposerProps = {
    * refills, and re-rendering with an unchanged token doesn't clobber typing.
    */
   prefill?: { text: string; token: number }
+  /**
+   * The prefill is in the box, and the draft is the user's from here. Whoever
+   * holds it must let it go: a composer mounts afresh for every thread, and
+   * would fill itself from one still being passed.
+   */
+  onPrefilled?: () => void
   /** Toggles the starter chips above the composer. Absent → no starters. */
   onToggleSuggestions?: () => void
   suggestionsOpen?: boolean
@@ -55,6 +61,7 @@ export function AssistantComposer({
   disabled = false,
   placeholder,
   prefill,
+  onPrefilled,
   onToggleSuggestions,
   suggestionsOpen = false,
 }: AssistantComposerProps) {
@@ -68,12 +75,13 @@ export function AssistantComposer({
   useEffect(() => {
     if (token === undefined || text === undefined) return
     setDraft(text)
+    onPrefilled?.()
     const el = inputRef.current
     if (!el) return
     el.focus()
     // Caret at the end, so the user can keep typing where the starter left off.
     requestAnimationFrame(() => el.setSelectionRange(text.length, text.length))
-  }, [token, text])
+  }, [token, text, onPrefilled])
 
   const canSend = draft.trim() !== '' && !disabled && !running
 
