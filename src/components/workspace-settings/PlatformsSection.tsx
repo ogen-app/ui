@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import {
   ArrowsClockwiseIcon,
+  PaperPlaneTiltIcon,
   PlugsIcon,
   PlusIcon,
   WrenchIcon,
@@ -25,6 +26,8 @@ import {
   type PlatformView,
 } from '@/lib/platformDictionary'
 import { usePlatformViews } from '@/hooks/usePlatforms'
+import { useWorkspace } from '@/hooks/useWorkspaces'
+import { canManageWorkspace } from '@/types/workspace'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib'
 import { AutoPublishControl } from './AutoPublishControl'
@@ -45,19 +48,44 @@ import { PINTEREST } from '@/lib/pinterest'
  */
 function PlatformsSectionComponent({
   focus,
+  askOwner,
+  onAskOwnerOpened,
 }: {
   /**
    * The account to single out, from the address — a reconnect link or the
    * assistant's `open_connect` (CON-464). Its platform stands in when the
-   * account isn't one of the rows.
+   * account isn't one of the rows. `quiet` only points at it: a broken one
+   * is not asked about (Sent links' View account, CON-616).
    */
-  focus?: { accountId?: string; platform?: string }
+  focus?: { accountId?: string; platform?: string; quiet?: boolean }
+  /**
+   * An account to ask its owner to reconnect, from the address — the expiry
+   * email's second button (`?ask_owner=`, CON-616). Opens the link's form
+   * once its row is here; owners only.
+   */
+  askOwner?: string
+  /** The form `askOwner` asked for is open: the address can let go of it. */
+  onAskOwnerOpened?: () => void
 }) {
   const { t } = useTranslation()
   const views = usePlatformViews()
   const connected = views.filter((v) => v.connectedPublishers.length > 0)
-  const { start, modal } = useConnectPlatform()
+  const { start, askOwner: ask, modal } = useConnectPlatform()
   const focused = focusedAccount(connected, focus)
+  const workspace = useWorkspace()
+  const owner = workspace ? canManageWorkspace(workspace.role) : false
+
+  // Once the account is listed and the caller is known to be an owner. A
+  // member following the email's link stays on the page with nothing opened:
+  // links are the owner's to send.
+  const asked = owner && askOwner ? findAccount(connected, askOwner) : null
+  useEffect(() => {
+    if (!asked) return
+    ask(asked.view, asked.account)
+    onAskOwnerOpened?.()
+    // Once per account the address names; `ask` is a fresh closure each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked?.account.id])
 
   return (
     <Card title={t('workspaceSettings.platforms.title')} capped>
@@ -77,10 +105,18 @@ function PlatformsSectionComponent({
               focusedAccountId={
                 focused?.view === v ? focused.accountId : undefined
               }
+              quiet={focus?.quiet}
               // Only a Telegram Fix names a chat; every other reconnect is
               // the platform's own sign-in.
               onReconnect={(chat) =>
                 chat === undefined ? start(v) : start(v, chat)
+              }
+              // A link hands a platform sign-in to someone else; Telegram
+              // has none to hand.
+              onAskOwner={
+                owner && v.platform.connect_mode !== 'telegram_bot'
+                  ? (account) => ask(v, account)
+                  : undefined
               }
             />
           ))}
@@ -89,6 +125,18 @@ function PlatformsSectionComponent({
       {modal}
     </Card>
   )
+}
+
+/** The connected account with this id, and its platform. */
+function findAccount(
+  views: PlatformView[],
+  id: string,
+): { view: PlatformView; account: PublisherAccount } | null {
+  for (const view of views) {
+    const account = connectedAccounts(view).find((a) => a.id === id)
+    if (account) return { view, account }
+  }
+  return null
 }
 
 /**
@@ -127,12 +175,16 @@ function platformNotice(view: PlatformView, t: TFunction): string {
 function PlatformRow({
   view,
   focusedAccountId,
+  quiet,
   onReconnect,
+  onAskOwner,
 }: {
   view: PlatformView
   focusedAccountId?: string
+  quiet?: boolean
   /** `chat`: a Telegram Fix — the chat's @handle, or `null` when private. */
   onReconnect: (chat?: string | null) => void
+  onAskOwner?: (account: PublisherAccount) => void
 }) {
   const { t } = useTranslation()
   const accounts = connectedAccounts(view)
@@ -146,7 +198,9 @@ function PlatformRow({
           view={view}
           accounts={accounts}
           focusedAccountId={focusedAccountId}
+          quiet={quiet}
           onReconnect={onReconnect}
+          onAskOwner={onAskOwner}
         />
       )}
       {/* A Telegram workspace connects chats one at a time, and the Connect
@@ -234,12 +288,16 @@ function ConnectedAccounts({
   view,
   accounts,
   focusedAccountId,
+  quiet,
   onReconnect,
+  onAskOwner,
 }: {
   view: PlatformView
   accounts: PublisherAccount[]
   focusedAccountId?: string
+  quiet?: boolean
   onReconnect: (chat?: string | null) => void
+  onAskOwner?: (account: PublisherAccount) => void
 }) {
   // A Pinterest account carries its default board and link tagging under it
   // (CON-591) — one account's settings, not the platform's.
@@ -252,7 +310,9 @@ function ConnectedAccounts({
             view={view}
             account={a}
             focused={a.id === focusedAccountId}
+            quiet={quiet}
             onReconnect={onReconnect}
+            onAskOwner={onAskOwner ? () => onAskOwner(a) : undefined}
           />
           {pinterest && a.is_active && (
             <li className="min-w-0 border-b border-border pb-4">
@@ -286,7 +346,9 @@ function AccountRow({
   view,
   account,
   focused = false,
+  quiet = false,
   onReconnect,
+  onAskOwner,
 }: {
   view: PlatformView
   account: PublisherAccount
@@ -297,7 +359,15 @@ function AccountRow({
    * the flow on its own, because it leaves the app.
    */
   focused?: boolean
+  /** Singled out only to be seen: the broken one is not asked about. */
+  quiet?: boolean
   onReconnect: (chat?: string | null) => void
+  /**
+   * Send whoever owns the account a link to reconnect it (CON-616) — for an
+   * owner, on a connection that needs it. The owner of the workspace is often
+   * not the person who can sign in to the account.
+   */
+  onAskOwner?: () => void
 }) {
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
@@ -307,7 +377,7 @@ function AccountRow({
   const telegram = view.platform.connect_mode === 'telegram_bot'
   const botLost = telegram && !!account.publish_issue
   const broken = !account.is_active || botLost
-  const asks = broken && !telegram
+  const asks = broken && !telegram && !quiet
   // Arriving at a broken account asks once; CANCEL leaves the row singled
   // out with its button focused, as before the dialog existed. Opened when
   // the row becomes focused — during render, so there is no effect to run.
@@ -374,6 +444,18 @@ function AccountRow({
             ? t('telegram.settings.botLost')
             : t('workspaceSettings.platforms.needsReconnect')}
         </span>
+      )}
+      {broken && onAskOwner && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          onClick={onAskOwner}
+        >
+          <PaperPlaneTiltIcon />
+          <span>{t('workspaceSettings.connectLinks.askOwner')}</span>
+        </Button>
       )}
       {broken ? (
         <Button

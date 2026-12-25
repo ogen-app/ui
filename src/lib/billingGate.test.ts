@@ -35,6 +35,10 @@ describe('isGateExempt', () => {
       '/workspaces',
       '/signup',
       '/server-unavailable',
+      // A connect link's public pages (CON-616): a signed-in visitor opening
+      // someone else's link is neither sent to /plans nor to setup.
+      '/connect/tok',
+      '/connect/tok/choose',
     ]) {
       expect(isGateExempt(path)).toBe(true)
     }

@@ -309,3 +309,73 @@ describe('notificationCopy — plan limits', () => {
     ).toBeNull()
   })
 })
+
+describe('a connect link’s notices (CON-616)', () => {
+  const link = (type: string, data: Record<string, unknown>) =>
+    row({
+      type,
+      level: 'success',
+      entity_type: 'connect_invite',
+      entity_id: 'ci1',
+      data: { platform: 'linkedin', ...data },
+    })
+
+  it('names who connected what, when the row knows', () => {
+    expect(
+      notificationCopy(
+        link('connect_invite.connected', {
+          recipient_name: 'Anna Kim',
+          account_name: 'Lumen Studio',
+        }),
+      ),
+    ).toEqual({
+      key: 'activity.notification.connectInviteConnected',
+      vars: { channel: 'LinkedIn', name: 'Anna Kim', account: 'Lumen Studio' },
+    })
+  })
+
+  it('leaves out a name the sender never typed, rather than a blank', () => {
+    expect(
+      notificationCopy(
+        link('connect_invite.connected', {
+          recipient_name: '',
+          account_name: 'Lumen Studio',
+        }),
+      )?.key,
+    ).toBe('activity.notification.connectInviteConnectedNoName')
+    expect(
+      notificationCopy(
+        link('connect_invite.connected', { recipient_name: 'Anna' }),
+      )?.key,
+    ).toBe('activity.notification.connectInviteConnectedNoAccount')
+    expect(
+      notificationCopy(link('connect_invite.failed', { recipient_name: '' }))
+        ?.key,
+    ).toBe('activity.notification.connectInviteFailedNoName')
+    expect(
+      notificationCopy(
+        link('connect_invite.expired', { recipient_name: 'Anna' }),
+      ),
+    ).toEqual({
+      key: 'activity.notification.connectInviteExpired',
+      vars: { channel: 'LinkedIn', name: 'Anna' },
+    })
+  })
+
+  it('takes the server’s English without a platform', () => {
+    expect(
+      notificationCopy(
+        row({
+          type: 'connect_invite.failed',
+          data: { recipient_name: 'Anna' },
+        }),
+      ),
+    ).toBeNull()
+  })
+
+  it('opens the link’s details in Settings', () => {
+    expect(
+      notificationTarget(link('connect_invite.failed', {}), inCampaign('c1')),
+    ).toEqual({ to: '/workspace-settings', search: { link: 'ci1' } })
+  })
+})

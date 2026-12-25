@@ -28,7 +28,19 @@ const MOUNTED = 'render-with-providers'
 
 export async function renderWithProviders(
   ui: ReactElement,
-  { path = '/', search = '' }: { path?: string; search?: string } = {},
+  {
+    path = '/',
+    search = '',
+    entry,
+  }: {
+    path?: string
+    search?: string
+    /**
+     * Where the history starts, when that isn't `path` itself — a route with a
+     * param (`/connect/$token/`) opened at a real address (`/connect/tok/`).
+     */
+    entry?: string
+  } = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -83,7 +95,9 @@ export async function renderWithProviders(
 
   const router = createRouter({
     routeTree: rootRoute.addChildren(routes),
-    history: createMemoryHistory({ initialEntries: [`${path}${search}`] }),
+    history: createMemoryHistory({
+      initialEntries: [entry ?? `${path}${search}`],
+    }),
   })
 
   // The router resolves its first match asynchronously, so a bare `render`

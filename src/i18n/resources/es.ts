@@ -57,6 +57,7 @@ import { postTo } from './es/postTo'
 import { feedback } from './es/feedback'
 import { languagePicker } from './es/languagePicker'
 import { postLanguage } from './es/postLanguage'
+import { connectLink } from './es/connectLink'
 
 export const es: Translation = {
   common,
@@ -103,4 +104,5 @@ export const es: Translation = {
   feedback,
   languagePicker,
   postLanguage,
+  connectLink,
 }

@@ -13,6 +13,7 @@ import {
   distillRunKey,
 } from '@/hooks/useBrandDistill'
 import { ZERNIO_ACCOUNTS_KEY, ZERNIO_HEALTH_KEY } from '@/hooks/useZernio'
+import { CONNECT_INVITES_KEY } from '@/hooks/useConnectInvites'
 import { ASSISTANT_THREADS_KEY } from '@/hooks/useAssistantThreads'
 import { localRunKey } from '@/lib/localRuns'
 import {
@@ -117,6 +118,8 @@ export function parseTopic(topic: string): EventSubject {
         return { kind: 'plan' }
       case 'brand_distill':
         return { kind: 'brandDistill', id: parts[2] }
+      case 'connect_invite':
+        return { kind: 'connectInvite', id: parts[2] }
     }
   }
   return { kind: 'unknown', topic }
@@ -364,6 +367,15 @@ export function invalidationsFor(event: AppEvent): QueryFilters[] {
         { queryKey: DISTILL_LIST_KEY },
       ]
 
+    // A connect link moved on (CON-616): its recipient opened it, signed in,
+    // failed or connected, or another owner resent, extended or revoked it.
+    // The event says only which link, so every link read goes stale — the
+    // lists and the details are one key. A link that connected brings an
+    // account with it, so the account reads come along: Platform Settings
+    // shows the new row without a reload.
+    case 'connectInvite':
+      return [{ queryKey: CONNECT_INVITES_KEY }, ...ZERNIO_SURFACES]
+
     case 'unknown':
       return []
   }
@@ -424,4 +436,6 @@ export const RECONCILE_FILTERS: QueryFilters[] = [
   // starter questions beside them, which no event moves.
   { queryKey: [...DISTILLS_KEY, 'run'] },
   { queryKey: DISTILL_LIST_KEY },
+  // A connect link opened, failed or connected meanwhile (CON-616).
+  { queryKey: CONNECT_INVITES_KEY },
 ]

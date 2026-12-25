@@ -98,6 +98,7 @@ a skipped event is caught up rather than lost. The match is exact: a write on
 | `entity:zernio_account:<id>` | `zernio.account.attached` / `.updated` / `.revived` | A social account is connected or changes state | Invalidate the accounts list |
 | | `zernio.account.attach_failed` | Connecting an account failed | **Toasts** — unexpected, actionable, invisible on whatever screen you are on |
 | | `zernio.account.disconnected` | An account was disconnected | **Toasts**, same reason |
+| `entity:connect_invite:<id>` | `connect_invite.updated` | A connect link moves on (CON-616): created, emailed, opened, a sign-in started, failed or connected, resent, extended, revoked, an email bounced | Invalidate every connect-link read (`['connectInvites']`) and the account surfaces — a link that connected brings its account, so Platform Settings shows it without a reload |
 | `zernio:sync` | `zernio.sync.ok` | The per-tenant sync worker finishes a pass | Invalidate posts/accounts — **but only if the summary says something changed**. `upserts=0 soft_deletes=0` invalidates nothing; it fires on a timer for the whole tenant, so left ungated it would refetch in every open tab forever |
 | | `zernio.sync.failed` | A sync pass failed | Invalidate; see also the planned `zernio.sync_failed` **notification** below — the two are different transports for the same fact, and only the notification survives a closed tab |
 
@@ -166,6 +167,9 @@ adding one is a coordinated change.
 | `assessment.completed` / `assessment.failed` | Resolution | A **manual** post quality assessment ends. Automatic runs (CON-438) write no inbox row | Initiator |
 | `connection.expiring_soon` | Exception | The expiry sweep finds a connection near its end | Owners (CON-219) |
 | `connection.action_required` | Exception | A connection needs reauthorisation | Owners (CON-219) |
+| `connect_invite.connected` | Resolution | A connect link the reader sent connected an account (CON-616). `data`: `platform`, `recipient_name` (empty when the link names nobody), `account_name`. Also **toasts** on arrival, and refreshes Sent links and the accounts | The link's creator |
+| `connect_invite.failed` | Resolution | A sign-in through the link failed for a reason its recipient can fix — `permission`, `no_targets`, `wrong_account` — at most once a day per link. `data` adds `code`; `account_name` is the account a reconnect renews | The link's creator |
+| `connect_invite.expired` | Resolution | The hourly sweep finds the link expired unused; once per expiry | The link's creator |
 | `entitlement.limit_approaching` / `entitlement.limit_reached` | Exception | A create pushes a capped resource over the warn threshold, or fills the cap (CON-295 §12). `dedupe_key = entitlement_limit:<feature>:<state>`, and the row expires after seven days — it is "you are running out", not a record | Owners |
 
 The limiter behind the entitlement pair is wired unconditionally at boot, so

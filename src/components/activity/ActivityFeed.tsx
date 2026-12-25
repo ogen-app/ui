@@ -549,6 +549,7 @@ function EntrySection({
       {...LIST_ROW_LINK}
       to={target.to}
       params={target.params}
+      search={target.search}
       hash={target.hash}
       className={className}
       // Opening what an entry points at *is* reading it. The click navigates

@@ -105,3 +105,21 @@ keep it accurate when these rules change.
   rebind the session and must not touch another tab. `POST …/:id/switch` is
   fire-and-forget — it only sets the account's default for the next fresh tab.
   See `docs/workspace-api.md` §3.
+
+- **A connect link is the owner's to send and anyone's to open** (CON-616,
+  CON-621). The owner side — the "who signs in" step in the connect modal,
+  Sent links, Ask owner — is drawn for owners only and its queries never fire
+  for a member, because every `/api/integrations/zernio/connect-invites` route
+  is `requireOwner`; a member's connect flow is the one that existed before.
+  The recipient's side is `/connect/$token` and its `choose` and `done` pages:
+  public, outside `_authenticated`, let through by `__root.tsx` and exempt from
+  the billing and setup redirects (`billingGate`'s `EXEMPT`), so a signed-in
+  visitor sees what a signed-out one does and is never joined to anything.
+  Their requests go through `services/api/publicConnect.ts`, **not** `apiJson`
+  — a 401, a 402 or a 403 there means nothing about a session the visitor may
+  never have had, and must not send them to log in, to `/plans` or into the
+  stale-workspace check. Every unusable link answers one 410, so the pages
+  have one "this link no longer works" page that names no one. Opened is
+  posted by the page once it has rendered, never by the preview read (chat
+  apps fetch links for their cards) and never with `?preview=1`.
+
