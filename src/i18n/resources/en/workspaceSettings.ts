@@ -210,6 +210,10 @@ export const workspaceSettings = {
       revoked: 'Revoked',
     },
     chooser: {
+      platformLabel: 'Platform',
+      platformPlaceholder: 'Choose a platform',
+      titleAny: 'Connect an account',
+      questionAny: 'Pick the platform, then who signs in.',
       question: 'Who signs in to {{platform}}?',
       selfTitle: 'I’ll sign in myself',
       selfBody: 'You sign in to {{platform}} now, in this window.',
@@ -220,10 +224,7 @@ export const workspaceSettings = {
     },
     form: {
       title: 'Send a {{platform}} link',
-      titleAny: 'Send a link',
       reconnectTitle: 'Ask the owner to reconnect',
-      platformLabel: 'Platform',
-      platformPlaceholder: 'Choose a platform',
       reconnectNote: 'They sign in, and this account is renewed, not added.',
       nameLabel: 'Their name',
       namePlaceholder: 'Anna Kim',
@@ -335,6 +336,8 @@ export const workspaceSettings = {
       generic: 'The sign-in didn’t finish',
     },
     errors: {
+      pendingExists:
+        'They already have a {{platform}} link that still works. Copy or resend that one instead.',
       limit: 'Your plan has no room for another account.',
       noteTooLong: 'The note is too long. Keep it under 500 characters.',
       accountGone: 'That account isn’t connected here anymore.',

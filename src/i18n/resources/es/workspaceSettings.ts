@@ -204,6 +204,10 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
       revoked: 'Revocado',
     },
     chooser: {
+      platformLabel: 'Plataforma',
+      platformPlaceholder: 'Elige una plataforma',
+      titleAny: 'Conectar una cuenta',
+      questionAny: 'Elige la plataforma y luego quién inicia sesión.',
       question: '¿Quién inicia sesión en {{platform}}?',
       selfTitle: 'Inicio sesión yo',
       selfBody: 'Inicias sesión en {{platform}} ahora, en esta ventana.',
@@ -214,10 +218,7 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
     },
     form: {
       title: 'Enviar un enlace de {{platform}}',
-      titleAny: 'Enviar un enlace',
       reconnectTitle: 'Pedir al propietario que vuelva a conectar',
-      platformLabel: 'Plataforma',
-      platformPlaceholder: 'Elige una plataforma',
       reconnectNote:
         'Inicia sesión y esta cuenta se renueva, no se añade otra.',
       nameLabel: 'Su nombre',
@@ -331,6 +332,8 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
       generic: 'El inicio de sesión no terminó',
     },
     errors: {
+      pendingExists:
+        'Ya tiene un enlace de {{platform}} que sigue funcionando. Copia o reenvía ese.',
       limit: 'Tu plan no tiene espacio para otra cuenta.',
       noteTooLong: 'La nota es demasiado larga. Que no pase de 500 caracteres.',
       accountGone: 'Esa cuenta ya no está conectada aquí.',

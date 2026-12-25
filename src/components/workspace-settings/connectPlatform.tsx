@@ -59,8 +59,13 @@ export function useConnectPlatform(): {
   choose: (view: PlatformView) => void
   /** A link that renews `account`, for whoever owns it to sign in. */
   askOwner: (view: PlatformView, account: PublisherAccount) => void
-  /** A link for a platform not yet picked — the Sent links card's action. */
-  sendLink: (draft?: SendLinkDraft) => void
+  /**
+   * Sent links' "Send a link": the chooser, with the platform picked on it
+   * first.
+   */
+  sendLink: () => void
+  /** "Link ready" for a link made elsewhere — Sent links' Send again. */
+  showReady: (created: CreatedConnectInvite) => void
   /** Render this somewhere in the section that calls `start`. */
   modal: ReactNode
 } {
@@ -109,8 +114,8 @@ export function useConnectPlatform(): {
   const askOwner = (view: PlatformView, account: PublisherAccount) =>
     setFlow({
       step: 'form',
+      view,
       draft: {
-        platform: view.info.zernioId,
         reconnect: {
           id: account.id,
           name: account.display_name || account.username,
@@ -119,11 +124,12 @@ export function useConnectPlatform(): {
       },
     })
 
-  const sendLink = (draft?: SendLinkDraft) =>
-    setFlow({
-      step: 'form',
-      draft: { ...draft, platform: draft?.platform ?? null },
-    })
+  const sendLink = () => setFlow({ step: 'choose', view: null })
+
+  const showReady = (created: CreatedConnectInvite) => {
+    const view = views.find((v) => v.info.zernioId === created.invite.platform)
+    if (view) setFlow({ step: 'ready', created, view })
+  }
 
   const close = () => setFlow(null)
 
@@ -151,18 +157,23 @@ export function useConnectPlatform(): {
     <ModalContainer
       isOpen
       onClose={close}
-      title={flowTitle(t, flow, views)}
+      title={flowTitle(t, flow)}
       size="default"
     >
       {flow.step === 'choose' ? (
         <WhoSignsIn
+          // A new chooser for a new pick: Back lands on the one it left.
+          key={flow.picked ?? 'fresh'}
           view={flow.view}
-          onSelf={() => start(flow.view)}
-          onLink={() =>
+          views={linkable}
+          initialPlatform={flow.picked}
+          onSelf={(view) => start(view)}
+          onLink={(view) =>
             setFlow({
               step: 'form',
-              draft: { platform: flow.view.info.zernioId },
-              back: flow.view,
+              view,
+              draft: {},
+              back: { view: flow.view, picked: view.info.zernioId },
             })
           }
           onCancel={close}
@@ -170,16 +181,23 @@ export function useConnectPlatform(): {
       ) : flow.step === 'form' ? (
         <InviteForm
           draft={flow.draft}
-          views={linkable}
+          view={flow.view}
           onBack={
             flow.back
-              ? () =>
-                  setFlow({ step: 'choose', view: flow.back as PlatformView })
+              ? () => {
+                  const back = flow.back as ChooserReturn
+                  // Back where it was: the platform picked, and the link.
+                  setFlow({
+                    step: 'choose',
+                    view: back.view,
+                    picked: back.picked,
+                  })
+                }
               : undefined
           }
           onCancel={close}
-          onCreated={(created, view) =>
-            setFlow({ step: 'ready', created, view })
+          onCreated={(created) =>
+            setFlow({ step: 'ready', created, view: flow.view })
           }
           onUpgrade={() => {
             close()
@@ -192,40 +210,39 @@ export function useConnectPlatform(): {
     </ModalContainer>
   ) : null
 
-  return { start, choose, askOwner, sendLink, modal }
+  return { start, choose, askOwner, sendLink, showReady, modal }
 }
 
-/** Send a link's starting point; Send again fills in the old link's recipient. */
-export type SendLinkDraft = Omit<InviteDraft, 'platform'> & {
-  platform?: string
-}
+/** The chooser a form came from, for its Back button. */
+type ChooserReturn = { view: PlatformView | null; picked?: string }
 
 /** Which link step the modal is on. */
 type InviteFlow =
-  | { step: 'choose'; view: PlatformView }
-  /** `back`: the platform whose chooser this came from, for the Back button. */
-  | { step: 'form'; draft: InviteDraft; back?: PlatformView }
+  /** `view` null: Send a link, which picks the platform on the chooser. */
+  | { step: 'choose'; view: PlatformView | null; picked?: string }
+  | {
+      step: 'form'
+      view: PlatformView
+      draft: InviteDraft
+      back?: ChooserReturn
+    }
   | { step: 'ready'; created: CreatedConnectInvite; view: PlatformView }
 
-function flowTitle(
-  t: TFunction,
-  flow: InviteFlow,
-  views: PlatformView[],
-): string {
+function flowTitle(t: TFunction, flow: InviteFlow): string {
   if (flow.step === 'choose') {
-    return t('workspaceSettings.connect.modalTitle', {
-      platform: flow.view.info.name,
-    })
+    return flow.view
+      ? t('workspaceSettings.connect.modalTitle', {
+          platform: flow.view.info.name,
+        })
+      : t('workspaceSettings.connectLinks.chooser.titleAny')
   }
   if (flow.step === 'ready')
     return t('workspaceSettings.connectLinks.ready.title')
   if (flow.draft.reconnect)
     return t('workspaceSettings.connectLinks.form.reconnectTitle')
-  const name = views.find((v) => v.info.zernioId === flow.draft.platform)?.info
-    .name
-  return name
-    ? t('workspaceSettings.connectLinks.form.title', { platform: name })
-    : t('workspaceSettings.connectLinks.form.titleAny')
+  return t('workspaceSettings.connectLinks.form.title', {
+    platform: flow.view.info.name,
+  })
 }
 
 /**
