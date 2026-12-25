@@ -10,6 +10,8 @@ export const common = {
   loading: 'Loading…',
   somethingWentWrong: 'Something went wrong.',
   opensInNewTab: 'Opens in a new tab',
+  /** A toast after something was put on the clipboard. */
+  copied: 'Copied',
   /** Leaving a settings page with edits its Save has not sent. */
   unsaved: {
     title: 'Leave without saving?',

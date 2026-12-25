@@ -141,6 +141,20 @@ const LIMIT_TYPE: Record<string, LimitState> = {
 export type NotificationCopyKey =
   | (typeof COPY_KEY)[keyof typeof COPY_KEY]
   | (typeof ENTITLEMENT_COPY_KEY)[keyof typeof ENTITLEMENT_COPY_KEY][LimitState]
+  | ConnectInviteCopyKey
+
+/**
+ * The connect-link sentences (CON-616), which `connectInviteCopy` picks
+ * between by what the row knows rather than by `type` alone.
+ */
+type ConnectInviteCopyKey =
+  | 'activity.notification.connectInviteConnected'
+  | 'activity.notification.connectInviteConnectedNoName'
+  | 'activity.notification.connectInviteConnectedNoAccount'
+  | 'activity.notification.connectInviteFailed'
+  | 'activity.notification.connectInviteFailedNoName'
+  | 'activity.notification.connectInviteExpired'
+  | 'activity.notification.connectInviteExpiredNoName'
 
 export type NotificationCopy = {
   /** Full catalogue key, ready for `t()`. */
@@ -182,6 +196,9 @@ export function notificationCopy(
 ): NotificationCopy | null {
   const limitState = LIMIT_TYPE[notification.type]
   if (limitState) return entitlementCopy(notification, limitState)
+  if (notification.type.startsWith('connect_invite.')) {
+    return connectInviteCopy(notification)
+  }
   const type = notification.type as keyof typeof COPY_KEY
   const key = COPY_KEY[type] as NotificationCopyKey | undefined
   if (!key) return null
@@ -225,6 +242,69 @@ function entitlementCopy(
       limit: bytes ? formatStorage(limit, String) : limit,
       current: bytes ? formatStorage(current, String) : current,
     },
+  }
+}
+
+/**
+ * What a connect link's notice says (CON-616) — to the owner who sent the
+ * link, about how it went.
+ *
+ * Each type has a sentence per what the row knows. The recipient's name is
+ * whatever the sender typed, so it may be empty, and the account's is empty
+ * when a link failed before reaching one: a sentence with a blank where a
+ * name should be is worse than the shorter one that leaves it out. A row
+ * with no platform takes the server's English, as any row missing what its
+ * sentence needs does.
+ */
+function connectInviteCopy(
+  notification: AppNotification,
+): NotificationCopy | null {
+  const data = notification.data ?? {}
+  const platform = data.platform
+  if (typeof platform !== 'string' || !platform) return null
+  const channel = channelName(platform)
+  const name =
+    typeof data.recipient_name === 'string' ? data.recipient_name : ''
+  const account = typeof data.account_name === 'string' ? data.account_name : ''
+  switch (notification.type) {
+    case 'connect_invite.connected':
+      if (!account) {
+        return {
+          key: 'activity.notification.connectInviteConnectedNoAccount',
+          vars: { channel },
+        }
+      }
+      return name
+        ? {
+            key: 'activity.notification.connectInviteConnected',
+            vars: { channel, name, account },
+          }
+        : {
+            key: 'activity.notification.connectInviteConnectedNoName',
+            vars: { channel, account },
+          }
+    case 'connect_invite.failed':
+      return name
+        ? {
+            key: 'activity.notification.connectInviteFailed',
+            vars: { channel, name },
+          }
+        : {
+            key: 'activity.notification.connectInviteFailedNoName',
+            vars: { channel },
+          }
+    case 'connect_invite.expired':
+      return name
+        ? {
+            key: 'activity.notification.connectInviteExpired',
+            vars: { channel, name },
+          }
+        : {
+            key: 'activity.notification.connectInviteExpiredNoName',
+            vars: { channel },
+          }
+    default:
+      return null
   }
 }
 
@@ -280,6 +360,8 @@ export function channelName(platform: string): string {
 export type NotificationTarget = {
   to: string
   params?: Record<string, string>
+  /** The page's own address for the thing — Settings' `?link=` (CON-616). */
+  search?: Record<string, string>
   /** A section of the page to land on, for a page that is a column of them. */
   hash?: string
 }
@@ -325,6 +407,12 @@ export function notificationTarget(
       // No route addresses one connection: they are a section of Workspace
       // Settings, which is where reconnecting happens anyway.
       return { to: '/workspace-settings' }
+    case 'connect_invite':
+      // A connect link's notice (CON-616): its details, over the Sent links
+      // card in Settings. Without an id, the card itself.
+      return id
+        ? { to: '/workspace-settings', search: { link: id } }
+        : { to: '/workspace-settings' }
     case 'plugin_connection':
       // Same page, the Integrations card — where the connection can be seen
       // and, if it was not wanted, disconnected.

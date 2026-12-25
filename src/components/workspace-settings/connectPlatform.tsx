@@ -12,6 +12,17 @@ import { ZernioError } from '@/types/integrations'
 import type { PlatformView } from '@/lib/platformDictionary'
 import { TelegramConnectDialog } from './TelegramConnectDialog'
 import { rememberConnectPlatform } from '@/lib/connectReturn'
+import { usePlatformViews } from '@/hooks/usePlatforms'
+import { useWorkspace } from '@/hooks/useWorkspaces'
+import { canManageWorkspace } from '@/types/workspace'
+import type { PublisherAccount } from '@/types/campaigns'
+import type { CreatedConnectInvite } from '@/types/connectInvites'
+import {
+  InviteForm,
+  LinkReady,
+  WhoSignsIn,
+  type InviteDraft,
+} from './ConnectInviteSteps'
 
 /**
  * The OAuth hand-off, owned in one place because two sections start it: the
@@ -40,14 +51,36 @@ import { rememberConnectPlatform } from '@/lib/connectReturn'
  */
 export function useConnectPlatform(): {
   start: (view: PlatformView, fix?: string | null) => void
+  /**
+   * A platform tile (CON-616): an owner is asked who signs in first — they
+   * can send the account's owner a link instead. A member, and Telegram,
+   * which has no sign-in to hand over, go straight to `start`.
+   */
+  choose: (view: PlatformView) => void
+  /** A link that renews `account`, for whoever owns it to sign in. */
+  askOwner: (view: PlatformView, account: PublisherAccount) => void
+  /** A link for a platform not yet picked — the Sent links card's action. */
+  sendLink: (draft?: SendLinkDraft) => void
   /** Render this somewhere in the section that calls `start`. */
   modal: ReactNode
 } {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
   const [connecting, setConnecting] = useState<PlatformView | null>(null)
   const [telegram, setTelegram] = useState<{ chat: string | null } | null>(null)
+  const [flow, setFlow] = useState<InviteFlow | null>(null)
   const connectLink = useCreateConnectLink()
+  const workspace = useWorkspace()
+  const owner = workspace ? canManageWorkspace(workspace.role) : false
+  const views = usePlatformViews()
+  // A link is a sign-in handed to someone else, so a platform with no
+  // sign-in — Telegram's bot — has none to hand.
+  const linkable = views.filter(
+    (v) => v.platform.connect_mode !== 'telegram_bot',
+  )
 
   const start = (view: PlatformView, fix?: string | null) => {
+    setFlow(null)
     if (view.platform.connect_mode === 'telegram_bot') {
       setTelegram({ chat: fix === undefined ? '' : fix })
       return
@@ -64,6 +97,35 @@ export function useConnectPlatform(): {
     })
     setConnecting(view)
   }
+
+  const choose = (view: PlatformView) => {
+    if (!owner || view.platform.connect_mode === 'telegram_bot') {
+      start(view)
+      return
+    }
+    setFlow({ step: 'choose', view })
+  }
+
+  const askOwner = (view: PlatformView, account: PublisherAccount) =>
+    setFlow({
+      step: 'form',
+      draft: {
+        platform: view.info.zernioId,
+        reconnect: {
+          id: account.id,
+          name: account.display_name || account.username,
+          avatarUrl: account.avatar_url,
+        },
+      },
+    })
+
+  const sendLink = (draft?: SendLinkDraft) =>
+    setFlow({
+      step: 'form',
+      draft: { ...draft, platform: draft?.platform ?? null },
+    })
+
+  const close = () => setFlow(null)
 
   const modal = connecting ? (
     <ConnectPlatformModal
@@ -85,9 +147,85 @@ export function useConnectPlatform(): {
       initialMode={telegram.chat === null ? 'private' : 'public'}
       onClose={() => setTelegram(null)}
     />
+  ) : flow ? (
+    <ModalContainer
+      isOpen
+      onClose={close}
+      title={flowTitle(t, flow, views)}
+      size="default"
+    >
+      {flow.step === 'choose' ? (
+        <WhoSignsIn
+          view={flow.view}
+          onSelf={() => start(flow.view)}
+          onLink={() =>
+            setFlow({
+              step: 'form',
+              draft: { platform: flow.view.info.zernioId },
+              back: flow.view,
+            })
+          }
+          onCancel={close}
+        />
+      ) : flow.step === 'form' ? (
+        <InviteForm
+          draft={flow.draft}
+          views={linkable}
+          onBack={
+            flow.back
+              ? () =>
+                  setFlow({ step: 'choose', view: flow.back as PlatformView })
+              : undefined
+          }
+          onCancel={close}
+          onCreated={(created, view) =>
+            setFlow({ step: 'ready', created, view })
+          }
+          onUpgrade={() => {
+            close()
+            void navigate({ to: '/plans' })
+          }}
+        />
+      ) : (
+        <LinkReady created={flow.created} view={flow.view} onDone={close} />
+      )}
+    </ModalContainer>
   ) : null
 
-  return { start, modal }
+  return { start, choose, askOwner, sendLink, modal }
+}
+
+/** Send a link's starting point; Send again fills in the old link's recipient. */
+export type SendLinkDraft = Omit<InviteDraft, 'platform'> & {
+  platform?: string
+}
+
+/** Which link step the modal is on. */
+type InviteFlow =
+  | { step: 'choose'; view: PlatformView }
+  /** `back`: the platform whose chooser this came from, for the Back button. */
+  | { step: 'form'; draft: InviteDraft; back?: PlatformView }
+  | { step: 'ready'; created: CreatedConnectInvite; view: PlatformView }
+
+function flowTitle(
+  t: TFunction,
+  flow: InviteFlow,
+  views: PlatformView[],
+): string {
+  if (flow.step === 'choose') {
+    return t('workspaceSettings.connect.modalTitle', {
+      platform: flow.view.info.name,
+    })
+  }
+  if (flow.step === 'ready')
+    return t('workspaceSettings.connectLinks.ready.title')
+  if (flow.draft.reconnect)
+    return t('workspaceSettings.connectLinks.form.reconnectTitle')
+  const name = views.find((v) => v.info.zernioId === flow.draft.platform)?.info
+    .name
+  return name
+    ? t('workspaceSettings.connectLinks.form.title', { platform: name })
+    : t('workspaceSettings.connectLinks.form.titleAny')
 }
 
 /**

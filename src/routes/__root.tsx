@@ -63,7 +63,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       // The marketing entry (`/signup?plan=pro`) is reached signed out by
       // definition; it stashes the plan and moves on (CON-328).
       location.pathname === '/signup' ||
-      location.pathname === '/signup/'
+      location.pathname === '/signup/' ||
+      // A connect link's pages (CON-616) are for whoever owns a social
+      // account, who has no Ogen login: the link's token is the credential.
+      location.pathname.startsWith('/connect/')
     const isServerDownRoute = location.pathname === SERVER_DOWN_PATH
 
     // CON-97: there is no instance-wide first-run setup anymore — onboarding is

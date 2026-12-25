@@ -4,12 +4,13 @@ import {
   ArrowSquareOutIcon,
   ArrowsClockwiseIcon,
   CheckIcon,
-  CopyIcon,
   InfoIcon,
   TelegramLogoIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
+import { ChoiceRow } from '@/components/ui/choice-row'
+import { CopyButton, CopyField } from '@/components/ui/copy-button'
 import { Input } from '@/components/ui/input'
 import { ModalContainer } from '@/components/ui/modal'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -155,7 +156,7 @@ export function TelegramConnectDialog({
           </Step>
           <Step n={2} title={t('telegram.connect.step2')}>
             <div role="radiogroup" className="flex flex-col gap-2">
-              <Choice
+              <ChoiceRow
                 selected={mode === 'public'}
                 onSelect={() => setMode('public')}
                 title={t('telegram.connect.publicTitle')}
@@ -173,8 +174,8 @@ export function TelegramConnectDialog({
                     bot={bot ?? ''}
                   />
                 )}
-              </Choice>
-              <Choice
+              </ChoiceRow>
+              <ChoiceRow
                 selected={mode === 'private'}
                 onSelect={() => setMode('private')}
                 title={t('telegram.connect.privateTitle')}
@@ -252,101 +253,20 @@ function Step({
 function BotChip({ bot }: { bot: string }) {
   const { t } = useTranslation()
   return (
-    <div className="flex items-center gap-3 bg-secondary px-3 py-2.5">
-      <TelegramLogoIcon
-        weight="fill"
-        className="size-8 shrink-0"
-        style={{ color: '#229ED9' }}
-        aria-hidden
-      />
-      <div className="min-w-0 flex-1">
-        <p className="font-mono text-sm font-medium">{bot}</p>
-        <p className="text-xs text-tertiary-foreground">
-          {t('telegram.connect.lookalike')}
-        </p>
-      </div>
-      <CopyButton
-        text={bot}
-        label={t('telegram.connect.copyBot')}
-        aria={t('telegram.connect.copyBotLabel')}
-      />
-    </div>
-  )
-}
-
-function CopyButton({
-  text,
-  label,
-  aria,
-}: {
-  text: string
-  label: string
-  aria?: string
-}) {
-  const { t } = useTranslation()
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      className="shrink-0"
-      aria-label={aria}
-      onClick={() => {
-        void navigator.clipboard
-          ?.writeText(text)
-          .then(() => toast.success(t('telegram.connect.copied')))
-      }}
-    >
-      <CopyIcon />
-      <span>{label}</span>
-    </Button>
-  )
-}
-
-/** One of the two ways to name the chat, as a radio row. */
-function Choice({
-  selected,
-  onSelect,
-  title,
-  body,
-  children,
-}: {
-  selected: boolean
-  onSelect: () => void
-  title: string
-  body: string
-  children?: ReactNode
-}) {
-  return (
-    <div
-      className={cn(
-        'flex flex-col gap-3 rounded-md border px-4 py-3',
-        selected ? 'border-accent bg-secondary' : 'border-border bg-primary',
-      )}
-    >
-      <button
-        type="button"
-        role="radio"
-        aria-checked={selected}
-        onClick={onSelect}
-        className="flex cursor-pointer items-start gap-3 text-left"
-      >
-        <span
+    <CopyField
+      icon={
+        <TelegramLogoIcon
+          weight="fill"
+          className="size-8 shrink-0"
+          style={{ color: '#229ED9' }}
           aria-hidden
-          className={cn(
-            'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border',
-            selected ? 'border-foreground' : 'border-quaternary',
-          )}
-        >
-          {selected && <span className="size-2 rounded-full bg-foreground" />}
-        </span>
-        <span className="min-w-0">
-          <span className="block text-sm font-medium">{title}</span>
-          <span className="block text-xs text-tertiary-foreground">{body}</span>
-        </span>
-      </button>
-      {children}
-    </div>
+        />
+      }
+      value={bot}
+      note={t('telegram.connect.lookalike')}
+      copyLabel={t('telegram.connect.copyBot')}
+      copyAria={t('telegram.connect.copyBotLabel')}
+    />
   )
 }
 

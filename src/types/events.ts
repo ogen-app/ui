@@ -51,6 +51,8 @@ export type EventSubject =
   | { kind: 'plan' }
   /** `entity:brand_distill:<id>` — one brand read (CON-399). */
   | { kind: 'brandDistill'; id: string }
+  /** `entity:connect_invite:<id>` — one connect link (CON-616). */
+  | { kind: 'connectInvite'; id: string }
   | { kind: 'unknown'; topic: string }
 
 /**

@@ -23,6 +23,11 @@ import type { WorkspacePlan } from '@/types/entitlements'
  * outage page, the marketing entry and the flags panel answer before there is
  * a workspace to speak of. Each is also on the server's allowlist, or makes no
  * workspace-scoped request at all.
+ *
+ * `/connect` is a connect link's public pages (CON-616): whoever opens one is
+ * there for someone else's workspace, so a signed-in visitor's own plan or
+ * setup has no business redirecting them. The setup redirect reads this list
+ * too.
  */
 const EXEMPT = [
   '/plans',
@@ -32,6 +37,7 @@ const EXEMPT = [
   '/signup',
   '/server-unavailable',
   '/flags',
+  '/connect',
 ] as const
 
 export function isGateExempt(pathname: string): boolean {

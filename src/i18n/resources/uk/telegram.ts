@@ -21,7 +21,6 @@ export const telegram: UkrainianTranslation['telegram'] = {
     retry: 'Повторити',
     copyBot: 'Копіювати',
     copyBotLabel: 'Скопіювати ім’я користувача бота',
-    copied: 'Скопійовано',
     openTelegram: 'Відкрити Telegram',
     step2: 'Підкажіть Ogen, який це чат',
     publicTitle: 'Має публічне @ім’я',

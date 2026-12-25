@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CaretLeftIcon } from '@phosphor-icons/react'
-import { AccountAvatar } from '@/components/ui/account-avatar'
 import { Button } from '@/components/ui/button'
 import { PageContainer } from '@/components/page-primitives/PageContainer'
 import { PageHeader } from '@/components/page-primitives/PageHeader'
@@ -11,15 +9,9 @@ import { Card } from '@/components/ui/card'
 import { Spinner } from '@/components/ui/spinner'
 import { usePendingConnection, useSelectPendingTarget } from '@/hooks/useZernio'
 import { getPlatformByZernioId } from '@/lib/platformDictionary'
-import {
-  ZernioError,
-  type ConnectReturn,
-  type ConnectTarget,
-} from '@/types/integrations'
-import { cn } from '@/lib'
-import { isSecretBoard } from '@/lib/pinterest'
-import { BoardMark } from '@/components/pinterest/BoardPicker'
+import { ZernioError, type ConnectReturn } from '@/types/integrations'
 import { connectErrorMessage } from './connectPlatform'
+import { ConnectTargetList } from './ConnectTargetList'
 
 /**
  * Which page or profile to connect (CON-217).
@@ -153,27 +145,13 @@ export function ConnectPicker({
                   platform: platformName,
                 })}
               </legend>
-              <ul className="flex flex-col gap-2">
-                {data.options.map((option) => (
-                  <li key={option.id} className="min-w-0">
-                    {option.kind === 'board' ? (
-                      <BoardTargetRow
-                        target={option}
-                        selected={chosen === option.id}
-                        onSelect={() => setChosen(option.id)}
-                      />
-                    ) : (
-                      <TargetRow
-                        target={option}
-                        platformName={platformName}
-                        platform={platform}
-                        selected={chosen === option.id}
-                        onSelect={() => setChosen(option.id)}
-                      />
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <ConnectTargetList
+                options={data.options}
+                platform={platform}
+                platformName={platformName}
+                chosen={chosen}
+                onChoose={setChosen}
+              />
             </fieldset>
 
             {select.isError && (
@@ -213,127 +191,6 @@ export function ConnectPicker({
 
 /** Where the picker goes back to: Settings, or setup after signup. */
 type Back = '/workspace-settings' | '/onboarding'
-
-/**
- * One selectable target.
- *
- * A native radio, visually hidden but doing all the work: arrow-key movement
- * within the group, one tab stop for the whole set, and the checked state
- * announced without a single aria attribute of our own. The row is the label,
- * so the entire card is the click target rather than a dot beside it.
- */
-function TargetRow({
-  target,
-  platform,
-  platformName,
-  selected,
-  onSelect,
-}: {
-  target: ConnectTarget
-  platform: ReturnType<typeof getPlatformByZernioId>
-  platformName: string
-  selected: boolean
-  onSelect: () => void
-}) {
-  const { t } = useTranslation()
-  const kind = kindLabel(target.kind, t)
-  return (
-    <label className="block min-w-0 cursor-pointer">
-      <input
-        type="radio"
-        name="connect-target"
-        value={target.id}
-        checked={selected}
-        onChange={onSelect}
-        className="peer sr-only"
-      />
-      <div
-        className={cn(
-          'flex items-center gap-3 rounded-md border border-border bg-primary px-4 py-3 min-w-0',
-          'transition-colors hover:bg-secondary',
-          'peer-checked:border-accent peer-checked:bg-secondary',
-          'peer-focus-visible:outline-2 peer-focus-visible:outline-ring',
-        )}
-      >
-        <AccountAvatar
-          src={target.avatarUrl}
-          name={target.name}
-          platform={platform}
-          size="md"
-        />
-        <div className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-medium">{target.name}</span>
-          <span className="flex min-w-0 items-center gap-2 text-xs text-tertiary-foreground">
-            {kind && (
-              <span className="shrink-0 rounded-sm bg-tertiary px-1.5 py-0.5">
-                {kind}
-              </span>
-            )}
-            {target.username && (
-              <span className="truncate">@{target.username}</span>
-            )}
-          </span>
-        </div>
-        <span className="sr-only">{platformName}</span>
-      </div>
-    </label>
-  )
-}
-
-/**
- * One of the account's boards: its letter, its name, and who can see it —
- * a secret board tagged, as Pinterest marks one. The radio is the row's own,
- * as on `TargetRow`.
- */
-function BoardTargetRow({
-  target,
-  selected,
-  onSelect,
-}: {
-  target: ConnectTarget
-  selected: boolean
-  onSelect: () => void
-}) {
-  const { t } = useTranslation()
-  const secret = isSecretBoard(target.privacy)
-  return (
-    <label className="block min-w-0 cursor-pointer">
-      <input
-        type="radio"
-        name="connect-target"
-        value={target.id}
-        checked={selected}
-        onChange={onSelect}
-        className="peer sr-only"
-      />
-      <div
-        className={cn(
-          'flex items-center gap-3 rounded-md border border-border bg-primary px-4 py-3 min-w-0',
-          'transition-colors hover:bg-secondary',
-          'peer-checked:border-accent peer-checked:bg-secondary',
-          'peer-focus-visible:outline-2 peer-focus-visible:outline-ring',
-        )}
-      >
-        <BoardMark name={target.name} className="size-8 text-sm" />
-        <div className="flex min-w-0 flex-col">
-          <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-sm font-medium">{target.name}</span>
-            {secret && (
-              <span className="shrink-0 rounded-sm bg-tertiary px-1.5 py-0.5 text-xs text-tertiary-foreground">
-                {t('pinterest.connect.secret')}
-              </span>
-            )}
-          </span>
-          <span className="truncate text-xs text-tertiary-foreground">
-            {secret
-              ? t('pinterest.connect.secretLine')
-              : target.description?.trim() || t('pinterest.connect.public')}
-          </span>
-        </div>
-      </div>
-    </label>
-  )
-}
 
 /**
  * Whether the connection is simply no longer there.
@@ -425,23 +282,4 @@ function PickerFrame({
       </div>
     </PageContainer>
   )
-}
-
-/**
- * `kind` in words. Absent when the backend couldn't classify the target — a
- * missing badge says less than a wrong one.
- */
-function kindLabel(kind: ConnectTarget['kind'], t: TFunction): string | null {
-  switch (kind) {
-    case 'organization':
-      return t('workspaceSettings.connect.picker.kind.organization')
-    case 'page':
-      return t('workspaceSettings.connect.picker.kind.page')
-    case 'personal':
-      return t('workspaceSettings.connect.picker.kind.personal')
-    case 'board':
-      return null
-    default:
-      return null
-  }
 }

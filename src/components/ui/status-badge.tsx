@@ -44,3 +44,23 @@ export function StatusBadge({ label, tone, className }: Props) {
     </span>
   )
 }
+
+/** The badge's dot alone — a timeline's marks, where the words are beside it. */
+export function StatusDot({
+  tone,
+  className,
+}: {
+  tone: StatusTone
+  className?: string
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'size-1.5 rounded-full shrink-0',
+        TONE_DOT[tone],
+        className,
+      )}
+    />
+  )
+}

@@ -1,0 +1,357 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '@/test/renderWithProviders'
+import { getPlatformByZernioId } from '@/lib/platformDictionary'
+import { ApiError, EntitlementError } from '@/services/api/errors'
+import type { ConnectInvite } from '@/types/connectInvites'
+import type { PublisherAccount } from '@/types/campaigns'
+import { useConnectPlatform } from './connectPlatform'
+
+/**
+ * The connect modal's link steps (CON-616): who signs in, the link's form and
+ * the link once made — reached the way a tile, Ask owner and the Sent links
+ * card reach them.
+ */
+
+const { role, mutateConnect, api, connectedVia } = vi.hoisted(() => ({
+  role: { current: 'owner' as 'owner' | 'member' },
+  mutateConnect: vi.fn(),
+  api: {
+    create: vi.fn(),
+    list: vi.fn(),
+    resend: vi.fn(),
+  },
+  connectedVia: { current: null as unknown },
+}))
+
+vi.mock('@/hooks/useWorkspaces', () => ({
+  useWorkspace: () => ({ id: 'ws1', name: 'Lumen Studio', role: role.current }),
+}))
+
+const linkedin = {
+  platform: { id: 'pf-li', connect_mode: 'oauth' },
+  info: getPlatformByZernioId('linkedin')!,
+  allowed: [],
+  publishers: [],
+  connectedPublishers: [],
+}
+
+vi.mock('@/hooks/usePlatforms', () => ({
+  usePlatformViews: () => [linkedin],
+}))
+
+vi.mock('@/hooks/useZernio', () => ({
+  useCreateConnectLink: () => ({
+    mutate: mutateConnect,
+    reset: () => {},
+    error: null,
+    isPending: true,
+  }),
+  useZernioAccounts: () => ({
+    data: {
+      accounts: [
+        {
+          id: 'acc1',
+          platform: 'linkedin',
+          username: 'lumen',
+          displayName: 'Lumen Studio',
+          avatarUrl: '',
+          isActive: false,
+          connectedAt: '',
+          lastSyncedAt: '',
+          connectedVia: connectedVia.current,
+        },
+      ],
+    },
+  }),
+}))
+
+vi.mock('@/services/api/connectInvites', async (importActual) => ({
+  ...(await importActual<typeof import('@/services/api/connectInvites')>()),
+  createConnectInvite: api.create,
+  listConnectInvites: api.list,
+  resendConnectInvite: api.resend,
+}))
+
+const account: PublisherAccount = {
+  id: 'acc1',
+  username: 'lumen',
+  display_name: 'Lumen Studio',
+  avatar_url: '',
+  is_active: false,
+  connected_at: '',
+}
+
+function invite(over: Partial<ConnectInvite> = {}): ConnectInvite {
+  return {
+    id: 'inv1',
+    platform: 'linkedin',
+    kind: 'connect',
+    reconnectAccount: null,
+    recipientName: 'Anna Kim',
+    recipientEmail: 'anna@example.com',
+    note: '',
+    status: 'pending',
+    lastErrorCode: '',
+    emailStatus: 'sent',
+    createdBy: { id: 'u1', name: 'Dana Reyes' },
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+    openedAt: null,
+    usedAt: null,
+    account: null,
+    ...over,
+  }
+}
+
+function Harness() {
+  const { choose, askOwner, sendLink, modal } = useConnectPlatform()
+  return (
+    <>
+      <button type="button" onClick={() => choose(linkedin as never)}>
+        tile
+      </button>
+      <button
+        type="button"
+        onClick={() => askOwner(linkedin as never, account)}
+      >
+        ask
+      </button>
+      <button type="button" onClick={() => sendLink()}>
+        send
+      </button>
+      {modal}
+    </>
+  )
+}
+
+async function toForm() {
+  await renderWithProviders(<Harness />)
+  fireEvent.click(screen.getByText('tile'))
+  fireEvent.click(screen.getByText('Send a link to the account’s owner'))
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+}
+
+beforeEach(() => {
+  role.current = 'owner'
+  connectedVia.current = null
+  api.list.mockResolvedValue([])
+})
+
+afterEach(() => {
+  vi.clearAllMocks()
+})
+
+describe('who signs in', () => {
+  it('asks an owner first', async () => {
+    await renderWithProviders(<Harness />)
+    fireEvent.click(screen.getByText('tile'))
+    expect(screen.getByText('Who signs in to LinkedIn?')).toBeTruthy()
+    expect(mutateConnect).not.toHaveBeenCalled()
+  })
+
+  it('runs today’s flow unchanged for “I’ll sign in myself”', async () => {
+    await renderWithProviders(<Harness />)
+    fireEvent.click(screen.getByText('tile'))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(mutateConnect).toHaveBeenCalledWith('linkedin', expect.anything())
+  })
+
+  it('never asks a member', async () => {
+    role.current = 'member'
+    await renderWithProviders(<Harness />)
+    fireEvent.click(screen.getByText('tile'))
+    expect(screen.queryByText('Who signs in to LinkedIn?')).toBeNull()
+    expect(mutateConnect).toHaveBeenCalledWith('linkedin', expect.anything())
+  })
+})
+
+describe('the link’s form', () => {
+  it('says it will email the link once there is an address', async () => {
+    await toForm()
+    expect(screen.getByRole('button', { name: 'Create link' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Their email'), {
+      target: { value: 'anna@example.com' },
+    })
+    expect(
+      screen.getByRole('button', { name: 'Create and email link' }),
+    ).toBeTruthy()
+  })
+
+  it('goes back to the chooser', async () => {
+    await toForm()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByText('Who signs in to LinkedIn?')).toBeTruthy()
+  })
+
+  it('offers to resend or replace the recipient’s live link', async () => {
+    api.list.mockResolvedValue([
+      invite({
+        id: 'inv0',
+        createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      }),
+    ])
+    api.create
+      .mockRejectedValueOnce(
+        new ApiError(409, 'pending_invite_exists', undefined, {
+          error: 'pending_invite_exists',
+          inviteId: 'inv0',
+        }),
+      )
+      .mockResolvedValueOnce({
+        invite: invite(),
+        url: 'https://app.test/connect/tok',
+      })
+    await toForm()
+    fireEvent.change(screen.getByLabelText('Their name'), {
+      target: { value: 'Anna' },
+    })
+    fireEvent.change(screen.getByLabelText('Their email'), {
+      target: { value: 'anna@example.com' },
+    })
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create and email link' }),
+    )
+    expect(
+      await screen.findByText(
+        'Anna already has a LinkedIn link from 2 days ago.',
+      ),
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Create a new one' }))
+    await waitFor(() =>
+      expect(api.create).toHaveBeenLastCalledWith(
+        expect.objectContaining({ replace: true }),
+      ),
+    )
+    expect(await screen.findByText('Link ready')).toBeTruthy()
+  })
+
+  it('sends the live link again instead, when asked', async () => {
+    api.create.mockRejectedValueOnce(
+      new ApiError(409, 'pending_invite_exists', undefined, {
+        error: 'pending_invite_exists',
+        inviteId: 'inv0',
+      }),
+    )
+    api.resend.mockResolvedValue(undefined)
+    await toForm()
+    fireEvent.change(screen.getByLabelText('Their email'), {
+      target: { value: 'anna@example.com' },
+    })
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create and email link' }),
+    )
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Send that one again' }),
+    )
+    await waitFor(() => expect(api.resend).toHaveBeenCalledWith('inv0'))
+  })
+
+  it('answers the plan’s refusal with the upgrade', async () => {
+    api.create.mockRejectedValueOnce(
+      new EntitlementError(402, 'limit', {
+        reason: 'limit',
+        feature: 'connected_accounts',
+        limit: 3,
+        current: 3,
+      }),
+    )
+    await toForm()
+    fireEvent.click(screen.getByRole('button', { name: 'Create link' }))
+    expect(await screen.findByText("You've reached your limit")).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Upgrade' })).toBeTruthy()
+  })
+
+  it('keeps an address that isn’t one off the wire', async () => {
+    await toForm()
+    fireEvent.change(screen.getByLabelText('Their email'), {
+      target: { value: 'anna' },
+    })
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create and email link' }),
+    )
+    expect(
+      screen.getByText('Enter a valid email address, or leave it empty.'),
+    ).toBeTruthy()
+    expect(api.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('the link, made', () => {
+  it('shows where it went and copies it', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText } })
+    api.create.mockResolvedValue({
+      invite: invite(),
+      url: 'https://app.test/connect/tok',
+    })
+    await toForm()
+    fireEvent.change(screen.getByLabelText('Their email'), {
+      target: { value: 'anna@example.com' },
+    })
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create and email link' }),
+    )
+    expect(await screen.findByText('Emailed to anna@example.com.')).toBeTruthy()
+    expect(screen.getByText('https://app.test/connect/tok')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy the link' }))
+    expect(writeText).toHaveBeenCalledWith('https://app.test/connect/tok')
+    expect(
+      screen.getByRole('link', { name: /See their page/ }).getAttribute('href'),
+    ).toBe('https://app.test/connect/tok?preview=1')
+  })
+})
+
+describe('Ask owner', () => {
+  it('fills in who connected the account, and renews it', async () => {
+    connectedVia.current = {
+      inviteId: 'inv-old',
+      recipientName: 'Anna Kim',
+      recipientEmail: 'anna@example.com',
+      connectedAt: '2026-11-12T10:00:00Z',
+    }
+    api.create.mockResolvedValue({
+      invite: invite({ kind: 'reconnect' }),
+      url: 'https://app.test/connect/tok',
+    })
+    await renderWithProviders(<Harness />)
+    fireEvent.click(screen.getByText('ask'))
+    expect(screen.getByText('Ask the owner to reconnect')).toBeTruthy()
+    expect(
+      screen.getByText('They sign in, and this account is renewed, not added.'),
+    ).toBeTruthy()
+    expect(
+      (screen.getByLabelText('Their name') as HTMLInputElement).value,
+    ).toBe('Anna Kim')
+    expect(
+      screen.getByText(
+        'Filled in from the link Anna Kim used to connect it on Nov 12.',
+      ),
+    ).toBeTruthy()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create and email link' }),
+    )
+    await waitFor(() =>
+      expect(api.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          platform: 'linkedin',
+          reconnectAccountId: 'acc1',
+          recipientEmail: 'anna@example.com',
+        }),
+      ),
+    )
+  })
+})
+
+describe('Send a link', () => {
+  it('asks for the platform first', async () => {
+    await renderWithProviders(<Harness />)
+    fireEvent.click(screen.getByText('send'))
+    expect(screen.getByText('Platform')).toBeTruthy()
+    expect(
+      screen
+        .getByRole('button', { name: 'Create link' })
+        .hasAttribute('disabled'),
+    ).toBe(true)
+  })
+})

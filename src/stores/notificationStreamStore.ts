@@ -2,6 +2,12 @@ import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 import { postKey } from '@/hooks/usePost'
 import { FEEDBACK_KEY } from '@/hooks/useFeedback'
+import { CONNECT_INVITES_KEY } from '@/hooks/useConnectInvites'
+import { PLATFORMS_KEY } from '@/hooks/usePlatforms'
+import { ZERNIO_ACCOUNTS_KEY } from '@/hooks/useZernio'
+import { i18next } from '@/i18n'
+import { channelName } from '@/lib/notifications'
+import { toast } from '@/stores/toastStore'
 import { queryClient } from '@/lib/queryClient'
 import {
   cachedNotifications,
@@ -12,6 +18,7 @@ import {
 import { createStreamConnection } from '@/lib/streamConnection'
 import type { StreamConnectionStatus } from '@/lib/streamConnection'
 import { streamNotifications } from '@/services/api/notifications'
+import type { AppNotification } from '@/types/notifications'
 
 /**
  * The single connection to `GET /api/notifications/stream` (CON-242).
@@ -56,7 +63,7 @@ const connection = createStreamConnection({
           // workspace's row in the new workspace's cache. Same guard as the
           // events stream.
           if (signal.aborted) return
-          landLiveNotification(queryClient, notification)
+          const isNew = landLiveNotification(queryClient, notification)
           // The one row that is also news about an open screen: the post's
           // first comment failed (CON-360), and its editor would otherwise
           // keep saying "posting in ~1 min" until the next poll.
@@ -73,6 +80,20 @@ const connection = createStreamConnection({
           // the menu's count, the list's dots and an open item follow it.
           if (notification.type.startsWith('feedback.')) {
             void queryClient.invalidateQueries({ queryKey: FEEDBACK_KEY })
+          }
+          // A connect link this owner sent changed (CON-616). Sent links
+          // follow it, and a link that connected brings its account.
+          if (notification.type.startsWith('connect_invite.')) {
+            void queryClient.invalidateQueries({
+              queryKey: CONNECT_INVITES_KEY,
+            })
+          }
+          if (notification.type === 'connect_invite.connected') {
+            void queryClient.invalidateQueries({
+              queryKey: ZERNIO_ACCOUNTS_KEY,
+            })
+            void queryClient.invalidateQueries({ queryKey: PLATFORMS_KEY })
+            if (isNew && !notification.read_at) announceConnected(notification)
           }
         },
         onActivity: hooks.activity,
@@ -100,6 +121,33 @@ const connection = createStreamConnection({
     if (reconnected) reconcile()
   },
 })
+
+/**
+ * The toast for a connect link that connected (CON-616): the one notice an
+ * owner may be sitting in the app waiting for. Only for a frame that is news
+ * — a replayed one is a row in Activity, not a moment.
+ */
+function announceConnected(notification: AppNotification): void {
+  const data = notification.data ?? {}
+  const account = typeof data.account_name === 'string' ? data.account_name : ''
+  const name =
+    typeof data.recipient_name === 'string' ? data.recipient_name : ''
+  const platform =
+    typeof data.platform === 'string' && data.platform
+      ? channelName(data.platform)
+      : ''
+  const key = 'workspaceSettings.connectLinks.toast'
+  toast.success(
+    account
+      ? i18next.t(`${key}.connectedTitle`, { account })
+      : i18next.t(`${key}.connectedTitleNoAccount`),
+    {
+      description: name
+        ? i18next.t(`${key}.connectedBody`, { name, platform })
+        : i18next.t(`${key}.connectedBodyNoName`, { platform }),
+    },
+  )
+}
 
 /** The highest `seq` this client has been shown, or nothing. */
 function cursor(): number | null {

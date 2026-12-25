@@ -256,3 +256,57 @@ describe('what the UI is told', () => {
     expect(store.useNotificationStreamStore.getState().status).toBe('idle')
   })
 })
+
+describe('a connect link that connected (CON-616)', () => {
+  const connected = (over: Partial<AppNotification> = {}) =>
+    row({
+      id: 'ci',
+      seq: 9,
+      level: 'success',
+      type: 'connect_invite.connected',
+      entity_type: 'connect_invite',
+      entity_id: 'inv1',
+      data: {
+        platform: 'linkedin',
+        recipient_name: 'Anna Kim',
+        account_name: 'Lumen Studio',
+      },
+      ...over,
+    })
+
+  it('says so, and refreshes the links and the accounts', async () => {
+    const { queryClient, store } = await load()
+    const { useToastStore } = await import('@/stores/toastStore')
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const release = store.subscribeToNotifications()
+    calls[0].handlers.onOpen?.()
+
+    calls[0].handlers.onNotification(connected())
+
+    const toasts = useToastStore.getState().toasts
+    const toast = toasts[toasts.length - 1]
+    expect(toast?.title).toBe('Lumen Studio is connected')
+    expect(toast?.description).toBe(
+      'Anna Kim used your LinkedIn link. You’ll find it under Platform Settings.',
+    )
+    const keys = spy.mock.calls.map(([f]) => f?.queryKey)
+    expect(keys).toContainEqual(['connectInvites'])
+    expect(keys).toContainEqual(['zernio', 'accounts'])
+    expect(keys).toContainEqual(['platforms'])
+    release()
+  })
+
+  it('does not say it twice for a row it has already shown', async () => {
+    const { store } = await load()
+    const { useToastStore } = await import('@/stores/toastStore')
+    const release = store.subscribeToNotifications()
+    calls[0].handlers.onOpen?.()
+
+    calls[0].handlers.onNotification(connected())
+    const shown = useToastStore.getState().toasts.length
+    calls[0].handlers.onNotification(connected())
+
+    expect(useToastStore.getState().toasts.length).toBe(shown)
+    release()
+  })
+})

@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { useTranslation } from 'react-i18next'
 import { PageContainer } from '@/components/page-primitives/PageContainer'
@@ -17,6 +17,7 @@ import { PlanSection } from '@/components/workspace-settings/PlanSection'
 import { PeopleSection } from '@/components/workspace-settings/PeopleSection'
 import { PlatformsSection } from '@/components/workspace-settings/PlatformsSection'
 import { ConnectPlatformsSection } from '@/components/workspace-settings/ConnectPlatformsSection'
+import { ConnectInvitesSection } from '@/components/workspace-settings/ConnectInvitesSection'
 import { ConnectLanding } from '@/components/workspace-settings/ConnectLanding'
 import { IntegrationsSection } from '@/components/workspace-settings/IntegrationsSection'
 import { DeleteWorkspaceCard } from '@/components/workspace-settings/DeleteWorkspaceCard'
@@ -47,6 +48,21 @@ const workspaceSettingsSearchSchema = z.object({
   platform: z.string().optional(),
   /** A platform slug to connect a new account on (CON-464): its tile. */
   connect: z.string().optional(),
+  /**
+   * An account to ask its owner to reconnect (CON-616): the expiry email's
+   * second button. Opens the link's form for it, then lets go of the param.
+   */
+  ask_owner: z.string().optional(),
+  /**
+   * A connect link to open the details of (CON-616) — where a link's
+   * notification points. Let go of once the details close.
+   */
+  link: z.string().optional(),
+  /**
+   * An account to point at without asking anything (CON-616): Sent links'
+   * View account. Unlike `reconnect`, a broken one is not offered a reconnect.
+   */
+  account: z.string().optional(),
 })
 
 export const Route = createFileRoute('/_authenticated/workspace-settings/')({
@@ -64,12 +80,26 @@ function WorkspaceSettings() {
     reconnect,
     platform,
     connect,
+    ask_owner: askOwner,
+    link,
+    account,
   } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
+  // The two params that open a dialog are read once: left in the address they
+  // would open it again on every reload.
+  const letGo = (key: 'ask_owner' | 'link') =>
+    void navigate({
+      search: (prev) => ({ ...prev, [key]: undefined }),
+      replace: true,
+    })
   const platforms = usePlatforms()
   const { isError } = platforms
   const views = usePlatformViews()
-  const reconnecting =
-    reconnect || platform ? { accountId: reconnect, platform } : undefined
+  const reconnecting = account
+    ? { accountId: account, quiet: true }
+    : reconnect || platform
+      ? { accountId: reconnect, platform }
+      : undefined
   // A reconnect whose account — or whole platform — isn't connected here
   // lands on that platform's tile instead of on nothing (CON-480).
   const unfound =
@@ -128,8 +158,24 @@ function WorkspaceSettings() {
                     Switch button in the card below. */}
                 <WorkspaceSection />
                 <PeopleSection />
-                <PlatformsSection focus={reconnecting} />
+                <PlatformsSection
+                  focus={reconnecting}
+                  askOwner={askOwner}
+                  onAskOwnerOpened={() => letGo('ask_owner')}
+                />
                 <ConnectPlatformsSection focus={connect ?? unfound} />
+                {/* Under the tiles that send them: a link is another way of
+                    connecting, and this is where they are followed up. */}
+                <ConnectInvitesSection
+                  openLink={link}
+                  onLinkClosed={() => letGo('link')}
+                  onViewAccount={(id) =>
+                    void navigate({
+                      search: { account: id },
+                      replace: true,
+                    })
+                  }
+                />
                 <IntegrationsSection />
                 <DeleteWorkspaceCard />
               </PageColumns>

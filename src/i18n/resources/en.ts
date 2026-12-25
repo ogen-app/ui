@@ -75,6 +75,7 @@ import { postTo } from './en/postTo'
 import { feedback } from './en/feedback'
 import { languagePicker } from './en/languagePicker'
 import { postLanguage } from './en/postLanguage'
+import { connectLink } from './en/connectLink'
 
 export const en = {
   common,
@@ -121,6 +122,7 @@ export const en = {
   feedback,
   languagePicker,
   postLanguage,
+  connectLink,
 }
 
 export type Translation = typeof en

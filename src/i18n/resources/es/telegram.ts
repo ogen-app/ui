@@ -21,7 +21,6 @@ export const telegram: Translation['telegram'] = {
     retry: 'Reintentar',
     copyBot: 'Copiar',
     copyBotLabel: 'Copiar el nombre de usuario del bot',
-    copied: 'Copiado',
     openTelegram: 'Abrir Telegram',
     step2: 'Indica a Ogen qué chat es',
     publicTitle: 'Tiene un @usuario público',

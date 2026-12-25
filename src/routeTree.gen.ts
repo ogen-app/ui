@@ -51,6 +51,7 @@ import { Route as AuthLogoutIndexRouteImport } from './routes/auth/logout/index'
 import { Route as AuthRegisterIndexRouteImport } from './routes/auth/register/index'
 import { Route as AuthResetIndexRouteImport } from './routes/auth/reset/index'
 import { Route as AuthSecureAccountIndexRouteImport } from './routes/auth/secure-account/index'
+import { Route as ConnectTokenIndexRouteImport } from './routes/connect/$token/index'
 import { Route as AuthenticatedCalendarAnchorViewRouteImport } from './routes/_authenticated/calendar/$anchor/$view'
 import { Route as AuthenticatedCampaignsCampaignIdIndexRouteImport } from './routes/_authenticated/campaigns/$campaignId/index'
 import { Route as AuthenticatedCampaignsCampaignIdActivityRouteImport } from './routes/_authenticated/campaigns/$campaignId/activity'
@@ -67,6 +68,8 @@ import { Route as AuthenticatedFoundationSeriesSeriesIdRouteImport } from './rou
 import { Route as AuthenticatedFoundationVoicesVoiceIdRouteImport } from './routes/_authenticated/foundation_/voices/$voiceId'
 import { Route as AuthenticatedWorkspaceSettingsConnectConnectionIdRouteImport } from './routes/_authenticated/workspace-settings/connect.$connectionId'
 import { Route as AuthRegisterGoogleIndexRouteImport } from './routes/auth/register/google/index'
+import { Route as ConnectTokenChooseIndexRouteImport } from './routes/connect/$token/choose/index'
+import { Route as ConnectTokenDoneIndexRouteImport } from './routes/connect/$token/done/index'
 import { Route as IntegrationsFigmaConnectIndexRouteImport } from './routes/integrations/figma/connect/index'
 import { Route as AuthenticatedCampaignsCampaignIdCalendarIndexRouteImport } from './routes/_authenticated/campaigns/$campaignId/calendar/index'
 import { Route as AuthenticatedCampaignsCampaignIdAssetsAssetIdRouteImport } from './routes/_authenticated/campaigns/$campaignId_/assets/$assetId'
@@ -303,6 +306,11 @@ const AuthSecureAccountIndexRoute = AuthSecureAccountIndexRouteImport.update({
   path: '/auth/secure-account/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConnectTokenIndexRoute = ConnectTokenIndexRouteImport.update({
+  id: '/connect/$token/',
+  path: '/connect/$token/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCalendarAnchorViewRoute =
   AuthenticatedCalendarAnchorViewRouteImport.update({
     id: '/calendar/$anchor/$view',
@@ -398,6 +406,16 @@ const AuthRegisterGoogleIndexRoute = AuthRegisterGoogleIndexRouteImport.update({
   path: '/auth/register/google/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConnectTokenChooseIndexRoute = ConnectTokenChooseIndexRouteImport.update({
+  id: '/connect/$token/choose/',
+  path: '/connect/$token/choose/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectTokenDoneIndexRoute = ConnectTokenDoneIndexRouteImport.update({
+  id: '/connect/$token/done/',
+  path: '/connect/$token/done/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IntegrationsFigmaConnectIndexRoute =
   IntegrationsFigmaConnectIndexRouteImport.update({
     id: '/integrations/figma/connect/',
@@ -471,6 +489,7 @@ export interface FileRoutesByFullPath {
   '/auth/register/': typeof AuthRegisterIndexRoute
   '/auth/reset/': typeof AuthResetIndexRoute
   '/auth/secure-account/': typeof AuthSecureAccountIndexRoute
+  '/connect/$token/': typeof ConnectTokenIndexRoute
   '/calendar/$anchor/$view': typeof AuthenticatedCalendarAnchorViewRoute
   '/campaigns/$campaignId/activity': typeof AuthenticatedCampaignsCampaignIdActivityRoute
   '/campaigns/$campaignId/analytics': typeof AuthenticatedCampaignsCampaignIdAnalyticsRoute
@@ -487,6 +506,8 @@ export interface FileRoutesByFullPath {
   '/workspace-settings/connect/$connectionId': typeof AuthenticatedWorkspaceSettingsConnectConnectionIdRoute
   '/campaigns/$campaignId/': typeof AuthenticatedCampaignsCampaignIdIndexRoute
   '/auth/register/google/': typeof AuthRegisterGoogleIndexRoute
+  '/connect/$token/choose/': typeof ConnectTokenChooseIndexRoute
+  '/connect/$token/done/': typeof ConnectTokenDoneIndexRoute
   '/integrations/figma/connect/': typeof IntegrationsFigmaConnectIndexRoute
   '/campaigns/$campaignId/assets/$assetId': typeof AuthenticatedCampaignsCampaignIdAssetsAssetIdRoute
   '/campaigns/$campaignId/posts/$postId': typeof AuthenticatedCampaignsCampaignIdPostsPostIdRoute
@@ -532,6 +553,7 @@ export interface FileRoutesByTo {
   '/auth/register': typeof AuthRegisterIndexRoute
   '/auth/reset': typeof AuthResetIndexRoute
   '/auth/secure-account': typeof AuthSecureAccountIndexRoute
+  '/connect/$token': typeof ConnectTokenIndexRoute
   '/calendar/$anchor/$view': typeof AuthenticatedCalendarAnchorViewRoute
   '/campaigns/$campaignId/activity': typeof AuthenticatedCampaignsCampaignIdActivityRoute
   '/campaigns/$campaignId/analytics': typeof AuthenticatedCampaignsCampaignIdAnalyticsRoute
@@ -548,6 +570,8 @@ export interface FileRoutesByTo {
   '/workspace-settings/connect/$connectionId': typeof AuthenticatedWorkspaceSettingsConnectConnectionIdRoute
   '/campaigns/$campaignId': typeof AuthenticatedCampaignsCampaignIdIndexRoute
   '/auth/register/google': typeof AuthRegisterGoogleIndexRoute
+  '/connect/$token/choose': typeof ConnectTokenChooseIndexRoute
+  '/connect/$token/done': typeof ConnectTokenDoneIndexRoute
   '/integrations/figma/connect': typeof IntegrationsFigmaConnectIndexRoute
   '/campaigns/$campaignId/assets/$assetId': typeof AuthenticatedCampaignsCampaignIdAssetsAssetIdRoute
   '/campaigns/$campaignId/posts/$postId': typeof AuthenticatedCampaignsCampaignIdPostsPostIdRoute
@@ -598,6 +622,7 @@ export interface FileRoutesById {
   '/auth/register/': typeof AuthRegisterIndexRoute
   '/auth/reset/': typeof AuthResetIndexRoute
   '/auth/secure-account/': typeof AuthSecureAccountIndexRoute
+  '/connect/$token/': typeof ConnectTokenIndexRoute
   '/_authenticated/calendar/$anchor/$view': typeof AuthenticatedCalendarAnchorViewRoute
   '/_authenticated/campaigns/$campaignId/activity': typeof AuthenticatedCampaignsCampaignIdActivityRoute
   '/_authenticated/campaigns/$campaignId/analytics': typeof AuthenticatedCampaignsCampaignIdAnalyticsRoute
@@ -614,6 +639,8 @@ export interface FileRoutesById {
   '/_authenticated/workspace-settings/connect/$connectionId': typeof AuthenticatedWorkspaceSettingsConnectConnectionIdRoute
   '/_authenticated/campaigns/$campaignId/': typeof AuthenticatedCampaignsCampaignIdIndexRoute
   '/auth/register/google/': typeof AuthRegisterGoogleIndexRoute
+  '/connect/$token/choose/': typeof ConnectTokenChooseIndexRoute
+  '/connect/$token/done/': typeof ConnectTokenDoneIndexRoute
   '/integrations/figma/connect/': typeof IntegrationsFigmaConnectIndexRoute
   '/_authenticated/campaigns/$campaignId_/assets/$assetId': typeof AuthenticatedCampaignsCampaignIdAssetsAssetIdRoute
   '/_authenticated/campaigns/$campaignId_/posts/$postId': typeof AuthenticatedCampaignsCampaignIdPostsPostIdRoute
@@ -664,6 +691,7 @@ export interface FileRouteTypes {
     | '/auth/register/'
     | '/auth/reset/'
     | '/auth/secure-account/'
+    | '/connect/$token/'
     | '/calendar/$anchor/$view'
     | '/campaigns/$campaignId/activity'
     | '/campaigns/$campaignId/analytics'
@@ -680,6 +708,8 @@ export interface FileRouteTypes {
     | '/workspace-settings/connect/$connectionId'
     | '/campaigns/$campaignId/'
     | '/auth/register/google/'
+    | '/connect/$token/choose/'
+    | '/connect/$token/done/'
     | '/integrations/figma/connect/'
     | '/campaigns/$campaignId/assets/$assetId'
     | '/campaigns/$campaignId/posts/$postId'
@@ -725,6 +755,7 @@ export interface FileRouteTypes {
     | '/auth/register'
     | '/auth/reset'
     | '/auth/secure-account'
+    | '/connect/$token'
     | '/calendar/$anchor/$view'
     | '/campaigns/$campaignId/activity'
     | '/campaigns/$campaignId/analytics'
@@ -741,6 +772,8 @@ export interface FileRouteTypes {
     | '/workspace-settings/connect/$connectionId'
     | '/campaigns/$campaignId'
     | '/auth/register/google'
+    | '/connect/$token/choose'
+    | '/connect/$token/done'
     | '/integrations/figma/connect'
     | '/campaigns/$campaignId/assets/$assetId'
     | '/campaigns/$campaignId/posts/$postId'
@@ -790,6 +823,7 @@ export interface FileRouteTypes {
     | '/auth/register/'
     | '/auth/reset/'
     | '/auth/secure-account/'
+    | '/connect/$token/'
     | '/_authenticated/calendar/$anchor/$view'
     | '/_authenticated/campaigns/$campaignId/activity'
     | '/_authenticated/campaigns/$campaignId/analytics'
@@ -806,6 +840,8 @@ export interface FileRouteTypes {
     | '/_authenticated/workspace-settings/connect/$connectionId'
     | '/_authenticated/campaigns/$campaignId/'
     | '/auth/register/google/'
+    | '/connect/$token/choose/'
+    | '/connect/$token/done/'
     | '/integrations/figma/connect/'
     | '/_authenticated/campaigns/$campaignId_/assets/$assetId'
     | '/_authenticated/campaigns/$campaignId_/posts/$postId'
@@ -829,7 +865,10 @@ export interface RootRouteChildren {
   AuthRegisterIndexRoute: typeof AuthRegisterIndexRoute
   AuthResetIndexRoute: typeof AuthResetIndexRoute
   AuthSecureAccountIndexRoute: typeof AuthSecureAccountIndexRoute
+  ConnectTokenIndexRoute: typeof ConnectTokenIndexRoute
   AuthRegisterGoogleIndexRoute: typeof AuthRegisterGoogleIndexRoute
+  ConnectTokenChooseIndexRoute: typeof ConnectTokenChooseIndexRoute
+  ConnectTokenDoneIndexRoute: typeof ConnectTokenDoneIndexRoute
   IntegrationsFigmaConnectIndexRoute: typeof IntegrationsFigmaConnectIndexRoute
 }
 
@@ -1129,6 +1168,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSecureAccountIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/connect/$token/': {
+      id: '/connect/$token/'
+      path: '/connect/$token'
+      fullPath: '/connect/$token/'
+      preLoaderRoute: typeof ConnectTokenIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/calendar/$anchor/$view': {
       id: '/_authenticated/calendar/$anchor/$view'
       path: '/calendar/$anchor/$view'
@@ -1239,6 +1285,20 @@ declare module '@tanstack/react-router' {
       path: '/auth/register/google'
       fullPath: '/auth/register/google/'
       preLoaderRoute: typeof AuthRegisterGoogleIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect/$token/choose/': {
+      id: '/connect/$token/choose/'
+      path: '/connect/$token/choose'
+      fullPath: '/connect/$token/choose/'
+      preLoaderRoute: typeof ConnectTokenChooseIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect/$token/done/': {
+      id: '/connect/$token/done/'
+      path: '/connect/$token/done'
+      fullPath: '/connect/$token/done/'
+      preLoaderRoute: typeof ConnectTokenDoneIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/integrations/figma/connect/': {
@@ -1456,7 +1516,10 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRegisterIndexRoute: AuthRegisterIndexRoute,
   AuthResetIndexRoute: AuthResetIndexRoute,
   AuthSecureAccountIndexRoute: AuthSecureAccountIndexRoute,
+  ConnectTokenIndexRoute: ConnectTokenIndexRoute,
   AuthRegisterGoogleIndexRoute: AuthRegisterGoogleIndexRoute,
+  ConnectTokenChooseIndexRoute: ConnectTokenChooseIndexRoute,
+  ConnectTokenDoneIndexRoute: ConnectTokenDoneIndexRoute,
   IntegrationsFigmaConnectIndexRoute: IntegrationsFigmaConnectIndexRoute,
 }
 export const routeTree = rootRouteImport

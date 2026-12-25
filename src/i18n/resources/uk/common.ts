@@ -12,6 +12,8 @@ export const common: UkrainianTranslation['common'] = {
   loading: 'Завантаження…',
   somethingWentWrong: 'Щось пішло не так.',
   opensInNewTab: 'Відкривається в новій вкладці',
+  /** A toast after something was put on the clipboard. */
+  copied: 'Скопійовано',
   /** Leaving a settings page with edits its Save has not sent. */
   unsaved: {
     title: 'Піти без збереження?',
