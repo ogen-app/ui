@@ -17,6 +17,7 @@ import { Segmented } from '@/components/ui/segmented'
 import { TextSelect } from '@/components/ui/text-select'
 import { Textarea } from '@/components/ui/textarea'
 import { UpgradeCallout } from '@/components/entitlements/UpgradeCallout'
+import { useUpgradeGate } from '@/components/entitlements/useUpgradeGate'
 import {
   useConnectInvites,
   useCreateConnectInvite,
@@ -24,7 +25,7 @@ import {
 } from '@/hooks/useConnectInvites'
 import { useZernioAccounts } from '@/hooks/useZernio'
 import { counted, formatDate } from '@/lib/intl'
-import type { PlatformView } from '@/lib/platformDictionary'
+import { connectedAccounts, type PlatformView } from '@/lib/platformDictionary'
 import { EntitlementError } from '@/services/api/errors'
 import { pendingInviteId } from '@/services/api/connectInvites'
 import { toast } from '@/stores/toastStore'
@@ -42,39 +43,79 @@ import { daysUntil, inviteErrorMessage } from './connectLinks'
  * the link once it is made. `useConnectPlatform` owns which one is on screen.
  */
 
-/** What the form starts from — a tile, Ask owner, Send again, or nothing. */
+/** What the form starts from — Ask owner's account, or nothing. */
 export type InviteDraft = {
-  /** Zernio's platform id; null asks for one first (Send a link). */
-  platform: string | null
   /** The account the link renews (Ask owner). */
   reconnect?: { id: string; name: string; avatarUrl?: string }
-  recipientName?: string
-  recipientEmail?: string
-  note?: string
 }
 
 /** A note's counter shows once this few characters are left. */
 const COUNTER_FROM = 100
 
-/** Who signs in to the platform: the owner now, or whoever has the account, from a link. */
+/**
+ * Who signs in to the platform: the owner now, or whoever has the account,
+ * from a link. From a tile the platform is the tile's; from Sent links' "Send
+ * a link" (`view` null) it is picked here first, out of the platforms a link
+ * can be for — less any the plan locks, as their tiles are locked.
+ */
 export function WhoSignsIn({
   view,
+  views,
+  initialPlatform,
   onSelf,
   onLink,
   onCancel,
 }: {
-  view: PlatformView
-  onSelf: () => void
-  onLink: () => void
+  view: PlatformView | null
+  /** The platforms to pick from when `view` is null. */
+  views: PlatformView[]
+  /** The pick to start from, coming Back from the form. */
+  initialPlatform?: string
+  onSelf: (view: PlatformView) => void
+  onLink: (view: PlatformView) => void
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const [choice, setChoice] = useState<'self' | 'link'>('self')
-  const platform = view.info.name
+  const fieldId = useId()
+  const [choice, setChoice] = useState<'self' | 'link'>(
+    initialPlatform ? 'link' : 'self',
+  )
+  const [picked, setPicked] = useState(initialPlatform ?? '')
+  const several = useUpgradeGate('multiple_accounts_per_platform')
+  const pickable = views.filter(
+    (v) => !(several.denied && connectedAccounts(v).length > 0),
+  )
+  const chosen = view ?? pickable.find((v) => v.info.zernioId === picked)
+  const platform =
+    chosen?.info.name ?? t('workspaceSettings.connectLinks.thePlatform')
   return (
     <div className="flex flex-col gap-5">
+      {!view && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${fieldId}-platform`}>
+            {t('workspaceSettings.connectLinks.chooser.platformLabel')}
+          </Label>
+          <TextSelect
+            id={`${fieldId}-platform`}
+            variant="default"
+            size="default"
+            value={picked}
+            placeholder={t(
+              'workspaceSettings.connectLinks.chooser.platformPlaceholder',
+            )}
+            onValueChange={setPicked}
+            elements={pickable.map((v) => ({
+              id: v.info.zernioId,
+              displayValue: v.info.name,
+            }))}
+            className="w-full"
+          />
+        </div>
+      )}
       <p className="text-sm">
-        {t('workspaceSettings.connectLinks.chooser.question', { platform })}
+        {chosen
+          ? t('workspaceSettings.connectLinks.chooser.question', { platform })
+          : t('workspaceSettings.connectLinks.chooser.questionAny')}
       </p>
       <div role="radiogroup" className="flex flex-col gap-2">
         <ChoiceRow
@@ -99,7 +140,12 @@ export function WhoSignsIn({
         <Button
           type="button"
           variant="defaultInverted"
-          onClick={choice === 'self' ? onSelf : onLink}
+          disabled={!chosen}
+          onClick={() => {
+            if (!chosen) return
+            if (choice === 'self') onSelf(chosen)
+            else onLink(chosen)
+          }}
         >
           {t('workspaceSettings.connectLinks.chooser.continue')}
         </Button>
@@ -111,22 +157,22 @@ export function WhoSignsIn({
 /**
  * The link's form: who it is for, a note, and how long it works.
  *
- * Name, email and note start from the draft, and a reconnect's from the link
- * that connected the account, when the server knows it (`connectedVia`). A
- * field stays `null` until it is typed in, so a pre-fill that arrives after
- * the form opened still lands — and never over what the owner typed.
+ * A reconnect's name and email start from the link that connected the
+ * account, when the server knows it (`connectedVia`). A field stays `null`
+ * until it is typed in, so a pre-fill that arrives after the form opened
+ * still lands — and never over what the owner typed.
  */
 export function InviteForm({
   draft,
-  views,
+  view,
   onBack,
   onCancel,
   onCreated,
   onUpgrade,
 }: {
   draft: InviteDraft
-  /** The platforms a link can be for, when the draft names none. */
-  views: PlatformView[]
+  /** The platform the link is for. */
+  view: PlatformView
   onBack?: () => void
   onCancel: () => void
   onCreated: (created: CreatedConnectInvite, view: PlatformView) => void
@@ -134,12 +180,9 @@ export function InviteForm({
 }) {
   const { t } = useTranslation()
   const fieldId = useId()
-  const [platform, setPlatform] = useState<string | null>(draft.platform)
-  const [name, setName] = useState<string | null>(draft.recipientName ?? null)
-  const [email, setEmail] = useState<string | null>(
-    draft.recipientEmail ?? null,
-  )
-  const [note, setNote] = useState(draft.note ?? '')
+  const [name, setName] = useState<string | null>(null)
+  const [email, setEmail] = useState<string | null>(null)
+  const [note, setNote] = useState('')
   const [days, setDays] = useState<ConnectInviteLifetime>(
     DEFAULT_CONNECT_INVITE_LIFETIME,
   )
@@ -161,8 +204,7 @@ export function InviteForm({
     email === null &&
     !!(via.recipientName || via.recipientEmail)
 
-  const view = views.find((v) => v.info.zernioId === platform)
-  const platformName = view?.info.name ?? ''
+  const platformName = view.info.name
   const trimmedEmail = emailValue.trim()
   const conflictId = pendingInviteId(create.error)
   const conflict = conflictId
@@ -170,7 +212,6 @@ export function InviteForm({
     : undefined
 
   const submit = (replace = false) => {
-    if (!view) return
     if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setBadEmail(true)
       return
@@ -225,38 +266,12 @@ export function InviteForm({
         submit()
       }}
     >
-      {draft.platform === null && (
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${fieldId}-platform`}>
-            {t('workspaceSettings.connectLinks.form.platformLabel')}
-          </Label>
-          <TextSelect
-            id={`${fieldId}-platform`}
-            variant="default"
-            size="default"
-            value={platform ?? ''}
-            placeholder={t(
-              'workspaceSettings.connectLinks.form.platformPlaceholder',
-            )}
-            onValueChange={(p) => {
-              setPlatform(p)
-              create.reset()
-            }}
-            elements={views.map((v) => ({
-              id: v.info.zernioId,
-              displayValue: v.info.name,
-            }))}
-            className="w-full"
-          />
-        </div>
-      )}
-
       {reconnect && (
         <div className="flex items-center gap-3 bg-secondary px-3 py-2.5">
           <AccountAvatar
             src={reconnect.avatarUrl}
             name={reconnect.name}
-            platform={view?.info}
+            platform={view.info}
           />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{reconnect.name}</p>
@@ -364,8 +379,7 @@ export function InviteForm({
         <ShieldCheckIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
         <p>
           {t('workspaceSettings.connectLinks.form.shield', {
-            platform:
-              platformName || t('workspaceSettings.connectLinks.thePlatform'),
+            platform: platformName,
           })}
         </p>
       </div>
@@ -438,7 +452,7 @@ export function InviteForm({
           type="submit"
           variant="defaultInverted"
           loading={create.isPending && !conflictId}
-          disabled={!view || create.isPending || !!conflictId}
+          disabled={create.isPending || !!conflictId}
         >
           {trimmedEmail
             ? t('workspaceSettings.connectLinks.form.submitEmail')

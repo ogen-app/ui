@@ -29,6 +29,7 @@ import {
   useConnectInvite,
   useConnectInvites,
   useCopyConnectInviteLink,
+  useCreateConnectInvite,
   useDismissConnectInvite,
   useExtendConnectInvite,
   useResendConnectInvite,
@@ -42,7 +43,11 @@ import {
   type PlatformInfo,
 } from '@/lib/platformDictionary'
 import { toast } from '@/stores/toastStore'
-import { isUsable, type ConnectInvite } from '@/types/connectInvites'
+import {
+  DEFAULT_CONNECT_INVITE_LIFETIME,
+  isUsable,
+  type ConnectInvite,
+} from '@/types/connectInvites'
 import { canManageWorkspace } from '@/types/workspace'
 import { useConnectPlatform } from './connectPlatform'
 import {
@@ -88,7 +93,33 @@ function ConnectInvitesSectionComponent({
   const all = useConnectInvites(owner, true)
   const [showAll, setShowAll] = useState(false)
   const [details, setDetails] = useState<string | null>(null)
-  const { sendLink, modal } = useConnectPlatform()
+  const { sendLink, showReady, modal } = useConnectPlatform()
+  const again = useCreateConnectInvite()
+  const [sendingAgain, setSendingAgain] = useState<string | null>(null)
+
+  // Send again: a new link to the same person, with the same note, for the
+  // default lifetime — and the same account, for a reconnect. The new one
+  // is emailed when the old one had an address, and shown as ready to copy.
+  const sendAgain = (invite: ConnectInvite) => {
+    const platform =
+      getPlatformByZernioId(invite.platform)?.name ?? invite.platform
+    setSendingAgain(invite.id)
+    again.mutate(
+      {
+        platform: invite.platform,
+        reconnectAccountId: invite.reconnectAccount?.id,
+        recipientName: invite.recipientName || undefined,
+        recipientEmail: invite.recipientEmail || undefined,
+        note: invite.note || undefined,
+        expiresInDays: DEFAULT_CONNECT_INVITE_LIFETIME,
+      },
+      {
+        onSuccess: (created) => showReady(created),
+        onError: (err) => toast.error(inviteErrorMessage(t, err, platform)),
+        onSettled: () => setSendingAgain(null),
+      },
+    )
+  }
 
   if (!owner) return null
 
@@ -129,21 +160,8 @@ function ConnectInvitesSectionComponent({
               invite={invite}
               onDetails={() => setDetails(invite.id)}
               onViewAccount={onViewAccount}
-              onSendAgain={() =>
-                sendLink({
-                  platform: invite.platform,
-                  reconnect: invite.reconnectAccount
-                    ? {
-                        id: invite.reconnectAccount.id,
-                        name: invite.reconnectAccount.name,
-                        avatarUrl: invite.reconnectAccount.avatarUrl,
-                      }
-                    : undefined,
-                  recipientName: invite.recipientName,
-                  recipientEmail: invite.recipientEmail,
-                  note: invite.note,
-                })
-              }
+              sendingAgain={sendingAgain === invite.id}
+              onSendAgain={() => sendAgain(invite)}
             />
           ))}
         </ul>
@@ -185,11 +203,13 @@ function InviteRow({
   invite,
   onDetails,
   onViewAccount,
+  sendingAgain,
   onSendAgain,
 }: {
   invite: ConnectInvite
   onDetails: () => void
   onViewAccount: ViewAccount
+  sendingAgain: boolean
   onSendAgain: () => void
 }) {
   const { t } = useTranslation()
@@ -273,6 +293,8 @@ function InviteRow({
           variant="ghost"
           size="sm"
           className="shrink-0"
+          loading={sendingAgain}
+          disabled={sendingAgain}
           onClick={onSendAgain}
         >
           <PaperPlaneTiltIcon />

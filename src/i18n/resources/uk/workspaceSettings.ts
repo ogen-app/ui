@@ -214,6 +214,10 @@ export const workspaceSettings: UkrainianTranslation['workspaceSettings'] = {
       revoked: 'Відкликано',
     },
     chooser: {
+      platformLabel: 'Платформа',
+      platformPlaceholder: 'Виберіть платформу',
+      titleAny: 'Підключити акаунт',
+      questionAny: 'Виберіть платформу, а потім — хто входить.',
       question: 'Хто входить у {{platform}}?',
       selfTitle: 'Я ввійду сам',
       selfBody: 'Ви входите в {{platform}} зараз, у цьому вікні.',
@@ -224,10 +228,7 @@ export const workspaceSettings: UkrainianTranslation['workspaceSettings'] = {
     },
     form: {
       title: 'Надіслати посилання для {{platform}}',
-      titleAny: 'Надіслати посилання',
       reconnectTitle: 'Попросити власника підключити знову',
-      platformLabel: 'Платформа',
-      platformPlaceholder: 'Виберіть платформу',
       reconnectNote:
         'Власник входить, і цей акаунт поновлюється, а не додається новий.',
       nameLabel: 'Ім’я',
@@ -350,6 +351,8 @@ export const workspaceSettings: UkrainianTranslation['workspaceSettings'] = {
       generic: 'Вхід не завершився',
     },
     errors: {
+      pendingExists:
+        'Вже є чинне посилання для {{platform}}. Скопіюйте або надішліть ще раз його.',
       limit: 'У вашому плані немає місця для ще одного акаунта.',
       noteTooLong: 'Примітка задовга. Вкладіться в 500 символів.',
       accountGone: 'Цей акаунт тут більше не підключений.',

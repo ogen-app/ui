@@ -10,16 +10,18 @@ import { ConnectInvitesSection } from './ConnectInvitesSection'
  * revoke that asks first, and a card a member never sees.
  */
 
-const { role, api, sendLink } = vi.hoisted(() => ({
+const { role, api, sendLink, showReady } = vi.hoisted(() => ({
   role: { current: 'owner' as 'owner' | 'member' },
   api: {
     list: vi.fn(),
+    create: vi.fn(),
     get: vi.fn(),
     link: vi.fn(),
     revoke: vi.fn(),
     dismiss: vi.fn(),
   },
   sendLink: vi.fn(),
+  showReady: vi.fn(),
 }))
 
 vi.mock('@/hooks/useWorkspaces', () => ({
@@ -27,12 +29,13 @@ vi.mock('@/hooks/useWorkspaces', () => ({
 }))
 
 vi.mock('./connectPlatform', () => ({
-  useConnectPlatform: () => ({ sendLink, modal: null }),
+  useConnectPlatform: () => ({ sendLink, showReady, modal: null }),
 }))
 
 vi.mock('@/services/api/connectInvites', async (importActual) => ({
   ...(await importActual<typeof import('@/services/api/connectInvites')>()),
   listConnectInvites: api.list,
+  createConnectInvite: api.create,
   getConnectInvite: api.get,
   getConnectInviteLink: api.link,
   revokeConnectInvite: api.revoke,
@@ -138,17 +141,25 @@ describe('Sent links', () => {
 
     expect(within(row('Eve')).getByText('Expired')).toBeTruthy()
     expect(within(row('Eve')).getByText('Expired 3 days ago')).toBeTruthy()
+    const created = {
+      invite: invite({ id: 'e2', recipientName: 'Eve' }),
+      url: 'https://app.test/connect/new',
+    }
+    api.create.mockResolvedValue(created)
     fireEvent.click(
       within(row('Eve')).getByRole('button', { name: 'Send again' }),
     )
-    expect(sendLink).toHaveBeenCalledWith(
-      expect.objectContaining({
-        platform: 'linkedin',
-        recipientName: 'Eve',
-        recipientEmail: 'anna@example.com',
-        note: 'Please connect our page',
-      }),
-    )
+    // One click: a new link to the same person with the same note, then
+    // shown ready to copy.
+    await waitFor(() => expect(showReady).toHaveBeenCalledWith(created))
+    expect(api.create).toHaveBeenCalledWith({
+      platform: 'linkedin',
+      reconnectAccountId: undefined,
+      recipientName: 'Eve',
+      recipientEmail: 'anna@example.com',
+      note: 'Please connect our page',
+      expiresInDays: 7,
+    })
     fireEvent.click(
       within(row('Eve')).getByRole('button', {
         name: 'Remove the link for Eve',
@@ -245,5 +256,13 @@ describe('Sent links in Spanish', () => {
     } finally {
       await i18next.changeLanguage('en')
     }
+  })
+})
+
+describe('Send a link', () => {
+  it('opens the connect modal’s chooser', async () => {
+    await renderWithProviders(<ConnectInvitesSection onViewAccount={vi.fn()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Send a link' }))
+    expect(sendLink).toHaveBeenCalledWith()
   })
 })

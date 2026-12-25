@@ -344,14 +344,17 @@ describe('Ask owner', () => {
 })
 
 describe('Send a link', () => {
-  it('asks for the platform first', async () => {
+  it('opens the chooser, with the platform to pick first', async () => {
     await renderWithProviders(<Harness />)
     fireEvent.click(screen.getByText('send'))
+    expect(screen.getByText('Connect an account')).toBeTruthy()
     expect(screen.getByText('Platform')).toBeTruthy()
     expect(
-      screen
-        .getByRole('button', { name: 'Create link' })
-        .hasAttribute('disabled'),
+      screen.getByText('Pick the platform, then who signs in.'),
+    ).toBeTruthy()
+    expect(screen.getByText('I’ll sign in myself')).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Continue' }).hasAttribute('disabled'),
     ).toBe(true)
   })
 })

@@ -151,9 +151,9 @@ export function eventTone(type: string): StatusTone {
 }
 
 /**
- * A refused create or row action, worded. The plan's refusal is not here —
- * the form answers that one with the upgrade callout — and neither is
- * `pending_invite_exists`, which the form turns into its own question.
+ * A refused create or row action, worded. The form answers the plan's refusal
+ * with the upgrade callout and turns `pending_invite_exists` into its own
+ * question; these words are for everywhere else — a row's Send again.
  */
 export function inviteErrorMessage(
   t: TFunction,
@@ -164,6 +164,10 @@ export function inviteErrorMessage(
     return t('workspaceSettings.connectLinks.errors.limit')
   }
   switch (connectInviteCode(err)) {
+    case 'pending_invite_exists':
+      return t('workspaceSettings.connectLinks.errors.pendingExists', {
+        platform,
+      })
     case 'note_too_long':
       return t('workspaceSettings.connectLinks.errors.noteTooLong')
     case 'account_not_found':
