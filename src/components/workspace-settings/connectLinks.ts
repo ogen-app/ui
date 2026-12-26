@@ -47,6 +47,21 @@ export function daysUntil(iso: string, now = Date.now()): number {
   return Number.isNaN(ms) ? 0 : Math.round(ms / 86_400_000)
 }
 
+/**
+ * Calendar days from `iso` to today, in the viewer's time zone — 0 for
+ * anything today, 1 for yesterday however late it was. Not `daysUntil`,
+ * which rounds elapsed time and would call last night "today" this morning:
+ * this is for saying *when*, that one for saying *how long*.
+ */
+export function calendarDaysSince(iso: string, now = new Date()): number {
+  const then = new Date(iso)
+  if (Number.isNaN(then.getTime())) return 0
+  // Midnights compared through UTC, so a daylight-saving change in between
+  // can't make a day 23 or 25 hours long.
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  return Math.max(0, Math.round((day(now) - day(then)) / 86_400_000))
+}
+
 /** Who a link was sent to, as its row names them: a name, an address, or nobody in particular. */
 export function recipientLabel(t: TFunction, invite: ConnectInvite): string {
   return (

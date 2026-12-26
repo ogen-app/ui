@@ -152,6 +152,28 @@ describe('a connect link (CON-616)', () => {
     expect(JSON.stringify(event)).not.toContain('secret')
   })
 
+  it('redacts a connect path whose letters are percent-escaped', () => {
+    const event = {
+      transaction: '/%63onnect/secret/not-a-route',
+      transaction_info: { source: 'url' },
+      request: { url: 'https://app.example/%63onnect/secret' },
+      breadcrumbs: [{ data: { to: '/c%6Fnnect/secret/done' } }],
+    } as unknown as Sentry.Event
+
+    redactEvent(event)
+
+    expect(JSON.stringify(event)).not.toContain('secret')
+    expect(event.transaction).toBe('/connect/:token/not-a-route')
+  })
+
+  it('keeps a URL with a malformed escape, rather than throwing', () => {
+    const event = {
+      request: { url: 'https://app.example/connect/secret/%E0%A4%A' },
+    } as unknown as Sentry.Event
+
+    expect(() => redactEvent(event)).not.toThrow()
+  })
+
   it('redacts a transaction named by its raw path, not a route template', () => {
     const unmatched = {
       transaction: '/connect/secret/not-a-route',
