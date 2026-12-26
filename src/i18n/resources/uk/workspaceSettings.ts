@@ -254,6 +254,9 @@ export const workspaceSettings: UkrainianTranslation['workspaceSettings'] = {
       shield:
         'Власник входить на самому {{platform}}, тож Ogen ніколи не бачить пароль. Посилання спрацює один раз, і ви будь-коли можете його відкликати.',
       conflict: '{{name}} вже має чинне посилання для {{platform}}.',
+      /** The recipient's live link is another kind, or for another account. */
+      conflictOther:
+        '{{name}} вже має інше чинне посилання для {{platform}}. Якщо створити це, те перестане працювати.',
       conflictAgo_one:
         '{{name}} вже має посилання для {{platform}}, надіслане {{formatted}} день тому.',
       conflictAgo_few:

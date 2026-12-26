@@ -52,6 +52,9 @@ async function probe<T>(
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ location }) => {
+    // A connect link's pages (CON-616) are for whoever owns a social account,
+    // who has no Ogen login: the link's token is the credential.
+    const isConnectLink = location.pathname.startsWith('/connect/')
     // `/invite` is public for the same reason the auth routes are, and one
     // step further: the person following an emailed invitation has no account
     // to have a session with — accepting the token is what creates it (CON-26).
@@ -64,9 +67,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       // definition; it stashes the plan and moves on (CON-328).
       location.pathname === '/signup' ||
       location.pathname === '/signup/' ||
-      // A connect link's pages (CON-616) are for whoever owns a social
-      // account, who has no Ogen login: the link's token is the credential.
-      location.pathname.startsWith('/connect/')
+      isConnectLink
     const isServerDownRoute = location.pathname === SERVER_DOWN_PATH
 
     // CON-97: there is no instance-wide first-run setup anymore — onboarding is
@@ -105,7 +106,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     if (user) useAuthStore.getState().setUser(user)
     else useAuthStore.getState().clearUser()
 
-    if (user) {
+    // Not on a connect link's pages: they are about someone else's workspace,
+    // and pinning this tab to one of the visitor's own makes a scoped request
+    // whose 401 — a session that expired since the probe — would send them
+    // to log in, away from a link that needs no login.
+    if (user && !isConnectLink) {
       adoptReturnWorkspace(location.pathname, location.search)
       await seedActiveWorkspace()
       if (await billingGated(location.pathname))

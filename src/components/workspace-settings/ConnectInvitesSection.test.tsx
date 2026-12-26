@@ -168,6 +168,44 @@ describe('Sent links', () => {
     await waitFor(() => expect(api.dismiss).toHaveBeenCalledWith('e'))
   })
 
+  it('offers no Send again for a reconnect whose account is gone', async () => {
+    api.list.mockResolvedValue([
+      invite({
+        id: 'r',
+        kind: 'reconnect',
+        recipientName: 'Rae',
+        reconnectAccount: null,
+        status: 'expired',
+        expiresAt: new Date(Date.now() - DAY).toISOString(),
+      }),
+    ])
+    await renderWithProviders(<ConnectInvitesSection onViewAccount={vi.fn()} />)
+    const rae = (await screen.findByText(/Reconnect Rae · LinkedIn/)).closest(
+      'li',
+    ) as HTMLElement
+    expect(within(rae).queryByRole('button', { name: 'Send again' })).toBeNull()
+    expect(
+      within(rae).getByRole('button', { name: 'Remove the link for Rae' }),
+    ).toBeTruthy()
+  })
+
+  it('says a copy failed when the browser has no clipboard', async () => {
+    Object.assign(navigator, { clipboard: undefined })
+    api.link.mockResolvedValue('https://app.test/connect/tok')
+    const { useToastStore } = await import('@/stores/toastStore')
+    await renderWithProviders(<ConnectInvitesSection onViewAccount={vi.fn()} />)
+    await screen.findByText('Pat · LinkedIn')
+    fireEvent.click(
+      within(row('Pat')).getByRole('button', { name: 'Copy link' }),
+    )
+    await waitFor(() => {
+      const toasts = useToastStore.getState().toasts
+      expect(toasts[toasts.length - 1]?.title).toBe(
+        'Couldn’t copy. Select the text and copy it yourself.',
+      )
+    })
+  })
+
   it('copies a link by asking the server for it', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.assign(navigator, { clipboard: { writeText } })

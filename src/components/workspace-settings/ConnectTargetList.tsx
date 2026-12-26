@@ -41,6 +41,7 @@ export function ConnectTargetList({
               target={option}
               selected={chosen === option.id}
               onSelect={() => onChoose(option.id)}
+              unavailable={unavailable?.get(option.id)}
             />
           ) : (
             <TargetRow
@@ -141,35 +142,43 @@ function TargetRow({
 /**
  * One of the account's boards: its letter, its name, and who can see it —
  * a secret board tagged, as Pinterest marks one. The radio is the row's own,
- * as on `TargetRow`.
+ * as on `TargetRow`, and so is the way an unavailable one is drawn.
  */
 function BoardTargetRow({
   target,
   selected,
   onSelect,
+  unavailable,
 }: {
   target: ConnectTarget
   selected: boolean
   onSelect: () => void
+  unavailable?: string
 }) {
   const { t } = useTranslation()
   const secret = isSecretBoard(target.privacy)
   return (
-    <label className="block min-w-0 cursor-pointer">
+    <label
+      className={cn(
+        'block min-w-0',
+        unavailable ? 'cursor-not-allowed' : 'cursor-pointer',
+      )}
+    >
       <input
         type="radio"
         name="connect-target"
         value={target.id}
         checked={selected}
+        disabled={!!unavailable}
         onChange={onSelect}
         className="peer sr-only"
       />
       <div
         className={cn(
           'flex items-center gap-3 rounded-md border border-border bg-primary px-4 py-3 min-w-0',
-          'transition-colors hover:bg-secondary',
           'peer-checked:border-accent peer-checked:bg-secondary',
           'peer-focus-visible:outline-2 peer-focus-visible:outline-ring',
+          unavailable ? 'opacity-50' : 'transition-colors hover:bg-secondary',
         )}
       >
         <BoardMark name={target.name} className="size-8 text-sm" />
@@ -183,9 +192,10 @@ function BoardTargetRow({
             )}
           </span>
           <span className="truncate text-xs text-tertiary-foreground">
-            {secret
-              ? t('pinterest.connect.secretLine')
-              : target.description?.trim() || t('pinterest.connect.public')}
+            {unavailable ??
+              (secret
+                ? t('pinterest.connect.secretLine')
+                : target.description?.trim() || t('pinterest.connect.public'))}
           </span>
         </div>
       </div>

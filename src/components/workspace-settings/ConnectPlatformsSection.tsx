@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { LockSimpleIcon } from '@phosphor-icons/react'
 import { usePlatformViews } from '@/hooks/usePlatforms'
 import { useZernioHealth } from '@/hooks/useZernio'
+import { useWorkspace } from '@/hooks/useWorkspaces'
 import { connectedAccounts, type PlatformView } from '@/lib/platformDictionary'
 import { cn } from '@/lib'
 import { Card } from '@/components/ui/card'
@@ -40,6 +41,9 @@ function ConnectPlatformsSectionComponent({
   const { t } = useTranslation()
   const views = usePlatformViews()
   const { data: health, isPending: healthPending } = useZernioHealth()
+  // Who is clicking decides what a click does — an owner is asked who signs
+  // in, a member goes straight to the sign-in — so a tile waits for the role.
+  const roleKnown = !!useWorkspace()
   const { choose, modal } = useConnectPlatform()
   const gate = useUpgradeGate('connected_accounts')
   const several = useUpgradeGate('multiple_accounts_per_platform')
@@ -74,7 +78,7 @@ function ConnectPlatformsSectionComponent({
               // An unread health check reads as a healthy one, so a tile would
               // take a click that opens a popup and then fails. They stay
               // visible and inert until the answer is in.
-              disabled={integrationOff || healthPending}
+              disabled={integrationOff || healthPending || !roleKnown}
               // A second account on a platform that already has one: the tile
               // says so, and the click is answered by the per-platform dialog
               // rather than by the account count's.

@@ -68,6 +68,20 @@ describe('the done page', () => {
     ).toBeTruthy()
   })
 
+  it('trusts the result over the address', async () => {
+    serve(
+      json(200, {
+        status: 'connected',
+        workspaceName: 'Lumen Studio',
+        platform: 'linkedin',
+        accounts: [{ name: 'Lumen Page', avatarUrl: '' }],
+      }),
+    )
+    await render('?already=1')
+    expect(await screen.findByText('Lumen Page is connected')).toBeTruthy()
+    expect(screen.queryByText(/already connected/)).toBeNull()
+  })
+
   it('is the dead-link page once the answer has gone', async () => {
     serve(json(410, { error: 'link_unavailable' }))
     await render()

@@ -241,6 +241,9 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
         'Inicia sesión en el propio {{platform}}, así que Ogen nunca ve su contraseña. El enlace sirve una vez y puedes revocarlo cuando quieras.',
       conflict:
         '{{name}} ya tiene un enlace de {{platform}} que sigue funcionando.',
+      /** The recipient's live link is another kind, or for another account. */
+      conflictOther:
+        '{{name}} ya tiene otro enlace de {{platform}} que sigue funcionando. Al crear este, aquel deja de funcionar.',
       conflictAgo_one:
         '{{name}} ya tiene un enlace de {{platform}} de hace {{formatted}} día.',
       conflictAgo_other:

@@ -1,4 +1,4 @@
-import { useParams, useSearch } from '@tanstack/react-router'
+import { useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { CheckCircleIcon } from '@phosphor-icons/react'
 import { AppAuth } from '@/components/layout/AppAuth'
@@ -27,7 +27,6 @@ import { isLinkUnavailable } from '@/services/api/publicConnect'
 function ConnectLinkDonePage() {
   const { t } = useTranslation()
   const { token } = useParams({ from: '/connect/$token/done/' })
-  const { already } = useSearch({ from: '/connect/$token/done/' })
   const { data, isPending, error, refetch } = useConnectInviteResult(token)
 
   if (isLinkUnavailable(error)) return <DeadLinkPage />
@@ -36,7 +35,9 @@ function ConnectLinkDonePage() {
 
   const info = getPlatformByZernioId(data.platform)
   const platform = info?.name ?? data.platform
-  const alreadyThere = data.status === 'already_connected' || !!already
+  // The server's record decides, never the address: a page that told someone
+  // nothing changed when it had would be wrong about what they authorised.
+  const alreadyThere = data.status === 'already_connected'
   const names = data.accounts.map((a) => a.name).filter(Boolean)
   const account = names.length
     ? formatList(names)

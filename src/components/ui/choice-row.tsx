@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import { cn } from '@/lib'
 
 /**
@@ -8,6 +8,10 @@ import { cn } from '@/lib'
  *
  * The Telegram connect's two ways of naming a chat (CON-592) and the connect
  * modal's "who signs in" (CON-616) both draw it.
+ *
+ * It behaves as a radio group does: one Tab stop — the chosen row — and the
+ * arrow keys move the choice and the focus to the next row or the previous,
+ * found through the group the rows sit in, so nothing above has to wire it.
  */
 export function ChoiceRow({
   selected,
@@ -33,7 +37,9 @@ export function ChoiceRow({
         type="button"
         role="radio"
         aria-checked={selected}
+        tabIndex={selected ? 0 : -1}
         onClick={onSelect}
+        onKeyDown={move}
         className="flex cursor-pointer items-start gap-3 text-left"
       >
         <span
@@ -53,4 +59,27 @@ export function ChoiceRow({
       {children}
     </div>
   )
+}
+
+/** Arrow keys move the choice to the next or previous radio in the group. */
+function move(e: KeyboardEvent<HTMLButtonElement>) {
+  const step =
+    e.key === 'ArrowDown' || e.key === 'ArrowRight'
+      ? 1
+      : e.key === 'ArrowUp' || e.key === 'ArrowLeft'
+        ? -1
+        : 0
+  if (step === 0) return
+  const group = e.currentTarget.closest('[role="radiogroup"]')
+  if (!group) return
+  e.preventDefault()
+  const radios = [
+    ...group.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
+  ]
+  const next =
+    radios[
+      (radios.indexOf(e.currentTarget) + step + radios.length) % radios.length
+    ]
+  next.focus()
+  next.click()
 }

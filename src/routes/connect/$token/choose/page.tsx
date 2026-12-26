@@ -8,6 +8,7 @@ import {
   DeadLinkPage,
   Footnote,
   LinkEyebrow,
+  LoadFailedPage,
   LoadingPage,
 } from '@/components/connectLink/ConnectLinkParts'
 import { ConnectTargetList } from '@/components/workspace-settings/ConnectTargetList'
@@ -19,6 +20,7 @@ import {
 import { getPlatformByZernioId } from '@/lib/platformDictionary'
 import { ApiError } from '@/services/api/errors'
 import {
+  getConnectInviteResult,
   isLinkUnavailable,
   publicConnectCode,
 } from '@/services/api/publicConnect'
@@ -30,7 +32,14 @@ import {
  *
  * The choice is a single-use session that lasts fifteen minutes; every way of
  * missing it — expired, spent — is the same 404, and the page offers to start
- * again from the link. A dead link is the 410 page, as everywhere here.
+ * again from the link. A dead link is the 410 page, as everywhere here. Any
+ * other failure to read the choice is the network's, and offers to try again
+ * rather than to sign in again.
+ *
+ * A pick whose answer never arrived may still have connected: the session is
+ * then spent (404) and the link closed (410). So before saying either, the
+ * page asks how the link's last sign-in ended, and goes to the done page if
+ * it connected.
  */
 function ConnectLinkChoosePage() {
   const { t } = useTranslation()
@@ -42,8 +51,12 @@ function ConnectLinkChoosePage() {
   const preview = useConnectInvitePreview(token)
   const select = useSelectPublicPending(token, sessionId)
   const [chosen, setChosen] = useState<string | null>(null)
+  /** A refused pick, once it is known not to have connected after all. */
+  const [lost, setLost] = useState<'dead' | 'expired' | null>(null)
+  const [checking, setChecking] = useState(false)
 
-  if (isLinkUnavailable(pending.error) || isLinkUnavailable(select.error)) {
+  if (checking) return <LoadingPage />
+  if (isLinkUnavailable(pending.error) || lost === 'dead') {
     return <DeadLinkPage />
   }
 
@@ -61,12 +74,7 @@ function ConnectLinkChoosePage() {
   )
 
   // No session in the address, or one that is spent or out of time.
-  if (
-    !sessionId ||
-    isGone(pending.error) ||
-    isGone(select.error) ||
-    (pending.isError && !data)
-  ) {
+  if (!sessionId || isGone(pending.error) || lost === 'expired') {
     return (
       <AppAuth
         eyebrow={<LinkEyebrow platform={info} />}
@@ -84,6 +92,9 @@ function ConnectLinkChoosePage() {
     )
   }
 
+  if (pending.isError && !data) {
+    return <LoadFailedPage onRetry={() => void pending.refetch()} />
+  }
   if (pending.isPending || !data) return <LoadingPage />
 
   const unavailable = new Map(
@@ -98,15 +109,26 @@ function ConnectLinkChoosePage() {
   )
   const pick = data.options.find((o) => o.id === chosen)
 
+  const toDone = () =>
+    void navigate({
+      to: '/connect/$token/done',
+      params: { token },
+      replace: true,
+    })
+
   const submit = () => {
     if (!chosen) return
     select.mutate(chosen, {
-      onSuccess: () =>
-        void navigate({
-          to: '/connect/$token/done',
-          params: { token },
-          replace: true,
-        }),
+      onSuccess: toDone,
+      onError: (err) => {
+        const dead = isLinkUnavailable(err)
+        if (!dead && !isGone(err)) return
+        setChecking(true)
+        getConnectInviteResult(token).then(toDone, () => {
+          setChecking(false)
+          setLost(dead ? 'dead' : 'expired')
+        })
+      },
     })
   }
 

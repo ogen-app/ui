@@ -125,4 +125,70 @@ describe('the link’s picker', () => {
     await render()
     expect(await screen.findByText('This link no longer works')).toBeTruthy()
   })
+
+  it('offers to try again when reading the choice failed for another reason', async () => {
+    serve({
+      [`${BASE}/pending/s1`]: json(500, { error: 'boom' }),
+      [BASE]: json(200, PREVIEW),
+    })
+    await render()
+    expect(await screen.findByText('We couldn’t open this link')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+    expect(screen.queryByText('This choice has expired')).toBeNull()
+  })
+
+  it('keeps an already-connected board from being picked', async () => {
+    serve({
+      [`${BASE}/pending/s1`]: json(200, {
+        platform: 'pinterest',
+        signedInAs: null,
+        options: [
+          { id: 'b1', name: 'Recipes', kind: 'board', alreadyConnected: true },
+          { id: 'b2', name: 'Travel', kind: 'board', alreadyConnected: false },
+        ],
+      }),
+      [BASE]: json(200, PREVIEW),
+    })
+    await render()
+    await screen.findByText('Recipes')
+    const radios = screen.getAllByRole('radio') as HTMLInputElement[]
+    expect(radios[0].disabled).toBe(true)
+    expect(radios[1].disabled).toBe(false)
+  })
+
+  it('goes to the done page when a pick connected but its answer was lost', async () => {
+    serve({
+      [`${BASE}/pending/s1`]: json(200, PENDING),
+      [BASE]: json(200, PREVIEW),
+      // The retry finds the link closed — by the pick that did go through.
+      [`${BASE}/pending/s1/select`]: json(410, { error: 'link_unavailable' }),
+      [`${BASE}/result`]: json(200, {
+        status: 'connected',
+        workspaceName: 'Lumen Workspace',
+        platform: 'linkedin',
+        accounts: [{ name: 'Lumen Labs', avatarUrl: '' }],
+      }),
+    })
+    const { router } = await render()
+    fireEvent.click(await screen.findByText('Lumen Labs'))
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Lumen Labs' }))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/connect/tok/done'),
+    )
+  })
+
+  it('says the choice expired when a refused pick connected nothing', async () => {
+    serve({
+      [`${BASE}/pending/s1`]: json(200, PENDING),
+      [BASE]: json(200, PREVIEW),
+      [`${BASE}/pending/s1/select`]: json(404, {
+        error: 'connection_not_found',
+      }),
+      [`${BASE}/result`]: json(410, { error: 'link_unavailable' }),
+    })
+    await render()
+    fireEvent.click(await screen.findByText('Lumen Labs'))
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Lumen Labs' }))
+    expect(await screen.findByText('This choice has expired')).toBeTruthy()
+  })
 })

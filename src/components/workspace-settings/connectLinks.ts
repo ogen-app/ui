@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import type { StatusTone } from '@/components/ui/status-badge'
-import { EntitlementError } from '@/services/api/errors'
+import { ApiError, EntitlementError } from '@/services/api/errors'
 import { connectInviteCode } from '@/services/api/connectInvites'
 import type {
   ConnectInvite,
@@ -197,4 +197,18 @@ export function inviteErrorMessage(
     return t('integration.rateLimited')
   }
   return t('workspaceSettings.connectLinks.errors.generic')
+}
+
+/**
+ * Why copying a link failed: the server's refusal (a closed link), or the
+ * clipboard's — which is not the link's fault, and says to copy by hand.
+ */
+export function copyErrorMessage(
+  t: TFunction,
+  err: unknown,
+  platform: string,
+): string {
+  return err instanceof ApiError
+    ? inviteErrorMessage(t, err, platform)
+    : t('common.copyFailed')
 }

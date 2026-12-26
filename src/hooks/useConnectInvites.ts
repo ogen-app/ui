@@ -92,7 +92,10 @@ export function useCopyConnectInviteLink() {
     meta: { errorToast: false },
     mutationFn: async (id: string) => {
       const url = await getConnectInviteLink(id)
-      await navigator.clipboard?.writeText(url)
+      // No Clipboard API outside a secure context: a failure, not a success
+      // that left the clipboard as it was.
+      if (!navigator.clipboard) throw new Error('Clipboard API unavailable')
+      await navigator.clipboard.writeText(url)
       return url
     },
   })
