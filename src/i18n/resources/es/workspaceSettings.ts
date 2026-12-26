@@ -80,6 +80,8 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
     contentTypes: 'Tipos de contenido disponibles',
     contentTypesEmpty: 'Ninguno',
     needsReconnect: 'Hay que reconectarla',
+    /** An account the expiry sweep flags as running out (CON-628). */
+    expiresSoon: 'Caduca pronto',
     reconnectDialog: {
       title: 'Reconectar {{platform}}',
       body: 'Iniciarás sesión en {{platform}} y volverás aquí. Tus publicaciones y ajustes no cambian, y las publicaciones programadas en esta cuenta saldrán en cuanto vuelva.',
@@ -241,6 +243,7 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
         'Inicia sesión en el propio {{platform}}, así que Ogen nunca ve su contraseña. El enlace sirve una vez y puedes revocarlo cuando quieras.',
       conflict:
         '{{name}} ya tiene un enlace de {{platform}} que sigue funcionando.',
+      conflictToday: '{{name}} ya tiene un enlace de {{platform}} de hoy.',
       /** The recipient's live link is another kind, or for another account. */
       conflictOther:
         '{{name}} ya tiene otro enlace de {{platform}} que sigue funcionando. Al crear este, aquel deja de funcionar.',

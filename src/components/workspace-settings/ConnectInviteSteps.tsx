@@ -291,7 +291,10 @@ export function InviteForm({
     conflict.kind === (reconnect ? 'reconnect' : 'connect') &&
     (conflict.reconnectAccount?.id ?? null) === (reconnect?.id ?? null)
 
-  const send = (replace: boolean) =>
+  // `replacing`: the link the owner was shown, and agreed to turn off. Named,
+  // so a link that took its place meanwhile isn't revoked unseen — the server
+  // answers 409 again for that one, and this shows it instead.
+  const send = (replacing?: string) =>
     form.handleSubmit((fields) =>
       create.mutate(
         {
@@ -301,7 +304,7 @@ export function InviteForm({
           recipientEmail: fields.email || undefined,
           note: fields.note || undefined,
           expiresInDays: fields.days,
-          replace: replace || undefined,
+          replaceInviteId: replacing,
         },
         { onSuccess: onCreated },
       ),
@@ -344,7 +347,7 @@ export function InviteForm({
         noValidate
         onSubmit={(e) => {
           e.preventDefault()
-          send(false)
+          send()
         }}
       >
         <fieldset
@@ -509,11 +512,16 @@ export function InviteForm({
           <div className="flex flex-col gap-3 bg-secondary px-3 py-2.5 text-sm">
             <p>
               {sameLink && conflict
-                ? t('workspaceSettings.connectLinks.form.conflictAgo', {
-                    name: who,
-                    platform: platformName,
-                    ...counted(Math.max(0, -daysUntil(conflict.createdAt))),
-                  })
+                ? conflictAge(conflict.createdAt) === 0
+                  ? t('workspaceSettings.connectLinks.form.conflictToday', {
+                      name: who,
+                      platform: platformName,
+                    })
+                  : t('workspaceSettings.connectLinks.form.conflictAgo', {
+                      name: who,
+                      platform: platformName,
+                      ...counted(conflictAge(conflict.createdAt)),
+                    })
                 : conflict
                   ? t('workspaceSettings.connectLinks.form.conflictOther', {
                       name: who,
@@ -556,7 +564,7 @@ export function InviteForm({
                 variant="outline"
                 loading={create.isPending}
                 disabled={resend.isPending || create.isPending}
-                onClick={() => send(true)}
+                onClick={() => send(conflictId)}
               >
                 {t('workspaceSettings.connectLinks.form.createNew')}
               </Button>
@@ -590,6 +598,11 @@ export function InviteForm({
       </form>
     </Form>
   )
+}
+
+/** Whole days since a link was sent; 0 for today. */
+function conflictAge(createdAt: string): number {
+  return Math.max(0, -daysUntil(createdAt))
 }
 
 /** The link, made: where it went, a way to copy it, and what happens next. */

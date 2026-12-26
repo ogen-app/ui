@@ -229,12 +229,56 @@ describe('the link’s form', () => {
       ),
     ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Create a new one' }))
+    // Names the link it was shown, so no other one is revoked unseen.
     await waitFor(() =>
       expect(api.create).toHaveBeenLastCalledWith(
-        expect.objectContaining({ replace: true }),
+        expect.objectContaining({ replaceInviteId: 'inv0' }),
       ),
     )
     expect(await screen.findByText('Link ready')).toBeTruthy()
+  })
+
+  it('shows the link that took the first one’s place, rather than revoking it', async () => {
+    const ago = (days: number) =>
+      new Date(Date.now() - days * 86_400_000).toISOString()
+    api.list.mockResolvedValue([
+      invite({ id: 'inv0', createdAt: ago(2) }),
+      invite({ id: 'inv9', createdAt: ago(0) }),
+    ])
+    const conflict = (inviteId: string) =>
+      new ApiError(409, 'pending_invite_exists', undefined, {
+        error: 'pending_invite_exists',
+        inviteId,
+      })
+    api.create
+      .mockRejectedValueOnce(conflict('inv0'))
+      // Another owner replaced inv0 with inv9 meanwhile.
+      .mockRejectedValueOnce(conflict('inv9'))
+    await toForm()
+    fireEvent.change(screen.getByLabelText('Their name'), {
+      target: { value: 'Anna' },
+    })
+    fireEvent.change(screen.getByLabelText('Their email'), {
+      target: { value: 'anna@example.com' },
+    })
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create and email link' }),
+    )
+    expect(
+      await screen.findByText(
+        'Anna already has a LinkedIn link from 2 days ago.',
+      ),
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Create a new one' }))
+    expect(
+      await screen.findByText('Anna already has a LinkedIn link from today.'),
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Create a new one' }))
+    await waitFor(() =>
+      expect(api.create).toHaveBeenLastCalledWith(
+        expect.objectContaining({ replaceInviteId: 'inv9' }),
+      ),
+    )
   })
 
   it('never offers to resend a live link that is a different grant', async () => {

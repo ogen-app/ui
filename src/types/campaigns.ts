@@ -39,6 +39,12 @@ export type PublisherAccount = {
    * publishing works.
    */
   publish_issue?: string
+  /**
+   * Whether the connection needs its owner's attention, as the connection
+   * health sweep would notify about it (CON-219, CON-628). Empty while it is
+   * healthy, or before the first sweep.
+   */
+  connection_stage?: '' | 'expiring_soon' | 'action_required'
 }
 
 /** The Telegram chat an account posts to, as Zernio reports it. */

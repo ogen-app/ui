@@ -364,8 +364,9 @@ function AccountRow({
   onReconnect: (chat?: string | null) => void
   /**
    * Send whoever owns the account a link to reconnect it (CON-616) — for an
-   * owner, on a connection that needs it. The owner of the workspace is often
-   * not the person who can sign in to the account.
+   * owner, on a connection that is broken or that the expiry sweep flags as
+   * expiring (CON-628). The owner of the workspace is often not the person
+   * who can sign in to the account.
    */
   onAskOwner?: () => void
 }) {
@@ -377,6 +378,9 @@ function AccountRow({
   const telegram = view.platform.connect_mode === 'telegram_bot'
   const botLost = telegram && !!account.publish_issue
   const broken = !account.is_active || botLost
+  // Still working, but the sweep says it soon won't (CON-628): not a reason
+  // to reconnect now, but the moment to ask whoever owns it.
+  const expiring = !broken && account.connection_stage === 'expiring_soon'
   const asks = broken && !telegram && !quiet
   // Arriving at a broken account asks once; CANCEL leaves the row singled
   // out with its button focused, as before the dialog existed. Opened when
@@ -445,7 +449,12 @@ function AccountRow({
             : t('workspaceSettings.platforms.needsReconnect')}
         </span>
       )}
-      {broken && onAskOwner && (
+      {expiring && (
+        <span className="shrink-0 text-xs text-warning-ink">
+          {t('workspaceSettings.platforms.expiresSoon')}
+        </span>
+      )}
+      {(broken || expiring) && onAskOwner && (
         <Button
           type="button"
           variant="outline"

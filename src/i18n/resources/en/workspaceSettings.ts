@@ -82,6 +82,8 @@ export const workspaceSettings = {
     contentTypes: 'Available content types',
     contentTypesEmpty: 'None',
     needsReconnect: 'Needs reconnecting',
+    /** An account the expiry sweep flags as running out (CON-628). */
+    expiresSoon: 'Expires soon',
     reconnectDialog: {
       title: 'Reconnect {{platform}}',
       body: 'You’ll sign in to {{platform}} and come back here. Your posts and settings stay as they are, and the posts scheduled through this account go out once it is back.',
@@ -246,6 +248,7 @@ export const workspaceSettings = {
       shield:
         'They sign in on {{platform}} itself, so Ogen never sees their password. The link works once, and you can revoke it at any time.',
       conflict: '{{name}} already has a {{platform}} link that still works.',
+      conflictToday: '{{name}} already has a {{platform}} link from today.',
       /** The recipient's live link is another kind, or for another account. */
       conflictOther:
         '{{name}} already has a different {{platform}} link that still works. Creating this one turns that one off.',
