@@ -6,9 +6,10 @@ import { cn } from '@/lib'
 import { toast } from '@/stores/toastStore'
 
 /**
- * Copies `text` and says so with a toast. An outline sm button with the copy
- * mark; `label` is what it reads, `aria` a fuller name when the label alone
- * doesn't say what is copied ("Copy" beside a bot's name).
+ * Copies `text` and says so with a toast — or that it couldn't. An outline sm
+ * button with the copy mark; `label` is what it reads, `aria` a fuller name
+ * when the label alone doesn't say what is copied ("Copy" beside a bot's
+ * name).
  */
 export function CopyButton({
   text,
@@ -30,9 +31,15 @@ export function CopyButton({
       className={cn('shrink-0', className)}
       aria-label={aria}
       onClick={() => {
-        void navigator.clipboard
-          ?.writeText(text)
-          .then(() => toast.success(t('common.copied')))
+        // The Clipboard API exists only in a secure context, and the write can
+        // still be refused; either way the toast says so rather than nothing.
+        const write = navigator.clipboard
+          ? navigator.clipboard.writeText(text)
+          : Promise.reject(new Error('Clipboard API unavailable'))
+        write.then(
+          () => toast.success(t('common.copied')),
+          () => toast.error(t('common.copyFailed')),
+        )
       }}
     >
       <CopyIcon />

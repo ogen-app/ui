@@ -126,10 +126,8 @@ export function useConnectPlatform(): {
 
   const sendLink = () => setFlow({ step: 'choose', view: null })
 
-  const showReady = (created: CreatedConnectInvite) => {
-    const view = views.find((v) => v.info.zernioId === created.invite.platform)
-    if (view) setFlow({ step: 'ready', created, view })
-  }
+  const showReady = (created: CreatedConnectInvite) =>
+    setFlow({ step: 'ready', created })
 
   const close = () => setFlow(null)
 
@@ -196,16 +194,14 @@ export function useConnectPlatform(): {
               : undefined
           }
           onCancel={close}
-          onCreated={(created) =>
-            setFlow({ step: 'ready', created, view: flow.view })
-          }
+          onCreated={(created) => setFlow({ step: 'ready', created })}
           onUpgrade={() => {
             close()
             void navigate({ to: '/plans' })
           }}
         />
       ) : (
-        <LinkReady created={flow.created} view={flow.view} onDone={close} />
+        <LinkReady created={flow.created} onDone={close} />
       )}
     </ModalContainer>
   ) : null
@@ -226,7 +222,8 @@ type InviteFlow =
       draft: InviteDraft
       back?: ChooserReturn
     }
-  | { step: 'ready'; created: CreatedConnectInvite; view: PlatformView }
+  /** Named from the link itself, so it shows before the platform list loads. */
+  | { step: 'ready'; created: CreatedConnectInvite }
 
 function flowTitle(t: TFunction, flow: InviteFlow): string {
   if (flow.step === 'choose') {

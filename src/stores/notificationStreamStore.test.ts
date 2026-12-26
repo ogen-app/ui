@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 
 import type { NotificationStreamHandlers } from '@/services/api/notifications'
 import type { AppNotification } from '@/types/notifications'
@@ -99,6 +107,13 @@ async function reconnect(call: StreamCall) {
   await Promise.resolve()
   await vi.advanceTimersByTimeAsync(1_000)
 }
+
+// The first `load()` compiles the store's whole import graph — the catalogue
+// among it, for the connect-link toast — which on a loaded machine outlasts
+// one test's timeout. Every later load re-runs modules already compiled.
+beforeAll(async () => {
+  await load()
+}, 60_000)
 
 beforeEach(() => {
   calls.length = 0

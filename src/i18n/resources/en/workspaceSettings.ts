@@ -246,6 +246,9 @@ export const workspaceSettings = {
       shield:
         'They sign in on {{platform}} itself, so Ogen never sees their password. The link works once, and you can revoke it at any time.',
       conflict: '{{name}} already has a {{platform}} link that still works.',
+      /** The recipient's live link is another kind, or for another account. */
+      conflictOther:
+        '{{name}} already has a different {{platform}} link that still works. Creating this one turns that one off.',
       conflictAgo_one:
         '{{name}} already has a {{platform}} link from {{formatted}} day ago.',
       conflictAgo_other:

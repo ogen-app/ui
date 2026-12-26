@@ -71,7 +71,20 @@ const PATH_TOKEN_PREFIXES = [
   '/api/security/login-alerts/',
   '/api/auth/google/pending/',
   '/api/tenant-invites/',
+  // A connect link's own API (CON-616); its picker's session id is redacted
+  // below too, since it is the other half of that capability.
+  '/api/public/connect-invites/',
 ]
+
+/**
+ * A connect link's page (`/connect/<token>`, CON-616) — the token is the first
+ * segment of the app's own path, which a prefix match anywhere in the URL
+ * would confuse with `/workspace-settings/connect/…` and the API's
+ * `/zernio/connect/…`, so it is matched at the path's start.
+ */
+const CONNECT_PAGE = /^((?:[a-z]+:\/\/[^/]+)?\/connect\/)[^/?#]+/i
+const CONNECT_PENDING =
+  /(\/api\/public\/connect-invites\/:token\/pending\/)[^/]+/
 
 /**
  * A URL — or a span description such as `GET /api/…` — with its query string
@@ -88,6 +101,8 @@ function redactUrl(url: string): string {
     out = out.slice(0, start) + ':token' + (end === -1 ? '' : out.slice(end))
   }
   return out
+    .replace(CONNECT_PENDING, '$1:session')
+    .replace(CONNECT_PAGE, '$1:token')
 }
 
 /** Span attributes the fetch/XHR instrumentation fills with the request URL. */

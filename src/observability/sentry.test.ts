@@ -100,6 +100,38 @@ describe('redactEvent', () => {
   })
 })
 
+describe('a connect link (CON-616)', () => {
+  it('keeps its token, and its picker’s session, out of every URL', () => {
+    const event = {
+      request: { url: 'https://app.example/connect/secret/choose?c=sid42' },
+      breadcrumbs: [
+        { data: { from: '/connect/secret', to: '/connect/secret/done' } },
+        { data: { url: '/api/public/connect-invites/secret/start' } },
+        {
+          data: {
+            url: 'https://api.example/api/public/connect-invites/secret/pending/sid42/select',
+          },
+        },
+        { data: { url: '/workspace-settings/connect/conn1' } },
+      ],
+    } as unknown as Sentry.Event
+
+    redactEvent(event)
+
+    expect(JSON.stringify(event)).not.toMatch(/secret|sid42/)
+    expect(event.request?.url).toBe('https://app.example/connect/:token/choose')
+    expect(event.breadcrumbs?.map((c) => c.data)).toEqual([
+      { from: '/connect/:token', to: '/connect/:token/done' },
+      { url: '/api/public/connect-invites/:token/start' },
+      {
+        url: 'https://api.example/api/public/connect-invites/:token/pending/:session/select',
+      },
+      // Settings' own connect route is not a link page, and is left alone.
+      { url: '/workspace-settings/connect/conn1' },
+    ])
+  })
+})
+
 describe('beforeSend', () => {
   const send = (error: unknown) =>
     beforeSend({} as Sentry.ErrorEvent, { originalException: error })

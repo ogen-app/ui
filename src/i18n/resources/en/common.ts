@@ -12,6 +12,8 @@ export const common = {
   opensInNewTab: 'Opens in a new tab',
   /** A toast after something was put on the clipboard. */
   copied: 'Copied',
+  /** The clipboard refused, or the browser has none here. */
+  copyFailed: 'Couldn’t copy. Select the text and copy it yourself.',
   /** Leaving a settings page with edits its Save has not sent. */
   unsaved: {
     title: 'Leave without saving?',

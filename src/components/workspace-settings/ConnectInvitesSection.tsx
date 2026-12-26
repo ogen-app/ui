@@ -52,6 +52,7 @@ import { canManageWorkspace } from '@/types/workspace'
 import { useConnectPlatform } from './connectPlatform'
 import {
   STATUS_TONE,
+  copyErrorMessage,
   daysUntil,
   eventLabel,
   eventTone,
@@ -101,6 +102,9 @@ function ConnectInvitesSectionComponent({
   // default lifetime — and the same account, for a reconnect. The new one
   // is emailed when the old one had an address, and shown as ready to copy.
   const sendAgain = (invite: ConnectInvite) => {
+    // One at a time: a second call would take over the first one's
+    // callbacks, and its ready link would never be shown.
+    if (again.isPending) return
     const platform =
       getPlatformByZernioId(invite.platform)?.name ?? invite.platform
     setSendingAgain(invite.id)
@@ -161,7 +165,15 @@ function ConnectInvitesSectionComponent({
               onDetails={() => setDetails(invite.id)}
               onViewAccount={onViewAccount}
               sendingAgain={sendingAgain === invite.id}
-              onSendAgain={() => sendAgain(invite)}
+              sendAgainBusy={again.isPending}
+              // A reconnect whose account is gone has nothing left to renew:
+              // sent again, it would quietly become a link that adds a new
+              // account instead. It can only be dismissed.
+              onSendAgain={
+                invite.kind === 'reconnect' && !invite.reconnectAccount
+                  ? undefined
+                  : () => sendAgain(invite)
+              }
             />
           ))}
         </ul>
@@ -185,7 +197,9 @@ function ConnectInvitesSectionComponent({
           id={detailsId}
           onViewAccount={onViewAccount}
           onClose={() => {
-            if (!details) onLinkClosed?.()
+            // The address's link goes too, or it would open again from
+            // under the one just closed.
+            if (openLink) onLinkClosed?.()
             setDetails(null)
           }}
         />
@@ -204,13 +218,17 @@ function InviteRow({
   onDetails,
   onViewAccount,
   sendingAgain,
+  sendAgainBusy,
   onSendAgain,
 }: {
   invite: ConnectInvite
   onDetails: () => void
   onViewAccount: ViewAccount
   sendingAgain: boolean
-  onSendAgain: () => void
+  /** Another link is being sent again. */
+  sendAgainBusy: boolean
+  /** Absent when this link can't be sent again. */
+  onSendAgain?: () => void
 }) {
   const { t } = useTranslation()
   const info = getPlatformByZernioId(invite.platform)
@@ -270,7 +288,7 @@ function InviteRow({
           onClick={() =>
             copy.mutate(invite.id, {
               onSuccess: () => toast.success(t('common.copied')),
-              onError: failed,
+              onError: (err) => toast.error(copyErrorMessage(t, err, platform)),
             })
           }
         >
@@ -287,14 +305,14 @@ function InviteRow({
         >
           {t('workspaceSettings.connectLinks.row.viewAccount')}
         </Button>
-      ) : invite.status === 'expired' ? (
+      ) : invite.status === 'expired' && onSendAgain ? (
         <Button
           type="button"
           variant="ghost"
           size="sm"
           className="shrink-0"
           loading={sendingAgain}
-          disabled={sendingAgain}
+          disabled={sendAgainBusy}
           onClick={onSendAgain}
         >
           <PaperPlaneTiltIcon />
@@ -737,7 +755,7 @@ export function ConnectInviteDetailsModal({
                   copy.mutate(invite.id, {
                     onSuccess: () => toast.success(t('common.copied')),
                     onError: (err) =>
-                      toast.error(inviteErrorMessage(t, err, platform)),
+                      toast.error(copyErrorMessage(t, err, platform)),
                   })
                 }
               >

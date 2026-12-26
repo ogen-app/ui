@@ -143,6 +143,17 @@ afterEach(() => {
 })
 
 describe('who signs in', () => {
+  it('moves the choice with the arrow keys, one Tab stop for the two', async () => {
+    await renderWithProviders(<Harness />)
+    fireEvent.click(screen.getByText('tile'))
+    const [self, link] = screen.getAllByRole('radio')
+    expect(self.getAttribute('tabindex')).toBe('0')
+    expect(link.getAttribute('tabindex')).toBe('-1')
+    fireEvent.keyDown(self, { key: 'ArrowDown' })
+    expect(link.getAttribute('aria-checked')).toBe('true')
+    expect(document.activeElement).toBe(link)
+  })
+
   it('asks an owner first', async () => {
     await renderWithProviders(<Harness />)
     fireEvent.click(screen.getByText('tile'))
@@ -226,7 +237,47 @@ describe('the link’s form', () => {
     expect(await screen.findByText('Link ready')).toBeTruthy()
   })
 
+  it('never offers to resend a live link that is a different grant', async () => {
+    // Their live LinkedIn link renews an account; this one would add one.
+    api.list.mockResolvedValue([
+      invite({
+        id: 'inv0',
+        kind: 'reconnect',
+        reconnectAccount: { id: 'acc7', name: 'Old Page', avatarUrl: '' },
+      }),
+    ])
+    api.create.mockRejectedValueOnce(
+      new ApiError(409, 'pending_invite_exists', undefined, {
+        error: 'pending_invite_exists',
+        inviteId: 'inv0',
+      }),
+    )
+    await toForm()
+    fireEvent.change(screen.getByLabelText('Their name'), {
+      target: { value: 'Anna' },
+    })
+    fireEvent.change(screen.getByLabelText('Their email'), {
+      target: { value: 'anna@example.com' },
+    })
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create and email link' }),
+    )
+    expect(
+      await screen.findByText(
+        'Anna already has a different LinkedIn link that still works. Creating this one turns that one off.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: 'Send that one again' }),
+    ).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Create a new one' }),
+    ).toBeTruthy()
+  })
+
   it('sends the live link again instead, when asked', async () => {
+    // Offered only for the same link: a connect, for no account.
+    api.list.mockResolvedValue([invite({ id: 'inv0' })])
     api.create.mockRejectedValueOnce(
       new ApiError(409, 'pending_invite_exists', undefined, {
         error: 'pending_invite_exists',
@@ -271,7 +322,9 @@ describe('the link’s form', () => {
       screen.getByRole('button', { name: 'Create and email link' }),
     )
     expect(
-      screen.getByText('Enter a valid email address, or leave it empty.'),
+      await screen.findByText(
+        'Enter a valid email address, or leave it empty.',
+      ),
     ).toBeTruthy()
     expect(api.create).not.toHaveBeenCalled()
   })
