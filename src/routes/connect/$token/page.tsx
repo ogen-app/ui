@@ -20,6 +20,7 @@ import {
   useStartConnectInvite,
 } from '@/hooks/usePublicConnect'
 import { counted, formatDate } from '@/lib/intl'
+import { useNoReferrer } from '@/hooks/useNoReferrer'
 import { getPlatformByZernioId } from '@/lib/platformDictionary'
 import {
   isLinkUnavailable,
@@ -39,6 +40,10 @@ import type { PublicConnectInvite } from '@/types/connectInvites'
  */
 function ConnectLinkLandingPage() {
   const { t } = useTranslation()
+  // The token is in the path, and on the picker the session is in the
+  // query: no request from here carries either (the Caddyfile covers the
+  // document's own load).
+  useNoReferrer()
   const { token } = useParams({ from: '/connect/$token/' })
   const { error: errorCode, preview } = useSearch({ from: '/connect/$token/' })
   const previewing = !!preview
