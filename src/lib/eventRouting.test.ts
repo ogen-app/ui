@@ -311,6 +311,19 @@ describe('invalidationsFor', () => {
     }
   })
 
+  it('refreshes the links, and the accounts a link may have brought, on a connect link’s change (CON-616)', () => {
+    expect(parseTopic('entity:connect_invite:i1')).toEqual({
+      kind: 'connectInvite',
+      id: 'i1',
+    })
+    const hit = keys(
+      event('entity:connect_invite:i1', 'connect_invite.updated'),
+    )
+    expect(hit).toContainEqual(['connectInvites'])
+    expect(hit).toContainEqual(['platforms'])
+    expect(hit).toContainEqual(['zernio', 'accounts'])
+  })
+
   it('does nothing for an event type it does not know', () => {
     expect(
       invalidationsFor(event('entity:post:p1', 'post_teleported')),
@@ -331,6 +344,7 @@ describe('RECONCILE_FILTERS', () => {
     savedViews: ['entity:saved_views:ideas', 'entity:saved_views:assets'],
     plan: ['entity:billing:t1'],
     brandDistill: ['entity:brand_distill:r1'],
+    connectInvite: ['entity:connect_invite:i1'],
     unknown: ['job:j1'],
   }
 

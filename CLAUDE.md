@@ -327,6 +327,7 @@ Loaded automatically in `src/components/workspace-settings`, `src/components/bra
 - A workspace is the tenant and a member is a user.
 - Which workspace a request acts in is named per request, not per session.
 - Switching workspace is client-side.
+- A connect link is the owner's to send and anyone's to open.
 
 ### Ideas triage — [`docs/conventions/ideas.md`](./docs/conventions/ideas.md)
 

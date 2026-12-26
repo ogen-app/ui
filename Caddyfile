@@ -27,6 +27,12 @@
 	@secureAccount path /auth/secure-account /auth/secure-account/
 	header @secureAccount Referrer-Policy "no-referrer"
 
+	# A connect link's pages carry its token in the path, and the picker its
+	# session in the query (CON-616) — the same reason, the same policy, on
+	# every page under it: the landing, the picker and the done page.
+	@connectLink path /connect/*
+	header @connectLink Referrer-Policy "no-referrer"
+
 	# The deploy's configuration, written at container start (CON-518). Never
 	# cached: a cached copy would keep a browser on the previous deploy's
 	# settings — Sentry environment, dev tools — after the variables change.

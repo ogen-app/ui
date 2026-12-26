@@ -82,6 +82,8 @@ export const workspaceSettings = {
     contentTypes: 'Available content types',
     contentTypesEmpty: 'None',
     needsReconnect: 'Needs reconnecting',
+    /** An account the expiry sweep flags as running out (CON-628). */
+    expiresSoon: 'Expires soon',
     reconnectDialog: {
       title: 'Reconnect {{platform}}',
       body: 'You’ll sign in to {{platform}} and come back here. Your posts and settings stay as they are, and the posts scheduled through this account go out once it is back.',
@@ -182,6 +184,187 @@ export const workspaceSettings = {
         page: 'Page',
         personal: 'Personal profile',
       },
+    },
+  },
+  /** Connect links (CON-616): an owner sends a link, whoever owns the account connects it. */
+  connectLinks: {
+    title: 'Sent links',
+    sendLink: 'Send a link',
+    empty: 'Links you send to account owners show up here.',
+    loadFailed: 'We couldn’t load the links. Reload the page to try again.',
+    showOlder_one: 'Show {{formatted}} older link',
+    showOlder_other: 'Show {{formatted}} older links',
+    showRecent: 'Show recent links only',
+    /** A link sent with no name and no address. */
+    noRecipient: 'The account’s owner',
+    /** A sender whose account is gone. */
+    someone: 'Someone',
+    /** Stands in for a platform not picked yet. */
+    thePlatform: 'the platform',
+    /** On an account that needs reconnecting, beside Reconnect. */
+    askOwner: 'Ask owner',
+    status: {
+      pending: 'Pending',
+      opened: 'Opened',
+      connected: 'Connected',
+      failed: 'Failed',
+      expired: 'Expired',
+      revoked: 'Revoked',
+    },
+    chooser: {
+      platformLabel: 'Platform',
+      platformPlaceholder: 'Choose a platform',
+      titleAny: 'Connect an account',
+      questionAny: 'Pick the platform, then who signs in.',
+      question: 'Who signs in to {{platform}}?',
+      selfTitle: 'I’ll sign in myself',
+      selfBody: 'You sign in to {{platform}} now, in this window.',
+      linkTitle: 'Send a link to the account’s owner',
+      linkBody:
+        'They sign in from their own device. They don’t need an Ogen account.',
+      continue: 'Continue',
+    },
+    form: {
+      title: 'Send a {{platform}} link',
+      reconnectTitle: 'Ask the owner to reconnect',
+      reconnectNote: 'They sign in, and this account is renewed, not added.',
+      nameLabel: 'Their name',
+      namePlaceholder: 'Anna Kim',
+      emailLabel: 'Their email',
+      emailPlaceholder: 'anna@example.com',
+      emailInvalid: 'Enter a valid email address, or leave it empty.',
+      emailHint:
+        'Ogen emails the link for you, and replies come to you. Leave the email empty to send the link yourself.',
+      /** Ask owner, filled in from the link that connected the account. */
+      prefilled:
+        'Filled in from the link {{name}} used to connect it on {{date}}.',
+      noteLabel: 'Note (optional)',
+      notePlaceholder: 'Hi Anna, could you connect our page? Thanks!',
+      noteLeft_one: '{{formatted}} character left',
+      noteLeft_other: '{{formatted}} characters left',
+      lifetimeLabel: 'Link works for',
+      days_one: '{{formatted}} day',
+      days_other: '{{formatted}} days',
+      shield:
+        'They sign in on {{platform}} itself, so Ogen never sees their password. The link works once, and you can revoke it at any time.',
+      conflict: '{{name}} already has a {{platform}} link that still works.',
+      conflictToday: '{{name}} already has a {{platform}} link from today.',
+      /** The recipient's live link is another kind, or for another account. */
+      conflictOther:
+        '{{name}} already has a different {{platform}} link that still works. Creating this one turns that one off.',
+      conflictAgo_one:
+        '{{name}} already has a {{platform}} link from {{formatted}} day ago.',
+      conflictAgo_other:
+        '{{name}} already has a {{platform}} link from {{formatted}} days ago.',
+      sendThatAgain: 'Send that one again',
+      createNew: 'Create a new one',
+      back: 'Back',
+      submit: 'Create link',
+      submitEmail: 'Create and email link',
+    },
+    ready: {
+      title: 'Link ready',
+      emailed: 'Emailed to {{email}}.',
+      copy: 'Copy the link and send it to them yourself.',
+      worksOnce: 'Works once · until {{date}}',
+      copyButton: 'Copy',
+      copyAria: 'Copy the link',
+      tellYou:
+        'We’ll tell you when {{name}} connects the account. You’ll find this link under Sent links.',
+      tellYouNoName:
+        'We’ll tell you when the {{platform}} account is connected. You’ll find this link under Sent links.',
+      preview: 'See their page',
+    },
+    row: {
+      title: '{{name}} · {{platform}}',
+      reconnectTitle: 'Reconnect {{account}} · {{platform}}',
+      reconnectTag: 'Reconnect',
+      sentBy: 'Sent by {{name}}',
+      daysLeft_one: '{{formatted}} day left',
+      daysLeft_other: '{{formatted}} days left',
+      expiresToday: 'Expires today',
+      expiredToday: 'Expired today',
+      expiredAgo_one: 'Expired {{formatted}} day ago',
+      expiredAgo_other: 'Expired {{formatted}} days ago',
+      connectedOn: 'Connected {{date}}',
+      bounced: 'The email bounced',
+      copy: 'Copy link',
+      viewAccount: 'View account',
+      sendAgain: 'Send again',
+      dismiss: 'Remove the link for {{name}}',
+      more: 'More for the link for {{name}}',
+    },
+    menu: {
+      resend: 'Resend the email',
+      extend: 'Extend by 7 days',
+      details: 'Details',
+      revoke: 'Revoke link',
+    },
+    revoke: {
+      title: 'Revoke this link?',
+      body: 'The {{platform}} link for {{name}} stops working at once. Anyone who opens it is told it no longer works.',
+      keep: 'Keep link',
+      confirm: 'Revoke link',
+    },
+    details: {
+      title: 'Link details',
+      notFound: 'We couldn’t load this link. It may have been removed.',
+      status: 'Status',
+      connected: 'Connected',
+      renews: 'Renews',
+      sentBy: 'Sent by',
+      sentTo: 'Sent to',
+      note: 'Note',
+      timeline: 'What happened',
+    },
+    event: {
+      created: 'Created by {{name}}',
+      emailed: 'Emailed',
+      emailedTo: 'Emailed to {{email}}',
+      emailBounced: 'The email bounced',
+      opened: 'Opened',
+      signInStarted: 'Started signing in to {{platform}}',
+      failed: 'Sign-in failed: {{reason}}',
+      connected: 'Connected',
+      connectedAccount: 'Connected {{account}}',
+      revoked: 'Revoked',
+      extended: 'Extended',
+      alreadyConnected: 'Every page they could connect was already here',
+    },
+    /** Why a sign-in through the link failed, as the owner reads it. */
+    failure: {
+      permission: '{{platform}} didn’t share a page with Ogen',
+      noTargets: 'The account has no page Ogen can post to',
+      wrongAccount: 'They signed in to a different account',
+      upstream: 'We couldn’t reach {{platform}}',
+      cancelled: 'They cancelled the sign-in',
+      limitReached: 'The workspace is at its account limit',
+      generic: 'The sign-in didn’t finish',
+    },
+    errors: {
+      pendingExists:
+        'They already have a {{platform}} link that still works. Copy or resend that one instead.',
+      limit: 'Your plan has no room for another account.',
+      noteTooLong: 'The note is too long. Keep it under 500 characters.',
+      accountGone: 'That account isn’t connected here anymore.',
+      unsupported:
+        '{{platform}} connects through its bot, so it can’t be sent as a link.',
+      noEmail: 'This link has no email address to send to.',
+      closed: 'This link is closed, so it can’t be changed.',
+      expired: 'This link has expired. Extend it first.',
+      ownersOnly: 'Only the workspace’s owners can manage links.',
+      generic: 'Something went wrong with the link. Please try again.',
+    },
+    toast: {
+      resent: 'Sent the link to {{email}} again',
+      extended: 'The link now works until {{date}}',
+      revoked: 'Link revoked',
+      connectedTitle: '{{account}} is connected',
+      connectedTitleNoAccount: 'An account is connected',
+      connectedBody:
+        '{{name}} used your {{platform}} link. You’ll find it under Platform Settings.',
+      connectedBodyNoName:
+        'Your {{platform}} link was used. You’ll find it under Platform Settings.',
     },
   },
   disconnect: {

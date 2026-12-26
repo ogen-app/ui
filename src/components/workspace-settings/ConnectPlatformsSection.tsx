@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { LockSimpleIcon } from '@phosphor-icons/react'
 import { usePlatformViews } from '@/hooks/usePlatforms'
 import { useZernioHealth } from '@/hooks/useZernio'
+import { useWorkspace } from '@/hooks/useWorkspaces'
 import { connectedAccounts, type PlatformView } from '@/lib/platformDictionary'
 import { cn } from '@/lib'
 import { Card } from '@/components/ui/card'
@@ -16,7 +17,9 @@ import { useConnectPlatform } from './connectPlatform'
  * link, opens it in a new tab for the OAuth dance, and polls until the
  * account is mirrored back, at which point the platform moves up into
  * Platform Settings. The hand-off itself lives in `useConnectPlatform`,
- * shared with the Reconnect button on a broken platform row.
+ * shared with the Reconnect button on a broken platform row. An owner's click
+ * asks first who signs in (CON-616): the owner of a workspace is often not
+ * the person who holds the account, so they can send that person a link.
  *
  * Two entitlements meet on these tiles (CON-232). A workspace out of
  * *accounts* is sold an upgrade at the click, because it was reaching for one.
@@ -38,7 +41,10 @@ function ConnectPlatformsSectionComponent({
   const { t } = useTranslation()
   const views = usePlatformViews()
   const { data: health, isPending: healthPending } = useZernioHealth()
-  const { start, modal } = useConnectPlatform()
+  // Who is clicking decides what a click does — an owner is asked who signs
+  // in, a member goes straight to the sign-in — so a tile waits for the role.
+  const roleKnown = !!useWorkspace()
+  const { choose, modal } = useConnectPlatform()
   const gate = useUpgradeGate('connected_accounts')
   const several = useUpgradeGate('multiple_accounts_per_platform')
 
@@ -72,12 +78,12 @@ function ConnectPlatformsSectionComponent({
               // An unread health check reads as a healthy one, so a tile would
               // take a click that opens a popup and then fails. They stay
               // visible and inert until the answer is in.
-              disabled={integrationOff || healthPending}
+              disabled={integrationOff || healthPending || !roleKnown}
               // A second account on a platform that already has one: the tile
               // says so, and the click is answered by the per-platform dialog
               // rather than by the account count's.
               locked={several.denied && connectedAccounts(v).length > 0}
-              onConnect={several.intent(gate.intent(() => start(v)))}
+              onConnect={several.intent(gate.intent(() => choose(v)))}
             />
           ))}
         </ul>

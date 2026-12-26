@@ -57,6 +57,7 @@ import { postTo } from './uk/postTo'
 import { feedback } from './uk/feedback'
 import { languagePicker } from './uk/languagePicker'
 import { postLanguage } from './uk/postLanguage'
+import { connectLink } from './uk/connectLink'
 
 export const uk: UkrainianTranslation = {
   common,
@@ -103,6 +104,7 @@ export const uk: UkrainianTranslation = {
   feedback,
   languagePicker,
   postLanguage,
+  connectLink,
 }
 
 export type UkrainianTranslation = WithPluralForms<Translation, 'few' | 'many'>

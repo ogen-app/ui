@@ -100,6 +100,147 @@ describe('redactEvent', () => {
   })
 })
 
+describe('a connect link (CON-616)', () => {
+  it('keeps its token, and its picker’s session, out of every URL', () => {
+    const event = {
+      request: { url: 'https://app.example/connect/secret/choose?c=sid42' },
+      breadcrumbs: [
+        { data: { from: '/connect/secret', to: '/connect/secret/done' } },
+        { data: { url: '/api/public/connect-invites/secret/start' } },
+        {
+          data: {
+            url: 'https://api.example/api/public/connect-invites/secret/pending/sid42/select',
+          },
+        },
+        { data: { url: '/workspace-settings/connect/conn1' } },
+      ],
+    } as unknown as Sentry.Event
+
+    redactEvent(event)
+
+    expect(JSON.stringify(event)).not.toMatch(/secret|sid42/)
+    expect(event.request?.url).toBe('https://app.example/connect/:token/choose')
+    expect(event.breadcrumbs?.map((c) => c.data)).toEqual([
+      { from: '/connect/:token', to: '/connect/:token/done' },
+      { url: '/api/public/connect-invites/:token/start' },
+      {
+        url: 'https://api.example/api/public/connect-invites/:token/pending/:session/select',
+      },
+      // Settings' own connect route is not a link page, and is left alone.
+      { url: '/workspace-settings/connect/conn1' },
+    ])
+  })
+
+  it('drops a route param under every name the SDK files it', () => {
+    const event = {
+      contexts: {
+        trace: {
+          data: {
+            'url.path.params.token': 'secret',
+            'url.path.parameter.token': 'secret',
+            'params.token': 'secret',
+          },
+        },
+      },
+      spans: [{ data: { 'params.token': 'secret' } }] as unknown as NonNullable<
+        Sentry.Event['spans']
+      >,
+    } as unknown as Sentry.Event
+
+    redactEvent(event)
+
+    expect(JSON.stringify(event)).not.toContain('secret')
+  })
+
+  it('redacts a connect path whose letters are percent-escaped', () => {
+    const event = {
+      transaction: '/%63onnect/secret/not-a-route',
+      transaction_info: { source: 'url' },
+      request: { url: 'https://app.example/%63onnect/secret' },
+      breadcrumbs: [{ data: { to: '/c%6Fnnect/secret/done' } }],
+    } as unknown as Sentry.Event
+
+    redactEvent(event)
+
+    expect(JSON.stringify(event)).not.toContain('secret')
+    expect(event.transaction).toBe('/connect/:token/not-a-route')
+  })
+
+  it('redacts an escaped connect path that also holds a malformed escape', () => {
+    const event = {
+      transaction: '/%63onnect/secret/%',
+      transaction_info: { source: 'url' },
+      request: { url: 'https://app.example/%63onnect/secret/%E0%A4%A' },
+    } as unknown as Sentry.Event
+
+    redactEvent(event)
+
+    expect(JSON.stringify(event)).not.toContain('secret')
+    expect(event.transaction).toBe('/connect/:token/%')
+    expect(event.request?.url).toBe(
+      'https://app.example/connect/:token/%E0%A4%A',
+    )
+  })
+
+  it('leaves an escaped separator escaped, so no segment moves', () => {
+    const event = {
+      request: { url: 'https://app.example/connect/secret%2Fmore/choose' },
+    } as unknown as Sentry.Event
+
+    redactEvent(event)
+
+    expect(event.request?.url).toBe('https://app.example/connect/:token/choose')
+  })
+
+  it('keeps a URL with a malformed escape, rather than throwing', () => {
+    const event = {
+      request: { url: 'https://app.example/connect/secret/%E0%A4%A' },
+    } as unknown as Sentry.Event
+
+    expect(() => redactEvent(event)).not.toThrow()
+  })
+
+  it('redacts a transaction named by its raw path, not a route template', () => {
+    const unmatched = {
+      transaction: '/connect/secret/not-a-route',
+      transaction_info: { source: 'url' },
+    } as unknown as Sentry.Event
+    const matched = {
+      transaction: '/connect/$token/',
+      transaction_info: { source: 'route' },
+    } as unknown as Sentry.Event
+
+    redactEvent(unmatched)
+    redactEvent(matched)
+
+    expect(unmatched.transaction).toBe('/connect/:token/not-a-route')
+    expect(matched.transaction).toBe('/connect/$token/')
+  })
+
+  it('scrubs the root span the router integration records', () => {
+    const event = {
+      contexts: {
+        trace: {
+          data: {
+            'url.full': 'https://app.example/connect/secret/choose?c=sid42',
+            'url.path': '/connect/secret/choose',
+            'url.path.params.token': 'secret',
+            'http.query': '?c=sid42',
+          },
+        },
+      },
+    } as unknown as Sentry.Event
+
+    redactEvent(event)
+
+    expect(JSON.stringify(event)).not.toMatch(/secret|sid42/)
+    expect(event.contexts?.trace?.data).toEqual({
+      'url.full': 'https://app.example/connect/:token/choose',
+      'url.path': '/connect/:token/choose',
+    })
+  })
+})
+
 describe('beforeSend', () => {
   const send = (error: unknown) =>
     beforeSend({} as Sentry.ErrorEvent, { originalException: error })

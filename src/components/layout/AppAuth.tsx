@@ -31,13 +31,24 @@ const CARD_REVEAL_TIMEOUT_MS = 600
 let introPlayed = false
 
 type AppAuthProps = {
+  /**
+   * A small line above the title saying what kind of page this is — a
+   * connect link's "Connect request" and its platform's mark (CON-616).
+   */
+  eyebrow?: ReactNode
   title?: string
   subtitle?: string
   form: ReactNode
   bottomNav: ReactNode | undefined
 }
 
-export function AppAuth({ title, subtitle, form, bottomNav }: AppAuthProps) {
+export function AppAuth({
+  eyebrow,
+  title,
+  subtitle,
+  form,
+  bottomNav,
+}: AppAuthProps) {
   // Read once, at mount: the latch closes immediately below, and this shell
   // has to keep animating for as long as it is the one that opened.
   const [animate] = useState(!introPlayed)
@@ -124,6 +135,11 @@ export function AppAuth({ title, subtitle, form, bottomNav }: AppAuthProps) {
               <div className={'flex flex-col gap-6'}>
                 {title && (
                   <div>
+                    {eyebrow && (
+                      <div className="flex items-center gap-2 pb-2 text-xs font-medium text-tertiary-foreground">
+                        {eyebrow}
+                      </div>
+                    )}
                     <h1
                       className={
                         'text-[1.5rem] leading-10 md:text-[2rem] md:leading-12 font-medium font-display tracking-tight'

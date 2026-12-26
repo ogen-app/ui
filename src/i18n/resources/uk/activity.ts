@@ -67,6 +67,19 @@ export const activity: UkrainianTranslation['activity'] = {
     assessmentCompleted: 'Оцінка якості готова',
     assessmentFailed: 'Не вдалося завершити оцінку якості',
     pluginConnected: 'Плагін Figma підключено: {{label}}',
+    connectInviteConnected:
+      '{{name}} підключили {{account}} вашим посиланням {{channel}}',
+    connectInviteConnectedNoName:
+      '{{account}} підключено вашим посиланням {{channel}}',
+    connectInviteConnectedNoAccount:
+      'Ваше посилання {{channel}} підключило акаунт',
+    connectInviteFailed:
+      '{{name}} не вдалося підключити {{channel}} вашим посиланням',
+    connectInviteFailedNoName: 'Ваше посилання {{channel}} не спрацювало',
+    connectInviteExpired:
+      'Ваше посилання {{channel}} для {{name}} спливло невикористаним',
+    connectInviteExpiredNoName:
+      'Ваше посилання {{channel}} спливло невикористаним',
     entitlement: {
       seats: {
         reached: 'Усі місця за вашим тарифом зайнято: {{limit}}',

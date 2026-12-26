@@ -80,6 +80,8 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
     contentTypes: 'Tipos de contenido disponibles',
     contentTypesEmpty: 'Ninguno',
     needsReconnect: 'Hay que reconectarla',
+    /** An account the expiry sweep flags as running out (CON-628). */
+    expiresSoon: 'Caduca pronto',
     reconnectDialog: {
       title: 'Reconectar {{platform}}',
       body: 'Iniciarás sesión en {{platform}} y volverás aquí. Tus publicaciones y ajustes no cambian, y las publicaciones programadas en esta cuenta saldrán en cuanto vuelva.',
@@ -179,6 +181,187 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
         page: 'Página',
         personal: 'Perfil personal',
       },
+    },
+  },
+  connectLinks: {
+    title: 'Enlaces enviados',
+    sendLink: 'Enviar un enlace',
+    empty:
+      'Aquí aparecen los enlaces que envías a los propietarios de las cuentas.',
+    loadFailed:
+      'No hemos podido cargar los enlaces. Recarga la página para volver a intentarlo.',
+    showOlder_one: 'Mostrar {{formatted}} enlace anterior',
+    showOlder_other: 'Mostrar {{formatted}} enlaces anteriores',
+    showRecent: 'Mostrar solo los recientes',
+    noRecipient: 'El propietario de la cuenta',
+    someone: 'Alguien',
+    thePlatform: 'la plataforma',
+    askOwner: 'Pedir al propietario',
+    status: {
+      pending: 'Pendiente',
+      opened: 'Abierto',
+      connected: 'Conectado',
+      failed: 'Fallido',
+      expired: 'Caducado',
+      revoked: 'Revocado',
+    },
+    chooser: {
+      platformLabel: 'Plataforma',
+      platformPlaceholder: 'Elige una plataforma',
+      titleAny: 'Conectar una cuenta',
+      questionAny: 'Elige la plataforma y luego quién inicia sesión.',
+      question: '¿Quién inicia sesión en {{platform}}?',
+      selfTitle: 'Inicio sesión yo',
+      selfBody: 'Inicias sesión en {{platform}} ahora, en esta ventana.',
+      linkTitle: 'Enviar un enlace al propietario de la cuenta',
+      linkBody:
+        'Inicia sesión desde su propio dispositivo. No necesita una cuenta de Ogen.',
+      continue: 'Continuar',
+    },
+    form: {
+      title: 'Enviar un enlace de {{platform}}',
+      reconnectTitle: 'Pedir al propietario que vuelva a conectar',
+      reconnectNote:
+        'Inicia sesión y esta cuenta se renueva, no se añade otra.',
+      nameLabel: 'Su nombre',
+      namePlaceholder: 'Ana Gómez',
+      emailLabel: 'Su correo',
+      emailPlaceholder: 'ana@ejemplo.com',
+      emailInvalid: 'Escribe un correo válido o déjalo vacío.',
+      emailHint:
+        'Ogen envía el enlace por ti y las respuestas te llegan a ti. Deja el correo vacío para enviar el enlace tú.',
+      prefilled:
+        'Rellenado a partir del enlace que {{name}} usó para conectarla el {{date}}.',
+      noteLabel: 'Nota (opcional)',
+      notePlaceholder: 'Hola, Ana: ¿puedes conectar nuestra página? ¡Gracias!',
+      noteLeft_one: 'Queda {{formatted}} carácter',
+      noteLeft_other: 'Quedan {{formatted}} caracteres',
+      lifetimeLabel: 'El enlace sirve durante',
+      days_one: '{{formatted}} día',
+      days_other: '{{formatted}} días',
+      shield:
+        'Inicia sesión en el propio {{platform}}, así que Ogen nunca ve su contraseña. El enlace sirve una vez y puedes revocarlo cuando quieras.',
+      conflict:
+        '{{name}} ya tiene un enlace de {{platform}} que sigue funcionando.',
+      conflictToday: '{{name}} ya tiene un enlace de {{platform}} de hoy.',
+      /** The recipient's live link is another kind, or for another account. */
+      conflictOther:
+        '{{name}} ya tiene otro enlace de {{platform}} que sigue funcionando. Al crear este, aquel deja de funcionar.',
+      conflictAgo_one:
+        '{{name}} ya tiene un enlace de {{platform}} de hace {{formatted}} día.',
+      conflictAgo_other:
+        '{{name}} ya tiene un enlace de {{platform}} de hace {{formatted}} días.',
+      sendThatAgain: 'Volver a enviar ese',
+      createNew: 'Crear uno nuevo',
+      back: 'Atrás',
+      submit: 'Crear enlace',
+      submitEmail: 'Crear y enviar enlace',
+    },
+    ready: {
+      title: 'Enlace listo',
+      emailed: 'Enviado a {{email}}.',
+      copy: 'Copia el enlace y envíaselo tú.',
+      worksOnce: 'Sirve una vez · hasta el {{date}}',
+      copyButton: 'Copiar',
+      copyAria: 'Copiar el enlace',
+      tellYou:
+        'Te avisaremos cuando {{name}} conecte la cuenta. Encontrarás este enlace en Enlaces enviados.',
+      tellYouNoName:
+        'Te avisaremos cuando se conecte la cuenta de {{platform}}. Encontrarás este enlace en Enlaces enviados.',
+      preview: 'Ver su página',
+    },
+    row: {
+      title: '{{name}} · {{platform}}',
+      reconnectTitle: 'Reconectar {{account}} · {{platform}}',
+      reconnectTag: 'Reconectar',
+      sentBy: 'Enviado por {{name}}',
+      daysLeft_one: 'Queda {{formatted}} día',
+      daysLeft_other: 'Quedan {{formatted}} días',
+      expiresToday: 'Caduca hoy',
+      expiredToday: 'Caducó hoy',
+      expiredAgo_one: 'Caducó hace {{formatted}} día',
+      expiredAgo_other: 'Caducó hace {{formatted}} días',
+      connectedOn: 'Conectado el {{date}}',
+      bounced: 'El correo rebotó',
+      copy: 'Copiar enlace',
+      viewAccount: 'Ver cuenta',
+      sendAgain: 'Volver a enviar',
+      dismiss: 'Quitar el enlace de {{name}}',
+      more: 'Más opciones del enlace de {{name}}',
+    },
+    menu: {
+      resend: 'Reenviar el correo',
+      extend: 'Ampliar 7 días',
+      details: 'Detalles',
+      revoke: 'Revocar enlace',
+    },
+    revoke: {
+      title: '¿Revocar este enlace?',
+      body: 'El enlace de {{platform}} para {{name}} deja de funcionar al instante. Quien lo abra verá que ya no funciona.',
+      keep: 'Mantener enlace',
+      confirm: 'Revocar enlace',
+    },
+    details: {
+      title: 'Detalles del enlace',
+      notFound:
+        'No hemos podido cargar este enlace. Puede que se haya quitado.',
+      status: 'Estado',
+      connected: 'Conectada',
+      renews: 'Renueva',
+      sentBy: 'Enviado por',
+      sentTo: 'Enviado a',
+      note: 'Nota',
+      timeline: 'Qué ha pasado',
+    },
+    event: {
+      created: 'Creado por {{name}}',
+      emailed: 'Enviado por correo',
+      emailedTo: 'Enviado a {{email}}',
+      emailBounced: 'El correo rebotó',
+      opened: 'Abierto',
+      signInStarted: 'Empezó a iniciar sesión en {{platform}}',
+      failed: 'El inicio de sesión falló: {{reason}}',
+      connected: 'Conectado',
+      connectedAccount: 'Conectó {{account}}',
+      revoked: 'Revocado',
+      extended: 'Ampliado',
+      alreadyConnected: 'Todas las páginas que podía conectar ya estaban aquí',
+    },
+    failure: {
+      permission: '{{platform}} no compartió ninguna página con Ogen',
+      noTargets:
+        'La cuenta no tiene ninguna página en la que Ogen pueda publicar',
+      wrongAccount: 'Inició sesión con otra cuenta',
+      upstream: 'No pudimos conectar con {{platform}}',
+      cancelled: 'Canceló el inicio de sesión',
+      limitReached: 'El espacio ha llegado a su límite de cuentas',
+      generic: 'El inicio de sesión no terminó',
+    },
+    errors: {
+      pendingExists:
+        'Ya tiene un enlace de {{platform}} que sigue funcionando. Copia o reenvía ese.',
+      limit: 'Tu plan no tiene espacio para otra cuenta.',
+      noteTooLong: 'La nota es demasiado larga. Que no pase de 500 caracteres.',
+      accountGone: 'Esa cuenta ya no está conectada aquí.',
+      unsupported:
+        '{{platform}} se conecta a través de su bot, así que no se puede enviar como enlace.',
+      noEmail: 'Este enlace no tiene ningún correo al que enviarlo.',
+      closed: 'Este enlace está cerrado, así que no se puede cambiar.',
+      expired: 'Este enlace ha caducado. Amplíalo primero.',
+      ownersOnly:
+        'Solo los propietarios del espacio pueden gestionar los enlaces.',
+      generic: 'Algo ha fallado con el enlace. Vuelve a intentarlo.',
+    },
+    toast: {
+      resent: 'Hemos vuelto a enviar el enlace a {{email}}',
+      extended: 'El enlace sirve hasta el {{date}}',
+      revoked: 'Enlace revocado',
+      connectedTitle: '{{account}} está conectada',
+      connectedTitleNoAccount: 'Se ha conectado una cuenta',
+      connectedBody:
+        '{{name}} usó tu enlace de {{platform}}. La encontrarás en Ajustes de plataformas.',
+      connectedBodyNoName:
+        'Se usó tu enlace de {{platform}}. La encontrarás en Ajustes de plataformas.',
     },
   },
   disconnect: {

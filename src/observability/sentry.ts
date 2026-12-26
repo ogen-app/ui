@@ -71,7 +71,20 @@ const PATH_TOKEN_PREFIXES = [
   '/api/security/login-alerts/',
   '/api/auth/google/pending/',
   '/api/tenant-invites/',
+  // A connect link's own API (CON-616); its picker's session id is redacted
+  // below too, since it is the other half of that capability.
+  '/api/public/connect-invites/',
 ]
+
+/**
+ * A connect link's page (`/connect/<token>`, CON-616) — the token is the first
+ * segment of the app's own path, which a prefix match anywhere in the URL
+ * would confuse with `/workspace-settings/connect/…` and the API's
+ * `/zernio/connect/…`, so it is matched at the path's start.
+ */
+const CONNECT_PAGE = /^((?:[a-z]+:\/\/[^/]+)?\/connect\/)[^/?#]+/i
+const CONNECT_PENDING =
+  /(\/api\/public\/connect-invites\/:token\/pending\/)[^/]+/
 
 /**
  * A URL — or a span description such as `GET /api/…` — with its query string
@@ -79,7 +92,9 @@ const PATH_TOKEN_PREFIXES = [
  */
 function redactUrl(url: string): string {
   const q = url.indexOf('?')
-  let out = q === -1 ? url : url.slice(0, q)
+  // Normalised before matching: `/%63onnect/<token>` is the same page as
+  // `/connect/<token>`, and would otherwise slip past every pattern below.
+  let out = decodeUnreserved(q === -1 ? url : url.slice(0, q))
   for (const prefix of PATH_TOKEN_PREFIXES) {
     const at = out.indexOf(prefix)
     if (at === -1) continue
@@ -88,10 +103,60 @@ function redactUrl(url: string): string {
     out = out.slice(0, start) + ':token' + (end === -1 ? '' : out.slice(end))
   }
   return out
+    .replace(CONNECT_PENDING, '$1:session')
+    .replace(CONNECT_PAGE, '$1:token')
 }
 
-/** Span attributes the fetch/XHR instrumentation fills with the request URL. */
-const SPAN_URL_KEYS = ['url', 'http.url', 'url.full'] as const
+/**
+ * A URL with the escapes of unreserved characters decoded — letters, digits
+ * and `-._~`, which mean the same escaped or not (RFC 3986 §6.2.2.2) — and
+ * every other escape left as it is. Not `decodeURI`: one malformed escape
+ * anywhere (`/%63onnect/<token>/%`) makes it throw, and falling back to the
+ * raw URL would keep the token. This can't throw, and it never turns `%2F`
+ * into a separator, so the path's segments stay where they were.
+ */
+function decodeUnreserved(url: string): string {
+  return url.replace(/%([0-9A-Fa-f]{2})/g, (escape, hex: string) => {
+    const char = String.fromCharCode(parseInt(hex, 16))
+    return /[A-Za-z0-9\-._~]/.test(char) ? char : escape
+  })
+}
+
+/**
+ * Span attributes the fetch/XHR instrumentation and the router integration
+ * fill with a URL or a path.
+ */
+const SPAN_URL_KEYS = ['url', 'http.url', 'url.full', 'url.path'] as const
+
+/**
+ * Where the SDK files a route's params — under all three, each one per param
+ * (`@sentry/core`'s `URL_PATH_PARAMS_KEY_BASE`, `URL_PATH_PARAMETER_KEY_BASE`
+ * and `PARAMS_KEY_BASE`). On a connect link's page, `token` is one of them.
+ */
+const ROUTE_PARAM_PREFIXES = [
+  'url.path.params.',
+  'url.path.parameter.',
+  'params.',
+] as const
+
+/**
+ * Scrubs one span's attributes: its URLs redacted, its query dropped, and the
+ * route's params removed — on a connect link's page those are the token,
+ * which the route template alone doesn't carry.
+ */
+function redactSpanData(data: Record<string, unknown> | undefined): void {
+  if (!data) return
+  for (const key of SPAN_URL_KEYS) {
+    const value = data[key]
+    if (typeof value === 'string') data[key] = redactUrl(value)
+  }
+  delete data['http.query']
+  for (const key of Object.keys(data)) {
+    if (ROUTE_PARAM_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+      delete data[key]
+    }
+  }
+}
 
 /**
  * Removes anything that could carry a token or PII from an event in place:
@@ -106,6 +171,12 @@ export function redactEvent(event: Sentry.Event): void {
   if (event.request?.url) {
     event.request.url = redactUrl(event.request.url)
   }
+  // A transaction no route matched is named by its raw path — a connect
+  // link's with its token in it. A matched one is named by its template
+  // (`/connect/$token/`), which is left as it is so grouping doesn't move.
+  if (event.transaction && event.transaction_info?.source === 'url') {
+    event.transaction = redactUrl(event.transaction)
+  }
   for (const crumb of event.breadcrumbs ?? []) {
     for (const key of ['url', 'to', 'from'] as const) {
       const value = crumb.data?.[key]
@@ -114,14 +185,13 @@ export function redactEvent(event: Sentry.Event): void {
   }
   for (const span of event.spans ?? []) {
     if (span.description) span.description = redactUrl(span.description)
-    const data = span.data as Record<string, unknown> | undefined
-    if (!data) continue
-    for (const key of SPAN_URL_KEYS) {
-      const value = data[key]
-      if (typeof value === 'string') data[key] = redactUrl(value)
-    }
-    delete data['http.query']
+    redactSpanData(span.data as Record<string, unknown> | undefined)
   }
+  // The root span — a transaction's navigation or page load — is serialised
+  // into the trace context, not into `spans`.
+  redactSpanData(
+    event.contexts?.trace?.data as Record<string, unknown> | undefined,
+  )
   if (event.request) {
     delete event.request.data
     delete event.request.cookies

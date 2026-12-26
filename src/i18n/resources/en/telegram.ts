@@ -26,7 +26,6 @@ export const telegram = {
     retry: 'Retry',
     copyBot: 'Copy',
     copyBotLabel: 'Copy the bot’s username',
-    copied: 'Copied',
     openTelegram: 'Open Telegram',
     step2: 'Tell Ogen which chat it is',
     publicTitle: 'It has a public @username',

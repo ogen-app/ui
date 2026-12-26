@@ -22,6 +22,19 @@ export type ZernioAccount = {
   lastSyncedAt: string
   /** The account's own options (CON-590). Absent from an older API. */
   settings?: ZernioAccountSettings
+  /**
+   * The connect link the account came through (CON-616), with who it was sent
+   * to — what Ask owner fills its form from. Owners only: a member always gets
+   * null, since links and their recipients' addresses are the owner's.
+   */
+  connectedVia?: ConnectedVia | null
+}
+
+export type ConnectedVia = {
+  inviteId: string
+  recipientName: string
+  recipientEmail: string
+  connectedAt: string | null
 }
 
 export type ZernioAccountSettings = {

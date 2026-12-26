@@ -12,6 +12,10 @@ export const common: Translation['common'] = {
   loading: 'Cargando…',
   somethingWentWrong: 'Algo ha salido mal.',
   opensInNewTab: 'Se abre en una pestaña nueva',
+  /** A toast after something was put on the clipboard. */
+  copied: 'Copiado',
+  /** The clipboard refused, or the browser has none here. */
+  copyFailed: 'No se ha podido copiar. Selecciona el texto y cópialo tú.',
   /** Leaving a settings page with edits its Save has not sent. */
   unsaved: {
     title: '¿Salir sin guardar?',
