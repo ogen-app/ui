@@ -46,8 +46,10 @@ const instagram = {
   ],
 }
 
+const views = vi.hoisted(() => ({ current: null as unknown }))
+
 vi.mock('@/hooks/usePlatforms', () => ({
-  usePlatformViews: () => [instagram],
+  usePlatformViews: () => views.current ?? [instagram],
 }))
 
 // jsdom draws nothing, so it has no scrolling to do.
@@ -160,5 +162,57 @@ describe('asking the account’s owner to reconnect (CON-616)', () => {
       <PlatformsSection focus={{ accountId: 'a1', quiet: true }} />,
     )
     expect(screen.queryByText('Reconnect Instagram')).toBeNull()
+  })
+})
+
+describe('an account the expiry sweep flags (CON-628)', () => {
+  const withAccount = (over: Record<string, unknown>) => [
+    {
+      ...instagram,
+      connectedPublishers: [
+        {
+          ...instagram.connectedPublishers[0],
+          accounts: [
+            {
+              ...instagram.connectedPublishers[0].accounts[0],
+              is_active: true,
+              ...over,
+            },
+          ],
+        },
+      ],
+    },
+  ]
+
+  it('says it expires soon and offers Ask owner, while it still works', async () => {
+    role.current = 'owner'
+    views.current = withAccount({ connection_stage: 'expiring_soon' })
+    await renderWithProviders(<PlatformsSection />)
+    expect(screen.getByText('Expires soon')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ask owner' })).toBeTruthy()
+    // Not broken yet: no Reconnect in place of its Connected badge.
+    expect(screen.getByText('Connected')).toBeTruthy()
+    expect(screen.queryByText('Reconnect')).toBeNull()
+    views.current = null
+    role.current = 'member'
+  })
+
+  it('says it to a member too, without the link to send', async () => {
+    role.current = 'member'
+    views.current = withAccount({ connection_stage: 'expiring_soon' })
+    await renderWithProviders(<PlatformsSection />)
+    expect(screen.getByText('Expires soon')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Ask owner' })).toBeNull()
+    views.current = null
+  })
+
+  it('offers neither on a healthy account', async () => {
+    role.current = 'owner'
+    views.current = withAccount({ connection_stage: '' })
+    await renderWithProviders(<PlatformsSection />)
+    expect(screen.queryByText('Expires soon')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ask owner' })).toBeNull()
+    views.current = null
+    role.current = 'member'
   })
 })

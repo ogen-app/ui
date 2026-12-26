@@ -93,8 +93,12 @@ export type CreateConnectInvite = {
   recipientEmail?: string
   note?: string
   expiresInDays: ConnectInviteLifetime
-  /** Revoke the recipient's usable link for the platform instead of a 409. */
-  replace?: boolean
+  /**
+   * The `inviteId` a 409 `pending_invite_exists` named: revoke that link, if
+   * it is still the recipient's usable one. Another link in its place answers
+   * 409 again naming that one; none any more revokes nothing (CON-630).
+   */
+  replaceInviteId?: string
 }
 
 export type CreatedConnectInvite = {
