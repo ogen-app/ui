@@ -206,8 +206,8 @@ const inviteSchema = (t: TFunction) =>
  *
  * A reconnect's name and email start from the link that connected the
  * account, when the server knows it (`connectedVia`). That answer can land
- * after the form opened, so it becomes the fields' defaults then — and only
- * for a field the owner hasn't typed in.
+ * after the form opened, so it fills the fields then — only those the owner
+ * hasn't touched.
  */
 export function InviteForm({
   draft,
@@ -246,17 +246,20 @@ export function InviteForm({
   const via = reconnect
     ? accounts.data?.accounts.find((a) => a.id === reconnect.id)?.connectedVia
     : undefined
+  // Which of the two the owner has touched — typed in, or emptied on purpose.
+  // Not RHF's `dirtyFields`: a field cleared back to its default '' reads as
+  // pristine there, and the pre-fill would put the old address back and
+  // email a link the owner meant to copy.
+  const [touched, setTouched] = useState({ name: false, email: false })
+  const touch = (key: 'name' | 'email') => {
+    if (!touched[key]) setTouched((t) => ({ ...t, [key]: true }))
+  }
   useEffect(() => {
     if (!via) return
-    form.reset(
-      {
-        ...form.getValues(),
-        name: via.recipientName,
-        email: via.recipientEmail,
-      },
-      { keepDirtyValues: true },
-    )
-    // Once per link the server names; `form` is stable.
+    if (!touched.name) form.setValue('name', via.recipientName)
+    if (!touched.email) form.setValue('email', via.recipientEmail)
+    // Once per link the server names; `form` is stable, and `touched` is
+    // read as it stands when the answer lands.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [via?.inviteId])
 
@@ -264,11 +267,10 @@ export function InviteForm({
     control: form.control,
     name: ['email', 'note', 'name'],
   })
-  const { dirtyFields } = form.formState
   const prefilled =
     !!via &&
-    !dirtyFields.name &&
-    !dirtyFields.email &&
+    !touched.name &&
+    !touched.email &&
     !!(via.recipientName || via.recipientEmail)
 
   const platformName = view.info.name
@@ -383,6 +385,10 @@ export function InviteForm({
                         placeholder={t(
                           'workspaceSettings.connectLinks.form.namePlaceholder',
                         )}
+                        onChange={(e) => {
+                          field.onChange(e)
+                          touch('name')
+                        }}
                       />
                     </FormControl>
                   </FormItem>
@@ -406,6 +412,7 @@ export function InviteForm({
                         )}
                         onChange={(e) => {
                           field.onChange(e)
+                          touch('email')
                           settle()
                         }}
                       />

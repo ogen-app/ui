@@ -396,6 +396,33 @@ describe('Ask owner', () => {
   })
 })
 
+describe('Ask owner, when who connected it arrives late', () => {
+  it('leaves an address the owner emptied on purpose empty', async () => {
+    await renderWithProviders(<Harness />)
+    fireEvent.click(screen.getByText('ask'))
+    const email = screen.getByLabelText('Their email') as HTMLInputElement
+    fireEvent.change(email, { target: { value: 'someone@example.com' } })
+    fireEvent.change(email, { target: { value: '' } })
+    // The accounts answer lands, naming who connected it.
+    connectedVia.current = {
+      inviteId: 'inv-old',
+      recipientName: 'Anna Kim',
+      recipientEmail: 'anna@example.com',
+      connectedAt: '2026-11-12T10:00:00Z',
+    }
+    fireEvent.change(screen.getByLabelText('Note (optional)'), {
+      target: { value: 'Hi' },
+    })
+    await waitFor(() =>
+      expect(
+        (screen.getByLabelText('Their name') as HTMLInputElement).value,
+      ).toBe('Anna Kim'),
+    )
+    expect(email.value).toBe('')
+    expect(screen.getByRole('button', { name: 'Create link' })).toBeTruthy()
+  })
+})
+
 describe('Send a link', () => {
   it('opens the chooser, with the platform to pick first', async () => {
     await renderWithProviders(<Harness />)

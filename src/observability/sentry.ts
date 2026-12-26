@@ -105,8 +105,28 @@ function redactUrl(url: string): string {
     .replace(CONNECT_PAGE, '$1:token')
 }
 
-/** Span attributes the fetch/XHR instrumentation fills with the request URL. */
-const SPAN_URL_KEYS = ['url', 'http.url', 'url.full'] as const
+/**
+ * Span attributes the fetch/XHR instrumentation and the router integration
+ * fill with a URL or a path.
+ */
+const SPAN_URL_KEYS = ['url', 'http.url', 'url.full', 'url.path'] as const
+
+/**
+ * Scrubs one span's attributes: its URLs redacted, its query dropped, and the
+ * route's params removed — on a connect link's page those are the token
+ * (`url.path.params.token`), which the route template alone doesn't carry.
+ */
+function redactSpanData(data: Record<string, unknown> | undefined): void {
+  if (!data) return
+  for (const key of SPAN_URL_KEYS) {
+    const value = data[key]
+    if (typeof value === 'string') data[key] = redactUrl(value)
+  }
+  delete data['http.query']
+  for (const key of Object.keys(data)) {
+    if (key.startsWith('url.path.params.')) delete data[key]
+  }
+}
 
 /**
  * Removes anything that could carry a token or PII from an event in place:
@@ -129,14 +149,13 @@ export function redactEvent(event: Sentry.Event): void {
   }
   for (const span of event.spans ?? []) {
     if (span.description) span.description = redactUrl(span.description)
-    const data = span.data as Record<string, unknown> | undefined
-    if (!data) continue
-    for (const key of SPAN_URL_KEYS) {
-      const value = data[key]
-      if (typeof value === 'string') data[key] = redactUrl(value)
-    }
-    delete data['http.query']
+    redactSpanData(span.data as Record<string, unknown> | undefined)
   }
+  // The root span — a transaction's navigation or page load — is serialised
+  // into the trace context, not into `spans`.
+  redactSpanData(
+    event.contexts?.trace?.data as Record<string, unknown> | undefined,
+  )
   if (event.request) {
     delete event.request.data
     delete event.request.cookies

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { Trans, useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -13,6 +13,7 @@ import {
 } from '@/components/connectLink/ConnectLinkParts'
 import { ConnectTargetList } from '@/components/workspace-settings/ConnectTargetList'
 import {
+  useConnectInviteResult,
   useConnectInvitePreview,
   usePublicPending,
   useSelectPublicPending,
@@ -20,7 +21,6 @@ import {
 import { getPlatformByZernioId } from '@/lib/platformDictionary'
 import { ApiError } from '@/services/api/errors'
 import {
-  getConnectInviteResult,
   isLinkUnavailable,
   publicConnectCode,
 } from '@/services/api/publicConnect'
@@ -37,9 +37,11 @@ import {
  * rather than to sign in again.
  *
  * A pick whose answer never arrived may still have connected: the session is
- * then spent (404) and the link closed (410). So before saying either, the
- * page asks how the link's last sign-in ended, and goes to the done page if
- * it connected.
+ * then spent (404) and the link closed (410) — whether the page learns it
+ * from the pick or from a reload's read. So before saying either, it asks how
+ * the link's last sign-in ended, and goes to the done page if it connected.
+ * Only a definite answer (410, 404) makes the dead or expired page; a failed
+ * read of it is the network's, and offers to ask again.
  */
 function ConnectLinkChoosePage() {
   const { t } = useTranslation()
@@ -51,13 +53,28 @@ function ConnectLinkChoosePage() {
   const preview = useConnectInvitePreview(token)
   const select = useSelectPublicPending(token, sessionId)
   const [chosen, setChosen] = useState<string | null>(null)
-  /** A refused pick, once it is known not to have connected after all. */
-  const [lost, setLost] = useState<'dead' | 'expired' | null>(null)
-  const [checking, setChecking] = useState(false)
+  /** A pick the server refused as spent (404) or closed (410). */
+  const [refused, setRefused] = useState<Lost | null>(null)
+  const lost = refused ?? lostBy(pending.error)
+  const result = useConnectInviteResult(token, !!lost)
+  const connected = !!result.data
 
-  if (checking) return <LoadingPage />
-  if (isLinkUnavailable(pending.error) || lost === 'dead') {
-    return <DeadLinkPage />
+  useEffect(() => {
+    if (connected) {
+      void navigate({
+        to: '/connect/$token/done',
+        params: { token },
+        replace: true,
+      })
+    }
+  }, [connected, navigate, token])
+
+  if (lost) {
+    if (result.isPending || connected) return <LoadingPage />
+    if (!isDefinite(result.error)) {
+      return <LoadFailedPage onRetry={() => void result.refetch()} />
+    }
+    if (lost === 'dead') return <DeadLinkPage />
   }
 
   const data = pending.data
@@ -74,7 +91,7 @@ function ConnectLinkChoosePage() {
   )
 
   // No session in the address, or one that is spent or out of time.
-  if (!sessionId || isGone(pending.error) || lost === 'expired') {
+  if (!sessionId || lost === 'expired') {
     return (
       <AppAuth
         eyebrow={<LinkEyebrow platform={info} />}
@@ -120,15 +137,7 @@ function ConnectLinkChoosePage() {
     if (!chosen) return
     select.mutate(chosen, {
       onSuccess: toDone,
-      onError: (err) => {
-        const dead = isLinkUnavailable(err)
-        if (!dead && !isGone(err)) return
-        setChecking(true)
-        getConnectInviteResult(token).then(toDone, () => {
-          setChecking(false)
-          setLost(dead ? 'dead' : 'expired')
-        })
-      },
+      onError: (err) => setRefused(lostBy(err)),
     })
   }
 
@@ -199,9 +208,19 @@ function ConnectLinkChoosePage() {
   )
 }
 
-/** The session went while the choice was being made. */
-function isGone(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 404
+/** How a pick can be over: the link closed, or its session spent. */
+type Lost = 'dead' | 'expired'
+
+/** The 410 or the 404 a read or a pick answers once it is over; else null. */
+function lostBy(error: unknown): Lost | null {
+  if (isLinkUnavailable(error)) return 'dead'
+  if (error instanceof ApiError && error.status === 404) return 'expired'
+  return null
+}
+
+/** An answer about the result, rather than a failure to get one. */
+function isDefinite(error: unknown): boolean {
+  return lostBy(error) !== null
 }
 
 function selectError(

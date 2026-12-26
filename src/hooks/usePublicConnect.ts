@@ -23,10 +23,12 @@ export function useConnectInvitePreview(token: string) {
   })
 }
 
-export function useConnectInviteResult(token: string) {
+/** `enabled`: the picker asks only once a pick may have connected. */
+export function useConnectInviteResult(token: string, enabled = true) {
   return useQuery({
     queryKey: ['publicConnect', token, 'result'],
     queryFn: () => getConnectInviteResult(token),
+    enabled,
     retry: false,
   })
 }
