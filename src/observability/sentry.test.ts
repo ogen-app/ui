@@ -166,6 +166,32 @@ describe('a connect link (CON-616)', () => {
     expect(event.transaction).toBe('/connect/:token/not-a-route')
   })
 
+  it('redacts an escaped connect path that also holds a malformed escape', () => {
+    const event = {
+      transaction: '/%63onnect/secret/%',
+      transaction_info: { source: 'url' },
+      request: { url: 'https://app.example/%63onnect/secret/%E0%A4%A' },
+    } as unknown as Sentry.Event
+
+    redactEvent(event)
+
+    expect(JSON.stringify(event)).not.toContain('secret')
+    expect(event.transaction).toBe('/connect/:token/%')
+    expect(event.request?.url).toBe(
+      'https://app.example/connect/:token/%E0%A4%A',
+    )
+  })
+
+  it('leaves an escaped separator escaped, so no segment moves', () => {
+    const event = {
+      request: { url: 'https://app.example/connect/secret%2Fmore/choose' },
+    } as unknown as Sentry.Event
+
+    redactEvent(event)
+
+    expect(event.request?.url).toBe('https://app.example/connect/:token/choose')
+  })
+
   it('keeps a URL with a malformed escape, rather than throwing', () => {
     const event = {
       request: { url: 'https://app.example/connect/secret/%E0%A4%A' },

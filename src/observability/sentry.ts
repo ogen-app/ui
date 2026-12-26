@@ -92,9 +92,9 @@ const CONNECT_PENDING =
  */
 function redactUrl(url: string): string {
   const q = url.indexOf('?')
-  // Decoded before matching: `/%63onnect/<token>` is the same page as
+  // Normalised before matching: `/%63onnect/<token>` is the same page as
   // `/connect/<token>`, and would otherwise slip past every pattern below.
-  let out = decodeSafely(q === -1 ? url : url.slice(0, q))
+  let out = decodeUnreserved(q === -1 ? url : url.slice(0, q))
   for (const prefix of PATH_TOKEN_PREFIXES) {
     const at = out.indexOf(prefix)
     if (at === -1) continue
@@ -108,17 +108,18 @@ function redactUrl(url: string): string {
 }
 
 /**
- * A URL with its percent-escapes decoded, or as it came when one is
- * malformed — this runs in the event pipeline, where throwing would drop the
- * event. `decodeURI` keeps reserved characters (`%2F`) escaped, so the path's
- * segments stay where they were.
+ * A URL with the escapes of unreserved characters decoded — letters, digits
+ * and `-._~`, which mean the same escaped or not (RFC 3986 §6.2.2.2) — and
+ * every other escape left as it is. Not `decodeURI`: one malformed escape
+ * anywhere (`/%63onnect/<token>/%`) makes it throw, and falling back to the
+ * raw URL would keep the token. This can't throw, and it never turns `%2F`
+ * into a separator, so the path's segments stay where they were.
  */
-function decodeSafely(url: string): string {
-  try {
-    return decodeURI(url)
-  } catch {
-    return url
-  }
+function decodeUnreserved(url: string): string {
+  return url.replace(/%([0-9A-Fa-f]{2})/g, (escape, hex: string) => {
+    const char = String.fromCharCode(parseInt(hex, 16))
+    return /[A-Za-z0-9\-._~]/.test(char) ? char : escape
+  })
 }
 
 /**
