@@ -112,9 +112,20 @@ function redactUrl(url: string): string {
 const SPAN_URL_KEYS = ['url', 'http.url', 'url.full', 'url.path'] as const
 
 /**
+ * Where the SDK files a route's params — under all three, each one per param
+ * (`@sentry/core`'s `URL_PATH_PARAMS_KEY_BASE`, `URL_PATH_PARAMETER_KEY_BASE`
+ * and `PARAMS_KEY_BASE`). On a connect link's page, `token` is one of them.
+ */
+const ROUTE_PARAM_PREFIXES = [
+  'url.path.params.',
+  'url.path.parameter.',
+  'params.',
+] as const
+
+/**
  * Scrubs one span's attributes: its URLs redacted, its query dropped, and the
- * route's params removed — on a connect link's page those are the token
- * (`url.path.params.token`), which the route template alone doesn't carry.
+ * route's params removed — on a connect link's page those are the token,
+ * which the route template alone doesn't carry.
  */
 function redactSpanData(data: Record<string, unknown> | undefined): void {
   if (!data) return
@@ -124,7 +135,9 @@ function redactSpanData(data: Record<string, unknown> | undefined): void {
   }
   delete data['http.query']
   for (const key of Object.keys(data)) {
-    if (key.startsWith('url.path.params.')) delete data[key]
+    if (ROUTE_PARAM_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+      delete data[key]
+    }
   }
 }
 
@@ -140,6 +153,12 @@ function redactSpanData(data: Record<string, unknown> | undefined): void {
 export function redactEvent(event: Sentry.Event): void {
   if (event.request?.url) {
     event.request.url = redactUrl(event.request.url)
+  }
+  // A transaction no route matched is named by its raw path — a connect
+  // link's with its token in it. A matched one is named by its template
+  // (`/connect/$token/`), which is left as it is so grouping doesn't move.
+  if (event.transaction && event.transaction_info?.source === 'url') {
+    event.transaction = redactUrl(event.transaction)
   }
   for (const crumb of event.breadcrumbs ?? []) {
     for (const key of ['url', 'to', 'from'] as const) {

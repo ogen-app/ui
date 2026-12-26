@@ -18,6 +18,7 @@ import {
   usePublicPending,
   useSelectPublicPending,
 } from '@/hooks/usePublicConnect'
+import { useNoReferrer } from '@/hooks/useNoReferrer'
 import { getPlatformByZernioId } from '@/lib/platformDictionary'
 import { ApiError } from '@/services/api/errors'
 import {
@@ -45,6 +46,10 @@ import {
  */
 function ConnectLinkChoosePage() {
   const { t } = useTranslation()
+  // The token is in the path, and on the picker the session is in the
+  // query: no request from here carries either (the Caddyfile covers the
+  // document's own load).
+  useNoReferrer()
   const navigate = useNavigate()
   const { token } = useParams({ from: '/connect/$token/choose/' })
   const { c: sessionId = '' } = useSearch({ from: '/connect/$token/choose/' })

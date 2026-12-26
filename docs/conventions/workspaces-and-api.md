@@ -121,5 +121,9 @@ keep it accurate when these rules change.
   stale-workspace check. Every unusable link answers one 410, so the pages
   have one "this link no longer works" page that names no one. Opened is
   posted by the page once it has rendered, never by the preview read (chat
-  apps fetch links for their cards) and never with `?preview=1`.
+  apps fetch links for their cards) and never with `?preview=1`. The token is
+  a credential in the URL, so it never leaves in a `Referer` (the
+  `Caddyfile`'s `no-referrer` on `/connect/*`, and `useNoReferrer` on each
+  page) or in telemetry (`observability/sentry.ts` redacts the page path, the
+  public API path, the picker's session and the route's params).
 

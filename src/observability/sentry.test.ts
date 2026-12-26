@@ -131,6 +131,44 @@ describe('a connect link (CON-616)', () => {
     ])
   })
 
+  it('drops a route param under every name the SDK files it', () => {
+    const event = {
+      contexts: {
+        trace: {
+          data: {
+            'url.path.params.token': 'secret',
+            'url.path.parameter.token': 'secret',
+            'params.token': 'secret',
+          },
+        },
+      },
+      spans: [{ data: { 'params.token': 'secret' } }] as unknown as NonNullable<
+        Sentry.Event['spans']
+      >,
+    } as unknown as Sentry.Event
+
+    redactEvent(event)
+
+    expect(JSON.stringify(event)).not.toContain('secret')
+  })
+
+  it('redacts a transaction named by its raw path, not a route template', () => {
+    const unmatched = {
+      transaction: '/connect/secret/not-a-route',
+      transaction_info: { source: 'url' },
+    } as unknown as Sentry.Event
+    const matched = {
+      transaction: '/connect/$token/',
+      transaction_info: { source: 'route' },
+    } as unknown as Sentry.Event
+
+    redactEvent(unmatched)
+    redactEvent(matched)
+
+    expect(unmatched.transaction).toBe('/connect/:token/not-a-route')
+    expect(matched.transaction).toBe('/connect/$token/')
+  })
+
   it('scrubs the root span the router integration records', () => {
     const event = {
       contexts: {
