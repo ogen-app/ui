@@ -130,6 +130,29 @@ describe('a connect link (CON-616)', () => {
       { url: '/workspace-settings/connect/conn1' },
     ])
   })
+
+  it('scrubs the root span the router integration records', () => {
+    const event = {
+      contexts: {
+        trace: {
+          data: {
+            'url.full': 'https://app.example/connect/secret/choose?c=sid42',
+            'url.path': '/connect/secret/choose',
+            'url.path.params.token': 'secret',
+            'http.query': '?c=sid42',
+          },
+        },
+      },
+    } as unknown as Sentry.Event
+
+    redactEvent(event)
+
+    expect(JSON.stringify(event)).not.toMatch(/secret|sid42/)
+    expect(event.contexts?.trace?.data).toEqual({
+      'url.full': 'https://app.example/connect/:token/choose',
+      'url.path': '/connect/:token/choose',
+    })
+  })
 })
 
 describe('beforeSend', () => {

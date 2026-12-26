@@ -191,4 +191,40 @@ describe('the link’s picker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Connect Lumen Labs' }))
     expect(await screen.findByText('This choice has expired')).toBeTruthy()
   })
+
+  it('goes to the done page on a reload after a pick that connected', async () => {
+    serve({
+      // The session is spent and the link closed — by the pick.
+      [`${BASE}/pending/s1`]: json(410, { error: 'link_unavailable' }),
+      [BASE]: json(410, { error: 'link_unavailable' }),
+      [`${BASE}/result`]: json(200, {
+        status: 'connected',
+        workspaceName: 'Lumen Workspace',
+        platform: 'linkedin',
+        accounts: [{ name: 'Lumen Labs', avatarUrl: '' }],
+      }),
+    })
+    const { router } = await render()
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/connect/tok/done'),
+    )
+  })
+
+  it('asks again, rather than calling it over, when the result can’t be read', async () => {
+    let results = 0
+    serve({
+      [`${BASE}/pending/s1`]: json(404, { error: 'connection_not_found' }),
+      [BASE]: json(200, PREVIEW),
+      [`${BASE}/result`]: () => {
+        results += 1
+        return results === 1
+          ? json(503, { error: 'degraded' })
+          : json(410, { error: 'link_unavailable' })
+      },
+    })
+    await render()
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('This choice has expired')).toBeTruthy()
+    expect(results).toBe(2)
+  })
 })
