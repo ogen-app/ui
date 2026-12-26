@@ -52,7 +52,7 @@ import {
   type ConnectInviteLifetime,
   type CreatedConnectInvite,
 } from '@/types/connectInvites'
-import { daysUntil, inviteErrorMessage } from './connectLinks'
+import { calendarDaysSince, inviteErrorMessage } from './connectLinks'
 
 /**
  * The connect modal's link steps (CON-616): who signs in, the link's form, and
@@ -512,7 +512,7 @@ export function InviteForm({
           <div className="flex flex-col gap-3 bg-secondary px-3 py-2.5 text-sm">
             <p>
               {sameLink && conflict
-                ? conflictAge(conflict.createdAt) === 0
+                ? calendarDaysSince(conflict.createdAt) === 0
                   ? t('workspaceSettings.connectLinks.form.conflictToday', {
                       name: who,
                       platform: platformName,
@@ -520,7 +520,7 @@ export function InviteForm({
                   : t('workspaceSettings.connectLinks.form.conflictAgo', {
                       name: who,
                       platform: platformName,
-                      ...counted(conflictAge(conflict.createdAt)),
+                      ...counted(calendarDaysSince(conflict.createdAt)),
                     })
                 : conflict
                   ? t('workspaceSettings.connectLinks.form.conflictOther', {
@@ -598,11 +598,6 @@ export function InviteForm({
       </form>
     </Form>
   )
-}
-
-/** Whole days since a link was sent; 0 for today. */
-function conflictAge(createdAt: string): number {
-  return Math.max(0, -daysUntil(createdAt))
 }
 
 /** The link, made: where it went, a way to copy it, and what happens next. */

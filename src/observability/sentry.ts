@@ -92,7 +92,9 @@ const CONNECT_PENDING =
  */
 function redactUrl(url: string): string {
   const q = url.indexOf('?')
-  let out = q === -1 ? url : url.slice(0, q)
+  // Decoded before matching: `/%63onnect/<token>` is the same page as
+  // `/connect/<token>`, and would otherwise slip past every pattern below.
+  let out = decodeSafely(q === -1 ? url : url.slice(0, q))
   for (const prefix of PATH_TOKEN_PREFIXES) {
     const at = out.indexOf(prefix)
     if (at === -1) continue
@@ -103,6 +105,20 @@ function redactUrl(url: string): string {
   return out
     .replace(CONNECT_PENDING, '$1:session')
     .replace(CONNECT_PAGE, '$1:token')
+}
+
+/**
+ * A URL with its percent-escapes decoded, or as it came when one is
+ * malformed — this runs in the event pipeline, where throwing would drop the
+ * event. `decodeURI` keeps reserved characters (`%2F`) escaped, so the path's
+ * segments stay where they were.
+ */
+function decodeSafely(url: string): string {
+  try {
+    return decodeURI(url)
+  } catch {
+    return url
+  }
 }
 
 /**
