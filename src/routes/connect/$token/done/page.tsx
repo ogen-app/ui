@@ -1,17 +1,15 @@
 import { useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { CheckCircleIcon } from '@phosphor-icons/react'
+import { CheckIcon } from '@phosphor-icons/react'
 import { AppAuth } from '@/components/layout/AppAuth'
 import {
   AccountChip,
   DeadLinkPage,
-  Footnote,
-  LinkEyebrow,
   LoadFailedPage,
   LoadingPage,
+  StateMark,
 } from '@/components/connectLink/ConnectLinkParts'
 import { useConnectInviteResult } from '@/hooks/usePublicConnect'
-import { cn } from '@/lib'
 import { formatList } from '@/lib/intl'
 import { useNoReferrer } from '@/hooks/useNoReferrer'
 import { getPlatformByZernioId } from '@/lib/platformDictionary'
@@ -50,7 +48,13 @@ function ConnectLinkDonePage() {
 
   return (
     <AppAuth
-      eyebrow={<LinkEyebrow platform={info} />}
+      // A green tick for a new account, a grey one for one already there:
+      // nothing changed (board 7).
+      eyebrow={
+        <StateMark tone={alreadyThere ? 'neutral' : 'positive'}>
+          <CheckIcon weight="bold" />
+        </StateMark>
+      }
       title={
         alreadyThere
           ? t('connectLink.done.alreadyTitle', { account })
@@ -62,27 +66,13 @@ function ConnectLinkDonePage() {
               account,
               workspace: data.workspaceName,
             })
-          : t('connectLink.done.subtitle', { workspace: data.workspaceName })
+          : t('connectLink.done.subtitle', {
+              workspace: data.workspaceName,
+              platform,
+            })
       }
       form={
-        <div className="flex flex-col gap-4">
-          <p className="flex items-center gap-2 text-sm">
-            <CheckCircleIcon
-              weight="fill"
-              className={cn(
-                'size-5 shrink-0',
-                alreadyThere ? 'text-tertiary-foreground' : 'text-positive',
-              )}
-              aria-hidden
-            />
-            <span>
-              {alreadyThere
-                ? t('connectLink.done.nothingChanged')
-                : t('connectLink.done.connected', {
-                    workspace: data.workspaceName,
-                  })}
-            </span>
-          </p>
+        <div className="flex flex-col gap-3">
           {data.accounts.map((a) => (
             <AccountChip
               key={`${a.name}:${a.username ?? ''}`}
@@ -92,17 +82,16 @@ function ConnectLinkDonePage() {
               platform={info}
             />
           ))}
-          {!alreadyThere && (
-            <Footnote>
-              {t('connectLink.done.takeAway', {
-                platform,
-                workspace: data.workspaceName,
-              })}
-            </Footnote>
-          )}
         </div>
       }
-      bottomNav={t('connectLink.closePage')}
+      bottomNav={
+        alreadyThere
+          ? t('connectLink.done.nothingMore')
+          : t('connectLink.done.takeAway', {
+              platform,
+              workspace: data.workspaceName,
+            })
+      }
     />
   )
 }

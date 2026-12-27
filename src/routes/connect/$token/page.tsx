@@ -1,18 +1,27 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { CheckIcon, InfoIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import {
+  ArrowsClockwiseIcon,
+  CheckIcon,
+  InfoIcon,
+  WarningCircleIcon,
+  XIcon,
+} from '@phosphor-icons/react'
 import { AppAuth } from '@/components/layout/AppAuth'
-import { Button } from '@/components/ui/button'
+import { SmallHeading } from '@/components/page-primitives/SmallHeading'
+import { cn } from '@/lib'
 import {
   AccountChip,
   DeadLinkPage,
   Footnote,
+  GoButton,
   LinkEyebrow,
   LoadFailedPage,
   LoadingPage,
   NoteFigure,
+  StateMark,
 } from '@/components/connectLink/ConnectLinkParts'
 import {
   useConnectInvitePreview,
@@ -78,18 +87,26 @@ function ConnectLinkLandingPage() {
       },
     })
 
+  const until =
+    formatDate(data.expiresAt, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    }) ?? ''
+  const sender = data.senderName || t('connectLink.someone')
+
   // Back from a failed sign-in: what went wrong, and usually another go.
   if (errorCode) {
-    const failure = failureCopy(t, errorCode, data, platform)
+    const failure = failureCopy(t, errorCode, data, platform, until)
     return (
       <AppAuth
-        eyebrow={<LinkEyebrow platform={info} />}
+        eyebrow={failure.mark}
         title={failure.title}
         subtitle={failure.subtitle}
         form={
           failure.retry ? (
             <div className="flex flex-col gap-3">
-              <StartButton
+              <GoButton
                 label={t('common.tryAgain')}
                 pending={start.isPending}
                 onClick={go}
@@ -103,43 +120,40 @@ function ConnectLinkLandingPage() {
             </div>
           ) : null
         }
-        bottomNav={t('connectLink.closePage')}
+        bottomNav={failure.footnote}
       />
     )
   }
 
   const reconnect =
     data.kind === 'reconnect' ? data.reconnectAccount : undefined
-  const until =
-    formatDate(data.expiresAt, { day: 'numeric', month: 'long' }) ?? ''
 
   return (
     <AppAuth
       eyebrow={<LinkEyebrow platform={info} />}
       title={
-        data.kind === 'reconnect'
-          ? t('connectLink.landing.reconnectTitle', {
-              platform,
-              workspace: data.workspaceName,
-            })
+        reconnect
+          ? t('connectLink.landing.reconnectTitle', { account: reconnect.name })
           : t('connectLink.landing.title', {
               platform,
               workspace: data.workspaceName,
             })
       }
       subtitle={
-        data.kind === 'reconnect'
+        reconnect
           ? t('connectLink.landing.reconnectSubtitle', {
-              sender: data.senderName || t('connectLink.someone'),
+              sender,
+              workspace: data.workspaceName,
               platform,
             })
           : t('connectLink.landing.subtitle', {
-              sender: data.senderName || t('connectLink.someone'),
+              sender,
+              workspace: data.workspaceName,
               platform,
             })
       }
       form={
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-6">
           {previewing && (
             <p className="flex gap-2 bg-secondary px-3 py-2.5 text-sm">
               <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -147,6 +161,8 @@ function ConnectLinkLandingPage() {
             </p>
           )}
           {reconnect && (
+            // A reconnect names the account and what waits on it, so they
+            // sign in with the right one (board 6B).
             <>
               <AccountChip
                 name={reconnect.name}
@@ -160,15 +176,13 @@ function ConnectLinkLandingPage() {
                     : undefined
                 }
               />
-              <p className="flex gap-2 text-sm">
-                <WarningCircleIcon
-                  className="mt-0.5 size-4 shrink-0 text-warning-ink"
-                  aria-hidden
-                />
+              <p className="flex gap-2 bg-secondary px-4 py-3 text-sm">
+                <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span>
                   {t('connectLink.landing.sameAccount', {
                     platform,
                     account: reconnect.name,
+                    workspace: data.workspaceName,
                   })}
                 </span>
               </p>
@@ -177,30 +191,33 @@ function ConnectLinkLandingPage() {
           {data.note && (
             <NoteFigure
               note={data.note}
-              sender={data.senderName || t('connectLink.someone')}
-            />
-          )}
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">
-              {t('connectLink.landing.ableTo', {
+              sender={sender}
+              caption={t('connectLink.landing.noteBy', {
+                sender,
                 workspace: data.workspaceName,
               })}
-            </p>
-            <ul className="flex flex-col gap-1.5 text-sm">
-              {[
-                t('connectLink.landing.canPublish'),
-                t('connectLink.landing.canMeasure'),
-                t('connectLink.landing.noPassword', { platform }),
-              ].map((line) => (
-                <li key={line} className="flex items-start gap-2">
-                  <CheckIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+            />
+          )}
+          {/* A renewal grants nothing new, so only a new connect says what
+              the workspace will be able to do (boards 5 and 6B). */}
+          {!reconnect && (
+            <div className="flex flex-col gap-3">
+              <SmallHeading as="h2">
+                {t('connectLink.landing.ableTo', {
+                  workspace: data.workspaceName,
+                })}
+              </SmallHeading>
+              <ul className="flex flex-col gap-2.5 text-sm">
+                <Ability can>{t('connectLink.landing.canPublish')}</Ability>
+                <Ability can>{t('connectLink.landing.canMeasure')}</Ability>
+                <Ability can={false}>
+                  {t('connectLink.landing.noPassword')}
+                </Ability>
+              </ul>
+            </div>
+          )}
           <div className="flex flex-col gap-3">
-            <StartButton
+            <GoButton
               label={t('connectLink.landing.continue', { platform })}
               pending={start.isPending}
               onClick={go}
@@ -218,28 +235,26 @@ function ConnectLinkLandingPage() {
   )
 }
 
-function StartButton({
-  label,
-  pending,
-  disabled,
-  onClick,
-}: {
-  label: string
-  pending: boolean
-  disabled?: boolean
-  onClick: () => void
-}) {
+/** One line of what the workspace will — or will never — be able to do. */
+function Ability({ can, children }: { can: boolean; children: string }) {
   return (
-    <Button
-      type="button"
-      variant="defaultInverted"
-      className="w-full"
-      loading={pending}
-      disabled={pending || disabled}
-      onClick={onClick}
+    <li
+      className={cn(
+        'flex items-center gap-2.5',
+        !can && 'text-secondary-foreground',
+      )}
     >
-      {label}
-    </Button>
+      <span
+        aria-hidden
+        className={cn(
+          'flex size-5 shrink-0 items-center justify-center [&_svg]:size-3.5',
+          can ? 'bg-positive/10 text-positive' : 'bg-secondary',
+        )}
+      >
+        {can ? <CheckIcon weight="bold" /> : <XIcon weight="bold" />}
+      </span>
+      <span>{children}</span>
+    </li>
   )
 }
 
@@ -289,45 +304,80 @@ function failureCopy(
   code: string,
   invite: PublicConnectInvite,
   platform: string,
-): { title: string; subtitle: string; retry: boolean } {
+  until: string,
+): {
+  mark: ReactNode
+  title: string
+  subtitle: string
+  retry: boolean
+  footnote: string
+} {
   const sender = invite.senderName || t('connectLink.someone')
+  const account = invite.reconnectAccount?.name ?? platform
+  const failed = (
+    <StateMark tone="negative">
+      <WarningCircleIcon weight="fill" />
+    </StateMark>
+  )
   switch (code) {
     case 'permission':
     case 'no_targets':
       return {
+        mark: failed,
         title: t('connectLink.failure.noPageTitle', { platform }),
         subtitle: t('connectLink.failure.noPageSubtitle', { platform }),
         retry: true,
+        // The sender hears of a failure the recipient can fix (CON-621).
+        footnote: t('connectLink.failure.stillWorksTold', {
+          date: until,
+          sender,
+        }),
       }
     case 'wrong_account':
       return {
+        mark: (
+          <StateMark tone="warn">
+            <ArrowsClockwiseIcon />
+          </StateMark>
+        ),
         title: t('connectLink.failure.wrongAccountTitle', { platform }),
         subtitle: t('connectLink.failure.wrongAccountSubtitle', {
           platform,
-          account: invite.reconnectAccount?.name ?? platform,
+          account,
         }),
         retry: true,
+        footnote: t('connectLink.failure.unchanged', { account }),
       }
     case 'limit_reached':
       return {
+        mark: (
+          <StateMark tone="neutral">
+            <WarningCircleIcon />
+          </StateMark>
+        ),
         title: t('connectLink.failure.limitTitle'),
         subtitle: t('connectLink.errors.limitReached', {
           workspace: invite.workspaceName,
           sender,
         }),
         retry: false,
+        footnote: t('connectLink.closePage'),
       }
     case 'cancelled':
       return {
+        mark: failed,
         title: t('connectLink.failure.upstreamTitle', { platform }),
         subtitle: t('connectLink.failure.cancelledSubtitle', { platform }),
         retry: true,
+        footnote: t('connectLink.failure.stillWorks', { date: until }),
       }
     default:
       return {
+        mark: failed,
         title: t('connectLink.failure.upstreamTitle', { platform }),
         subtitle: t('connectLink.failure.upstreamSubtitle'),
         retry: true,
+        footnote: t('connectLink.failure.stillWorks', { date: until }),
       }
   }
 }

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ArrowUpRightIcon, ClockIcon } from '@phosphor-icons/react'
 import { AppAuth } from '@/components/layout/AppAuth'
 import { AccountAvatar } from '@/components/ui/account-avatar'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib'
 import type { PlatformInfo } from '@/lib/platformDictionary'
 
 /**
@@ -43,18 +45,20 @@ export function AccountChip({
   username?: string
   avatarUrl?: string
   platform?: PlatformInfo
-  /** A line under the name — the posts waiting on a reconnect. */
+  /** A line under the name — the posts waiting on a reconnect, in warning ink. */
   extra?: string
 }) {
   return (
-    <div className="flex items-center gap-3 bg-secondary px-3 py-2.5">
+    <div className="flex items-center gap-3 border border-border bg-primary px-4 py-3">
       <AccountAvatar src={avatarUrl} name={name} platform={platform} />
       <div className="min-w-0">
         <p className="truncate text-sm font-medium">{name}</p>
-        {(extra || username) && (
-          <p className="truncate text-xs text-foreground">
-            {extra ?? `@${username}`}
-          </p>
+        {extra ? (
+          <p className="truncate text-xs text-warning-ink">{extra}</p>
+        ) : (
+          username && (
+            <p className="truncate text-xs text-foreground">@{username}</p>
+          )
         )}
       </div>
     </div>
@@ -62,24 +66,92 @@ export function AccountChip({
 }
 
 /** The sender's note, as a quote with their initials beside it. */
-export function NoteFigure({ note, sender }: { note: string; sender: string }) {
+export function NoteFigure({
+  note,
+  sender,
+  caption,
+}: {
+  note: string
+  sender: string
+  /** Under the note: who wrote it, and from where. */
+  caption: string
+}) {
   return (
-    <figure className="flex gap-3">
+    <figure className="m-0 flex gap-3 bg-secondary px-4 py-3.5">
       <span
         aria-hidden
-        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-tertiary text-xs font-medium"
+        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-foreground text-mark font-semibold text-primary"
       >
         {initials(sender)}
       </span>
-      <div className="min-w-0 flex-1">
-        <blockquote className="text-sm break-words whitespace-pre-line">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <blockquote className="m-0 text-sm break-words whitespace-pre-line">
           {note}
         </blockquote>
-        <figcaption className="pt-1 text-xs text-tertiary-foreground">
-          {sender}
+        <figcaption className="text-xs text-tertiary-foreground">
+          {caption}
         </figcaption>
       </div>
     </figure>
+  )
+}
+
+/**
+ * The mark above an end state's title (board 7): a tile in the colour of
+ * how it ended, with what happened drawn in it.
+ */
+export function StateMark({
+  tone,
+  children,
+}: {
+  tone: 'positive' | 'neutral' | 'negative' | 'warn'
+  children: ReactNode
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'flex size-9 items-center justify-center [&_svg]:size-5',
+        tone === 'positive' && 'bg-positive/10 text-positive',
+        tone === 'neutral' && 'bg-secondary text-tertiary-foreground',
+        tone === 'negative' && 'bg-destructive/10 text-destructive',
+        tone === 'warn' && 'bg-warning/10 text-warning-ink',
+      )}
+    >
+      {children}
+    </span>
+  )
+}
+
+/**
+ * A page's one button: full width, black, with the ↗ at its end that says
+ * it leaves for the platform (boards 5–7).
+ */
+export function GoButton({
+  label,
+  pending,
+  disabled,
+  onClick,
+  type = 'button',
+}: {
+  label: string
+  pending?: boolean
+  disabled?: boolean
+  onClick?: () => void
+  type?: 'button' | 'submit'
+}) {
+  return (
+    <Button
+      type={type}
+      variant="defaultInverted"
+      className="w-full justify-between"
+      loading={pending}
+      disabled={pending || disabled}
+      onClick={onClick}
+    >
+      <span>{label}</span>
+      <ArrowUpRightIcon />
+    </Button>
   )
 }
 
@@ -101,10 +173,15 @@ export function DeadLinkPage() {
   const { t } = useTranslation()
   return (
     <AppAuth
+      eyebrow={
+        <StateMark tone="neutral">
+          <ClockIcon />
+        </StateMark>
+      }
       title={t('connectLink.dead.title')}
       subtitle={t('connectLink.dead.subtitle')}
       form={null}
-      bottomNav={t('connectLink.closePage')}
+      bottomNav={t('connectLink.dead.footnote')}
     />
   )
 }

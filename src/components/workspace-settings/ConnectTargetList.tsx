@@ -117,19 +117,18 @@ function TargetRow({
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-medium">{target.name}</span>
           <span className="flex min-w-0 items-center gap-2 text-xs text-tertiary-foreground">
+            {kind && (
+              <span className="shrink-0 rounded-sm bg-tertiary px-1.5 py-0.5">
+                {kind}
+              </span>
+            )}
+            {/* Why it can't be picked, where its handle would be (board 6A). */}
             {unavailable ? (
               <span className="truncate">{unavailable}</span>
             ) : (
-              <>
-                {kind && (
-                  <span className="shrink-0 rounded-sm bg-tertiary px-1.5 py-0.5">
-                    {kind}
-                  </span>
-                )}
-                {target.username && (
-                  <span className="truncate">@{target.username}</span>
-                )}
-              </>
+              target.username && (
+                <span className="truncate">@{target.username}</span>
+              )
             )}
           </span>
         </div>
