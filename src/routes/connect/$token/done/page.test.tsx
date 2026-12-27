@@ -46,8 +46,17 @@ describe('the done page', () => {
     )
     await render()
     expect(await screen.findByText('Lumen Page is connected')).toBeTruthy()
-    expect(screen.getByText('Lumen Studio can now post to it.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Lumen Studio can now publish to this LinkedIn page. You can close this tab.',
+      ),
+    ).toBeTruthy()
     expect(screen.getByText('@lumen')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'To take Ogen’s access away later, remove it in your LinkedIn settings or ask Lumen Studio to disconnect it.',
+      ),
+    ).toBeTruthy()
   })
 
   it('says nothing changed when every page was already there', async () => {
@@ -65,6 +74,9 @@ describe('the done page', () => {
     ).toBeTruthy()
     expect(
       screen.getByText('Lumen Page is already connected to Lumen Studio.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByText('There’s nothing more to do. You can close this tab.'),
     ).toBeTruthy()
   })
 

@@ -132,16 +132,16 @@ export const activity = {
     /** `label` is the plugin's own name for itself, e.g. "Figma · Jane Doe". */
     pluginConnected: 'Figma plugin connected: {{label}}',
     /** A connect link the reader sent (CON-616): how it went. */
-    connectInviteConnected:
-      '{{name}} connected {{account}} with your {{channel}} link',
-    connectInviteConnectedNoName:
-      '{{account}} was connected with your {{channel}} link',
+    connectInviteConnected: '{{name}} connected {{account}} on {{channel}}',
+    connectInviteConnectedNoName: '{{account}} was connected on {{channel}}',
     connectInviteConnectedNoAccount:
       'Your {{channel}} link connected an account',
-    connectInviteFailed: '{{name}} couldn’t connect {{channel}} with your link',
-    connectInviteFailedNoName: 'Your {{channel}} link didn’t work',
-    connectInviteExpired: 'Your {{channel}} link for {{name}} expired unused',
-    connectInviteExpiredNoName: 'Your {{channel}} link expired unused',
+    connectInviteFailed: '{{name}}’s {{channel}} link didn’t go through',
+    connectInviteFailedNoName: 'Your {{channel}} link didn’t go through',
+    connectInviteExpired:
+      '{{name}}’s {{channel}} link expired without being used',
+    connectInviteExpiredNoName:
+      'Your {{channel}} link expired without being used',
     /**
      * The plan's quotas, one pair per capped resource — see
      * `ENTITLEMENT_COPY_KEY` in `lib/notifications` for why the feature is a

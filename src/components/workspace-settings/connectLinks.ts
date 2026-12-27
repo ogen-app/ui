@@ -62,6 +62,11 @@ export function calendarDaysSince(iso: string, now = new Date()): number {
   return Math.max(0, Math.round((day(now) - day(then)) / 86_400_000))
 }
 
+/** The first word of a name — how the boards address a recipient ("when Anna connects"). */
+export function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? ''
+}
+
 /** Who a link was sent to, as its row names them: a name, an address, or nobody in particular. */
 export function recipientLabel(t: TFunction, invite: ConnectInvite): string {
   return (

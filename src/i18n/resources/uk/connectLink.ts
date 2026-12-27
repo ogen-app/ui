@@ -7,21 +7,22 @@ export const connectLink: UkrainianTranslation['connectLink'] = {
   closePage: 'Можете закрити цю сторінку.',
   landing: {
     title: 'Підключіть {{platform}} до {{workspace}}',
-    reconnectTitle: 'Знову підключіть {{platform}} до {{workspace}}',
+    reconnectTitle: 'Знову підключіть {{account}}',
     subtitle:
-      '{{sender}} просить вас підключити акаунт {{platform}}, щоб команда могла публікувати в ньому з Ogen.',
+      '{{sender}} просить вас підключити акаунт {{platform}}, яким ви керуєте, щоб {{workspace}} міг публікувати в ньому з Ogen.',
     reconnectSubtitle:
-      '{{sender}} просить вас знову увійти в {{platform}}, щоб дописи команди й далі виходили.',
-    waitingPosts_one: '{{formatted}} допис чекає на публікацію',
-    waitingPosts_few: '{{formatted}} дописи чекають на публікацію',
-    waitingPosts_many: '{{formatted}} дописів чекають на публікацію',
-    waitingPosts_other: '{{formatted}} допису чекає на публікацію',
-    sameAccount: 'Увійдіть у {{platform}} з акаунтом, який керує {{account}}.',
-    ableTo: 'Після підключення {{workspace}} зможе:',
-    canPublish: 'Планувати й публікувати в ньому дописи',
+      '{{sender}} просить вас оновити підключення {{workspace}} до цієї сторінки {{platform}}. {{platform}} час від часу цього вимагає.',
+    waitingPosts_one: '{{formatted}} запланований допис чекає',
+    waitingPosts_few: '{{formatted}} заплановані дописи чекають',
+    waitingPosts_many: '{{formatted}} запланованих дописів чекають',
+    waitingPosts_other: '{{formatted}} запланованого допису чекає',
+    sameAccount:
+      'Увійдіть з акаунтом {{platform}}, який керує {{account}}. Ваші дописи й налаштування в {{workspace}} лишаться як є.',
+    ableTo: '{{workspace}} зможе',
+    canPublish: 'Публікувати дописи на сторінці чи в профілі, які ви виберете',
     canMeasure: 'Бачити, як ці дописи працюють',
-    noPassword:
-      'Ви входите на самому {{platform}}. Ogen ніколи не бачить ваш пароль.',
+    noPassword: 'Ніколи не бачити ваш пароль і не читати ваші повідомлення',
+    noteBy: '{{sender}} · {{workspace}}',
     continue: 'Продовжити з {{platform}}',
     footnote:
       'Акаунт Ogen не потрібен. Посилання спрацює один раз, до {{date}}.',
@@ -30,11 +31,11 @@ export const connectLink: UkrainianTranslation['connectLink'] = {
       'Так ваше посилання бачитимуть вони. Відкриття тут не рахується як їхній візит.',
   },
   choose: {
-    title: 'Виберіть сторінку для підключення',
+    title: 'Виберіть, що підключити',
     subtitle:
-      'Ваш акаунт {{platform}} керує кількома сторінками. Виберіть ту, у якій публікуватиме {{workspace}}.',
+      'Ваш акаунт {{platform}} керує кількома профілями. Виберіть той, у якому публікуватиме {{workspace}}.',
     subtitleNoWorkspace:
-      'Ваш акаунт {{platform}} керує кількома сторінками. Виберіть ту, яку треба підключити.',
+      'Ваш акаунт {{platform}} керує кількома профілями. Виберіть той, який треба підключити.',
     legend: 'Ваші сторінки {{platform}}',
     alreadyIn: 'Уже підключено до {{workspace}}',
     already: 'Уже підключено',
@@ -56,27 +57,30 @@ export const connectLink: UkrainianTranslation['connectLink'] = {
   },
   done: {
     title: '{{account}} підключено',
-    subtitle: 'Тепер це частина {{workspace}} в Ogen.',
+    subtitle:
+      '{{workspace}} тепер може публікувати на цій сторінці {{platform}}. Можете закрити цю вкладку.',
     alreadyTitle: '{{account}} уже підключено',
     alreadySubtitle: '{{account}} уже підключено до {{workspace}}.',
+    nothingMore: 'Більше нічого робити не треба. Можете закрити цю вкладку.',
     yourAccount: 'Ваш акаунт {{platform}}',
-    connected: '{{workspace}} тепер може в ньому публікувати.',
-    nothingChanged: 'Нічого не змінилося, тож більше нічого робити не треба.',
     takeAway:
-      'Ви будь-коли можете забрати доступ у {{workspace}} в налаштуваннях {{platform}}.',
+      'Щоб згодом забрати доступ в Ogen, приберіть його в налаштуваннях {{platform}} або попросіть {{workspace}} відключити акаунт.',
   },
   failure: {
     noPageTitle: '{{platform}} не надав доступу до сторінки',
     noPageSubtitle:
-      'Коли {{platform}} запитає, дозвольте доступ до сторінки чи профілю, якими ви керуєте, і спробуйте знову.',
+      'Ви увійшли, але {{platform}} не дав Ogen доступу до сторінки, якою ви керуєте. Спробуйте знову й на екрані {{platform}} дозвольте доступ до сторінки.',
     upstreamTitle: 'Не вдалося зв’язатися з {{platform}}',
     upstreamSubtitle: 'Вхід не завершився. Спробуйте ще раз за мить.',
     cancelledSubtitle:
       'Вхід скасовано, перш ніж він завершився. Спробуйте знову, коли будете готові.',
     wrongAccountTitle: 'Це інший акаунт {{platform}}',
     wrongAccountSubtitle:
-      'Увійдіть у {{platform}} з акаунтом, який керує {{account}}, і спробуйте знову.',
+      'Ви увійшли з акаунтом, який не керує {{account}}. Вийдіть з {{platform}} і спробуйте знову з акаунтом, який керує сторінкою.',
     limitTitle: 'Зараз підключити не вийде',
+    stillWorksTold: 'Посилання працює до {{date}}. {{sender}} уже знає про це.',
+    stillWorks: 'Посилання працює до {{date}}.',
+    unchanged: '{{account}} не змінено.',
   },
   errors: {
     limitReached:
@@ -88,7 +92,8 @@ export const connectLink: UkrainianTranslation['connectLink'] = {
   dead: {
     title: 'Це посилання більше не працює',
     subtitle:
-      'Можливо, воно спливло, ним уже скористалися або його вимкнули. Попросіть нове в того, хто його надіслав.',
+      'Посилання для підключення спрацьовують один раз і лише обмежений час. Попросіть нове в того, хто його надіслав.',
+    footnote: 'Якщо ви вже підключили акаунт, більше нічого робити не треба.',
   },
   loadFailed: {
     title: 'Не вдалося відкрити посилання',

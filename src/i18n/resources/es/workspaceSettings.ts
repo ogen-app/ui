@@ -188,6 +188,8 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
     sendLink: 'Enviar un enlace',
     empty:
       'Aquí aparecen los enlaces que envías a los propietarios de las cuentas.',
+    explainer:
+      'Los enlaces permiten que alguien de fuera del espacio conecte o vuelva a conectar una cuenta suya sin iniciar sesión en Ogen.',
     loadFailed:
       'No hemos podido cargar los enlaces. Recarga la página para volver a intentarlo.',
     showOlder_one: 'Mostrar {{formatted}} enlace anterior',
@@ -210,29 +212,30 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
       platformPlaceholder: 'Elige una plataforma',
       titleAny: 'Conectar una cuenta',
       questionAny: 'Elige la plataforma y luego quién inicia sesión.',
-      question: '¿Quién inicia sesión en {{platform}}?',
+      question: '¿Quién inicia sesión en esta cuenta de {{platform}}?',
       selfTitle: 'Inicio sesión yo',
-      selfBody: 'Inicias sesión en {{platform}} ahora, en esta ventana.',
+      selfBody:
+        'Gestionas esta cuenta. Inicias sesión en {{platform}} ahora y vuelves aquí.',
       linkTitle: 'Enviar un enlace al propietario de la cuenta',
       linkBody:
-        'Inicia sesión desde su propio dispositivo. No necesita una cuenta de Ogen.',
+        'Otra persona es su propietaria. Abre un enlace de Ogen, sin cuenta de Ogen, y la conecta a {{workspace}}.',
       continue: 'Continuar',
     },
     form: {
       title: 'Enviar un enlace de {{platform}}',
       reconnectTitle: 'Pedir al propietario que vuelva a conectar',
       reconnectNote:
-        'Inicia sesión y esta cuenta se renueva, no se añade otra.',
+        '{{platform}} · inicia sesión y esta cuenta se renueva, no se añade otra',
       nameLabel: 'Su nombre',
       namePlaceholder: 'Ana Gómez',
       emailLabel: 'Su correo',
       emailPlaceholder: 'ana@ejemplo.com',
       emailInvalid: 'Escribe un correo válido o déjalo vacío.',
       emailHint:
-        'Ogen envía el enlace por ti y las respuestas te llegan a ti. Deja el correo vacío para enviar el enlace tú.',
+        'Ambos opcionales. Con un correo, Ogen envía el enlace por ti. Sin él, lo copias tú.',
       prefilled:
         'Rellenado a partir del enlace que {{name}} usó para conectarla el {{date}}.',
-      noteLabel: 'Nota (opcional)',
+      noteLabel: 'Nota para esa persona',
       notePlaceholder: 'Hola, Ana: ¿puedes conectar nuestra página? ¡Gracias!',
       noteLeft_one: 'Queda {{formatted}} carácter',
       noteLeft_other: 'Quedan {{formatted}} caracteres',
@@ -240,7 +243,7 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
       days_one: '{{formatted}} día',
       days_other: '{{formatted}} días',
       shield:
-        'Inicia sesión en el propio {{platform}}, así que Ogen nunca ve su contraseña. El enlace sirve una vez y puedes revocarlo cuando quieras.',
+        'Quien abra este enlace puede conectar a {{workspace}} una cuenta de {{platform}} que gestione. Sirve una vez y puedes revocarlo cuando quieras desde Enlaces enviados.',
       conflict:
         '{{name}} ya tiene un enlace de {{platform}} que sigue funcionando.',
       conflictToday: '{{name}} ya tiene un enlace de {{platform}} de hoy.',
@@ -259,30 +262,35 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
     },
     ready: {
       title: 'Enlace listo',
-      emailed: 'Enviado a {{email}}.',
+      emailed: 'Enviado a <b>{{email}}</b>. También puedes enviarlo tú:',
       copy: 'Copia el enlace y envíaselo tú.',
       worksOnce: 'Sirve una vez · hasta el {{date}}',
       copyButton: 'Copiar',
       copyAria: 'Copiar el enlace',
       tellYou:
-        'Te avisaremos cuando {{name}} conecte la cuenta. Encontrarás este enlace en Enlaces enviados.',
+        'Te avisaremos cuando {{name}} conecte la cuenta. El enlace aparece en Enlaces enviados, en los Ajustes del espacio.',
       tellYouNoName:
-        'Te avisaremos cuando se conecte la cuenta de {{platform}}. Encontrarás este enlace en Enlaces enviados.',
+        'Te avisaremos cuando se conecte la cuenta de {{platform}}. El enlace aparece en Enlaces enviados, en los Ajustes del espacio.',
       preview: 'Ver su página',
     },
     row: {
       title: '{{name}} · {{platform}}',
       reconnectTitle: 'Reconectar {{account}} · {{platform}}',
+      connectedTitle: '{{account}} · {{platform}}',
       reconnectTag: 'Reconectar',
-      sentBy: 'Enviado por {{name}}',
-      daysLeft_one: 'Queda {{formatted}} día',
-      daysLeft_other: 'Quedan {{formatted}} días',
-      expiresToday: 'Caduca hoy',
-      expiredToday: 'Caducó hoy',
-      expiredAgo_one: 'Caducó hace {{formatted}} día',
-      expiredAgo_other: 'Caducó hace {{formatted}} días',
-      connectedOn: 'Conectado el {{date}}',
-      bounced: 'El correo rebotó',
+      sentBy: 'enviado por {{name}}',
+      daysLeft_one: 'caduca en {{formatted}} día',
+      daysLeft_other: 'caduca en {{formatted}} días',
+      expiresToday: 'caduca hoy',
+      expiredToday: 'caducó hoy',
+      expiredAgo_one: 'caducó hace {{formatted}} día',
+      expiredAgo_other: 'caducó hace {{formatted}} días',
+      connectedBy: 'Conectado por {{name}} · {{when}}',
+      noEmail: 'sin correo, enlace copiado',
+      neverOpened: 'Nunca se abrió',
+      openedUnused: 'Se abrió, nunca se usó',
+      revoked: 'revocado',
+      bounced: 'el correo rebotó',
       copy: 'Copiar enlace',
       viewAccount: 'Ver cuenta',
       sendAgain: 'Volver a enviar',
@@ -302,7 +310,7 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
       confirm: 'Revocar enlace',
     },
     details: {
-      title: 'Detalles del enlace',
+      title: 'Enlace de {{platform}} para {{name}}',
       notFound:
         'No hemos podido cargar este enlace. Puede que se haya quitado.',
       status: 'Estado',
@@ -315,6 +323,7 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
     },
     event: {
       created: 'Creado por {{name}}',
+      createdEmailed: 'Creado y enviado por correo',
       emailed: 'Enviado por correo',
       emailedTo: 'Enviado a {{email}}',
       emailBounced: 'El correo rebotó',
@@ -328,7 +337,7 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
       alreadyConnected: 'Todas las páginas que podía conectar ya estaban aquí',
     },
     failure: {
-      permission: '{{platform}} no compartió ninguna página con Ogen',
+      permission: 'Inició sesión, pero no compartió ninguna página con Ogen',
       noTargets:
         'La cuenta no tiene ninguna página en la que Ogen pueda publicar',
       wrongAccount: 'Inició sesión con otra cuenta',

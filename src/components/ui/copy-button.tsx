@@ -56,12 +56,15 @@ export function CopyButton({
 export function CopyField({
   icon,
   value,
+  display,
   note,
   copyLabel,
   copyAria,
 }: {
   icon?: ReactNode
   value: string
+  /** What the strip shows, when that isn't the value copied. */
+  display?: string
   note?: ReactNode
   copyLabel: string
   copyAria?: string
@@ -70,7 +73,9 @@ export function CopyField({
     <div className="flex items-center gap-3 bg-secondary px-3 py-2.5">
       {icon}
       <div className="min-w-0 flex-1">
-        <p className="truncate font-mono text-sm font-medium">{value}</p>
+        <p className="truncate font-mono text-sm font-medium">
+          {display ?? value}
+        </p>
         {note && <p className="text-xs text-tertiary-foreground">{note}</p>}
       </div>
       <CopyButton text={value} label={copyLabel} aria={copyAria} />

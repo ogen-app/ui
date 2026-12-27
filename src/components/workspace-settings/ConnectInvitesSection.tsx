@@ -6,15 +6,19 @@ import {
   ClockIcon,
   CopyIcon,
   DotsThreeIcon,
+  EnvelopeSimpleIcon,
+  InfoIcon,
   LinkSimpleIcon,
   PaperPlaneTiltIcon,
+  XCircleIcon,
   XIcon,
 } from '@phosphor-icons/react'
 import { SentIcon } from '@hugeicons/core-free-icons'
 import { AccountAvatar } from '@/components/ui/account-avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Chip } from '@/components/ui/chip'
+import { Explainer } from '@/components/page-primitives/Explainer'
+import { SmallHeading } from '@/components/page-primitives/SmallHeading'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,7 +41,7 @@ import {
 } from '@/hooks/useConnectInvites'
 import { useWorkspace } from '@/hooks/useWorkspaces'
 import { cn } from '@/lib'
-import { counted, formatDate } from '@/lib/intl'
+import { counted, formatDate, formatRelative } from '@/lib/intl'
 import {
   getPlatformByZernioId,
   type PlatformInfo,
@@ -47,6 +51,7 @@ import {
   DEFAULT_CONNECT_INVITE_LIFETIME,
   isUsable,
   type ConnectInvite,
+  type ConnectInviteEvent,
 } from '@/types/connectInvites'
 import { canManageWorkspace } from '@/types/workspace'
 import { useConnectPlatform } from './connectPlatform'
@@ -144,6 +149,9 @@ function ConnectInvitesSectionComponent({
         onClick: () => sendLink(),
       }}
     >
+      <Explainer id="connect-links">
+        {t('workspaceSettings.connectLinks.explainer')}
+      </Explainer>
       {recent.isPending ? (
         <p className="text-sm text-tertiary-foreground">
           {t('common.loading')}
@@ -243,6 +251,8 @@ function InviteRow({
   const closedForGood =
     invite.status === 'connected' || invite.status === 'revoked'
   const account = invite.account
+  // An expired row has Send again and its ✕, and no menu (board 1B).
+  const expired = invite.status === 'expired'
 
   const failed = (err: unknown) =>
     toast.error(inviteErrorMessage(t, err, platform))
@@ -253,20 +263,27 @@ function InviteRow({
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-medium">
-            {invite.kind === 'reconnect'
-              ? t('workspaceSettings.connectLinks.row.reconnectTitle', {
-                  account: invite.reconnectAccount?.name ?? who,
+            {/* The connected account once there is one, as board 1B names
+                its row; until then who the link is for. */}
+            {invite.status === 'connected' && account
+              ? t('workspaceSettings.connectLinks.row.connectedTitle', {
+                  account: account.name,
                   platform,
                 })
-              : t('workspaceSettings.connectLinks.row.title', {
-                  name: who,
-                  platform,
-                })}
+              : invite.kind === 'reconnect'
+                ? t('workspaceSettings.connectLinks.row.reconnectTitle', {
+                    account: invite.reconnectAccount?.name ?? who,
+                    platform,
+                  })
+                : t('workspaceSettings.connectLinks.row.title', {
+                    name: who,
+                    platform,
+                  })}
           </span>
           {invite.kind === 'reconnect' && (
-            <Chip className="shrink-0">
+            <span className="shrink-0 rounded-sm bg-tertiary px-1.5 py-0.5 text-xs text-tertiary-foreground">
               {t('workspaceSettings.connectLinks.row.reconnectTag')}
-            </Chip>
+            </span>
           )}
         </div>
         <InviteFacts invite={invite} platform={platform} />
@@ -281,7 +298,7 @@ function InviteRow({
       {usable ? (
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="sm"
           className="shrink-0"
           loading={copy.isPending}
@@ -298,7 +315,7 @@ function InviteRow({
       ) : invite.status === 'connected' && account ? (
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="sm"
           className="shrink-0"
           onClick={() => onViewAccount(account.id, invite.platform)}
@@ -308,7 +325,7 @@ function InviteRow({
       ) : invite.status === 'expired' && onSendAgain ? (
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="sm"
           className="shrink-0"
           loading={sendingAgain}
@@ -320,7 +337,7 @@ function InviteRow({
         </Button>
       ) : null}
 
-      {(invite.status === 'expired' || invite.status === 'revoked') && (
+      {expired && (
         <Button
           type="button"
           variant="ghost"
@@ -336,74 +353,80 @@ function InviteRow({
         </Button>
       )}
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="smIcon"
-            className="shrink-0"
-            aria-label={t('workspaceSettings.connectLinks.row.more', {
-              name: who,
-            })}
-          >
-            <DotsThreeIcon weight="bold" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={4}>
-          {usable && invite.recipientEmail && (
-            <DropdownMenuItem
-              onSelect={() =>
-                resend.mutate(invite.id, {
-                  onSuccess: () =>
-                    toast.success(
-                      t('workspaceSettings.connectLinks.toast.resent', {
-                        email: invite.recipientEmail,
-                      }),
-                    ),
-                  onError: failed,
-                })
-              }
+      {!expired && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="smIcon"
+              className="shrink-0"
+              aria-label={t('workspaceSettings.connectLinks.row.more', {
+                name: who,
+              })}
             >
-              {t('workspaceSettings.connectLinks.menu.resend')}
-            </DropdownMenuItem>
-          )}
-          {!closedForGood && (
-            <DropdownMenuItem
-              onSelect={() =>
-                extend.mutate(invite.id, {
-                  onSuccess: (updated) =>
-                    toast.success(
-                      t('workspaceSettings.connectLinks.toast.extended', {
-                        date: formatDate(updated.expiresAt, {
-                          day: 'numeric',
-                          month: 'short',
-                        }),
-                      }),
-                    ),
-                  onError: failed,
-                })
-              }
-            >
-              {t('workspaceSettings.connectLinks.menu.extend')}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem onSelect={onDetails}>
-            {t('workspaceSettings.connectLinks.menu.details')}
-          </DropdownMenuItem>
-          {!closedForGood && (
-            <>
-              <DropdownMenuSeparator />
+              <DotsThreeIcon weight="bold" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" sideOffset={4}>
+            {usable && invite.recipientEmail && (
               <DropdownMenuItem
-                variant="destructive"
-                onSelect={() => setRevoking(true)}
+                onSelect={() =>
+                  resend.mutate(invite.id, {
+                    onSuccess: () =>
+                      toast.success(
+                        t('workspaceSettings.connectLinks.toast.resent', {
+                          email: invite.recipientEmail,
+                        }),
+                      ),
+                    onError: failed,
+                  })
+                }
               >
-                {t('workspaceSettings.connectLinks.menu.revoke')}
+                <EnvelopeSimpleIcon />
+                {t('workspaceSettings.connectLinks.menu.resend')}
               </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            )}
+            {!closedForGood && (
+              <DropdownMenuItem
+                onSelect={() =>
+                  extend.mutate(invite.id, {
+                    onSuccess: (updated) =>
+                      toast.success(
+                        t('workspaceSettings.connectLinks.toast.extended', {
+                          date: formatDate(updated.expiresAt, {
+                            day: 'numeric',
+                            month: 'short',
+                          }),
+                        }),
+                      ),
+                    onError: failed,
+                  })
+                }
+              >
+                <ClockIcon />
+                {t('workspaceSettings.connectLinks.menu.extend')}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onSelect={onDetails}>
+              <InfoIcon />
+              {t('workspaceSettings.connectLinks.menu.details')}
+            </DropdownMenuItem>
+            {!closedForGood && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => setRevoking(true)}
+                >
+                  <XCircleIcon />
+                  {t('workspaceSettings.connectLinks.menu.revoke')}
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
 
       <RevokeDialog
         open={revoking}
@@ -460,7 +483,10 @@ function InviteMark({
   )
 }
 
-/** Under the title: the address, who sent it, and where it stands in time. */
+/** One fact under a row's title, in the colour of what it says. */
+type Fact = { text: string; tone?: 'danger' | 'warn' }
+
+/** Under the title: who it went to, who sent it, and where it stands in time. */
 function InviteFacts({
   invite,
   platform,
@@ -469,18 +495,7 @@ function InviteFacts({
   platform: string
 }) {
   const { t } = useTranslation()
-  const facts: { text: string; tone?: 'danger' | 'warn' }[] = []
-  if (invite.recipientName && invite.recipientEmail) {
-    facts.push({ text: invite.recipientEmail })
-  }
-  if (invite.createdBy.name) {
-    facts.push({
-      text: t('workspaceSettings.connectLinks.row.sentBy', {
-        name: invite.createdBy.name,
-      }),
-    })
-  }
-  facts.push(...standing(t, invite, platform))
+  const facts = rowFacts(t, invite, platform)
   return (
     <span className="truncate text-xs text-foreground">
       {facts.map((f, i) => (
@@ -500,63 +515,112 @@ function InviteFacts({
   )
 }
 
-/** Where a link stands in time — and, for a failed one, why. */
-function standing(
+/**
+ * A row's line, by status, as board 1B draws it: a live link says where it
+ * went, who sent it and how long it has left; a failed one why, in red; an
+ * expired one whether it was ever opened, in warning ink; a connected one who
+ * connected it, and when.
+ */
+function rowFacts(
   t: TFunction,
   invite: ConnectInvite,
   platform: string,
-): { text: string; tone?: 'danger' | 'warn' }[] {
-  const day = (iso: string) =>
-    formatDate(iso, { day: 'numeric', month: 'short' }) ?? ''
+): Fact[] {
+  const name = recipientLabel(t, invite)
+  const timeLeft = (tone?: Fact['tone']): Fact => {
+    const left = daysUntil(invite.expiresAt)
+    return {
+      text:
+        left <= 0
+          ? t('workspaceSettings.connectLinks.row.expiresToday')
+          : t('workspaceSettings.connectLinks.row.daysLeft', counted(left)),
+      tone,
+    }
+  }
+  // The address, unless the title already is it; a link with none was copied.
+  const address: Fact | null = !invite.recipientEmail
+    ? { text: t('workspaceSettings.connectLinks.row.noEmail') }
+    : invite.emailStatus === 'bounced'
+      ? {
+          text: t('workspaceSettings.connectLinks.row.bounced'),
+          tone: 'danger',
+        }
+      : invite.recipientName || invite.kind === 'reconnect'
+        ? { text: invite.recipientEmail }
+        : null
+  const sentBy: Fact | null = invite.createdBy.name
+    ? {
+        text: t('workspaceSettings.connectLinks.row.sentBy', {
+          name: invite.createdBy.name,
+        }),
+      }
+    : null
   switch (invite.status) {
     case 'connected':
       return [
         {
-          text: t('workspaceSettings.connectLinks.row.connectedOn', {
-            date: day(invite.usedAt ?? invite.createdAt),
+          text: t('workspaceSettings.connectLinks.row.connectedBy', {
+            name,
+            when: ago(invite.usedAt ?? invite.createdAt),
           }),
         },
       ]
-    case 'revoked':
-      return []
-    case 'expired': {
-      const ago = Math.max(0, -daysUntil(invite.expiresAt))
+    case 'failed':
       return [
         {
+          text: failureReason(t, invite.lastErrorCode, platform),
+          tone: 'danger',
+        },
+        timeLeft('danger'),
+      ]
+    case 'expired': {
+      const days = Math.max(0, -daysUntil(invite.expiresAt))
+      return [
+        {
+          text: invite.openedAt
+            ? t('workspaceSettings.connectLinks.row.openedUnused')
+            : t('workspaceSettings.connectLinks.row.neverOpened'),
+          tone: 'warn',
+        },
+        {
           text:
-            ago === 0
+            days === 0
               ? t('workspaceSettings.connectLinks.row.expiredToday')
-              : t('workspaceSettings.connectLinks.row.expiredAgo', {
-                  ...counted(ago),
-                }),
+              : t(
+                  'workspaceSettings.connectLinks.row.expiredAgo',
+                  counted(days),
+                ),
           tone: 'warn',
         },
       ]
     }
-    default: {
-      const out: { text: string; tone?: 'danger' | 'warn' }[] = []
-      if (invite.status === 'failed' && invite.lastErrorCode) {
-        out.push({
-          text: failureReason(t, invite.lastErrorCode, platform),
-          tone: 'danger',
-        })
-      }
-      if (invite.emailStatus === 'bounced') {
-        out.push({
-          text: t('workspaceSettings.connectLinks.row.bounced'),
-          tone: 'danger',
-        })
-      }
-      const left = daysUntil(invite.expiresAt)
-      out.push({
-        text:
-          left <= 0
-            ? t('workspaceSettings.connectLinks.row.expiresToday')
-            : t('workspaceSettings.connectLinks.row.daysLeft', counted(left)),
-      })
-      return out
-    }
+    case 'revoked':
+      return [
+        address,
+        sentBy,
+        { text: t('workspaceSettings.connectLinks.row.revoked') },
+      ].filter((f): f is Fact => !!f)
+    default:
+      // A reconnect's title names the account, so its line names the person.
+      return (
+        invite.kind === 'reconnect'
+          ? [
+              invite.recipientName ? { text: invite.recipientName } : null,
+              address,
+              timeLeft(),
+            ]
+          : [address, sentBy, timeLeft()]
+      ).filter((f): f is Fact => !!f)
   }
+}
+
+/** How long ago, in the largest whole unit: "2 hours ago", "3 days ago". */
+function ago(iso: string, now = Date.now()): string {
+  const minutes = Math.max(1, Math.round((now - Date.parse(iso)) / 60_000))
+  if (minutes < 60) return formatRelative(-minutes, 'minute')
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return formatRelative(-hours, 'hour')
+  return formatRelative(-Math.round(hours / 24), 'day')
 }
 
 function RevokeDialog({
@@ -586,10 +650,7 @@ function RevokeDialog({
             platform,
           })}
         </p>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            {t('workspaceSettings.connectLinks.revoke.keep')}
-          </Button>
+        <div className="flex gap-2">
           <Button
             type="button"
             variant="destructiveInverted"
@@ -609,6 +670,9 @@ function RevokeDialog({
             }
           >
             {t('workspaceSettings.connectLinks.revoke.confirm')}
+          </Button>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            {t('workspaceSettings.connectLinks.revoke.keep')}
           </Button>
         </div>
       </div>
@@ -639,6 +703,7 @@ export function ConnectInviteDetailsModal({
     : ''
   const when = (iso: string) =>
     formatDate(iso, {
+      weekday: 'short',
       day: 'numeric',
       month: 'short',
       hour: 'numeric',
@@ -649,7 +714,14 @@ export function ConnectInviteDetailsModal({
     <ModalContainer
       isOpen
       onClose={onClose}
-      title={t('workspaceSettings.connectLinks.details.title')}
+      title={
+        invite
+          ? t('workspaceSettings.connectLinks.details.title', {
+              platform,
+              name: recipientLabel(t, invite),
+            })
+          : t('workspaceSettings.connectLinks.menu.details')
+      }
       size="default"
     >
       {isPending ? (
@@ -686,9 +758,12 @@ export function ConnectInviteDetailsModal({
                 : t('workspaceSettings.connectLinks.details.connected')}
             </dt>
             <dd className="min-w-0 truncate">
-              {(invite.kind === 'reconnect'
-                ? invite.reconnectAccount?.name
-                : invite.account?.name) ?? '—'}
+              {accountLine(
+                invite.kind === 'reconnect'
+                  ? invite.reconnectAccount?.name
+                  : invite.account?.name,
+                platform,
+              )}
             </dd>
             <dt className="text-tertiary-foreground">
               {t('workspaceSettings.connectLinks.details.sentBy')}
@@ -698,9 +773,7 @@ export function ConnectInviteDetailsModal({
               {t('workspaceSettings.connectLinks.details.sentTo')}
             </dt>
             <dd className="min-w-0 break-words">
-              {[invite.recipientName, invite.recipientEmail]
-                .filter(Boolean)
-                .join(' · ') || '—'}
+              {invite.recipientEmail || invite.recipientName || '—'}
             </dd>
             <dt className="text-tertiary-foreground">
               {t('workspaceSettings.connectLinks.details.note')}
@@ -711,22 +784,31 @@ export function ConnectInviteDetailsModal({
           </dl>
 
           <section className="flex flex-col gap-3">
-            <h3 className="text-sm font-medium">
+            <SmallHeading as="h3">
               {t('workspaceSettings.connectLinks.details.timeline')}
-            </h3>
-            <ol className="flex flex-col gap-2">
-              {data.events.map((event) => {
-                const label = eventLabel(t, event, invite, platform)
+            </SmallHeading>
+            {/* Each step a dot in the colour of the status it led to, on a
+                line down to the next, with its time under it (board 8B). */}
+            <ol className="flex flex-col">
+              {timeline(data.events).map((event, i, all) => {
+                const label =
+                  event.type === 'created_emailed'
+                    ? t('workspaceSettings.connectLinks.event.createdEmailed')
+                    : eventLabel(t, event, invite, platform)
                 if (!label) return null
                 return (
-                  <li key={event.id} className="flex items-start gap-3 text-sm">
-                    <StatusDot
-                      tone={eventTone(event.type)}
-                      className="mt-1.5"
-                    />
-                    <span className="min-w-0 flex-1">{label}</span>
-                    <span className="shrink-0 text-xs text-tertiary-foreground">
-                      {when(event.createdAt)}
+                  <li key={event.id} className="flex gap-3 text-sm">
+                    <span className="flex flex-col items-center pt-1.5">
+                      <StatusDot tone={eventTone(event.type)} />
+                      {i < all.length - 1 && (
+                        <span className="mt-1 w-px flex-1 bg-border" />
+                      )}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col pb-3">
+                      <span>{label}</span>
+                      <span className="text-xs text-tertiary-foreground">
+                        {when(event.createdAt)}
+                      </span>
                     </span>
                   </li>
                 )
@@ -734,11 +816,11 @@ export function ConnectInviteDetailsModal({
             </ol>
           </section>
 
-          <div className="flex justify-end gap-2">
+          <div className="flex gap-2">
             {invite.status === 'connected' && account ? (
               <Button
                 type="button"
-                variant="outline"
+                variant="defaultInverted"
                 onClick={() => {
                   onClose()
                   onViewAccount(account.id, invite.platform)
@@ -749,7 +831,7 @@ export function ConnectInviteDetailsModal({
             ) : isUsable(invite.status) ? (
               <Button
                 type="button"
-                variant="outline"
+                variant="defaultInverted"
                 loading={copy.isPending}
                 onClick={() =>
                   copy.mutate(invite.id, {
@@ -763,7 +845,7 @@ export function ConnectInviteDetailsModal({
                 <span>{t('workspaceSettings.connectLinks.row.copy')}</span>
               </Button>
             ) : null}
-            <Button type="button" variant="defaultInverted" onClick={onClose}>
+            <Button type="button" variant="ghost" onClick={onClose}>
               {t('common.close')}
             </Button>
           </div>
@@ -771,6 +853,28 @@ export function ConnectInviteDetailsModal({
       )}
     </ModalContainer>
   )
+}
+
+/** "Bloom Coffee · LinkedIn", or a dash for no account. */
+function accountLine(name: string | undefined, platform: string): string {
+  return name ? `${name} · ${platform}` : '—'
+}
+
+/**
+ * The timeline as board 8B reads it: a link emailed as it was made is one
+ * step, "Created and emailed", not two lines a second apart.
+ */
+function timeline(events: ConnectInviteEvent[]): ConnectInviteEvent[] {
+  const [first, second, ...rest] = events
+  if (
+    first?.type === 'created' &&
+    second?.type === 'emailed' &&
+    Math.abs(Date.parse(second.createdAt) - Date.parse(first.createdAt)) <
+      60_000
+  ) {
+    return [{ ...first, type: 'created_emailed' }, ...rest]
+  }
+  return events
 }
 
 export const ConnectInvitesSection = memo(ConnectInvitesSectionComponent)

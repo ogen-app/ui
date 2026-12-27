@@ -73,7 +73,7 @@ describe('the link’s picker', () => {
       [BASE]: json(200, PREVIEW),
     })
     await render()
-    expect(await screen.findByText('Choose the page to connect')).toBeTruthy()
+    expect(await screen.findByText('Choose what to connect')).toBeTruthy()
     expect(
       await screen.findByText('Already connected to Lumen Workspace'),
     ).toBeTruthy()

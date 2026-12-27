@@ -66,16 +66,14 @@ export const activity: Translation['activity'] = {
     assessmentCompleted: 'Hay una evaluación de calidad lista',
     assessmentFailed: 'No se pudo completar una evaluación de calidad',
     pluginConnected: 'Plugin de Figma conectado: {{label}}',
-    connectInviteConnected:
-      '{{name}} conectó {{account}} con tu enlace de {{channel}}',
-    connectInviteConnectedNoName:
-      '{{account}} se conectó con tu enlace de {{channel}}',
+    connectInviteConnected: '{{name}} conectó {{account}} en {{channel}}',
+    connectInviteConnectedNoName: '{{account}} se conectó en {{channel}}',
     connectInviteConnectedNoAccount:
       'Tu enlace de {{channel}} conectó una cuenta',
-    connectInviteFailed: '{{name}} no pudo conectar {{channel}} con tu enlace',
-    connectInviteFailedNoName: 'Tu enlace de {{channel}} no funcionó',
+    connectInviteFailed: 'El enlace de {{channel}} de {{name}} no salió bien',
+    connectInviteFailedNoName: 'Tu enlace de {{channel}} no salió bien',
     connectInviteExpired:
-      'Tu enlace de {{channel}} para {{name}} caducó sin usarse',
+      'El enlace de {{channel}} de {{name}} caducó sin usarse',
     connectInviteExpiredNoName: 'Tu enlace de {{channel}} caducó sin usarse',
     entitlement: {
       seats: {

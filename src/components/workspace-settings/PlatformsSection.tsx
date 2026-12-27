@@ -454,18 +454,6 @@ function AccountRow({
           {t('workspaceSettings.platforms.expiresSoon')}
         </span>
       )}
-      {(broken || expiring) && onAskOwner && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="shrink-0"
-          onClick={onAskOwner}
-        >
-          <PaperPlaneTiltIcon />
-          <span>{t('workspaceSettings.connectLinks.askOwner')}</span>
-        </Button>
-      )}
       {broken ? (
         <Button
           ref={reconnectRef}
@@ -490,6 +478,19 @@ function AccountRow({
         />
       )}
 
+      {/* After Reconnect, as board 3A has it: the owner's own fix first. */}
+      {(broken || expiring) && onAskOwner && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          onClick={onAskOwner}
+        >
+          <PaperPlaneTiltIcon />
+          <span>{t('workspaceSettings.connectLinks.askOwner')}</span>
+        </Button>
+      )}
       <Tooltip>
         <TooltipTrigger asChild>
           <Button

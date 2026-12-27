@@ -7,20 +7,21 @@ export const connectLink: Translation['connectLink'] = {
   closePage: 'Ya puedes cerrar esta página.',
   landing: {
     title: 'Conecta {{platform}} a {{workspace}}',
-    reconnectTitle: 'Vuelve a conectar {{platform}} a {{workspace}}',
+    reconnectTitle: 'Vuelve a conectar {{account}}',
     subtitle:
-      '{{sender}} te pide que conectes una cuenta de {{platform}} para que su equipo pueda publicar en ella desde Ogen.',
+      '{{sender}} te pide que conectes una cuenta de {{platform}} que gestionas, para que {{workspace}} pueda publicar en ella desde Ogen.',
     reconnectSubtitle:
-      '{{sender}} te pide que vuelvas a iniciar sesión en {{platform}} para que las publicaciones de su equipo sigan saliendo.',
-    waitingPosts_one: '{{formatted}} publicación pendiente de salir',
-    waitingPosts_other: '{{formatted}} publicaciones pendientes de salir',
+      '{{sender}} te pide que renueves la conexión de {{workspace}} con esta página de {{platform}}. {{platform}} lo pide de vez en cuando.',
+    waitingPosts_one: '{{formatted}} publicación programada está esperando',
+    waitingPosts_other:
+      '{{formatted}} publicaciones programadas están esperando',
     sameAccount:
-      'Inicia sesión en {{platform}} con la cuenta que gestiona {{account}}.',
-    ableTo: 'Cuando esté conectada, {{workspace}} podrá:',
-    canPublish: 'Programar y publicar en ella',
+      'Inicia sesión con la cuenta de {{platform}} que gestiona {{account}}. Tus publicaciones y ajustes en {{workspace}} siguen como están.',
+    ableTo: '{{workspace}} podrá',
+    canPublish: 'Publicar en la página o el perfil que elijas',
     canMeasure: 'Ver qué resultados tienen esas publicaciones',
-    noPassword:
-      'Inicias sesión en el propio {{platform}}. Ogen nunca ve tu contraseña.',
+    noPassword: 'Nunca ver tu contraseña ni leer tus mensajes',
+    noteBy: '{{sender}} · {{workspace}}',
     continue: 'Continuar con {{platform}}',
     footnote:
       'No necesitas una cuenta de Ogen. Este enlace sirve una vez, hasta el {{date}}.',
@@ -28,11 +29,11 @@ export const connectLink: Translation['connectLink'] = {
     previewNote: 'Así ven tu enlace. Abrirlo aquí no cuenta como su visita.',
   },
   choose: {
-    title: 'Elige la página que quieres conectar',
+    title: 'Elige qué conectar',
     subtitle:
-      'Tu cuenta de {{platform}} gestiona más de una página. Elige en cuál debe publicar {{workspace}}.',
+      'Tu cuenta de {{platform}} gestiona más de un perfil. Elige en cuál debe publicar {{workspace}}.',
     subtitleNoWorkspace:
-      'Tu cuenta de {{platform}} gestiona más de una página. Elige la que quieres conectar.',
+      'Tu cuenta de {{platform}} gestiona más de un perfil. Elige el que quieres conectar.',
     legend: 'Tus páginas de {{platform}}',
     alreadyIn: 'Ya está conectada a {{workspace}}',
     already: 'Ya está conectada',
@@ -56,19 +57,19 @@ export const connectLink: Translation['connectLink'] = {
   },
   done: {
     title: '{{account}} está conectada',
-    subtitle: 'Ya forma parte de {{workspace}} en Ogen.',
+    subtitle:
+      '{{workspace}} ya puede publicar en esta página de {{platform}}. Ya puedes cerrar esta pestaña.',
     alreadyTitle: '{{account}} ya estaba conectada',
     alreadySubtitle: '{{account}} ya estaba conectada a {{workspace}}.',
+    nothingMore: 'No hay nada más que hacer. Ya puedes cerrar esta pestaña.',
     yourAccount: 'Tu cuenta de {{platform}}',
-    connected: '{{workspace}} ya puede publicar en ella.',
-    nothingChanged: 'No ha cambiado nada, así que no hay nada más que hacer.',
     takeAway:
-      'Puedes retirar el acceso de {{workspace}} cuando quieras desde los ajustes de {{platform}}.',
+      'Para retirar el acceso de Ogen más adelante, quítalo en los ajustes de {{platform}} o pide a {{workspace}} que lo desconecte.',
   },
   failure: {
     noPageTitle: '{{platform}} no ha compartido ninguna página',
     noPageSubtitle:
-      'Cuando {{platform}} te lo pida, da acceso a una página o perfil que gestiones y vuelve a intentarlo.',
+      'Has iniciado sesión, pero {{platform}} no ha dado a Ogen acceso a ninguna página que gestiones. Vuelve a intentarlo y, en la pantalla de {{platform}}, da acceso a la página.',
     upstreamTitle: 'No hemos podido conectar con {{platform}}',
     upstreamSubtitle:
       'El inicio de sesión no ha terminado. Vuelve a intentarlo en un momento.',
@@ -76,8 +77,12 @@ export const connectLink: Translation['connectLink'] = {
       'El inicio de sesión se canceló antes de terminar. Vuelve a intentarlo cuando quieras.',
     wrongAccountTitle: 'Esa es otra cuenta de {{platform}}',
     wrongAccountSubtitle:
-      'Inicia sesión en {{platform}} con la cuenta que gestiona {{account}} y vuelve a intentarlo.',
+      'Has iniciado sesión con una cuenta que no gestiona {{account}}. Cierra sesión en {{platform}} y vuelve a intentarlo con la cuenta que gestiona la página.',
     limitTitle: 'Ahora mismo no se puede conectar',
+    stillWorksTold:
+      'El enlace sigue funcionando hasta el {{date}}. Ya hemos avisado a {{sender}}.',
+    stillWorks: 'El enlace sigue funcionando hasta el {{date}}.',
+    unchanged: '{{account}} no ha cambiado.',
   },
   errors: {
     limitReached:
@@ -90,7 +95,8 @@ export const connectLink: Translation['connectLink'] = {
   dead: {
     title: 'Este enlace ya no funciona',
     subtitle:
-      'Puede que haya caducado, que ya se haya usado o que se haya desactivado. Pide uno nuevo a quien te lo envió.',
+      'Los enlaces de conexión sirven una vez y solo durante un tiempo. Pide uno nuevo a quien te lo envió.',
+    footnote: 'Si ya conectaste la cuenta, no hay nada más que hacer.',
   },
   loadFailed: {
     title: 'No hemos podido abrir este enlace',

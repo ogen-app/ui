@@ -75,6 +75,11 @@ describe('the link’s page', () => {
     expect(
       screen.getByText('Hi Anna, could you connect our page?'),
     ).toBeTruthy()
+    expect(screen.getByText('Dana Reyes · Lumen Studio')).toBeTruthy()
+    expect(screen.getByText('Lumen Studio will be able to')).toBeTruthy()
+    expect(
+      screen.getByText('Never see your password or read your messages'),
+    ).toBeTruthy()
     expect(
       screen.getByRole('button', { name: 'Continue with LinkedIn' }),
     ).toBeTruthy()
@@ -139,15 +144,15 @@ describe('the link’s page', () => {
       [`${BASE}/opened`]: json(204),
     })
     await render()
-    expect(
-      await screen.findByText('Reconnect LinkedIn to Lumen Studio'),
-    ).toBeTruthy()
-    expect(screen.getByText('3 posts waiting to go out')).toBeTruthy()
+    expect(await screen.findByText('Reconnect Lumen Page')).toBeTruthy()
+    expect(screen.getByText('3 scheduled posts are waiting')).toBeTruthy()
     expect(
       screen.getByText(
-        'Sign in to LinkedIn with the account that manages Lumen Page.',
+        'Sign in with the LinkedIn account that manages Lumen Page. Your posts and settings in Lumen Studio stay as they are.',
       ),
     ).toBeTruthy()
+    // A renewal grants nothing new, so it lists nothing.
+    expect(screen.queryByText('Lumen Studio will be able to')).toBeNull()
   })
 
   it('says a dead link no longer works, naming no one', async () => {
@@ -215,6 +220,29 @@ describe('back from a failed sign-in', () => {
       expect(!!screen.queryByRole('button', { name: 'Try again' })).toBe(retry)
     },
   )
+
+  it('says the sender was told of a failure the visitor can fix', async () => {
+    serve({ [BASE]: json(200, PREVIEW), [`${BASE}/opened`]: json(204) })
+    await render('?error=permission')
+    expect(await screen.findByText(/Dana Reyes has been told\.$/)).toBeTruthy()
+  })
+
+  it('says what a wrong account left alone', async () => {
+    serve({
+      [BASE]: json(200, {
+        ...PREVIEW,
+        kind: 'reconnect',
+        reconnectAccount: {
+          name: 'Lumen Page',
+          avatarUrl: '',
+          waitingPosts: 0,
+        },
+      }),
+      [`${BASE}/opened`]: json(204),
+    })
+    await render('?error=wrong_account')
+    expect(await screen.findByText('Lumen Page wasn’t changed.')).toBeTruthy()
+  })
 
   it('gives the full workspace’s line its sender', async () => {
     serve({ [BASE]: json(200, PREVIEW), [`${BASE}/opened`]: json(204) })

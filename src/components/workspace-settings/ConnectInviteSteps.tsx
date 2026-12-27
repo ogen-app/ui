@@ -3,10 +3,11 @@ import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import type { TFunction } from 'i18next'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import {
-  ArrowSquareOutIcon,
+  ArrowUpRightIcon,
   CheckCircleIcon,
+  PaperPlaneTiltIcon,
   LinkSimpleIcon,
   ShieldCheckIcon,
   WarningCircleIcon,
@@ -36,6 +37,7 @@ import {
   useResendConnectInvite,
 } from '@/hooks/useConnectInvites'
 import { useZernioAccounts } from '@/hooks/useZernio'
+import { useWorkspace } from '@/hooks/useWorkspaces'
 import { counted, formatDate } from '@/lib/intl'
 import {
   connectedAccounts,
@@ -52,7 +54,11 @@ import {
   type ConnectInviteLifetime,
   type CreatedConnectInvite,
 } from '@/types/connectInvites'
-import { calendarDaysSince, inviteErrorMessage } from './connectLinks'
+import {
+  calendarDaysSince,
+  firstName,
+  inviteErrorMessage,
+} from './connectLinks'
 
 /**
  * The connect modal's link steps (CON-616): who signs in, the link's form, and
@@ -104,6 +110,7 @@ export function WhoSignsIn({
   const chosen = view ?? pickable.find((v) => v.info.zernioId === picked)
   const platform =
     chosen?.info.name ?? t('workspaceSettings.connectLinks.thePlatform')
+  const workspace = useWorkspace()?.name ?? ''
   return (
     <div className="flex flex-col gap-5">
       {!view && (
@@ -146,13 +153,14 @@ export function WhoSignsIn({
           selected={choice === 'link'}
           onSelect={() => setChoice('link')}
           title={t('workspaceSettings.connectLinks.chooser.linkTitle')}
-          body={t('workspaceSettings.connectLinks.chooser.linkBody')}
+          body={t('workspaceSettings.connectLinks.chooser.linkBody', {
+            workspace,
+          })}
         />
       </div>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          {t('common.cancel')}
-        </Button>
+      {/* The step's own buttons, under what they act on: the main one black
+          and first, the way out after it (CON-616 boards). */}
+      <div className="flex gap-2">
         <Button
           type="button"
           variant="defaultInverted"
@@ -164,6 +172,9 @@ export function WhoSignsIn({
           }}
         >
           {t('workspaceSettings.connectLinks.chooser.continue')}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          {t('common.cancel')}
         </Button>
       </div>
     </div>
@@ -274,6 +285,7 @@ export function InviteForm({
     !!(via.recipientName || via.recipientEmail)
 
   const platformName = view.info.name
+  const workspaceName = useWorkspace()?.name ?? ''
   const trimmedEmail = email.trim()
   const who = name.trim() || trimmedEmail
   const left = CONNECT_INVITE_NOTE_MAX - note.length
@@ -364,7 +376,9 @@ export function InviteForm({
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{reconnect.name}</p>
                 <p className="text-xs text-foreground">
-                  {t('workspaceSettings.connectLinks.form.reconnectNote')}
+                  {t('workspaceSettings.connectLinks.form.reconnectNote', {
+                    platform: platformName,
+                  })}
                 </p>
               </div>
             </div>
@@ -428,7 +442,7 @@ export function InviteForm({
             <p className="text-xs text-tertiary-foreground">
               {prefilled && via?.connectedAt
                 ? t('workspaceSettings.connectLinks.form.prefilled', {
-                    name: via.recipientName || via.recipientEmail,
+                    name: firstName(via.recipientName) || via.recipientEmail,
                     date: formatDate(via.connectedAt, {
                       day: 'numeric',
                       month: 'short',
@@ -504,6 +518,7 @@ export function InviteForm({
           <p>
             {t('workspaceSettings.connectLinks.form.shield', {
               platform: platformName,
+              workspace: workspaceName,
             })}
           </p>
         </div>
@@ -578,21 +593,24 @@ export function InviteForm({
           )
         )}
 
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onBack ?? onCancel}>
-            {onBack
-              ? t('workspaceSettings.connectLinks.form.back')
-              : t('common.cancel')}
-          </Button>
+        <div className="flex gap-2">
           <Button
             type="submit"
             variant="defaultInverted"
             loading={create.isPending && !conflictId}
             disabled={create.isPending || !!conflictId}
           >
-            {trimmedEmail
-              ? t('workspaceSettings.connectLinks.form.submitEmail')
-              : t('workspaceSettings.connectLinks.form.submit')}
+            <PaperPlaneTiltIcon />
+            <span>
+              {trimmedEmail
+                ? t('workspaceSettings.connectLinks.form.submitEmail')
+                : t('workspaceSettings.connectLinks.form.submit')}
+            </span>
+          </Button>
+          <Button type="button" variant="ghost" onClick={onBack ?? onCancel}>
+            {onBack
+              ? t('workspaceSettings.connectLinks.form.back')
+              : t('common.cancel')}
           </Button>
         </div>
       </form>
@@ -612,10 +630,13 @@ export function LinkReady({
   const { invite, url } = created
   const platform =
     getPlatformByZernioId(invite.platform)?.name ?? invite.platform
-  const name = invite.recipientName
+  const name = firstName(invite.recipientName)
   const until = formatDate(invite.expiresAt, {
+    weekday: 'short',
     day: 'numeric',
     month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
   })
   return (
     <div className="flex flex-col gap-5">
@@ -628,21 +649,26 @@ export function LinkReady({
         <span>
           {/* The server's record of the send, not the address being there:
               an address the email wasn't queued for says copy it instead. */}
-          {invite.emailStatus === 'sent'
-            ? t('workspaceSettings.connectLinks.ready.emailed', {
-                email: invite.recipientEmail,
-              })
-            : t('workspaceSettings.connectLinks.ready.copy')}
+          {invite.emailStatus === 'sent' ? (
+            <Trans
+              i18nKey="workspaceSettings.connectLinks.ready.emailed"
+              values={{ email: invite.recipientEmail }}
+              components={{ b: <b className="font-medium" /> }}
+            />
+          ) : (
+            t('workspaceSettings.connectLinks.ready.copy')
+          )}
         </span>
       </p>
       <CopyField
         icon={
-          <LinkSimpleIcon
-            className="size-5 shrink-0 text-tertiary-foreground"
-            aria-hidden
-          />
+          <span className="flex size-8 shrink-0 items-center justify-center border border-border bg-primary">
+            <LinkSimpleIcon className="size-4" aria-hidden />
+          </span>
         }
         value={url}
+        // Shown without its scheme, as an address is read aloud; copied whole.
+        display={url.replace(/^https?:\/\//, '')}
         note={t('workspaceSettings.connectLinks.ready.worksOnce', {
           date: until,
         })}
@@ -659,16 +685,16 @@ export function LinkReady({
               platform,
             })}
       </p>
-      <div className="flex justify-end gap-2">
-        <Button asChild variant="outline">
-          <a href={previewUrl(url)} target="_blank" rel="noreferrer">
-            <ArrowSquareOutIcon />
-            <span>{t('workspaceSettings.connectLinks.ready.preview')}</span>
-            <span className="sr-only">{t('common.opensInNewTab')}</span>
-          </a>
-        </Button>
+      <div className="flex gap-2">
         <Button type="button" variant="defaultInverted" onClick={onDone}>
           {t('common.done')}
+        </Button>
+        <Button asChild variant="outline">
+          <a href={previewUrl(url)} target="_blank" rel="noreferrer">
+            <span>{t('workspaceSettings.connectLinks.ready.preview')}</span>
+            <ArrowUpRightIcon />
+            <span className="sr-only">{t('common.opensInNewTab')}</span>
+          </a>
         </Button>
       </div>
     </div>

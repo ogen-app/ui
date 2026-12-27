@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import {
   DeadLinkPage,
   Footnote,
+  GoButton,
   LinkEyebrow,
   LoadFailedPage,
   LoadingPage,
@@ -181,17 +182,16 @@ function ConnectLinkChoosePage() {
               {selectError(t, select.error, platform, workspace)}
             </p>
           )}
-          <Button
+          <GoButton
             type="submit"
-            variant="defaultInverted"
-            className="w-full"
-            disabled={!pick || select.isPending}
-            loading={select.isPending}
-          >
-            {pick
-              ? t('connectLink.choose.submit', { name: pick.name })
-              : t('connectLink.choose.submitNone')}
-          </Button>
+            label={
+              pick
+                ? t('connectLink.choose.submit', { name: pick.name })
+                : t('connectLink.choose.submitNone')
+            }
+            pending={select.isPending}
+            disabled={!pick}
+          />
           <Footnote>
             {data.signedInAs
               ? t('connectLink.choose.signedInAs', {

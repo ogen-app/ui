@@ -157,7 +157,9 @@ describe('who signs in', () => {
   it('asks an owner first', async () => {
     await renderWithProviders(<Harness />)
     fireEvent.click(screen.getByText('tile'))
-    expect(screen.getByText('Who signs in to LinkedIn?')).toBeTruthy()
+    expect(
+      screen.getByText('Who signs in to this LinkedIn account?'),
+    ).toBeTruthy()
     expect(mutateConnect).not.toHaveBeenCalled()
   })
 
@@ -172,7 +174,9 @@ describe('who signs in', () => {
     role.current = 'member'
     await renderWithProviders(<Harness />)
     fireEvent.click(screen.getByText('tile'))
-    expect(screen.queryByText('Who signs in to LinkedIn?')).toBeNull()
+    expect(
+      screen.queryByText('Who signs in to this LinkedIn account?'),
+    ).toBeNull()
     expect(mutateConnect).toHaveBeenCalledWith('linkedin', expect.anything())
   })
 })
@@ -192,7 +196,9 @@ describe('the link’s form', () => {
   it('goes back to the chooser', async () => {
     await toForm()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-    expect(screen.getByText('Who signs in to LinkedIn?')).toBeTruthy()
+    expect(
+      screen.getByText('Who signs in to this LinkedIn account?'),
+    ).toBeTruthy()
   })
 
   it('offers to resend or replace the recipient’s live link', async () => {
@@ -389,8 +395,11 @@ describe('the link, made', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Create and email link' }),
     )
-    expect(await screen.findByText('Emailed to anna@example.com.')).toBeTruthy()
-    expect(screen.getByText('https://app.test/connect/tok')).toBeTruthy()
+    expect(
+      (await screen.findByText(/You can also send it yourself/)).textContent,
+    ).toBe('Emailed to anna@example.com. You can also send it yourself:')
+    // Shown without its scheme, as board 2B draws it; copied whole.
+    expect(screen.getByText('app.test/connect/tok')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Copy the link' }))
     expect(writeText).toHaveBeenCalledWith('https://app.test/connect/tok')
     expect(
@@ -415,14 +424,16 @@ describe('Ask owner', () => {
     fireEvent.click(screen.getByText('ask'))
     expect(screen.getByText('Ask the owner to reconnect')).toBeTruthy()
     expect(
-      screen.getByText('They sign in, and this account is renewed, not added.'),
+      screen.getByText(
+        'LinkedIn · they sign in, and this account is renewed, not added',
+      ),
     ).toBeTruthy()
     expect(
       (screen.getByLabelText('Their name') as HTMLInputElement).value,
     ).toBe('Anna Kim')
     expect(
       screen.getByText(
-        'Filled in from the link Anna Kim used to connect it on Nov 12.',
+        'Filled in from the link Anna used to connect it on Nov 12.',
       ),
     ).toBeTruthy()
     fireEvent.click(
@@ -454,7 +465,7 @@ describe('Ask owner, when who connected it arrives late', () => {
       recipientEmail: 'anna@example.com',
       connectedAt: '2026-11-12T10:00:00Z',
     }
-    fireEvent.change(screen.getByLabelText('Note (optional)'), {
+    fireEvent.change(screen.getByLabelText('Note for them'), {
       target: { value: 'Hi' },
     })
     await waitFor(() =>
