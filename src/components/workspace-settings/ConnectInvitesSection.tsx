@@ -251,8 +251,10 @@ function InviteRow({
   const closedForGood =
     invite.status === 'connected' || invite.status === 'revoked'
   const account = invite.account
-  // An expired row has Send again and its ✕, and no menu (board 1B).
-  const expired = invite.status === 'expired'
+  // A link that can no longer be used can be cleared from the list. An
+  // expired one keeps its menu too: Extend revives it, and Details is the
+  // only way to its timeline.
+  const dismissable = invite.status === 'expired' || invite.status === 'revoked'
 
   const failed = (err: unknown) =>
     toast.error(inviteErrorMessage(t, err, platform))
@@ -337,7 +339,80 @@ function InviteRow({
         </Button>
       ) : null}
 
-      {expired && (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="smIcon"
+            className="shrink-0"
+            aria-label={t('workspaceSettings.connectLinks.row.more', {
+              name: who,
+            })}
+          >
+            <DotsThreeIcon weight="bold" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" sideOffset={4}>
+          {usable && invite.recipientEmail && (
+            <DropdownMenuItem
+              onSelect={() =>
+                resend.mutate(invite.id, {
+                  onSuccess: () =>
+                    toast.success(
+                      t('workspaceSettings.connectLinks.toast.resent', {
+                        email: invite.recipientEmail,
+                      }),
+                    ),
+                  onError: failed,
+                })
+              }
+            >
+              <EnvelopeSimpleIcon />
+              {t('workspaceSettings.connectLinks.menu.resend')}
+            </DropdownMenuItem>
+          )}
+          {!closedForGood && (
+            <DropdownMenuItem
+              onSelect={() =>
+                extend.mutate(invite.id, {
+                  onSuccess: (updated) =>
+                    toast.success(
+                      t('workspaceSettings.connectLinks.toast.extended', {
+                        date: formatDate(updated.expiresAt, {
+                          day: 'numeric',
+                          month: 'short',
+                        }),
+                      }),
+                    ),
+                  onError: failed,
+                })
+              }
+            >
+              <ClockIcon />
+              {t('workspaceSettings.connectLinks.menu.extend')}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={onDetails}>
+            <InfoIcon />
+            {t('workspaceSettings.connectLinks.menu.details')}
+          </DropdownMenuItem>
+          {!closedForGood && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => setRevoking(true)}
+              >
+                <XCircleIcon />
+                {t('workspaceSettings.connectLinks.menu.revoke')}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {dismissable && (
         <Button
           type="button"
           variant="ghost"
@@ -351,81 +426,6 @@ function InviteRow({
         >
           <XIcon />
         </Button>
-      )}
-
-      {!expired && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="smIcon"
-              className="shrink-0"
-              aria-label={t('workspaceSettings.connectLinks.row.more', {
-                name: who,
-              })}
-            >
-              <DotsThreeIcon weight="bold" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={4}>
-            {usable && invite.recipientEmail && (
-              <DropdownMenuItem
-                onSelect={() =>
-                  resend.mutate(invite.id, {
-                    onSuccess: () =>
-                      toast.success(
-                        t('workspaceSettings.connectLinks.toast.resent', {
-                          email: invite.recipientEmail,
-                        }),
-                      ),
-                    onError: failed,
-                  })
-                }
-              >
-                <EnvelopeSimpleIcon />
-                {t('workspaceSettings.connectLinks.menu.resend')}
-              </DropdownMenuItem>
-            )}
-            {!closedForGood && (
-              <DropdownMenuItem
-                onSelect={() =>
-                  extend.mutate(invite.id, {
-                    onSuccess: (updated) =>
-                      toast.success(
-                        t('workspaceSettings.connectLinks.toast.extended', {
-                          date: formatDate(updated.expiresAt, {
-                            day: 'numeric',
-                            month: 'short',
-                          }),
-                        }),
-                      ),
-                    onError: failed,
-                  })
-                }
-              >
-                <ClockIcon />
-                {t('workspaceSettings.connectLinks.menu.extend')}
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onSelect={onDetails}>
-              <InfoIcon />
-              {t('workspaceSettings.connectLinks.menu.details')}
-            </DropdownMenuItem>
-            {!closedForGood && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => setRevoking(true)}
-                >
-                  <XCircleIcon />
-                  {t('workspaceSettings.connectLinks.menu.revoke')}
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
       )}
 
       <RevokeDialog
