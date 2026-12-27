@@ -37,6 +37,17 @@ bootstrapFlagOverrides(FLAG_IDS)
 // production. See `services/api/analytics.demo.ts`.
 bootstrapAnalyticsDemo()
 
+// Design harness (design/connect-links branch only, never develop): the
+// connect-link screens answered from fixtures, on /design/* and with ?design.
+if (
+  import.meta.env.DEV &&
+  (window.location.pathname.startsWith('/design/') ||
+    window.location.search.includes('design'))
+) {
+  const { installConnectLinksStub } = await import('./design/connectLinksStub')
+  installConnectLinksStub()
+}
+
 // Only ever mounted on the dev deploy and in dev: with `DEV_TOOLS` off the
 // marker's chunk is never fetched.
 const OverrideMarker = DEV_TOOLS

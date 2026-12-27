@@ -67,7 +67,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       // definition; it stashes the plan and moves on (CON-328).
       location.pathname === '/signup' ||
       location.pathname === '/signup/' ||
-      isConnectLink
+      isConnectLink ||
+      // Design harnesses — design branches only.
+      location.pathname.startsWith('/design/')
     const isServerDownRoute = location.pathname === SERVER_DOWN_PATH
 
     // CON-97: there is no instance-wide first-run setup anymore — onboarding is
