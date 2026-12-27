@@ -246,6 +246,35 @@ describe('Sent links', () => {
     await waitFor(() => expect(api.revoke).toHaveBeenCalledWith('p'))
   })
 
+  it('keeps Extend and Details on an expired link', async () => {
+    const user = userEvent.setup()
+    await renderWithProviders(<ConnectInvitesSection onViewAccount={vi.fn()} />)
+    await screen.findByText('Eve · LinkedIn')
+    await user.click(
+      within(row('Eve')).getByRole('button', {
+        name: 'More for the link for Eve',
+      }),
+    )
+    expect(
+      await screen.findByRole('menuitem', { name: 'Extend by 7 days' }),
+    ).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Details' })).toBeTruthy()
+  })
+
+  it('lets a revoked link be cleared from the list', async () => {
+    api.list.mockResolvedValue([
+      invite({ id: 'v', recipientName: 'Vic', status: 'revoked' }),
+    ])
+    await renderWithProviders(<ConnectInvitesSection onViewAccount={vi.fn()} />)
+    await screen.findByText('Vic · LinkedIn')
+    fireEvent.click(
+      within(row('Vic')).getByRole('button', {
+        name: 'Remove the link for Vic',
+      }),
+    )
+    await waitFor(() => expect(api.dismiss).toHaveBeenCalledWith('v'))
+  })
+
   it('shows the older links on request', async () => {
     await renderWithProviders(<ConnectInvitesSection onViewAccount={vi.fn()} />)
     fireEvent.click(
