@@ -160,9 +160,10 @@ getogen.com's `release` documents — the published English ones are the
 releases, translations joined by `number`, falling back to English per
 release — and leaves the fix list to the site's changelog, which it links.
 "Seen" is the newest release number the reader has opened,
-`whatsNew.<userId>` in `/api/settings`, only ever moving forward; a user id
-is a workspace membership, so someone in two workspaces clears the dot once
-in each.
+`whatsNew.<email>` in `/api/settings`, only ever moving forward — keyed by
+email because `user.id` is the *default* workspace's membership and changes
+under this workspace's settings when the default does. The table is the
+workspace's, so someone in two workspaces clears the dot once in each.
 
 **The Profile marketing-email switch is built but flagged off**
 (`email-preferences` in `config/featureFlags.ts`). CON-155 shipped the server's

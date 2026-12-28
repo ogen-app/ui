@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { ArrowSquareOutIcon, QuestionIcon } from '@phosphor-icons/react'
 import { useTranslation } from 'react-i18next'
 import { useHelpArticle, useHelpRelease } from '@/hooks/useHelp'
@@ -40,9 +40,25 @@ const changelogUrl = (number: number) =>
 /** The rail is at most ~400px wide; twice that keeps a picture sharp. */
 const IMAGE_WIDTH = 800
 
-const reducedMotion = () =>
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+
+const reducedMotionQuery = () =>
+  typeof window.matchMedia === 'function'
+    ? window.matchMedia(REDUCED_MOTION)
+    : null
+
+/** Whether the reader has asked for less motion, kept up to date. */
+function useReducedMotion() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = reducedMotionQuery()
+      query?.addEventListener('change', onChange)
+      return () => query?.removeEventListener('change', onChange)
+    },
+    () => reducedMotionQuery()?.matches ?? false,
+    () => false,
+  )
+}
 
 export function HelpRelease({
   number,
@@ -64,7 +80,7 @@ export function HelpRelease({
   if (awaiting(query)) {
     return (
       <div className="flex justify-center py-8">
-        <Spinner />
+        <Spinner tone="onSurface" />
       </div>
     )
   }
@@ -204,26 +220,15 @@ function OpenHelp({ articleKey }: { articleKey: string }) {
 
 /**
  * A release's picture, or its short muted loop. A loop plays by itself
- * unless the reader has asked for less motion; then it waits, with controls.
+ * unless the reader has asked for less motion; then it waits, with controls
+ * — and asking for less while it plays stops it.
  */
 function ReleaseMedia({ media }: { media: HelpReleaseMedia }) {
   const frame = 'border-border w-full rounded-md border'
-  if (media.video) {
-    const still = reducedMotion()
+  if (media.video)
     return (
-      <video
-        src={media.video.url}
-        poster={media.video.poster?.url}
-        aria-label={media.alt}
-        className={frame}
-        muted
-        loop
-        playsInline
-        autoPlay={!still}
-        controls={still}
-      />
+      <ReleaseVideo video={media.video} alt={media.alt} className={frame} />
     )
-  }
   if (!media.image) return null
   return (
     <img
@@ -233,6 +238,41 @@ function ReleaseMedia({ media }: { media: HelpReleaseMedia }) {
       height={media.image.height}
       loading="lazy"
       className={cn(frame, 'h-auto')}
+    />
+  )
+}
+
+function ReleaseVideo({
+  video,
+  alt,
+  className,
+}: {
+  video: NonNullable<HelpReleaseMedia['video']>
+  alt: string
+  className: string
+}) {
+  const still = useReducedMotion()
+  const ref = useRef<HTMLVideoElement>(null)
+  // `autoPlay` only decides the start; a change of mind mid-loop has to be
+  // acted on.
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    if (still) element.pause()
+    else void element.play()?.catch(() => {})
+  }, [still])
+  return (
+    <video
+      ref={ref}
+      src={video.url}
+      poster={video.poster?.url}
+      aria-label={alt}
+      className={className}
+      muted
+      loop
+      playsInline
+      autoPlay={!still}
+      controls={still}
     />
   )
 }

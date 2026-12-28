@@ -288,7 +288,12 @@ not** store anything sensitive behind `userScopedKey`. A proper
 `user_settings` table is the eventual fix.
 
 The same goes for the newest release a reader has opened from What's new
-(`whatsNew.<userId>`, CON-652), so its dot stays cleared on another device.
+(CON-652), so its dot stays cleared on another device — but keyed by
+**email**, `whatsNew.<email>`. `current_user`'s id is the *default*
+workspace's membership, so a key built from it names someone else to this
+workspace's settings once the default changes; for a marker whose whole job
+is not to come back, that mattered. The calendar and posts-table keys share
+the flaw and still use the id.
 
 **Where.** `services/api/settings.ts` (`userScopedKey`, `getSetting`,
 `putSetting`), `hooks/useCalendarSettings.ts`. Writes paint from the cache

@@ -36,14 +36,17 @@ function Menu() {
   const on = useSettingsStore(selectActivePanel) === 'help'
   const pageArticle = usePageHelpArticle({ enabled: true })
   const { latest, unread } = useWhatsNew({ enabled: true })
-  // Closing the menu hands focus back to Help, which would pull it out of
-  // the shortcuts sheet the row has just opened. One-shot.
-  const keepFocus = useRef(false)
+  // The shortcuts sheet opens once the menu has closed, not from the row:
+  // closing hands focus back to Help, which would pull it out of a sheet
+  // already open — and a sheet opened from the row would remember the row,
+  // gone by then, as where to put focus back. One-shot.
+  const shortcutsNext = useRef(false)
+  const trigger = useRef<HTMLButtonElement>(null)
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="bar" active={on}>
+        <Button ref={trigger} variant="outline" size="bar" active={on}>
           <QuestionIcon className="size-5" />
           {t('nav.openHelp')}
           {unread && (
@@ -57,9 +60,12 @@ function Menu() {
       <ChromeMenuContent
         align="end"
         onCloseAutoFocus={(event) => {
-          if (!keepFocus.current) return
-          keepFocus.current = false
+          if (!shortcutsNext.current) return
+          shortcutsNext.current = false
+          // Help first, so the sheet takes it as where focus goes back to.
           event.preventDefault()
+          trigger.current?.focus()
+          useShortcutsStore.getState().setOpen(true)
         }}
       >
         <ChromeMenuItem
@@ -95,8 +101,7 @@ function Menu() {
         <ChromeMenuItem
           note="?"
           onSelect={() => {
-            keepFocus.current = true
-            useShortcutsStore.getState().setOpen(true)
+            shortcutsNext.current = true
           }}
         >
           {t('shortcuts.menuItem')}

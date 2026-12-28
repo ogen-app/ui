@@ -107,6 +107,24 @@ describe('HelpPanel', () => {
     ])
   })
 
+  it('comes back, trail and all, when the link on screen is followed after closing', async () => {
+    render(<HelpPanel onClose={() => {}} />, { wrapper })
+    act(() => useHelpStore.getState().open('page-posts'))
+    await screen.findByRole('heading', { name: 'Posts' })
+    act(() => useHelpStore.getState().push('post-statuses'))
+    act(() => useSettingsStore.getState().closeRightPanel())
+
+    act(() => {
+      window.location.hash = '#help/post-statuses'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(selectActivePanel(useSettingsStore.getState())).toBe('help')
+    expect(useHelpStore.getState().history).toEqual([
+      'page-posts',
+      'post-statuses',
+    ])
+  })
+
   it('ignores a link cut off inside an escape', async () => {
     window.location.hash = '#help/campaign%E'
     render(<HelpPanel onClose={() => {}} />, { wrapper })
@@ -165,6 +183,20 @@ describe('HelpPanel', () => {
       expect(
         await screen.findByRole('heading', { name: 'Ogen 8' }),
       ).toBeVisible()
+      expect(useHelpStore.getState().history).toEqual([ogen8])
+    })
+
+    it('comes back when its link is followed after Help was closed', async () => {
+      render(<HelpPanel onClose={() => {}} />, { wrapper })
+      act(() => useHelpStore.getState().open(ogen8))
+      await screen.findByRole('heading', { name: 'Ogen 8' })
+      act(() => useSettingsStore.getState().closeRightPanel())
+
+      act(() => {
+        window.location.hash = '#help/whats-new/ogen-8'
+        window.dispatchEvent(new HashChangeEvent('hashchange'))
+      })
+      expect(selectActivePanel(useSettingsStore.getState())).toBe('help')
       expect(useHelpStore.getState().history).toEqual([ogen8])
     })
 

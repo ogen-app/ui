@@ -59,7 +59,9 @@ const openMenu = () =>
 
 beforeEach(() => {
   vi.mocked(getSetting).mockReset()
-  useAuthStore.setState({ user: { id: 'u1' } as User })
+  useAuthStore.setState({
+    user: { id: 'u1', email: 'anna@example.com' } as User,
+  })
   useHelpStore.setState({ history: [], page: 'posts' })
   useSettingsStore.setState({ assistantOpen: true, helpOpen: false })
   useShortcutsStore.getState().setOpen(false)
@@ -104,14 +106,18 @@ describe('HelpMenu', () => {
     )
   })
 
-  it('opens the keyboard shortcuts', async () => {
+  it('opens the keyboard shortcuts from Help, so closing them comes back to it', async () => {
     vi.mocked(getSetting).mockResolvedValue(null)
     render(<HelpMenu />, { wrapper })
     openMenu()
     fireEvent.click(
       await screen.findByRole('menuitem', { name: /Keyboard shortcuts/ }),
     )
-    expect(useShortcutsStore.getState().open).toBe(true)
+    await waitFor(() => expect(useShortcutsStore.getState().open).toBe(true))
+    // The sheet remembers what had focus when it opened, and puts it back.
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /^Help/ }),
+    )
   })
 
   it('leaves What’s new out until there is a release', async () => {
