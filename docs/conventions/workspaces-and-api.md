@@ -7,7 +7,8 @@ keep it accurate when these rules change.
 - **`/api/settings` is tenant-scoped, not user-scoped.** Every key is visible
   to the whole workspace via `GET /api/settings`. Personal preferences get
   their identity from the key (`userScopedKey` → `calendar.<userId>`,
-  `postsTable.<userId>`); never put anything sensitive there. Use it for
+  `postsTable.<userId>`, `whatsNew.<userId>`); never put anything sensitive
+  there. Use it for
   working habits that should follow the user between devices — the posts
   table's sort order (`docs/technical-decisions.md#posts-table-sort`) — and
   localStorage for per-device display state. See

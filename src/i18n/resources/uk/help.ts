@@ -28,4 +28,25 @@ export const help: UkrainianTranslation['help'] = {
     openLabel: 'Відкрити «{{title}}» окремо',
   },
   untranslated: 'Ця стаття ще недоступна вашою мовою.',
+  menu: {
+    page: 'Довідка для цієї сторінки',
+    whatsNew: 'Що нового',
+    unread: 'Новий випуск',
+  },
+  release: {
+    name: 'Ogen {{number}}',
+    menuLine: 'Ogen {{number}} · {{title}}',
+    availability: {
+      rollingOut: 'Поступово стає доступним',
+      beta: 'Бета',
+    },
+    openHelp: 'Відкрити довідку',
+    openHelpOn: 'Відкрити довідку: {{title}}',
+    readOnSite: 'Читати на getogen.com',
+    untranslated: 'Цей випуск ще недоступний вашою мовою.',
+    notFound: {
+      title: 'Цього випуску тут немає',
+      body: 'Можливо, його ще не опубліковано. Натомість Ogen може розповісти, що змінилося.',
+    },
+  },
 }

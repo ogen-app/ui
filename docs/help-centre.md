@@ -79,3 +79,27 @@ source: nothing should re-import over it.
   the app.
 - Everything published to `production` is public. Help for a feature behind a
   flag stays a draft until the feature ships.
+
+## What's new
+
+The Help menu's second row is the newest release, "Ogen 8 · Telegram and
+Pinterest", and Help carries a dot until the reader has opened it (CON-652).
+It reads the same `release` documents as getogen.com's changelog
+(`studio/schemaTypes/release.ts`), so publishing a release in the Studio is
+all it takes for it to appear in the app.
+
+- **A release is its published English document**, like the site: its
+  `number` is its identity, and a translation joined to it by `number` is
+  read when the reader's language has one, English otherwise. A release
+  published only in another language does not appear.
+- **The panel shows the release, not the changelog**: date, title, cover,
+  summary, then each highlight with its picture, its availability when it is
+  not everyone's yet, and *Open help* for each article under its *Read more*,
+  which opens beside it with Back returning to the release. The fixes stay on
+  the site, which the foot links (`/en/changelog/ogen-N`).
+- **The menu line is `shortTitle`**, the title when it is empty. Keep it
+  under 40 characters, as the Studio asks.
+- **Seen is per user**, the newest release number the reader has opened,
+  stored as `whatsNew.<userId>` in `/api/settings` so it follows them to
+  another device. Opening a release from a link counts; opening an older one
+  never brings a newer one's dot back.

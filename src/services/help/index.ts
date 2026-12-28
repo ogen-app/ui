@@ -1,5 +1,16 @@
-import { queryHelpArticle, queryHelpIndex } from '@/services/help/sanity'
-import type { HelpArticle, HelpIndex, HelpIndexRow } from '@/types/help'
+import {
+  queryHelpArticle,
+  queryHelpIndex,
+  queryLatestRelease,
+  queryRelease,
+} from '@/services/help/sanity'
+import type {
+  HelpArticle,
+  HelpIndex,
+  HelpIndexRow,
+  HelpRelease,
+  HelpReleaseHeadline,
+} from '@/types/help'
 
 /**
  * Reading help content from Sanity (CON-173) — in every build, dev included,
@@ -18,6 +29,24 @@ export async function fetchHelpArticle(
   locale: string,
 ): Promise<HelpArticle | null> {
   return queryHelpArticle(key, locale)
+}
+
+/**
+ * The newest release ("Ogen N", CON-652), in the reader's language if it has
+ * one, or null before the first is published.
+ */
+export async function fetchLatestRelease(
+  locale: string,
+): Promise<HelpReleaseHeadline | null> {
+  return queryLatestRelease(locale)
+}
+
+/** One release, in the reader's language if it has one, or null. */
+export async function fetchRelease(
+  number: number,
+  locale: string,
+): Promise<HelpRelease | null> {
+  return queryRelease(number, locale)
 }
 
 /**

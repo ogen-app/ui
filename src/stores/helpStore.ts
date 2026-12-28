@@ -12,10 +12,27 @@ import { useSettingsStore } from '@/stores/settingsStore'
  * Back button in front of an article nobody remembers opening.
  */
 
+/**
+ * A release on the trail and in the address bar (CON-652): `whats-new/ogen-8`.
+ * Every other entry is an article key, and those are kebab-case (the Studio's
+ * `helpKey` rule), so no article can ever be read as a release.
+ */
+const RELEASE_ENTRY = 'whats-new/ogen-'
+
+export const releaseEntry = (number: number) => `${RELEASE_ENTRY}${number}`
+
+/** The release an entry names, or null for an article (or nothing). */
+export function releaseOf(entry: string | null): number | null {
+  if (!entry?.startsWith(RELEASE_ENTRY)) return null
+  const number = Number(entry.slice(RELEASE_ENTRY.length))
+  return Number.isInteger(number) && number > 0 ? number : null
+}
+
 type HelpState = {
   /**
-   * Where the reader has been, oldest first. The last entry is what shows, and
-   * an empty trail is a screen nobody has written help for yet.
+   * Where the reader has been, oldest first: article keys, and the release a
+   * reader opened from What's new (`releaseEntry`). The last entry is what
+   * shows, and an empty trail is a screen nobody has written help for yet.
    *
    * A stack rather than a single key because following a cross-link and coming
    * back is the ordinary way to read help — and because the app's own router
@@ -31,12 +48,13 @@ type HelpState = {
   page: HelpPage | null
 
   /**
-   * Show `articleKey` in the rail, on a fresh trail: the reader asked about
-   * *this*, and inheriting where they were last time would put a Back button
-   * in front of an article they have no memory of. `null` opens the panel on
-   * a screen with nothing written for it, which says so.
+   * Show `entry` (an article, or a release) in the rail, on a fresh trail:
+   * the reader asked about *this*, and inheriting where they were last time
+   * would put a Back button in front of an article they have no memory of.
+   * `null` opens the panel on a screen with nothing written for it, which
+   * says so.
    */
-  open: (articleKey: string | null) => void
+  open: (entry: string | null) => void
   /** Follow a link inside the panel. */
   push: (articleKey: string) => void
   back: () => void
@@ -49,8 +67,8 @@ export const useHelpStore = create<HelpState>()((set, get) => ({
   history: [],
   page: null,
 
-  open: (articleKey) => {
-    set({ history: articleKey ? [articleKey] : [] })
+  open: (entry) => {
+    set({ history: entry ? [entry] : [] })
     useSettingsStore.getState().openRightPanel('help')
   },
 
@@ -71,10 +89,10 @@ export const useHelpStore = create<HelpState>()((set, get) => ({
   setPage: (page) => set({ page }),
 }))
 
-/** The article on screen, or null when there is none for this screen. */
-export const selectCurrentArticle = (state: HelpState): string | null =>
+/** The entry on screen, or null when there is none for this screen. */
+export const selectCurrentEntry = (state: HelpState): string | null =>
   state.history[state.history.length - 1] ?? null
 
 /** What Back would return to — the trail names it rather than pointing. */
-export const selectPreviousArticle = (state: HelpState): string | null =>
+export const selectPreviousEntry = (state: HelpState): string | null =>
   state.history.length > 1 ? state.history[state.history.length - 2] : null
