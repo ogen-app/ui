@@ -100,6 +100,7 @@ all it takes for it to appear in the app.
 - **The menu line is `shortTitle`**, the title when it is empty. Keep it
   under 40 characters, as the Studio asks.
 - **Seen is per user**, the newest release number the reader has opened,
-  stored as `whatsNew.<userId>` in `/api/settings` so it follows them to
-  another device. Opening a release from a link counts; opening an older one
-  never brings a newer one's dot back.
+  stored as `whatsNew.<email>` in `/api/settings` so it follows them to
+  another device (by email, since `user.id` names the default workspace's
+  membership). Opening a release from a link counts; opening an older one,
+  here or on another device, never brings a newer one's dot back.

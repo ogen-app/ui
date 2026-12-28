@@ -98,9 +98,15 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
     const sync = () => {
       const fromHash = readHash()
       if (!fromHash) return
-      // Re-opening what is already on screen would throw away the trail the
-      // reader built by following links.
-      if (selectCurrentEntry(useHelpStore.getState()) === fromHash) return
+      // The entry already on the trail: show the panel again if it was
+      // closed, but keep the trail — re-opening would throw away the links
+      // the reader followed to get there.
+      if (selectCurrentEntry(useHelpStore.getState()) === fromHash) {
+        const settings = useSettingsStore.getState()
+        if (selectActivePanel(settings) !== 'help')
+          settings.openRightPanel('help')
+        return
+      }
       open(fromHash)
     }
     sync()
@@ -166,7 +172,7 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
         <HelpRelease number={release} showing={showing} />
       ) : loadingArticle || (!articleKey && awaiting(indexQuery)) ? (
         <div className="flex justify-center py-8">
-          <Spinner />
+          <Spinner tone="onSurface" />
         </div>
       ) : query.isError || (!articleKey && indexQuery.isError) ? (
         <HelpEmptyState
