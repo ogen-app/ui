@@ -1,19 +1,21 @@
 import { useEffect, useRef } from 'react'
-import { ArrowLeftIcon, QuestionIcon } from '@phosphor-icons/react'
+import { ArrowLeftIcon } from '@phosphor-icons/react'
 import { useTranslation } from 'react-i18next'
 import {
   useHelpArticle,
   useHelpIndex,
   usePageHelpArticle,
 } from '@/hooks/useHelp'
-import { GradientButton } from '@/components/ui/gradient-button'
 import { useLocale } from '@/hooks/useLocale'
 import { Spinner } from '@/components/ui/spinner'
 import { RailPanel } from '@/components/page-primitives/RailPanel'
 import { HelpArticleBody } from '@/components/help/HelpArticleBody'
+import { HelpEmptyState } from '@/components/help/HelpEmptyState'
+import { HelpRelease } from '@/components/help/HelpRelease'
 import {
-  selectCurrentArticle,
-  selectPreviousArticle,
+  releaseOf,
+  selectCurrentEntry,
+  selectPreviousEntry,
   useHelpStore,
 } from '@/stores/helpStore'
 import { selectActivePanel, useSettingsStore } from '@/stores/settingsStore'
@@ -35,6 +37,9 @@ import { TextButton } from '@/components/ui/text-button'
  * - **Its own history.** Following a cross-link is not navigating the app, so
  *   the panel keeps its own trail and the browser's Back button never lands
  *   the reader somewhere unrelated.
+ * - **What's new reads here too** (CON-652). A release opened from the Help
+ *   menu is an entry on the same trail (`releaseEntry`), so its highlights'
+ *   help articles open beside it and Back returns to the release.
  * - **Deep-linked through the hash.** Every route declares a strict
  *   `validateSearch`, so a global `?help=` would have to be added to all of
  *   them; the hash belongs to no route and is ignored by the router.
@@ -42,8 +47,15 @@ import { TextButton } from '@/components/ui/text-button'
  * Mounted only while the `help-center` flag is on (`RightSidebar`).
  */
 
-/** `#help/<key>` — shareable, and free of the router's search validation. */
+/**
+ * `#help/<key>`, or `#help/whats-new/ogen-8` for a release — shareable, and
+ * free of the router's search validation.
+ */
 const HASH_PREFIX = '#help/'
+
+/** Each part escaped on its own, so a release's `/` stays readable. */
+const toHash = (entry: string) =>
+  `${HASH_PREFIX}${entry.split('/').map(encodeURIComponent).join('/')}`
 
 const readHash = (): string | null => {
   const hash = window.location.hash
@@ -60,9 +72,12 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
 
   const showing = useSettingsStore(selectActivePanel) === 'help'
-  const articleKey = useHelpStore(selectCurrentArticle)
-  const previousKey = useHelpStore(selectPreviousArticle)
+  const entry = useHelpStore(selectCurrentEntry)
+  const previousEntry = useHelpStore(selectPreviousEntry)
   const { open, back } = useHelpStore.getState()
+  // A release opened from What's new (CON-652); an article otherwise.
+  const release = releaseOf(entry)
+  const articleKey = release === null ? entry : null
 
   const locale = useLocale()
   const query = useHelpArticle(showing ? articleKey : null)
@@ -85,7 +100,7 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
       if (!fromHash) return
       // Re-opening what is already on screen would throw away the trail the
       // reader built by following links.
-      if (selectCurrentArticle(useHelpStore.getState()) === fromHash) return
+      if (selectCurrentEntry(useHelpStore.getState()) === fromHash) return
       open(fromHash)
     }
     sync()
@@ -117,20 +132,21 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
   // rather than `push`, so the browser's Back button still means "the previous
   // screen" and not "the previous paragraph".
   useEffect(() => {
-    const next =
-      showing && articleKey
-        ? `${HASH_PREFIX}${encodeURIComponent(articleKey)}`
-        : ''
+    const next = showing && entry ? toHash(entry) : ''
     const current = window.location.hash
     if (current === next) return
     if (!next && !current.startsWith(HASH_PREFIX)) return
     const url = `${window.location.pathname}${window.location.search}${next}`
     window.history.replaceState(window.history.state, '', url)
-  }, [showing, articleKey])
+  }, [showing, entry])
 
   return (
     <RailPanel
-      title={article?.title ?? t('help.title')}
+      title={
+        release !== null
+          ? t('help.release.name', { number: release })
+          : (article?.title ?? t('help.title'))
+      }
       onClose={onClose}
       className="h-full"
       // The body fills the rail, so an empty state centres in it the way the
@@ -138,7 +154,7 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
       bodyClassName="grow"
     >
       <Trail
-        previousKey={previousKey}
+        previousEntry={previousEntry}
         // A page article is the screen's own, and its category is usually
         // its own title ("Campaigns" over "Campaigns"), so it gets no line.
         category={
@@ -146,7 +162,9 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
         }
         onBack={back}
       />
-      {loadingArticle || (!articleKey && awaiting(indexQuery)) ? (
+      {release !== null ? (
+        <HelpRelease number={release} showing={showing} />
+      ) : loadingArticle || (!articleKey && awaiting(indexQuery)) ? (
         <div className="flex justify-center py-8">
           <Spinner />
         </div>
@@ -213,36 +231,6 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
 }
 
 /**
- * What the panel says when it has no article to show: the help mark, a
- * heading, one line, and one way on. The assistant's empty thread is the same
- * shape at the same scale — the two panels share the rail.
- */
-function HelpEmptyState({
-  title,
-  body,
-  action,
-  onAction,
-}: {
-  title: string
-  body: string
-  action: string
-  onAction: () => void
-}) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 py-12 text-center">
-      <QuestionIcon className="text-quinary-foreground size-8" />
-      <div className="flex max-w-72 flex-col gap-1">
-        <p className="text-foreground text-sm font-medium">{title}</p>
-        <p className="text-tertiary-foreground text-sm">{body}</p>
-      </div>
-      <GradientButton size="sm" onClick={onAction}>
-        {action}
-      </GradientButton>
-    </div>
-  )
-}
-
-/**
  * The line above the article: where you came from, or which category a
  * concept is filed under. Nothing for the screen's own article.
  *
@@ -251,16 +239,16 @@ function HelpEmptyState({
  * to predict.
  */
 function Trail({
-  previousKey,
+  previousEntry,
   category,
   onBack,
 }: {
-  previousKey: string | null
+  previousEntry: string | null
   category?: string
   onBack: () => void
 }) {
   const { t } = useTranslation()
-  if (previousKey) {
+  if (previousEntry) {
     return (
       <TextButton
         tone="quiet"
@@ -269,7 +257,7 @@ function Trail({
       >
         <ArrowLeftIcon className="size-3.5 shrink-0" />
         <span className="truncate">
-          <ArticleTitle articleKey={previousKey} fallback={t('help.back')} />
+          <EntryTitle entry={previousEntry} fallback={t('help.back')} />
         </span>
       </TextButton>
     )
@@ -336,4 +324,13 @@ function ArticleTitle({
 }) {
   const { data } = useHelpArticle(articleKey)
   return <>{data?.title ?? fallback}</>
+}
+
+/** What Back names: an article's title, or "Ogen N" for a release. */
+function EntryTitle({ entry, fallback }: { entry: string; fallback: string }) {
+  const { t } = useTranslation()
+  const release = releaseOf(entry)
+  if (release !== null)
+    return <>{t('help.release.name', { number: release })}</>
+  return <ArticleTitle articleKey={entry} fallback={fallback} />
 }

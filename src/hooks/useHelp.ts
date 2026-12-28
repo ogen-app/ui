@@ -1,8 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
-import { fetchHelpArticle, fetchHelpIndex } from '@/services/help'
+import {
+  fetchHelpArticle,
+  fetchHelpIndex,
+  fetchLatestRelease,
+  fetchRelease,
+} from '@/services/help'
 import { useLocale } from '@/hooks/useLocale'
 import { useHelpStore } from '@/stores/helpStore'
-import type { HelpArticle, HelpIndex } from '@/types/help'
+import type {
+  HelpArticle,
+  HelpIndex,
+  HelpRelease,
+  HelpReleaseHeadline,
+} from '@/types/help'
 
 /**
  * Reading help content (CON-173).
@@ -49,6 +59,38 @@ export function useHelpIndex({ enabled = true }: { enabled?: boolean } = {}) {
     queryKey: HELP_INDEX_KEY,
     queryFn: fetchHelpIndex,
     enabled,
+    staleTime: HELP_STALE_TIME,
+  })
+}
+
+/** Per language, like articles: a release's translation is its own document. */
+const helpReleaseKey = (locale: string, release: number | 'latest') =>
+  ['help', locale, 'release', release] as const
+
+/**
+ * The newest release, which the Help menu names and its unread dot measures
+ * against (CON-652). On every screen with the bar, so it takes the same
+ * `enabled` as `useHelpIndex`, for the same reason.
+ */
+export function useLatestRelease({
+  enabled = true,
+}: { enabled?: boolean } = {}) {
+  const locale = useLocale()
+  return useQuery<HelpReleaseHeadline | null>({
+    queryKey: helpReleaseKey(locale, 'latest'),
+    queryFn: () => fetchLatestRelease(locale),
+    enabled,
+    staleTime: HELP_STALE_TIME,
+  })
+}
+
+/** One release, for the panel; `null` reads nothing. */
+export function useHelpRelease(number: number | null) {
+  const locale = useLocale()
+  return useQuery<HelpRelease | null>({
+    queryKey: helpReleaseKey(locale, number ?? 0),
+    queryFn: () => fetchRelease(number!, locale),
+    enabled: number !== null,
     staleTime: HELP_STALE_TIME,
   })
 }

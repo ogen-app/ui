@@ -24,8 +24,9 @@ export type ShortcutRegistration = {
 
 /**
  * The keyboard shortcuts' state (CON-394, CON-582): whether the cheat sheet is
- * open — two places open it, `?` anywhere and the account menu's row, and
- * neither is under the other — and which handlers are mounted, newest last.
+ * open — three places open it, `?` anywhere and the rows in the account and
+ * Help menus, and none is under another — and which handlers are mounted,
+ * newest last.
  * The sheet reads the second for its "On this page" marks.
  */
 export const useShortcutsStore = create<{

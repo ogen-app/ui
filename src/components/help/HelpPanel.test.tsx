@@ -4,7 +4,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchHelpArticle, fetchHelpIndex } from '@/services/help'
-import { useHelpStore } from '@/stores/helpStore'
+import { releaseEntry, useHelpStore } from '@/stores/helpStore'
 import { selectActivePanel, useSettingsStore } from '@/stores/settingsStore'
 import { HelpPanel } from './HelpPanel'
 
@@ -24,9 +24,13 @@ vi.mock('@/config/featureFlags', () => ({
 vi.mock('@/services/help', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/help')>()
   const { HELP_ARTICLES } = await import('@/test/helpArticles')
+  const { HELP_RELEASES } = await import('@/test/helpArticles/releases')
   return {
     ...actual,
     fetchHelpArticle: vi.fn(async (key: string) => HELP_ARTICLES[key] ?? null),
+    fetchRelease: vi.fn(
+      async (number: number) => HELP_RELEASES[number] ?? null,
+    ),
     fetchHelpIndex: vi.fn(async () =>
       actual.buildHelpIndex(Object.values(HELP_ARTICLES)),
     ),
@@ -108,6 +112,77 @@ describe('HelpPanel', () => {
     render(<HelpPanel onClose={() => {}} />, { wrapper })
     expect(await screen.findByRole('heading', { name: 'Help' })).toBeVisible()
     expect(useHelpStore.getState().history).toEqual([])
+  })
+
+  describe('a release, from What’s new', () => {
+    const ogen8 = releaseEntry(8)
+
+    it('shows what it brought, and links the full list on the site', async () => {
+      render(<HelpPanel onClose={() => {}} />, { wrapper })
+      act(() => useHelpStore.getState().open(ogen8))
+
+      expect(
+        await screen.findByRole('heading', {
+          name: 'Telegram, Pinterest and a language for every campaign',
+        }),
+      ).toBeVisible()
+      expect(screen.getByRole('heading', { name: 'Ogen 8' })).toBeVisible()
+      expect(
+        screen.getByRole('heading', { name: 'Pin to Pinterest' }),
+      ).toBeVisible()
+      // Only a change not everyone has yet is tagged.
+      expect(screen.getByText('Rolling out')).toBeVisible()
+      expect(
+        screen.getByRole('img', { name: 'A pin with its board chosen' }),
+      ).toBeVisible()
+      expect(
+        screen.getByRole('link', { name: /Read on getogen\.com/ }),
+      ).toHaveAttribute('href', 'https://getogen.com/en/changelog/ogen-8')
+      expect(window.location.hash).toBe('#help/whats-new/ogen-8')
+    })
+
+    it('opens a highlight’s help beside it, and Back returns to the release', async () => {
+      render(<HelpPanel onClose={() => {}} />, { wrapper })
+      act(() => useHelpStore.getState().open(ogen8))
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Open help: Posts' }),
+      )
+      expect(
+        await screen.findByRole('heading', { name: 'Posts' }),
+      ).toBeVisible()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Ogen 8' }))
+      expect(
+        await screen.findByRole('heading', { name: 'Ogen 8' }),
+      ).toBeVisible()
+      expect(useHelpStore.getState().history).toEqual([ogen8])
+    })
+
+    it('opens from a link', async () => {
+      window.location.hash = '#help/whats-new/ogen-8'
+      render(<HelpPanel onClose={() => {}} />, { wrapper })
+      expect(
+        await screen.findByRole('heading', { name: 'Ogen 8' }),
+      ).toBeVisible()
+      expect(useHelpStore.getState().history).toEqual([ogen8])
+    })
+
+    it('stays open while the reader moves between screens', async () => {
+      render(<HelpPanel onClose={() => {}} />, { wrapper })
+      act(() => useHelpStore.getState().open(ogen8))
+      await screen.findByRole('heading', { name: 'Ogen 8' })
+
+      navigateTo('calendar')
+      await new Promise((r) => setTimeout(r, 0))
+      expect(useHelpStore.getState().history).toEqual([ogen8])
+    })
+
+    it('names a release that is not published', async () => {
+      render(<HelpPanel onClose={() => {}} />, { wrapper })
+      act(() => useHelpStore.getState().open(releaseEntry(99)))
+      expect(await screen.findByText('This release isn’t here')).toBeVisible()
+    })
   })
 
   describe('with nothing to show', () => {

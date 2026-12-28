@@ -88,3 +88,55 @@ export type HelpIndexRow = Pick<
   HelpArticle,
   'key' | 'kind' | 'topics' | 'pages'
 >
+
+/**
+ * A picture or a short video from a release (`media()` in getogen.com's
+ * `studio/schemaTypes/release.ts`): null in the payload unless it holds one.
+ * The Studio requires `alt` whenever there is media.
+ */
+export type HelpReleaseMedia = {
+  alt: string
+  image: { url: string; width: number; height: number } | null
+  video: { url: string; poster: { url: string } | null } | null
+}
+
+/** Who a highlight has reached; `everyone` says nothing in the panel. */
+export type HelpReleaseAvailability = 'everyone' | 'rolling-out' | 'beta'
+
+/** One change worth a picture, most important first. */
+export type HelpReleaseHighlight = {
+  _key: string
+  title: string
+  availability: HelpReleaseAvailability | null
+  body: HelpBlock[]
+  media: HelpReleaseMedia | null
+  /** The help articles that describe it, as keys — opened in the panel. */
+  articles: string[]
+}
+
+/**
+ * "Ogen N" as the Help menu names it (CON-652): enough to label the row and
+ * to tell whether the reader has seen it, and nothing more.
+ */
+export type HelpReleaseHeadline = {
+  /** Identity across languages: the N of "Ogen N". */
+  number: number
+  /** `YYYY-MM-DD`, the day it reached everyone. */
+  date: string
+  title: string
+  /** The menu's line; the title when empty. */
+  shortTitle: string | null
+}
+
+/**
+ * One release, in one language, as the help panel shows it (CON-652) — the
+ * `release` documents getogen.com's changelog is built from. The fix list is
+ * left out on purpose: it stays on the site, which the panel links to.
+ */
+export type HelpRelease = Omit<HelpReleaseHeadline, 'shortTitle'> & {
+  summary: string
+  /** Differs from the reader's when the release fell back to English. */
+  language: string
+  cover: HelpReleaseMedia | null
+  highlights: HelpReleaseHighlight[]
+}

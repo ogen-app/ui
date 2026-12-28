@@ -88,10 +88,11 @@ keep it accurate when these rules change.
 - **The right rail is the assistant's, with help over it.** It holds the
   assistant, and its state is `settingsStore.assistantOpen`: open on first
   run, closed only by a click, and that choice remembered. Navigating never
-  closes it. **Help is the one other layer** (CON-173): opened from Help
-  beside Work with Ogen, it goes on top of whatever the rail was showing and
-  closing it gives that back (`settingsStore.helpOpen`, ignored while the
-  `help-center` flag is off), and its article follows the page. Ask what
+  closes it. **Help is the one other layer** (CON-173): opened from the Help
+  menu beside Work with Ogen — the screen's help, or What's new (CON-652) —
+  it goes on top of whatever the rail was showing and closing it gives that
+  back (`settingsStore.helpOpen`, ignored while the `help-center` flag is
+  off), and its article follows the page. Ask what
   shows with `selectActivePanel`, never the two flags directly. A screen's
   own panels don't go in the rail — each one put the assistant away to show
   something about the page, and needed the rail to know which screen was under

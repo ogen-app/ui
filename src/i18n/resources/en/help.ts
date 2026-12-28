@@ -42,4 +42,33 @@ export const help = {
   },
   /** Under the summary when the article has no translation yet. */
   untranslated: 'This article isn’t available in your language yet.',
+  /** Help in the top bar, a menu since What's new joined it (CON-652). */
+  menu: {
+    page: 'Help for this page',
+    whatsNew: 'What’s new',
+    /** The dot on Help and beside What's new, as a screen reader says it. */
+    unread: 'A new release',
+  },
+  /**
+   * A release, opened from What's new. Its title, summary and highlights are
+   * content, like an article's; only the frame is here.
+   */
+  release: {
+    name: 'Ogen {{number}}',
+    /** The What's new row's second line: "Ogen 8 · Telegram and Pinterest". */
+    menuLine: 'Ogen {{number}} · {{title}}',
+    /** Only the two that say something; `everyone` gets no tag. */
+    availability: {
+      rollingOut: 'Rolling out',
+      beta: 'Beta',
+    },
+    openHelp: 'Open help',
+    openHelpOn: 'Open help: {{title}}',
+    readOnSite: 'Read on getogen.com',
+    untranslated: 'This release isn’t available in your language yet.',
+    notFound: {
+      title: 'This release isn’t here',
+      body: 'It may not be published yet. Ogen can tell you what has changed instead.',
+    },
+  },
 }

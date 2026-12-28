@@ -287,6 +287,9 @@ the tenant, so anything written this way is readable by every teammate. **Do
 not** store anything sensitive behind `userScopedKey`. A proper
 `user_settings` table is the eventual fix.
 
+The same goes for the newest release a reader has opened from What's new
+(`whatsNew.<userId>`, CON-652), so its dot stays cleared on another device.
+
 **Where.** `services/api/settings.ts` (`userScopedKey`, `getSetting`,
 `putSetting`), `hooks/useCalendarSettings.ts`. Writes paint from the cache
 first and the PUT is debounced 500ms behind them — flipping six day switches

@@ -115,8 +115,8 @@ image cap changes nothing the editor checks.
 page article, and shared ideas are written once.** A route names the screen it
 is with `staticData: { help: '<page>' }` (`HELP_PAGES` in `lib/helpTopics`;
 deepest match wins, and `ideas` is both levels' Ideas, by the nav rule), and
-**Help** in the top bar, beside Work with Ogen, opens that screen's article in
-the right rail — so a new screen gets help by declaring its key, never by
+**Help** in the top bar, beside Work with Ogen, opens a menu whose first row
+opens that screen's article in the right rail — so a new screen gets help by declaring its key, never by
 placing a button. An article is
 a **page** (explains one screen, may talk about it) or a **concept** (one idea
 several screens share, never mentions a screen); page articles **embed**
@@ -148,6 +148,21 @@ purpose. An article is identified by a language-independent `key` and linked
 and embedded by reference, so a translation cannot break a link; an
 untranslated article falls back to English and says so. And the catalogue holds
 only the panel's chrome (`help.*`), because prose is content.
+
+**What's new is in the Help menu, read from the same dataset** (CON-652,
+unflagged beyond `help-center`). Help in the top bar is a menu — help for
+this page, What's new with the newest release under it ("Ogen 8 · Telegram
+and Pinterest"), and the keyboard shortcuts — and carries a dot until the
+reader opens the newest release. The release opens in the help panel, on the
+same trail as articles (`whats-new/ogen-N`, `#help/whats-new/ogen-N`), so a
+highlight's help articles open beside it and Back returns. It reads
+getogen.com's `release` documents — the published English ones are the
+releases, translations joined by `number`, falling back to English per
+release — and leaves the fix list to the site's changelog, which it links.
+"Seen" is the newest release number the reader has opened,
+`whatsNew.<userId>` in `/api/settings`, only ever moving forward; a user id
+is a workspace membership, so someone in two workspaces clears the dot once
+in each.
 
 **The Profile marketing-email switch is built but flagged off**
 (`email-preferences` in `config/featureFlags.ts`). CON-155 shipped the server's

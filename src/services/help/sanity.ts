@@ -1,4 +1,9 @@
-import type { HelpArticle, HelpIndexRow } from '@/types/help'
+import type {
+  HelpArticle,
+  HelpIndexRow,
+  HelpRelease,
+  HelpReleaseHeadline,
+} from '@/types/help'
 
 /**
  * The help centre's read of Sanity (CON-173) — GROQ over a plain `fetch`.
@@ -82,7 +87,69 @@ const INDEX_QUERY = `*[${FOR_APP} && ${LANG} == "en"]{
   key, kind, "topics": coalesce(topics, []), "pages": coalesce(pages, [])
 }`
 
-async function query<T>(groq: string, params: Record<string, string>) {
+/**
+ * The releases getogen.com's changelog serves (CON-652): their published
+ * English documents, which carry a release's identity (`number`) the way an
+ * article's carries its `key`. A copy of `SERVED_RELEASES` in getogen.com's
+ * `src/sanity/releases-groq.ts`, so the app never names a release the site
+ * has no page for.
+ */
+const SERVED_RELEASES = `_type == "release" && ${LANG} == "en" && defined(number) && defined(date)`
+
+/**
+ * The release with the outer one's `number`, in the reader's language or
+ * English — per release, as help is per article.
+ */
+const RELEASE_IN_LANG = `*[_type == "release" && number == ^.number && ${LANG} in [$lang, "en"]]
+  | order(select(${LANG} == $lang => 0, 1) asc)[0]`
+
+/** A release's picture or video (`media()` in the schema), or null when it holds neither. */
+const media = (field: string) =>
+  `select(defined(${field}.image.asset) || defined(${field}.video.asset) => ${field}{
+    "alt": coalesce(alt, ""),
+    "image": select(defined(image.asset) => image{
+      "url": asset->url,
+      "width": asset->metadata.dimensions.width,
+      "height": asset->metadata.dimensions.height
+    }),
+    "video": select(defined(video.asset) => video{
+      "url": asset->url,
+      "poster": select(defined(^.poster.asset) => ^.poster{ "url": asset->url })
+    })
+  })`
+
+/** The newest release, and only what the Help menu says of it. */
+const LATEST_RELEASE_QUERY = `*[${SERVED_RELEASES}] | order(number desc)[0]{
+  number,
+  date,
+  ...(${RELEASE_IN_LANG}{ title, shortTitle })
+}`
+
+/**
+ * One release as the panel shows it. A highlight's "Read more" articles
+ * arrive as keys, like `related`, and only those meant for the app; the fix
+ * list is the site's.
+ */
+const RELEASE_QUERY = `*[${SERVED_RELEASES} && number == $number][0]{
+  number,
+  date,
+  ...(${RELEASE_IN_LANG}{
+    title,
+    summary,
+    "language": ${LANG},
+    "cover": ${media('cover')},
+    "highlights": coalesce(highlights[]{
+      _key,
+      title,
+      availability,
+      "body": coalesce(body[]{ ${FLAT_BODY} }, []),
+      "media": ${media('media')},
+      "articles": coalesce(articles[@->_type == "helpArticle" && (!defined(@->surfaces) || "app" in @->surfaces)]->key, [])
+    }, [])
+  })
+}`
+
+async function query<T>(groq: string, params: Record<string, string | number>) {
   const url = new URL(
     `https://${PROJECT_ID}.apicdn.sanity.io/${API_VERSION}/data/query/${DATASET}`,
   )
@@ -104,3 +171,9 @@ export const queryHelpArticle = (key: string, lang: string) =>
   query<HelpArticle | null>(ARTICLE_QUERY, { key, lang })
 
 export const queryHelpIndex = () => query<HelpIndexRow[]>(INDEX_QUERY, {})
+
+export const queryLatestRelease = (lang: string) =>
+  query<HelpReleaseHeadline | null>(LATEST_RELEASE_QUERY, { lang })
+
+export const queryRelease = (number: number, lang: string) =>
+  query<HelpRelease | null>(RELEASE_QUERY, { number, lang })

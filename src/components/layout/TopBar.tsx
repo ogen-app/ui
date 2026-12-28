@@ -1,6 +1,7 @@
-import { MegaphoneIcon, QuestionIcon } from '@phosphor-icons/react'
+import { MegaphoneIcon } from '@phosphor-icons/react'
 import { useTranslation } from 'react-i18next'
 import { CampaignSwitcher } from '@/components/layout/CampaignSwitcher'
+import { HelpMenu } from '@/components/layout/HelpMenu'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
@@ -11,9 +12,6 @@ import {
 } from '@/stores/assistantStore'
 import { selectActivePanel, useSettingsStore } from '@/stores/settingsStore'
 import { usePageCrumbStore } from '@/stores/pageCrumbStore'
-import { useFeatureFlag } from '@/config/featureFlags'
-import { useHelpStore } from '@/stores/helpStore'
-import { usePageHelpArticle } from '@/hooks/useHelp'
 import { useFeedbackStore } from '@/stores/feedbackStore'
 
 /**
@@ -31,7 +29,7 @@ export function TopBar() {
       <PageCrumbTrail />
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <SendFeedback />
-        <Help />
+        <HelpMenu />
         <WorkWithOgen />
       </div>
     </header>
@@ -61,7 +59,7 @@ function PageCrumbTrail() {
 /**
  * Send feedback (CON-602), from whichever screen this is: white like Help,
  * with a Beta tag, pressed while the sheet is open. Pressing it again closes
- * the sheet, the way Help and Work with Ogen toggle theirs.
+ * the sheet, the way Work with Ogen toggles the assistant.
  */
 function SendFeedback() {
   const { t } = useTranslation()
@@ -84,43 +82,6 @@ function SendFeedback() {
       <span className="rounded-sm bg-tertiary px-1.5 text-xs font-medium text-secondary-foreground">
         {t('feedback.beta')}
       </span>
-    </Button>
-  )
-}
-
-/**
- * Help for the screen you are on (CON-173), in the column beside the page. It
- * takes the assistant's place there rather than opening a second column, and
- * pressing it again gives the assistant back (`settingsStore.helpOpen`). The article is
- * the one the route names (`staticData.help`), and the panel follows the page
- * from then on (`HelpPanel`).
- *
- * White beside Work with Ogen's teal: help is a way of reading the screen, and
- * the bar keeps its one colour for the thing that does work.
- */
-function Help() {
-  const enabled = useFeatureFlag('help-center')
-  return enabled ? <HelpButton /> : null
-}
-
-function HelpButton() {
-  const { t } = useTranslation()
-  const on = useSettingsStore(selectActivePanel) === 'help'
-  const pageArticle = usePageHelpArticle({ enabled: true })
-
-  return (
-    <Button
-      variant="outline"
-      size="bar"
-      active={on}
-      aria-pressed={on}
-      onClick={() => {
-        if (on) useSettingsStore.getState().closeRightPanel()
-        else useHelpStore.getState().open(pageArticle)
-      }}
-    >
-      <QuestionIcon className="size-5" />
-      {t('nav.openHelp')}
     </Button>
   )
 }
