@@ -131,6 +131,77 @@ export const postsTable = {
   },
 
   /**
+   * An original and its adaptations as one row (CON-640). Like the
+   * calendar, the screen has no noun for them together — never "set",
+   * "piece", "group", "family" or "bundle".
+   */
+  fold: {
+    /** The filter line's switch. */
+    switch: 'Adaptations under their original',
+    /** At the filter line's end: folding never hides how many posts there are. */
+    posts_one: '{{formatted}} post',
+    posts_other: '{{formatted}} posts',
+    rows_one: '{{formatted}} row',
+    rows_other: '{{formatted}} rows',
+    /** "24 posts · 17 rows" */
+    count: '{{posts}} · {{rows}}',
+    /** After a filtered list's "8 of 24". */
+    rowsSuffix: ' · {{rows}}',
+    /** The count after a folded row's title, when the filter leaves some out. */
+    ofSize: '{{shown}} of {{size}}',
+    /** The folded row's status: "3 auto-publish · 2 draft". */
+    status: {
+      planned_one: '{{formatted}} planned',
+      planned_other: '{{formatted}} planned',
+      draft_one: '{{formatted}} draft',
+      draft_other: '{{formatted}} draft',
+      ready_for_publish_one: '{{formatted}} ready to publish',
+      ready_for_publish_other: '{{formatted}} ready to publish',
+      scheduled_one: '{{formatted}} auto-publish',
+      scheduled_other: '{{formatted}} auto-publish',
+      scheduled_for_manual_publishing_one: '{{formatted}} manual publish',
+      scheduled_for_manual_publishing_other: '{{formatted}} manual publish',
+      published_one: '{{formatted}} published',
+      published_other: '{{formatted}} published',
+      failed_one: '{{formatted}} failed',
+      failed_other: '{{formatted}} failed',
+      not_published_one: '{{formatted}} not published',
+      not_published_other: '{{formatted}} not published',
+    },
+    /** The line under an open row's posts. */
+    hidden_one: '{{formatted}} more not shown by this filter',
+    hidden_other: '{{formatted}} more not shown by this filter',
+    /** The caret's name, by what pressing it does. */
+    expand_one: 'Show the {{formatted}} adaptation of “{{title}}”',
+    expand_other: 'Show the {{formatted}} adaptations of “{{title}}”',
+    collapse: 'Hide the adaptations of “{{title}}”',
+    select: 'Select “{{title}}” and its adaptations',
+    /**
+     * The folded row's link, read aloud: “Why we stopped writing briefs”,
+     * original and 4 adaptations, 3 auto-publish, 2 draft.
+     */
+    rowLabel: '“{{title}}”, {{members}}, {{statuses}}',
+    withOriginal_one: 'original and {{formatted}} adaptation',
+    withOriginal_other: 'original and {{formatted}} adaptations',
+    /** When the filter leaves the original out. */
+    adaptationsOnly_one: '{{formatted}} adaptation',
+    adaptationsOnly_other: '{{formatted}} adaptations',
+    /** A post's link under its folded row. */
+    memberLink: {
+      original: '{{platform}}, the original',
+      adaptation: '{{platform}}, adaptation of “{{title}}”',
+    },
+    /** The mark after the title of a post standing on its own row. */
+    originalOn_one: 'Original · on {{formatted}} platform',
+    originalOn_other: 'Original · on {{formatted}} platforms',
+    adaptedFrom: 'Adapted from the {{platform}} original',
+    formatsMixed: 'Several formats',
+    /** The folded row's warning mark: it opens the row. */
+    warnings_one: '{{formatted}} post here has warnings',
+    warnings_other: '{{formatted}} posts here have warnings',
+  },
+
+  /**
    * ADD POST on the all-campaigns list: a post belongs to one campaign, so
    * the button asks which before it makes one.
    */
