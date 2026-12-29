@@ -2,7 +2,12 @@ import { useState, type FocusEvent, type ReactElement } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { ArrowElbowDownRightIcon } from '@phosphor-icons/react'
 import { formatTitle } from '@/lib'
-import { coverDrawable, useFailedCovers } from '@/lib/failedCovers'
+import { counted } from '@/lib/intl'
+import {
+  coverDrawable,
+  markCoverFailed,
+  useFailedCovers,
+} from '@/lib/failedCovers'
 import { postStatusLabel } from '@/lib/postStatusLabel'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
@@ -32,9 +37,16 @@ import { formatPieceWhen, postTypeLabel, readinessLong } from './pieceCopy'
  */
 export function PostHoverCard({
   post,
+  keys = true,
   children,
 }: {
   post: Post
+  /**
+   * Whether to hint Space and Enter. Off where the list keys don't reach —
+   * the Not scheduled drawer — so the card never offers a key that does
+   * nothing.
+   */
+  keys?: boolean
   /** The member's own link — the trigger, given the card's handlers. */
   children: ReactElement
 }) {
@@ -51,13 +63,13 @@ export function PostHoverCard({
         {children}
       </HoverCardTrigger>
       <HoverCardContent className="w-72 overflow-hidden p-0">
-        <HoverCardBody post={post} />
+        <HoverCardBody post={post} keys={keys} />
       </HoverCardContent>
     </HoverCard>
   )
 }
 
-function HoverCardBody({ post }: { post: Post }) {
+function HoverCardBody({ post, keys }: { post: Post; keys: boolean }) {
   const { t, i18n } = useTranslation()
   const cap = useKeyCap()
   const catalog = usePlatformCatalog()
@@ -76,6 +88,9 @@ function HoverCardBody({ post }: { post: Post }) {
         <img
           src={post.cover_url}
           alt=""
+          // With the calendar's pictures off this may be the only place the
+          // cover loads; a failure drops it here as it does on a card.
+          onError={() => markCoverFailed(post.cover_url!)}
           className="h-[84px] w-full object-cover"
         />
       )}
@@ -92,7 +107,7 @@ function HoverCardBody({ post }: { post: Post }) {
           </span>
         </div>
         <p className="text-sm font-medium text-foreground">
-          {formatTitle(post.title)}
+          {formatTitle(post.title, t('posts.editor.untitled'))}
         </p>
         {piece.is_original ? (
           <OriginalTag className="self-start" />
@@ -129,16 +144,18 @@ function HoverCardBody({ post }: { post: Post }) {
             className="ml-auto"
           />
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-tertiary-foreground">
-          <KeyCap size="sm">{cap(' ')}</KeyCap>
-          <span>
-            {t('calendar.adaptations.peekAll', { count: piece.size })}
-          </span>
-          <span className="ml-auto flex items-center gap-1.5">
-            <KeyCap size="sm">{cap('Enter')}</KeyCap>
-            <span>{t('calendar.adaptations.open')}</span>
-          </span>
-        </div>
+        {keys && (
+          <div className="flex items-center gap-1.5 text-xs text-tertiary-foreground">
+            <KeyCap size="sm">{cap(' ')}</KeyCap>
+            <span>
+              {t('calendar.adaptations.peekAll', counted(piece.size))}
+            </span>
+            <span className="ml-auto flex items-center gap-1.5">
+              <KeyCap size="sm">{cap('Enter')}</KeyCap>
+              <span>{t('calendar.adaptations.open')}</span>
+            </span>
+          </div>
+        )}
       </div>
     </div>
   )

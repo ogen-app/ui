@@ -41,9 +41,19 @@ export function useRowLink(post: Post) {
 /**
  * What a folded or slim line says about its post: the platform, the time and
  * the status — the warning in its place where the post can't publish, by the
- * same rule as the card — and the line's whole accessible name.
+ * same rule as the card — and the line's whole accessible name, which says
+ * everything the line shows: the account where it tells two posts on one
+ * platform apart, and the warning the icon is hidden from a screen reader for.
  */
-export function useMemberFacts(post: Post) {
+export function useMemberFacts(
+  post: Post,
+  {
+    showAccount = false,
+  }: {
+    /** Another member is on the same platform, so the line names its account. */
+    showAccount?: boolean
+  } = {},
+) {
   const { t, i18n } = useTranslation()
   const platform = usePlatformCatalog().resolve(post.platform_id)
   const account = usePublishingAccount(
@@ -56,18 +66,30 @@ export function useMemberFacts(post: Post) {
     ? formatPieceTime(post.scheduled_at, i18n.language)
     : null
   const status = postStatusLabel(t, post.status)
-  const title = formatTitle(post.title)
+  const title = formatTitle(post.title, t('posts.editor.untitled'))
   const platformName = platform?.name ?? t('posts.noPlatform')
+  const named =
+    showAccount && account.name
+      ? t('calendar.adaptations.platformAccount', {
+          platform: platformName,
+          account: account.name,
+        })
+      : platformName
   return {
-    platformName,
-    accountName: account.name,
+    /** The platform as the line prints it, with the account when it is shown. */
+    platformName: named,
     problem,
     time,
     title,
     label: t('calendar.adaptations.lineLabel', {
-      platform: platformName,
+      platform: named,
       time: time ?? t('calendar.adaptations.notScheduled'),
-      status,
+      status: problem
+        ? t('calendar.adaptations.statusProblem', {
+            status,
+            problem: t('posts.hasProblem'),
+          })
+        : status,
       title,
     }),
   }

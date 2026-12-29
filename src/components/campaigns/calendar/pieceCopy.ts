@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { formatDate } from '@/lib/intl'
+import { counted, formatDate, formatNumber } from '@/lib/intl'
 import { getPostTypeLabel, type PlatformInfo } from '@/lib/platformDictionary'
 import { typeLabelWithPosts } from '@/lib/threadSequence'
 import type { PieceSummary, Post } from '@/types/posts'
@@ -37,10 +37,10 @@ export function readinessLong(
     piece.members.length > 0 &&
     piece.members.every((m) => m.status === 'published')
   return published
-    ? t('calendar.adaptations.allPublished', { count: piece.size })
+    ? t('calendar.adaptations.allPublished', counted(piece.size))
     : t('calendar.adaptations.readyLong', {
-        ready: piece.ready,
-        count: piece.size,
+        ...counted(piece.size),
+        ready: formatNumber(piece.ready),
       })
 }
 

@@ -121,35 +121,52 @@ function carrierOf(group: Post[]): Post {
 }
 
 /**
- * How many folded lines a card draws for `count` same-day members: all of
- * them up to three; past that two, and a third saying how many more.
+ * Which same-day members a card draws as lines: all of them up to three; past
+ * that two, and a third saying how many more — "N more on this day", which
+ * opens the peek.
+ *
+ * A ticked member is never one of the more (review on #374): the peek can't
+ * untick, so a tick hidden there would be one the bulk bar acts on and nobody
+ * can see. Ticked members always draw, as many as there are, and the rest
+ * fill what is left of the two.
  */
 export const FOLD_LIMIT = 3
 
-export function foldedLines(count: number): {
-  shown: number
-  more: number
-} {
-  if (count <= FOLD_LIMIT) return { shown: count, more: 0 }
-  return { shown: FOLD_LIMIT - 1, more: count - (FOLD_LIMIT - 1) }
+const NOTHING_TICKED: ReadonlySet<string> = new Set()
+
+export function foldedShown(
+  folded: Post[],
+  ticked: ReadonlySet<string> = NOTHING_TICKED,
+): { shown: Post[]; more: number } {
+  if (folded.length <= FOLD_LIMIT) return { shown: folded, more: 0 }
+  let room = FOLD_LIMIT - 1 - folded.filter((p) => ticked.has(p.id)).length
+  const shown = folded.filter((p) => {
+    if (ticked.has(p.id)) return true
+    if (room <= 0) return false
+    room -= 1
+    return true
+  })
+  return { shown, more: folded.length - shown.length }
 }
 
 /**
  * What the ladder needs to know about a lane: each card's own facts, plus the
- * parts its message adds; each line, that it is a line.
+ * parts its message adds; each line, that it is a line. `ticked` because a
+ * ticked member always draws (`foldedShown`).
  */
 export function laneFacts(
   items: LaneItem[],
   cardFacts: (post: Post) => CardFacts,
+  ticked: ReadonlySet<string> = NOTHING_TICKED,
 ): LaneFacts[] {
   return items.map((item) => {
     if (item.kind === 'line') return { line: true }
     const facts = cardFacts(item.post)
     if (!item.carrier) return facts
-    const { shown, more } = foldedLines(item.folded.length)
+    const { shown, more } = foldedShown(item.folded, ticked)
     return {
       ...facts,
-      folded: shown + (more > 0 ? 1 : 0),
+      folded: shown.length + (more > 0 ? 1 : 0),
       footer: true,
       backRow: item.standIn,
     }

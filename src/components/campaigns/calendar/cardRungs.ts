@@ -90,7 +90,7 @@ export type CardFacts = {
    * would have the week stop saying which posts go together. The title and the
    * time go first.
    *
-   * `folded` is the lines drawn inside the card (`foldedLines`: the third is
+   * `folded` is the lines drawn inside the card (`foldedShown`: the last is
    * "N more on this day" when there are four or more), `footer` the readiness
    * row, `backRow` the stand-in's line back to its original.
    */

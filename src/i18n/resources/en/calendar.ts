@@ -193,40 +193,45 @@ export const calendar = {
    */
   adaptations: {
     /** The footer's count: ready of the whole message. */
-    ready: '{{ready}}/{{count}}',
-    readyLong_one: '{{ready}} of {{count}} ready',
-    readyLong_other: '{{ready}} of {{count}} ready',
+    ready: '{{ready}}/{{formatted}}',
+    readyLong_one: '{{ready}} of {{formatted}} ready',
+    readyLong_other: '{{ready}} of {{formatted}} ready',
     /** In place of `readyLong` once every post has gone out. */
     allPublished_one: 'Published',
-    allPublished_other: 'All {{count}} published',
+    allPublished_other: 'All {{formatted}} published',
     /** What the ring means, for a screen reader. */
     readySr_one:
-      '{{ready}} of {{count}} posts will go out without further changes',
+      '{{ready}} of {{formatted}} posts will go out without further changes',
     readySr_other:
-      '{{ready}} of {{count}} posts will go out without further changes',
+      '{{ready}} of {{formatted}} posts will go out without further changes',
     /** What the overlapping platform marks say, for a screen reader. */
-    platforms_one: 'On {{count}} platform',
-    platforms_other: 'On {{count}} platforms',
+    platforms_one: 'On {{formatted}} platform',
+    platforms_other: 'On {{formatted}} platforms',
     /** The marks past the fifth. */
-    moreStack: '+{{count}}',
+    moreStack: '+{{formatted}}',
     /** The folded block's last line, when four or more share the day. */
-    moreOnDay_one: '{{count}} more on this day',
-    moreOnDay_other: '{{count}} more on this day',
+    moreOnDay_one: '{{formatted}} more on this day',
+    moreOnDay_other: '{{formatted}} more on this day',
     /** A stand-in's line back to the original: "LinkedIn · Tue 15 Dec". */
     backRow: '{{platform}} · {{when}}',
     backRowLabel: 'Original: {{platform}}, {{when}}',
     /** The footer button's accessible name. */
-    footerLabel_one: 'Peek at the post, {{ready}} of {{count}} ready',
-    footerLabel_other: 'Peek all {{count}} posts, {{ready}} of {{count}} ready',
+    footerLabel_one: 'Peek at the post, {{ready}} of {{formatted}} ready',
+    footerLabel_other:
+      'Peek all {{formatted}} posts, {{ready}} of {{formatted}} ready',
     /** A folded or slim line's accessible name. */
     lineLabel: '{{platform}}, {{time}}, {{status}}: {{title}}',
+    /** A folded line's platform when its account tells it apart. */
+    platformAccount: '{{platform}} · {{account}}',
+    /** A line's status, with the warning a post that can't publish carries. */
+    statusProblem: '{{status}}, {{problem}}',
     /** The hover card's line back to the original; `<mark/>` is its logo. */
     from: 'From <mark/>{{platform}} · {{when}}',
     original: 'Original',
     notScheduled: 'Not scheduled',
     /** The hover card's key hints. */
     peekAll_one: 'Peek',
-    peekAll_other: 'Peek all {{count}}',
+    peekAll_other: 'Peek all {{formatted}}',
     open: 'Open',
     /** The overlay that lists every post of the message. */
     peek: {

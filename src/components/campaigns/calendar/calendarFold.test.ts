@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { dayKey, foldDays, foldedLines, type LaneItem } from './calendarFold'
+import {
+  dayKey,
+  foldDays,
+  foldedShown,
+  laneFacts,
+  type LaneItem,
+} from './calendarFold'
 import type { PieceMember, PieceSummary, Post } from '@/types/posts'
 
 /** Tue 15 – Thu 17 December 2026, the boards' week. */
@@ -175,11 +181,49 @@ describe('foldDays', () => {
   })
 })
 
-describe('foldedLines', () => {
+describe('foldedShown', () => {
+  const ids = (n: number) =>
+    Array.from({ length: n }, (_, i) => post(`p${i}`, null))
+  const names = (r: { shown: Post[] }) => r.shown.map((p) => p.id)
+
   it('draws up to three, and past that two and a line saying how many more', () => {
-    expect(foldedLines(0)).toEqual({ shown: 0, more: 0 })
-    expect(foldedLines(3)).toEqual({ shown: 3, more: 0 })
-    expect(foldedLines(4)).toEqual({ shown: 2, more: 2 })
-    expect(foldedLines(7)).toEqual({ shown: 2, more: 5 })
+    expect(foldedShown(ids(3))).toEqual({ shown: ids(3), more: 0 })
+    expect(names(foldedShown(ids(4)))).toEqual(['p0', 'p1'])
+    expect(foldedShown(ids(7)).more).toBe(5)
+  })
+
+  it('never folds a ticked member out of sight', () => {
+    // Review on #374: the peek can't untick, so a hidden tick is one the
+    // bulk bar acts on and nobody can see.
+    const r = foldedShown(ids(5), new Set(['p3']))
+    expect(names(r)).toEqual(['p0', 'p3'])
+    expect(r.more).toBe(3)
+  })
+
+  it('draws every ticked member, however many', () => {
+    const r = foldedShown(ids(5), new Set(['p1', 'p2', 'p4']))
+    expect(names(r)).toEqual(['p1', 'p2', 'p4'])
+    expect(r.more).toBe(2)
+  })
+
+  it('budgets the lines the card draws, ticks included', () => {
+    const [carrier, ...folded] = message(
+      ['li', 'a', 'b', 'c', 'd'].map((id) => ({ id, when: at(TUE, 9) })),
+    )
+    const item: LaneItem = {
+      kind: 'card',
+      post: carrier,
+      folded,
+      carrier: true,
+      standIn: false,
+    }
+    const facts = (ticked?: Set<string>) =>
+      laneFacts([item], () => ({ hasTime: true }), ticked)[0] as {
+        folded: number
+      }
+    // Two lines and the "more" line…
+    expect(facts().folded).toBe(3)
+    // …and three ticked members are three lines and the "more" line.
+    expect(facts(new Set(['a', 'b', 'c'])).folded).toBe(4)
   })
 })

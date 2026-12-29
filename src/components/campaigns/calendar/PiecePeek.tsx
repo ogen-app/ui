@@ -191,10 +191,18 @@ function PeekContent() {
     const to = all[Math.min(all.length - 1, Math.max(0, at + step))]
     to.focus()
   }
+  // Focus goes back where the peek was opened from. That element can be gone
+  // by now — a teammate moved the post off this week and the grid redrew —
+  // so then the post's row as drawn now, and failing that the list's first.
   const dismiss = () => {
     const opener = useCalendarPeekStore.getState().opener
     close()
-    if (opener?.isConnected) opener.focus()
+    const back = opener?.isConnected
+      ? opener
+      : (document.querySelector<HTMLElement>(
+          `[data-post-row="${CSS.escape(fromPostId)}"]`,
+        ) ?? document.querySelector<HTMLElement>('[data-list-row]'))
+    back?.focus()
   }
   useShortcutHandlers('dialog', {
     'peek.next': () => move(1),
@@ -264,7 +272,9 @@ function PeekContent() {
 
       <div className="flex shrink-0 flex-col gap-1 border-b border-border px-4 py-4">
         <DialogPrimitive.Title className="text-lg font-medium text-foreground">
-          {originalPost ? formatTitle(originalPost.title) : ''}
+          {originalPost
+            ? formatTitle(originalPost.title, t('posts.editor.untitled'))
+            : ''}
         </DialogPrimitive.Title>
         {summary && readiness && (
           <p className="flex items-center gap-1.5 text-xs text-tertiary-foreground">

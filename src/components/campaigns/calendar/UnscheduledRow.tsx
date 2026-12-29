@@ -57,7 +57,7 @@ export function UnscheduledRow({
   const draggable = drag.draggable
   const outside = outsideCampaign(post, targets)
   return (
-    <PostHoverCard post={post}>
+    <PostHoverCard post={post} keys={false}>
       <Link
         to="/campaigns/$campaignId/posts/$postId"
         params={{ campaignId: post.campaign_id, postId: post.id }}

@@ -17,7 +17,7 @@ import {
 } from '@phosphor-icons/react'
 import type { Post } from '@/types/posts'
 import { cn, formatTitle } from '@/lib'
-import { formatDate } from '@/lib/intl'
+import { counted, formatDate } from '@/lib/intl'
 import { postStatusLabel } from '@/lib/postStatusLabel'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { hasVisibleProblem } from '@/lib/postValidation'
@@ -39,7 +39,7 @@ import {
   selectPeekHovers,
   useCalendarPeekStore,
 } from '@/stores/calendarPeekStore'
-import { foldedLines } from './calendarFold'
+import { foldedShown } from './calendarFold'
 import { FoldedLine } from './FoldedLine'
 import { BackRow, MessageFooter } from './MessageFooter'
 import { TickRow } from './TickRow'
@@ -701,7 +701,12 @@ function PostCardComponent({
       {picture}
       {ownRow}
       {folded.length > 0 && (
-        <FoldedBlock post={post} piece={carrier} folded={folded} />
+        <FoldedBlock
+          post={post}
+          piece={carrier}
+          folded={folded}
+          targets={targets}
+        />
       )}
       <MessageFooter post={post} />
     </div>
@@ -716,14 +721,17 @@ function FoldedBlock({
   post,
   piece,
   folded,
+  targets,
 }: {
   post: Post
   piece: NonNullable<Post['piece']>
   folded: Post[]
+  targets?: readonly CampaignPlatform[]
 }) {
   const { t } = useTranslation()
   const open = useCalendarPeekStore((s) => s.open)
-  const { shown, more } = foldedLines(folded.length)
+  const selection = useCalendarSelection()
+  const { shown, more } = foldedShown(folded, selection?.ticked)
   // Two posts on one platform are told apart by their accounts.
   const onPlatform = new Map<string, number>()
   for (const m of piece.members) {
@@ -731,11 +739,12 @@ function FoldedBlock({
   }
   return (
     <div className="relative flex flex-col border-t border-border pt-0.5">
-      {folded.slice(0, shown).map((member) => (
+      {shown.map((member) => (
         <FoldedLine
           key={member.id}
           post={member}
           showAccount={(onPlatform.get(member.platform_id) ?? 0) > 1}
+          targets={targets}
         />
       ))}
       {more > 0 && (
@@ -744,7 +753,7 @@ function FoldedBlock({
           onClick={() => open(piece.id, post.id, false)}
           className="-mx-2 flex h-6 cursor-pointer items-center px-2 text-xs text-tertiary-foreground outline-none transition-colors hover:bg-quaternary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
-          {t('calendar.adaptations.moreOnDay', { count: more })}
+          {t('calendar.adaptations.moreOnDay', counted(more))}
         </button>
       )}
     </div>

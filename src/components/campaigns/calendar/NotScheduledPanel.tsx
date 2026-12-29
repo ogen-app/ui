@@ -27,6 +27,7 @@ import { formatNumber } from '@/lib/intl'
 import { cn } from '@/lib'
 import { awaiting } from '@/lib/fetched'
 import { useJustWrittenStore } from '@/stores/justWrittenStore'
+import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
 
 /** One campaign's strays, for the panel beside that campaign's calendar. */
 export function NotScheduledPanel({
@@ -168,6 +169,7 @@ function NotScheduled({
     />
   )
 
+  const setDragging = useCalendarPeekStore((s) => s.setDragging)
   const dropHandlers = {
     onDragOver: (e: React.DragEvent<HTMLDivElement>) => {
       e.preventDefault()
@@ -178,6 +180,9 @@ function NotScheduled({
     onDrop: (e: React.DragEvent<HTMLDivElement>) => {
       e.preventDefault()
       setDragOver(false)
+      // The dragged card leaves the grid and may unmount before its own
+      // `dragend` — see `useMemberDrag`.
+      setDragging(false)
       const id = e.dataTransfer.getData('text/plain')
       if (!id) return
       const post = (posts ?? []).find((p) => p.id === id)

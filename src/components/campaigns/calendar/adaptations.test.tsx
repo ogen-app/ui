@@ -155,6 +155,26 @@ describe('the card that carries a message', () => {
     expect(useCalendarPeekStore.getState().pieceId).toBe('pc1')
   })
 
+  it('keeps a ticked member on show past the fold', () => {
+    // Review on #374: "N more" can't untick, so a tick never hides there.
+    const [li, ...rest] = message()
+    render(
+      <CalendarSelectionContext.Provider
+        value={{ ticked: new Set(['ig']), toggle: vi.fn() }}
+      >
+        <PostCard post={li} piece={{ standIn: false }} folded={rest} />
+      </CalendarSelectionContext.Provider>,
+    )
+    expect(screen.getByRole('link', { name: /^Instagram/ })).toHaveClass(
+      'outline-2',
+    )
+    expect(screen.getByRole('link', { name: /^Facebook/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^Threads/ })).toBeNull()
+    expect(
+      screen.getByRole('button', { name: '2 more on this day' }),
+    ).toBeInTheDocument()
+  })
+
   it('says where the original is when it stands in for it', () => {
     const [, , , x] = message()
     render(<PostCard post={x} piece={{ standIn: true }} />)
@@ -196,6 +216,14 @@ describe('a slim line', () => {
     const line = screen.getByRole('link', { name: /^Threads, / })
     expect(line).toHaveTextContent('Threads')
     expect(line).toHaveTextContent('Why we stopped writing briefs')
+  })
+
+  it("announces a post that can't publish, whose warning icon is hidden", () => {
+    const [, , th] = message()
+    render(<SlimLine post={{ ...th, status: 'failed' }} view="week" />)
+    expect(
+      screen.getByRole('link', { name: /This post has a problem/ }),
+    ).toBeInTheDocument()
   })
 
   it('drops the title on the month', () => {
@@ -283,6 +311,18 @@ describe('the hover card', () => {
     )
     hover(screen.getByText('X line'))
     expect(screen.queryByText('3 of 5 ready')).toBeNull()
+  })
+
+  it('offers no keys where the list keys do not reach', () => {
+    const [, , , x] = message()
+    render(
+      <PostHoverCard post={x} keys={false}>
+        <a href="#x">X row</a>
+      </PostHoverCard>,
+    )
+    hover(screen.getByText('X row'))
+    expect(screen.getByText('3 of 5 ready')).toBeInTheDocument()
+    expect(screen.queryByText('Space')).toBeNull()
   })
 
   it('is not there for a post in no message', () => {
