@@ -6,7 +6,7 @@ import { cn } from '@/lib'
 import { ZIndex } from '@/config/zIndex'
 import { counted } from '@/lib/intl'
 import { viewerTimeZone } from '@/lib/assetFilter'
-import { describeShift, landing, type MoveQuestion } from '@/lib/pieceMove'
+import { describeShift, type MoveQuestion } from '@/lib/pieceMove'
 import { postStatusLabel } from '@/lib/postStatusLabel'
 import { useShiftPiece } from '@/hooks/usePosts'
 import { useShortcutHandlers } from '@/hooks/useShortcuts'
@@ -27,15 +27,8 @@ import { formatPieceDay, formatPieceWhen } from './pieceCopy'
  * every dated adaptation can move; a short dialog saying who moves and who
  * stays when some can't. Rendered by the two calendar pages, in the slot the
  * selection bar uses; leaving the page drops the question.
- *
- * `onScreen` says whether a day is drawn, for the bar's hint about the
- * dashed landing lines — said only when at least one of them is.
  */
-export function MoveQuestionSlot({
-  onScreen,
-}: {
-  onScreen: (day: Date) => boolean
-}) {
+export function MoveQuestionSlot() {
   const question = useCalendarMoveStore((s) => s.question)
   const dismiss = useCalendarMoveStore((s) => s.dismiss)
   // Leaving the calendar — not paging it — drops the question.
@@ -44,7 +37,7 @@ export function MoveQuestionSlot({
   return question.plan.stays.length > 0 ? (
     <MoveDialog question={question} />
   ) : (
-    <MoveBar question={question} onScreen={onScreen} />
+    <MoveBar question={question} />
   )
 }
 
@@ -74,33 +67,30 @@ function useMoveAdaptations(question: MoveQuestion) {
         days: question.days,
         exceptPostId: question.original.id,
         tz: viewerTimeZone(),
+        moves: question.plan.moves,
       })
       toast.success(describeShift(t, result))
     } catch {
       // The shared error toast says it (`meta.errorTitle`); the original
       // stays where it was dropped.
     } finally {
-      dismiss()
+      // Only this question: a drag made while the request ran may have asked
+      // a new one, which must not go with it (review on #375).
+      if (useCalendarMoveStore.getState().question === question) dismiss()
     }
   }
   return { move, moving: shift.isPending }
 }
 
-function MoveBar({
-  question,
-  onScreen,
-}: {
-  question: MoveQuestion
-  onScreen: (day: Date) => boolean
-}) {
+function MoveBar({ question }: { question: MoveQuestion }) {
   const { t, i18n } = useTranslation()
   const cap = useKeyCap()
   const dismiss = useCalendarMoveStore((s) => s.dismiss)
   const { move, moving } = useMoveAdaptations(question)
   const count = question.plan.moves.length
-  const previewed = question.plan.moves.some((m) =>
-    onScreen(landing(m.scheduled_at!, question.days)),
-  )
+  // Only when the grid draws at least one — a busy month cell shows its
+  // density instead (review on #375).
+  const previewed = useCalendarMoveStore((s) => s.drawn > 0)
   // Esc means "only this post", before the list's Esc clears the ticks.
   useShortcutHandlers('dialog', {
     'move.dismiss': moving ? undefined : dismiss,

@@ -16,8 +16,6 @@ import { WeeklyCalendar } from '@/components/campaigns/calendar/WeeklyCalendar'
 import {
   addDays,
   addMonths,
-  calendarRange,
-  dayOnScreen,
   formatAnchor,
   parseAnchor,
 } from '@/components/campaigns/calendar/date'
@@ -113,11 +111,7 @@ function WorkspaceCalendarView() {
   // The grids read the settings themselves; the route only needs to know
   // whether they have arrived, because which day starts the week and which days
   // are shown at all decide the shape of the grid.
-  const {
-    isPending: settingsPending,
-    firstDayOfWeek,
-    hiddenDays,
-  } = useCalendarSettings()
+  const { isPending: settingsPending } = useCalendarSettings()
   // `beforeLoad` has already rejected anything else; this narrows the param
   // for the branches below rather than re-deciding it.
   const granularity = isGranularity(view) ? view : 'week'
@@ -125,15 +119,7 @@ function WorkspaceCalendarView() {
   // off: a fresh Date each render would rebuild the whole grid each render.
   const anchorDate = useMemo(() => parseAnchor(anchor) ?? new Date(), [anchor])
   // The move question (CON-638) asks over the grid's foot, as on a
-  // campaign's calendar; its hint needs to know which days are drawn.
-  const isDayOnScreen = useMemo(
-    () =>
-      dayOnScreen(
-        calendarRange(anchorDate, granularity, firstDayOfWeek),
-        hiddenDays,
-      ),
-    [anchorDate, granularity, firstDayOfWeek, hiddenDays],
-  )
+  // campaign's calendar.
   const askingInBar = useCalendarMoveStore(
     (s) => s.question !== null && s.question.plan.stays.length === 0,
   )
@@ -216,7 +202,7 @@ function WorkspaceCalendarView() {
             ) : (
               <Calendar campaignId={null} posts={rows} anchor={anchorDate} />
             )}
-            <MoveQuestionSlot onScreen={isDayOnScreen} />
+            <MoveQuestionSlot />
           </div>
         </div>
       </div>
