@@ -27,6 +27,9 @@ export const LIST_SELECT = { 'data-list-select': '' } as const
  */
 const PINNED = 96
 
+/** What a row action answers: a row to move to, or `false` to pass the key on. */
+type RowAction = (row: HTMLElement) => HTMLElement | false | void
+
 export type ListKeysOptions = {
   /** How many are ticked: Esc clears them first. */
   selected?: number
@@ -49,7 +52,7 @@ export type ListKeysOptions = {
    * nothing focused — such as a calendar's peek (CON-637). A row answered is
    * moved to, as `j` moves; `false` leaves the key unclaimed.
    */
-  rowActions?: Record<string, (row: HTMLElement) => HTMLElement | false | void>
+  rowActions?: Record<string, RowAction>
   enabled?: boolean
 }
 
@@ -231,6 +234,17 @@ export function useListKeys(
     return idle ? current(rows) : null
   }
 
+  /** A `rowActions` entry as a handler: on `own`'s row, moving to its answer. */
+  const onRow = (act: RowAction) => () => {
+    const row = own()
+    const answer = row ? act(row) : false
+    if (answer === false) return false
+    if (answer) {
+      pointerLast.current = false
+      show(answer)
+    }
+  }
+
   useShortcutHandlers(
     'list',
     {
@@ -268,18 +282,7 @@ export function useListKeys(
       'list.first': () => toEnd(false),
       'list.last': () => toEnd(true),
       ...Object.fromEntries(
-        Object.entries(rowActions).map(([id, act]) => [
-          id,
-          () => {
-            const row = own()
-            const answer = row ? act(row) : false
-            if (answer === false) return false
-            if (answer) {
-              pointerLast.current = false
-              show(answer)
-            }
-          },
-        ]),
+        Object.entries(rowActions).map(([id, act]) => [id, onRow(act)]),
       ),
     },
     enabled,
