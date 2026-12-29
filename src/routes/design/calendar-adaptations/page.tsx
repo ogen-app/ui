@@ -5,6 +5,13 @@ import { MonthlyCalendar } from '@/components/campaigns/calendar/MonthlyCalendar
 import { PiecePeek } from '@/components/campaigns/calendar/PiecePeek'
 import { CalendarSelectionContext } from '@/components/campaigns/calendar/calendarSelection'
 import { usePieceKeys } from '@/components/campaigns/calendar/usePieceKeys'
+import { MoveQuestionSlot } from '@/components/campaigns/calendar/MoveQuestion'
+import {
+  calendarRange,
+  dayOnScreen,
+} from '@/components/campaigns/calendar/date'
+import { moveQuestionFor } from '@/lib/pieceMove'
+import { useCalendarMoveStore } from '@/stores/calendarMoveStore'
 import {
   DEFAULT_MONTH_FIELDS,
   DEFAULT_WEEK_FIELDS,
@@ -22,11 +29,18 @@ import {
   PIECES,
   WEEK_POSTS,
   busy,
+  moveAll,
+  moveSome,
   readinessOf,
   singles,
 } from './-fixtures'
 
 const NONE_HIDDEN: number[] = []
+/** The boards' week, for the move bar's "dashed lines" hint. */
+const ON_SCREEN = dayOnScreen(
+  calendarRange(new Date(2026, 11, 15), 'week', 0),
+  [],
+)
 /** Tuesday and Wednesday only. */
 const TUE_WED = [0, 1, 4, 5, 6]
 
@@ -79,6 +93,7 @@ function Frame({
   height,
   width,
   hiddenDays = NONE_HIDDEN,
+  move = false,
 }: {
   posts: Post[]
   view?: 'week' | 'month'
@@ -89,6 +104,8 @@ function Frame({
   ticked?: string[]
   height: number
   width?: number
+  /** The frame hosts the move question (CON-638). */
+  move?: boolean
 }) {
   const qc = useMemo(
     () => seededClient(pictures, hiddenDays),
@@ -103,6 +120,7 @@ function Frame({
         ticked={ticked}
         height={height}
         width={width}
+        move={move}
       />
     </QueryClientProvider>
   )
@@ -115,6 +133,7 @@ function FrameBody({
   ticked,
   height,
   width,
+  move,
 }: {
   posts: Post[]
   view: 'week' | 'month'
@@ -122,6 +141,7 @@ function FrameBody({
   ticked: string[]
   height: number
   width?: number
+  move: boolean
 }) {
   const [selected, setSelected] = useState(() => new Set(ticked))
   const selection = useMemo(
@@ -159,6 +179,7 @@ function FrameBody({
         </CalendarSelectionContext.Provider>
       </div>
       {peek && <PiecePeek />}
+      {move && <MoveQuestionSlot onScreen={ON_SCREEN} />}
     </div>
   )
 }
@@ -215,6 +236,40 @@ function Toggle({
   )
 }
 
+function MoveButtons() {
+  const ask = useCalendarMoveStore((s) => s.ask)
+  return (
+    <div className="flex gap-2">
+      <Toggle
+        on={false}
+        label="Ask: every adaptation can move"
+        onChange={() =>
+          ask(
+            moveQuestionFor(
+              moveAll.original,
+              new Date(2026, 11, 15, 9),
+              new Date(2026, 11, 16, 9),
+            )!,
+          )
+        }
+      />
+      <Toggle
+        on={false}
+        label="Ask: two can't move"
+        onChange={() =>
+          ask(
+            moveQuestionFor(
+              moveSome.original,
+              new Date(2026, 11, 11, 9),
+              new Date(2026, 11, 14, 9),
+            )!,
+          )
+        }
+      />
+    </div>
+  )
+}
+
 export function CalendarAdaptationsHarness() {
   const [pictures, setPictures] = useState(false)
   const [month, setMonth] = useState(false)
@@ -249,6 +304,15 @@ export function CalendarAdaptationsHarness() {
           peek
           height={month ? 1320 : 620}
         />
+      </Section>
+
+      <Section
+        n="1b"
+        title="Moving the original (CON-638)"
+        note="The LinkedIn original was dragged from Tuesday to Wednesday and saved. Ask with every adaptation movable for the bar and its landing lines (3.1-A), or with two locked for the dialog (3.1-C)."
+      >
+        <MoveButtons />
+        <Frame posts={moveAll.after} height={620} move />
       </Section>
 
       <Section

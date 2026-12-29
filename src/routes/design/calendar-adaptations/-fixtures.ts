@@ -363,6 +363,104 @@ export function readinessOf(ready: 0 | 3 | 5): Post[] {
   )
 }
 
+/*
+ * CON-638: the boards' original dragged from Tue 15 to Wed 16 (3.1-A), and a
+ * failed original moved from Fri 11 to Mon 14 with two adaptations locked
+ * (3.1-C). `before` is the original as it was dropped — its summary still
+ * carries every adaptation's old date; `after` is the week once it saved.
+ */
+const moving = (day: number, hhmm: string) => ({
+  li: post({
+    id: 'mv-li',
+    title: BRIEFS,
+    platform_id: 'linkedin',
+    status: 'ready_for_publish',
+    scheduled_at: at(day, hhmm),
+  }),
+})
+
+export const moveAll = (() => {
+  const before = message('pc-move', [
+    moving(15, '09:00').li,
+    post({
+      id: 'mv-fb',
+      title: BRIEFS,
+      platform_id: 'facebook',
+      scheduled_at: at(15, '12:30'),
+    }),
+    post({
+      id: 'mv-th',
+      title: BRIEFS,
+      platform_id: 'threads',
+      platform_post_type: 'thread',
+      scheduled_at: at(16, '10:00'),
+    }),
+    post({
+      id: 'mv-x',
+      title: BRIEFS,
+      platform_id: 'twitter',
+      platform_post_type: 'thread',
+      scheduled_at: at(16, '16:00'),
+    }),
+    post({
+      id: 'mv-ig',
+      title: BRIEFS,
+      platform_id: 'instagram',
+      platform_post_type: 'carousel',
+      scheduled_at: at(17, '11:00'),
+    }),
+  ])
+  const original = before[0]
+  // Saved on Wednesday; the rest are where they were.
+  const after = before.map((p) =>
+    p.id === original.id ? { ...p, scheduled_at: at(16, '09:00') } : p,
+  )
+  return { original, after: [...after, ...teaser, ...singles] }
+})()
+
+export const moveSome = (() => {
+  const before = message('pc-move-some', [
+    post({
+      id: 'ms-li',
+      title: BRIEFS,
+      platform_id: 'linkedin',
+      status: 'failed',
+      scheduled_at: at(11, '09:00'),
+    }),
+    post({
+      id: 'ms-fb',
+      title: BRIEFS,
+      platform_id: 'facebook',
+      status: 'published',
+      scheduled_at: at(11, '12:30'),
+    }),
+    post({
+      id: 'ms-th',
+      title: BRIEFS,
+      platform_id: 'threads',
+      platform_post_type: 'thread',
+      status: 'scheduled',
+      scheduled_at: at(12, '10:00'),
+    }),
+    post({
+      id: 'ms-x',
+      title: BRIEFS,
+      platform_id: 'twitter',
+      platform_post_type: 'thread',
+      scheduled_at: at(14, '16:00'),
+    }),
+    post({
+      id: 'ms-ig',
+      title: BRIEFS,
+      platform_id: 'instagram',
+      platform_post_type: 'carousel',
+      status: 'scheduled_for_manual_publishing',
+      scheduled_at: at(15, '11:00'),
+    }),
+  ])
+  return { original: before[0] }
+})()
+
 export const PIECES: PieceDetail[] = [
   detail('pc-briefs', briefs),
   detail('pc-teaser', teaser),
