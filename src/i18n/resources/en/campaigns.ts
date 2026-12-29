@@ -88,6 +88,11 @@ export const campaigns = {
     unschedule: 'Unschedule',
     delete: 'Delete',
     clear: 'Clear',
+    /** Takes ticked posts out of their message (CON-640). */
+    unlink: 'Unlink',
+    unlinkFailed: "Couldn't unlink the post",
+    unlinked_one: '{{formatted}} post unlinked',
+    unlinked_other: '{{formatted}} posts unlinked',
     deleted_one: '{{formatted}} post deleted',
     deleted_other: '{{formatted}} posts deleted',
     updated_one: '{{formatted}} post updated',
@@ -118,6 +123,12 @@ export const campaigns = {
         title: 'Unschedule posts',
         body: 'The publication date and time are cleared. The posts stay as drafts and go nowhere until they are scheduled again.',
       },
+      unlink: {
+        title_one: 'Unlink this post?',
+        title_other: 'Unlink {{formatted}} posts?',
+        body_one: 'It stays as a post on its own; nothing in it changes.',
+        body_other: 'Each stays as a post on its own; nothing in them changes.',
+      },
       delete: {
         title: 'Delete posts',
         body: 'These posts are permanently deleted from Ogen. This cannot be undone.',
@@ -131,6 +142,16 @@ export const campaigns = {
       noneUnscheduled: 'No posts will be unscheduled.',
       deleted_one: '{{formatted}} post will be deleted.',
       deleted_other: '{{formatted}} posts will be deleted.',
+      unlinked_one: '{{formatted}} post will be unlinked.',
+      unlinked_other: '{{formatted}} posts will be unlinked.',
+      unlinkNotLinked_one:
+        'Left alone: {{formatted}} isn’t an original or an adaptation.',
+      unlinkNotLinked_other:
+        'Left alone: {{formatted}} aren’t originals or adaptations.',
+      originalHandOver:
+        'Where an original is unlinked, its earliest adaptation becomes the original.',
+      deleteHandOver:
+        'Deleting an original makes its earliest adaptation the original.',
       /** After any of these: the posts left alone, as `skipped` lists them. */
       leftAlone: 'Left alone: {{reasons}}.',
       deleteBlocked_one:

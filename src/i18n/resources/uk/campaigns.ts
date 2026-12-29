@@ -107,6 +107,12 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
     unschedule: 'Скасувати планування',
     delete: 'Видалити',
     clear: 'Зняти вибір',
+    unlink: 'Від’єднати',
+    unlinkFailed: 'Не вдалося від’єднати допис',
+    unlinked_one: 'Від’єднано дописів: {{formatted}}',
+    unlinked_few: 'Від’єднано дописів: {{formatted}}',
+    unlinked_many: 'Від’єднано дописів: {{formatted}}',
+    unlinked_other: 'Від’єднано дописів: {{formatted}}',
     deleted_one: 'Видалено {{formatted}} допис',
     deleted_few: 'Видалено {{formatted}} дописи',
     deleted_many: 'Видалено {{formatted}} дописів',
@@ -145,6 +151,17 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
         title: 'Скасувати планування дописів',
         body: 'Дату й час публікації буде очищено. Дописи лишаться чернетками й нікуди не вийдуть, доки їх не заплановано знову.',
       },
+      unlink: {
+        title_one: 'Від’єднати цей допис?',
+        title_few: 'Від’єднати {{formatted}} дописи?',
+        title_many: 'Від’єднати {{formatted}} дописів?',
+        title_other: 'Від’єднати {{formatted}} допису?',
+        body_one: 'Він лишиться окремим дописом; у ньому нічого не зміниться.',
+        body_few: 'Кожен лишиться окремим дописом; у них нічого не зміниться.',
+        body_many: 'Кожен лишиться окремим дописом; у них нічого не зміниться.',
+        body_other:
+          'Кожен лишиться окремим дописом; у них нічого не зміниться.',
+      },
       delete: {
         title: 'Видалити дописи',
         body: 'Ці дописи буде остаточно видалено з Ogen. Цю дію неможливо скасувати.',
@@ -164,6 +181,22 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
       deleted_few: 'Буде видалено {{formatted}} дописи.',
       deleted_many: 'Буде видалено {{formatted}} дописів.',
       deleted_other: 'Буде видалено {{formatted}} допису.',
+      unlinked_one: 'Буде від’єднано дописів: {{formatted}}.',
+      unlinked_few: 'Буде від’єднано дописів: {{formatted}}.',
+      unlinked_many: 'Буде від’єднано дописів: {{formatted}}.',
+      unlinked_other: 'Буде від’єднано дописів: {{formatted}}.',
+      unlinkNotLinked_one:
+        'Без змін: {{formatted}} не є ні оригіналом, ні адаптацією.',
+      unlinkNotLinked_few:
+        'Без змін: {{formatted}} не є ні оригіналами, ні адаптаціями.',
+      unlinkNotLinked_many:
+        'Без змін: {{formatted}} не є ні оригіналами, ні адаптаціями.',
+      unlinkNotLinked_other:
+        'Без змін: {{formatted}} не є ні оригіналами, ні адаптаціями.',
+      originalHandOver:
+        'Якщо від’єднати оригінал, оригіналом стане його найраніша адаптація.',
+      deleteHandOver:
+        'Якщо видалити оригінал, оригіналом стане його найраніша адаптація.',
       leftAlone: 'Лишаються як є: {{reasons}}.',
       deleteBlocked_one:
         'Лишається як є: {{formatted}} запланований чи опублікований — його спершу треба скасувати.',

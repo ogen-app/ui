@@ -11,6 +11,7 @@ const handlers = {
   onClear: () => {},
   onApply: async () => 0,
   onDelete: async () => 0,
+  onUnlink: async () => 0,
 }
 
 function show(allMatching = false) {
@@ -35,6 +36,26 @@ describe('the posts selection line (CON-482)', () => {
     await show()
     for (const name of ['Change date', 'Change time', 'Unschedule', 'Delete'])
       expect(screen.getByRole('button', { name })).toBeTruthy()
+  })
+
+  it('offers Unlink only where a ticked post is an original or an adaptation (CON-640)', async () => {
+    await show()
+    expect(screen.queryByRole('button', { name: 'Unlink' })).toBeNull()
+  })
+
+  it('puts Unlink before Delete when a ticked post is in a message', async () => {
+    await renderWithProviders(
+      <PostSelectionLine
+        posts={[...posts, { id: 'p3', piece: {} } as Post]}
+        {...handlers}
+      />,
+    )
+    const unlink = screen.getByRole('button', { name: 'Unlink' })
+    expect(
+      unlink.compareDocumentPosition(
+        screen.getByRole('button', { name: 'Delete' }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   it('floats over the calendar’s grid, which has no list head (CON-486)', async () => {

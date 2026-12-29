@@ -107,6 +107,58 @@ export function planDelete(posts: Post[]): {
   return { deletable, blocked: posts.length - deletable.length }
 }
 
+/**
+ * Whether deleting `posts` takes an original away from posts that stay —
+ * whose earliest adaptation then becomes the original (CON-633).
+ */
+export function handsOverOriginal(posts: readonly Post[]): boolean {
+  const going = new Set(posts.map((p) => p.id))
+  return posts.some(
+    (p) =>
+      p.piece?.is_original &&
+      p.piece.members.some((m) => !going.has(m.post_id)),
+  )
+}
+
+/**
+ * What Unlink (CON-640) will do to the selection: the posts in a message,
+ * how many aren't in one, and whether an original is among them.
+ */
+export function planUnlink(posts: readonly Post[]): {
+  linked: Post[]
+  notLinked: number
+  original: boolean
+} {
+  const linked = posts.filter((p) => p.piece)
+  return {
+    linked,
+    notLinked: posts.length - linked.length,
+    original: linked.some((p) => p.piece!.is_original),
+  }
+}
+
+/**
+ * The detaches in the order they must run: each message's posts one after
+ * another — the server hands the original over and dissolves a message by
+ * what is left of it, so two at once would race — and the messages side by
+ * side. Adaptations go first, so an original unlinked with some of its
+ * adaptations hands over once, to a post that stays.
+ */
+export function unlinkRuns(posts: readonly Post[]): Post[][] {
+  const runs = new Map<string, Post[]>()
+  for (const post of posts) {
+    if (!post.piece) continue
+    const run = runs.get(post.piece.id) ?? []
+    run.push(post)
+    runs.set(post.piece.id, run)
+  }
+  return [...runs.values()].map((run) =>
+    [...run].sort(
+      (a, b) => Number(a.piece!.is_original) - Number(b.piece!.is_original),
+    ),
+  )
+}
+
 /** "2 already scheduled and 1 has no date yet" — the posts left alone, by why. */
 export function describeSkipped(
   t: TFunction,

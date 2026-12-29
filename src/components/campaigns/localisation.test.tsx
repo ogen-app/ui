@@ -169,6 +169,7 @@ describe('the bulk dialog in Spanish', () => {
         onClose={() => {}}
         onApply={() => {}}
         onDelete={() => {}}
+        onUnlink={() => {}}
       />,
     )
 

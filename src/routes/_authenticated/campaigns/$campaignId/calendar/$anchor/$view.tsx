@@ -174,7 +174,7 @@ function CalendarView() {
 
   // Ticked posts (CON-472): by a card's corner box, or the assistant's select.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-  const { applyPlan, deletePosts, busy } = useBulkPostActions(
+  const { applyPlan, deletePosts, unlinkPosts, busy } = useBulkPostActions(
     campaignId,
     setSelectedIds,
   )
@@ -372,6 +372,7 @@ function CalendarView() {
                 onClear={() => setSelectedIds(new Set())}
                 onApply={applyPlan}
                 onDelete={deletePosts}
+                onUnlink={unlinkPosts}
                 busy={busy}
               />
             )}
