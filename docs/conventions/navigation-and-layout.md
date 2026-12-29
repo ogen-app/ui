@@ -270,7 +270,8 @@ keep it accurate when these rules change.
   Inbox to its Overview), which is the nav's campaign filter again. `← →`
   *step* (a calendar's period, the post screen's previous and next post) and
   `↑ ↓` / `j k` *move* within a list (`docs/conventions/lists.md`); `/` is
-  the filter's add. The cheat sheet (`ShortcutsSheet`) is drawn from the
+  the filter's add. On the calendars, Space peeks at the message of the post
+  under the cursor and `n` / `p` walk its other posts (CON-637). The cheat sheet (`ShortcutsSheet`) is drawn from the
   table, each `g` row with its place's glyph and hue (`placeGlyph`) and each
   group with its own glyph, so a key added to the table is a row in the sheet.
   The Profile's Keyboard card turns every one-key shortcut off for the device

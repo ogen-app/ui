@@ -44,8 +44,16 @@ export type ListKeysOptions = {
    * ends of the list, not of what happens to be mounted.
    */
   reach?: (last: boolean) => void
+  /**
+   * More shortcuts that act on the row Enter would — focused, or hovered with
+   * nothing focused — such as a calendar's peek (CON-637). A row answered is
+   * moved to, as `j` moves; `false` leaves the key unclaimed.
+   */
+  rowActions?: Record<string, (row: HTMLElement) => HTMLElement | false | void>
   enabled?: boolean
 }
+
+const NO_ROW_ACTIONS: NonNullable<ListKeysOptions['rowActions']> = {}
 
 function rowsIn(root: HTMLElement | null): HTMLElement[] {
   if (!root) return []
@@ -125,6 +133,7 @@ export function useListKeys(
     pinned = PINNED,
     selectable = true,
     reach,
+    rowActions = NO_ROW_ACTIONS,
     enabled = true,
   }: ListKeysOptions = {},
 ): void {
@@ -258,6 +267,20 @@ export function useListKeys(
       },
       'list.first': () => toEnd(false),
       'list.last': () => toEnd(true),
+      ...Object.fromEntries(
+        Object.entries(rowActions).map(([id, act]) => [
+          id,
+          () => {
+            const row = own()
+            const answer = row ? act(row) : false
+            if (answer === false) return false
+            if (answer) {
+              pointerLast.current = false
+              show(answer)
+            }
+          },
+        ]),
+      ),
     },
     enabled,
   )

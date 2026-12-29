@@ -6,6 +6,7 @@ import { PageLoader } from '@/components/page-primitives/PageLoader.tsx'
 import { PageError } from '@/components/page-primitives/PageError.tsx'
 import { PageHeader } from '@/components/page-primitives/PageHeader.tsx'
 import { CalendarDrawer } from '@/components/campaigns/calendar/CalendarDrawer'
+import { PiecePeek } from '@/components/campaigns/calendar/PiecePeek'
 import {
   SettingsSaveBar,
   SettingsSaveProvider,
@@ -195,7 +196,10 @@ function CampaignShell() {
   // gutters, since a header's hairline runs the column's full width.
   const calendar = section === 'Calendar'
   return (
-    <PageContainer variant={'fullFlex'} className={'flex-row'}>
+    <PageContainer
+      variant={'fullFlex'}
+      className={cn('flex-row', calendar && 'relative')}
+    >
       <div className={'flex-1 min-w-0 min-h-0 flex flex-col'}>
         {!calendar && <PageHeader title={title} />}
         <div
@@ -208,7 +212,9 @@ function CampaignShell() {
           <Outlet />
         </div>
       </div>
-      {section === 'Calendar' && <CalendarDrawer campaignId={campaignId} />}
+      {calendar && <CalendarDrawer campaignId={campaignId} />}
+      {/* Over the column and the drawer, without moving either (CON-637). */}
+      {calendar && <PiecePeek />}
     </PageContainer>
   )
 }

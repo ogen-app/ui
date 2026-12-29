@@ -23,6 +23,11 @@ type CalendarPeekState = {
   hoveredPostId: string | null
   /** A card or a line is being dragged somewhere on the calendar. */
   dragging: boolean
+  /**
+   * What had focus when the peek opened — Esc and the close button give it
+   * back. Read at `open`, before the peek moves focus into itself.
+   */
+  opener: HTMLElement | null
   open: (pieceId: string, fromPostId: string, fromRow: boolean) => void
   close: () => void
   hover: (postId: string | null) => void
@@ -35,14 +40,25 @@ export const useCalendarPeekStore = create<CalendarPeekState>((set) => ({
   fromRow: false,
   hoveredPostId: null,
   dragging: false,
+  opener: null,
   open: (pieceId, fromPostId, fromRow) =>
-    set({ pieceId, fromPostId, fromRow, hoveredPostId: null }),
+    set({
+      pieceId,
+      fromPostId,
+      fromRow,
+      hoveredPostId: null,
+      opener:
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null,
+    }),
   close: () =>
     set({
       pieceId: null,
       fromPostId: null,
       fromRow: false,
       hoveredPostId: null,
+      opener: null,
     }),
   hover: (hoveredPostId) => set({ hoveredPostId }),
   setDragging: (dragging) => set({ dragging }),

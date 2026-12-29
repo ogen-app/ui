@@ -5,6 +5,7 @@ import {
   ArrowLeftRightIcon,
   Compass01Icon,
   FilterHorizontalIcon,
+  Layers01Icon,
   LeftToRightListBulletIcon,
   SidebarLeftIcon,
 } from '@hugeicons/core-free-icons'
@@ -37,6 +38,7 @@ const GROUP_ICON: Record<ShortcutGroup, IconSvgElement> = {
   panels: SidebarLeftIcon,
   step: ArrowLeftRightIcon,
   filter: FilterHorizontalIcon,
+  adaptations: Layers01Icon,
 }
 
 /**

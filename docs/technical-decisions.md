@@ -259,6 +259,56 @@ flag was turned on after the re-test and deleted on 2026-11-18.
 **Where.** `components/campaigns/calendar/PostCard.tsx`,
 `lib/postValidation.ts` (`hasVisibleProblem`).
 
+## A message is one card on the calendar, and its readiness is the server's {#calendar-adaptations}
+
+**Decision.** An original and the posts adapted from it for other platforms —
+one *message*; the API calls it a piece (CON-632) — are drawn together on both
+calendars without anything painting the membership (CON-637). `calendarFold`
+lays out a range: the original, or else the first member on screen in member
+order (a *stand-in*, with a row back to it), carries the message as **one
+card**; on the week it folds its same-day members in as 24px lines, and every
+other member is a slim line that leads with its platform and greys the shared
+title. The month never folds: the carrier keeps its card, every other member is
+a line. The card ends in a footer — a ring, "3/5", the platforms — that opens
+the **peek**, a non-modal overlay with every post of the message; a hover card
+names the original on any member. Dragging, ticking and the ladder stay per
+post: a line is its own link, list row, tick, outline and drag.
+
+**Why it reads the summary rather than counting.** Each post read carries the
+whole message as `piece` — its members' platforms, statuses and dates, and
+`ready`, the server's count of those that are `ready_for_publish`, `scheduled`
+or `published`. The card never computes readiness: a search that hides the
+original still counts the whole message, and the ring, the hover card, the peek
+and the posts list cannot disagree. A post that can't publish for a reason the
+client alone sees (`hasVisibleProblem`: an ambiguous account, no channel)
+drains and warns as before, but still counts if the server says it will go out
+— the card does not second-guess the count. Placement is the other way round:
+it reads each row's own `scheduled_at`, so an optimistic drag moves at once.
+
+**Keeping the summary in step.** A save patches only its own row, so
+`patchLists` copies the saved post's `piece` onto every row of the same message
+(with `is_original` worked out again per row); otherwise a draft scheduled from
+the editor would leave the carrier's ring stale until the next refetch. The
+peek's read, `pieceKey`, sits under `['posts']`, so every list refresh and
+`post.piece_changed` reaches it — which is why the list writes cancel their
+**exact** key only: a prefix cancel of `['posts']` threw the peek's answer away
+mid-drag. Any later mutation that changes membership, the original, or members'
+dates or statuses calls `invalidateCampaignPosts`.
+
+**On screen there is no noun for it.** "Original", "adaptations", "On 5
+platforms", "3/5", "3 of 5 ready" — never set, piece, family, group or bundle;
+and readiness is never "scheduled", since a post ready to go out by hand counts.
+
+**Keys.** Space peeks at the message of the post under the list cursor, `n` /
+`p` walk its members drawn on screen (`usePieceKeys`, through `useListKeys`'
+`rowActions`); in the peek ↑ ↓ move its cursor and the week greys that post.
+Its Esc is the dialog's own, like every dialog's, so it comes before the
+list's. The hover card opens for the pointer only and never during a drag.
+
+**Where.** `components/campaigns/calendar/calendarFold.ts`, `PostCard`,
+`SlimLine`, `FoldedLine`, `MessageFooter`, `PostHoverCard`, `PiecePeek`,
+`stores/calendarPeekStore`, `lib/postCache.ts` (`withPieceOf`).
+
 ## Personal preferences namespace themselves into the tenant settings table {#user-scoped-settings}
 
 **Decision.** Calendar preferences (first day of week, hidden days, which rows

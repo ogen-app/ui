@@ -30,6 +30,7 @@ export const SHORTCUT_GROUPS = [
   'panels',
   'step',
   'filter',
+  'adaptations',
 ] as const
 export type ShortcutGroup = (typeof SHORTCUT_GROUPS)[number]
 
@@ -67,7 +68,9 @@ export type ShortcutLabel =
       | 'extend'
       | 'open'
       | 'clear'
-      | 'ends'}`
+      | 'ends'
+      | 'peek'
+      | 'adaptationStep'}`
 
 export type Shortcut = KeyRule & {
   id: string
@@ -375,6 +378,55 @@ export const SHORTCUTS: readonly Shortcut[] = [
     group: 'filter',
     label: 'action.filterDetail',
     shiftFree: true,
+  },
+
+  // An original and its adaptations on the calendars (CON-637), on the post
+  // under the list's cursor: Space peeks at every post of its message, `n`
+  // and `p` move to the next and previous of them drawn on screen.
+  {
+    id: 'adaptations.peek',
+    keys: [{ key: ' ' }],
+    scope: 'list',
+    group: 'adaptations',
+    label: 'action.peek',
+  },
+  {
+    id: 'adaptations.next',
+    keys: [{ key: 'n' }],
+    scope: 'list',
+    group: 'adaptations',
+    label: 'action.adaptationStep',
+  },
+  {
+    id: 'adaptations.previous',
+    keys: [{ key: 'p' }],
+    scope: 'list',
+    group: 'adaptations',
+    label: 'action.adaptationStep',
+    hidden: true,
+  },
+  // The peek's own while it is open: ↑ ↓ move its cursor. Its Esc is the
+  // dialog's own, as on every dialog, and it is ahead of the list's Esc,
+  // which only clears once the peek is shut.
+  {
+    id: 'peek.next',
+    keys: [{ key: 'ArrowDown' }],
+    scope: 'dialog',
+    group: 'adaptations',
+    label: 'action.next',
+    dialog: true,
+    repeat: true,
+    hidden: true,
+  },
+  {
+    id: 'peek.previous',
+    keys: [{ key: 'ArrowUp' }],
+    scope: 'dialog',
+    group: 'adaptations',
+    label: 'action.previous',
+    dialog: true,
+    repeat: true,
+    hidden: true,
   },
 ]
 

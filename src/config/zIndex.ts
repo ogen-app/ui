@@ -84,6 +84,13 @@ export const ZIndex = {
    */
   pageHeader: 50,
 
+  /**
+   * The calendar's peek (CON-637): every post of a message, over the right
+   * of the calendar page. Above the page's own header and the grid it covers
+   * — it covers them without moving them — and below the app's chrome.
+   */
+  peek: 60,
+
   // ============================================================================
   // CHROME LAYER (100-199)
   // Persistent UI elements: headers, navigation, sidebars

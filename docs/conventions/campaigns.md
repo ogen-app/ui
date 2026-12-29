@@ -163,6 +163,18 @@ Strategy. `CampaignSeriesCard` takes a campaign and nothing else, so making
 that move is a re-parent plus one place in `lib/campaignScope` rather than a
 rewrite.
 
+- **A calendar draws an original and its adaptations as one card, and its
+  readiness is the server's** (CON-637). The card that carries a message —
+  the original, or the first member on screen — folds its same-day members
+  in on the week and ends in a footer (ring, "3/5", platforms) that opens the
+  peek; every other member is a slim line. Nothing paints the membership: no
+  tint, frame or outline — the only outline is a tick. The count is
+  `piece.ready`, never worked out here, and a save copies its `piece` onto the
+  message's other rows (`patchLists`). The peek's read, `pieceKey`, refreshes
+  with the lists, so list writes cancel their exact key only. On screen there
+  is no noun for the set. See
+  `docs/technical-decisions.md#calendar-adaptations`.
+
 - **The campaign Overview is its time cards, with one list beside them.** The
   wide column holds the progress card from planning to closing — the stage
   and today's phase on the left, the day and the dates on the right, then a
