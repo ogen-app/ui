@@ -361,10 +361,11 @@ export function withPostToken(
   const next = clone(filter)
   const { field, negated, values } = token
   if (field === 'adaptations') {
-    // One value at a time: a new choice replaces the old, and anything else
-    // — "Any post", or two at once — is no clause.
-    next.adaptations =
-      values.length === 1 && isAdaptations(values[0]) ? values[0] : null
+    // One value at a time. The picker adds a choice after the one it holds,
+    // so the last is the newest and replaces the old; "Any post" is no
+    // clause.
+    const choice = values[values.length - 1]
+    next.adaptations = choice && isAdaptations(choice) ? choice : null
     return next
   }
   if (field === 'scheduled') {

@@ -12,6 +12,7 @@ import {
   useUpdatePost,
 } from '@/hooks/usePosts'
 import { postKey } from '@/hooks/usePost'
+import { getActiveWorkspaceId } from '@/lib/activeWorkspace'
 import { unlinkRuns, type BulkPlan } from '@/lib/bulkPostEdits'
 import { invalidateCampaignPosts } from '@/lib/postCache'
 import { postToPayload } from '@/services/api/posts'
@@ -95,15 +96,18 @@ export function useBulkPostActions(
 
   // Unlink (CON-640): one detach at a time within a message, the messages side
   // by side (`unlinkRuns`). A refused detach stops nothing after it — each
-  // post's answer is its own. The ticks stay, as after any edit.
+  // post's answer is its own. The ticks stay, as after any edit. Every detach
+  // names the workspace the sweep started in: the later ones go out after
+  // the earlier answer, by when the tab may have switched.
   const unlinkPosts = useCallback(
     (targets: Post[]) =>
       sweep(async () => {
+        const workspaceId = getActiveWorkspaceId() ?? undefined
         let failed = 0
         await Promise.all(
           unlinkRuns(targets).map(async (run) => {
             for (const post of run)
-              await detach(post.id).catch(() => {
+              await detach({ id: post.id, workspaceId }).catch(() => {
                 failed += 1
               })
           }),
