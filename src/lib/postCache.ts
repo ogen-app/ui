@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import {
   CAMPAIGN_SUMMARIES_KEY,
   campaignPostsKey,
+  pieceKey,
   WORKSPACE_POSTS_KEY,
 } from '@/lib/queryKeys'
 import type { Post } from '@/types/posts'
@@ -167,7 +168,7 @@ export async function landSavedPost(
   await Promise.all(
     keys.map((queryKey) => qc.cancelQueries({ queryKey, exact: true })),
   )
-  patchLists(qc, post)
+  patchLists(qc, post, { fresh: true })
   for (const { queryKey } of firstFetches) {
     void qc.refetchQueries({ queryKey, exact: true, type: 'active' })
   }
@@ -193,17 +194,35 @@ export async function landPolledPost(
       }),
     ),
   )
-  patchLists(qc, post)
+  patchLists(qc, post, { fresh: false })
 }
 
-function patchLists(qc: QueryClient, post: Post): void {
+/**
+ * The post into both lists. `fresh` is a write's own answer: only then is its
+ * message summary newer than what the other rows of the message hold, so
+ * only then does it travel to them and make an open peek stale (CON-637). A
+ * polled post can be the editor's cached copy, older than a sibling's save
+ * since — copying its summary would put an old count back.
+ */
+function patchLists(
+  qc: QueryClient,
+  post: Post,
+  { fresh }: { fresh: boolean },
+): void {
   // The workspace-wide list sits outside the `['campaigns']` namespace and
   // would otherwise keep serving the old `used_asset_ids` to `useAssetUsage`
   // for its staleTime.
   for (const key of [campaignPostsKey(post.campaign_id), WORKSPACE_POSTS_KEY]) {
     qc.setQueryData<Post[]>(key, (prev) =>
-      prev?.map((p) => (p.id === post.id ? post : withPieceOf(p, post))),
+      prev?.map((p) =>
+        p.id === post.id ? post : fresh ? withPieceOf(p, post) : p,
+      ),
     )
+  }
+  // The peek's copy of the message holds every post whole — this one's old
+  // status and date included — so it is read again rather than patched.
+  if (fresh && post.piece) {
+    void qc.invalidateQueries({ queryKey: pieceKey(post.piece.id) })
   }
   qc.invalidateQueries({ queryKey: CAMPAIGN_SUMMARIES_KEY })
 }

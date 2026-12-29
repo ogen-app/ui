@@ -294,6 +294,22 @@ describe("a message's summary", () => {
     expect(pieces()?.map((p) => p?.is_original)).toEqual([true, false])
   })
 
+  it("never copies a polled post's summary onto the others", async () => {
+    // Review on #374: a polled post can be the editor's cached copy, older
+    // than a sibling's save since; its summary would put an old count back.
+    qc.setQueryData<Post[]>(LIST, [inPiece('p1', 2), inPiece('p2', 2)])
+    await landPolledPost(qc, inPiece('p2', 1))
+    expect(pieces()?.map((p) => p?.ready)).toEqual([2, 1])
+  })
+
+  it('makes an open peek read the message again after a save', async () => {
+    // Its copy holds every post whole, this one's old status included.
+    qc.setQueryData(pieceKey('pc1'), { stale: false })
+    qc.setQueryData<Post[]>(LIST, [inPiece('p1', 1)])
+    await landSavedPost(qc, inPiece('p1', 2))
+    expect(qc.getQueryState(pieceKey('pc1'))?.isInvalidated).toBe(true)
+  })
+
   it('leaves the rows of another message alone', async () => {
     const other: Post = {
       ...post('p5', 'other'),

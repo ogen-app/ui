@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib'
+import { counted } from '@/lib/intl'
 import type { PieceMember } from '@/types/posts'
 import { PlatformMark } from './marks'
 
@@ -45,12 +46,12 @@ export function PlatformStack({
         ))}
         {more > 0 && (
           <span className="ml-0.5 text-xs tabular-nums text-tertiary-foreground">
-            {t('calendar.adaptations.moreStack', { count: more })}
+            {t('calendar.adaptations.moreStack', counted(more))}
           </span>
         )}
       </span>
       <span className="sr-only">
-        {t('calendar.adaptations.platforms', { count: platforms })}
+        {t('calendar.adaptations.platforms', counted(platforms))}
       </span>
     </span>
   )

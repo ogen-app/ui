@@ -5,6 +5,9 @@ import {
   selectPeekHovers,
   useCalendarPeekStore,
 } from '@/stores/calendarPeekStore'
+import { outsideCampaign } from '@/lib/campaignTarget'
+import { OutsideCampaignMark } from '@/components/campaigns/OutsideCampaignMark'
+import type { CampaignPlatform } from '@/types/campaigns'
 import type { Post } from '@/types/posts'
 import { PlatformMark, PostStatusIcon } from './marks'
 import { TickRow } from './TickRow'
@@ -24,12 +27,15 @@ import { useMemberDrag } from './useMemberDrag'
 export function FoldedLine({
   post,
   showAccount,
+  targets,
 }: {
   post: Post
   /** Another member is on the same platform, so the account tells them apart. */
   showAccount: boolean
+  /** What the campaign targets, so a member left outside it is marked. */
+  targets?: readonly CampaignPlatform[]
 }) {
-  const facts = useMemberFacts(post)
+  const facts = useMemberFacts(post, { showAccount })
   const drag = useMemberDrag(post)
   const { isRow, rowProps, cursor, ticked } = useRowLink(post)
   const peekHovers = useCalendarPeekStore(selectPeekHovers(post.id))
@@ -60,8 +66,11 @@ export function FoldedLine({
           <PlatformMark platformId={post.platform_id} />
           <span className="min-w-0 flex-1 truncate text-foreground">
             {facts.platformName}
-            {showAccount && facts.accountName && ` · ${facts.accountName}`}
           </span>
+          <OutsideCampaignMark
+            outside={outsideCampaign(post, targets)}
+            compact
+          />
           {facts.time && (
             <span className="shrink-0 tabular-nums text-tertiary-foreground">
               {facts.time}

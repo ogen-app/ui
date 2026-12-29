@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { ArrowElbowDownRightIcon } from '@phosphor-icons/react'
 import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
+import { counted, formatNumber } from '@/lib/intl'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import type { PieceSummary, Post } from '@/types/posts'
 import { PlatformMark } from './marks'
@@ -23,16 +24,16 @@ export function MessageFooter({ post }: { post: Post }) {
       type="button"
       onClick={() => open(piece.id, post.id, false)}
       aria-label={t('calendar.adaptations.footerLabel', {
-        count: piece.size,
-        ready: piece.ready,
+        ...counted(piece.size),
+        ready: formatNumber(piece.ready),
       })}
       className="relative -mx-2 -mb-2 mt-0.5 flex h-[26px] cursor-pointer items-center gap-1.5 border-t border-border px-2 text-xs tabular-nums text-foreground outline-none transition-colors hover:bg-quaternary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-quaternary"
     >
       <ReadinessRing ready={piece.ready} size={piece.size} />
       <span>
         {t('calendar.adaptations.ready', {
-          ready: piece.ready,
-          count: piece.size,
+          ...counted(piece.size),
+          ready: formatNumber(piece.ready),
         })}
       </span>
       <PlatformStack members={piece.members} className="ml-auto" />

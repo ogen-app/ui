@@ -45,7 +45,7 @@ export function TickRow({
         checked={selection.ticked.has(post.id)}
         onCheckedChange={() => selection.toggle(post.id)}
         aria-label={t('postsTable.selectPost', {
-          title: formatTitle(post.title),
+          title: formatTitle(post.title, t('posts.editor.untitled')),
         })}
         className={cn(
           'absolute bg-primary',

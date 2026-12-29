@@ -19,6 +19,7 @@ import { isNotGrounded } from '@/lib/grounding'
 import { PostCard } from './PostCard'
 import { SlimLine } from './SlimLine'
 import { dayKey, foldDays, laneFacts, type LaneItem } from './calendarFold'
+import { useCalendarSelection } from './calendarSelection'
 import { AddPostButton } from './AddPostButton'
 import { IDEA_SLOT_HEIGHT, IdeaSlotCard } from './IdeaSlotCard'
 import { useIdeaSlots } from '@/hooks/useIdeaPosts'
@@ -109,6 +110,8 @@ function WeeklyCalendarComponent({
     [card.week, campaignId],
   )
   const { dragOverKey, laneHandlers } = useCalendarDrop(campaignId, posts)
+  // A ticked member is never folded out of sight, so the ladder counts it.
+  const ticked = useCalendarSelection()?.ticked
   // One read of the cached platform list for the whole grid; the cards call
   // the hook form for themselves and get the same answer.
   const { views: platformViews, resolve: resolvePlatform } =
@@ -186,34 +189,38 @@ function WeeklyCalendarComponent({
             : laneHeight -
               (addable ? ADD_BUTTON_SPACE : 0) -
               daySlots.length * (IDEA_SLOT_HEIGHT + 2)
-        const facts = laneFacts(items, (post) => ({
-          hasTime: Boolean(post.scheduled_at ?? post.published_at),
-          // Resolved exactly as the card resolves it, from one platform-list
-          // read rather than a hook per row — see `resolveForPlatform`. A card
-          // keeping its indicator row is a card the ladder has to budget for.
-          hasFlag:
-            isDateLocked(post.status) ||
-            // The card's off-campaign mark rides on the same row (CON-483).
-            outsideCampaign(post, targets) !== null ||
-            hasVisibleProblem(
-              post,
-              resolveForPlatform(
-                platformViews,
-                post.platform_id,
-                post.social_account_id,
-                post.social_account,
+        const facts = laneFacts(
+          items,
+          (post) => ({
+            hasTime: Boolean(post.scheduled_at ?? post.published_at),
+            // Resolved exactly as the card resolves it, from one platform-list
+            // read rather than a hook per row — see `resolveForPlatform`. A card
+            // keeping its indicator row is a card the ladder has to budget for.
+            hasFlag:
+              isDateLocked(post.status) ||
+              // The card's off-campaign mark rides on the same row (CON-483).
+              outsideCampaign(post, targets) !== null ||
+              hasVisibleProblem(
+                post,
+                resolveForPlatform(
+                  platformViews,
+                  post.platform_id,
+                  post.social_account_id,
+                  post.social_account,
+                ),
+                resolvePlatform(post.platform_id),
               ),
-              resolvePlatform(post.platform_id),
-            ),
-          // Exactly as the card decides whether to draw the band — a
-          // present-but-empty URL, or one that failed to load, must not be
-          // charged a 100px band the card then leaves blank.
-          hasImage: coverDrawable(post.cover_url, failedCovers),
-          // As the card decides whether to draw the row: a campaign that came
-          // back unhydrated has no name to print, so it costs no height.
-          hasCampaign: Boolean(post.campaign),
-          notGrounded: isNotGrounded(post.grounding_mode),
-        }))
+            // Exactly as the card decides whether to draw the band — a
+            // present-but-empty URL, or one that failed to load, must not be
+            // charged a 100px band the card then leaves blank.
+            hasImage: coverDrawable(post.cover_url, failedCovers),
+            // As the card decides whether to draw the row: a campaign that came
+            // back unhydrated has no name to print, so it costs no height.
+            hasCampaign: Boolean(post.campaign),
+            notGrounded: isNotGrounded(post.grounding_mode),
+          }),
+          ticked,
+        )
         const rung =
           laneHeight === null
             ? CARD_RUNGS[0]
@@ -248,6 +255,7 @@ function WeeklyCalendarComponent({
       failedCovers,
       i18n.language,
       targets,
+      ticked,
     ],
   )
 
