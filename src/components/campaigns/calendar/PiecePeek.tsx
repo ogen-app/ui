@@ -279,7 +279,9 @@ function PeekContent() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {query.isError && !gone ? (
+        {/* Only a read that never answered is a failure here: a refresh that
+            fails behind posts already shown keeps them. */}
+        {query.isError && !query.data && !gone ? (
           <div className="flex flex-col items-start gap-3 px-4 py-6">
             <p className="text-sm text-foreground">
               {t('calendar.adaptations.peek.loadFailed')}

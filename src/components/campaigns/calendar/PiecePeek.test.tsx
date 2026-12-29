@@ -175,6 +175,25 @@ describe('the peek (CON-637)', () => {
     )
   })
 
+  it('keeps the posts it has when a refresh fails behind them', async () => {
+    getPostPiece.mockResolvedValueOnce({
+      piece: {
+        id: 'pc1',
+        campaign_id: 'c1',
+        original_post_id: 'li',
+        created_at: '2026-12-01T00:00:00Z',
+      },
+      posts: IDS.map(row),
+    } satisfies PieceDetail)
+    const qc = setup()
+    openFrom('li')
+    await waitFor(() => expect(getPostPiece).toHaveBeenCalledTimes(1))
+    getPostPiece.mockRejectedValue(new ApiError(503, 'down'))
+    await act(() => qc.refetchQueries({ queryKey: ['posts', 'piece', 'pc1'] }))
+    expect(screen.queryByText("Couldn't load these posts.")).toBeNull()
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  })
+
   it('offers to try again on any other failure', async () => {
     getPostPiece.mockRejectedValue(new ApiError(503, 'down'))
     setup()
