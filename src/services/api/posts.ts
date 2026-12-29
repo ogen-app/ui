@@ -73,10 +73,18 @@ export function getPostPiece(postId: string): Promise<PieceDetail> {
  * CON-633); it stays a post on its own. An original hands its role to the
  * earliest post left, and a message left with one post dissolves — so a
  * second post of the same message may answer 404 `not_in_piece`.
+ *
+ * `workspaceId` pins the workspace the sweep started in: its detaches run
+ * one after another, and one sent after the tab switched would otherwise
+ * act in the new workspace.
  */
-export function detachPost(postId: string): Promise<void> {
+export function detachPost(
+  postId: string,
+  workspaceId?: string,
+): Promise<void> {
   return apiVoid(`${BASE}/${postId}/piece/detach`, 'Unable to unlink post', {
     method: 'POST',
+    workspaceId,
   })
 }
 

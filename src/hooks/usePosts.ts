@@ -482,8 +482,8 @@ export function useDetachPost() {
   const { t } = useTranslation()
   return useMutation({
     meta: { errorTitle: t('campaigns.bulk.unlinkFailed') },
-    mutationFn: (id: string) =>
-      detachPost(id).catch((err: unknown) => {
+    mutationFn: ({ id, workspaceId }: { id: string; workspaceId?: string }) =>
+      detachPost(id, workspaceId).catch((err: unknown) => {
         if (
           err instanceof ApiError &&
           err.status === 404 &&
