@@ -8,7 +8,10 @@ import {
   pickRung,
   cardHeight,
   stackHeight,
+  LINE,
+  MONTH_LINE,
   type CardFacts,
+  type LaneFacts,
 } from './cardRungs'
 import {
   CARD_FIELDS,
@@ -492,5 +495,76 @@ describe('fitRung', () => {
         )
       }
     }
+  })
+})
+
+describe("a message's card and lines (CON-637)", () => {
+  const regular = CARD_RUNGS[1]
+  const minimal = CARD_RUNGS[CARD_RUNGS.length - 1]
+  const plain = fields({ image: false })
+  const line: LaneFacts = { line: true }
+
+  it('measures the worked example: one folded line and the footer', () => {
+    // A LinkedIn carrier at the regular rung, default week fields, no picture:
+    // padding, the time row, two title lines and the platform, then the folded
+    // block (its rule and one 24px line) and the footer, each a row of the
+    // stack with its 6px gap.
+    const carrier = { ...TEXT, folded: 1, footer: true }
+    expect(cardHeight(regular, carrier, plain)).toBe(
+      16 + (16 + 34 + 16) + 2 * 6 + (6 + 27) + (6 + 20),
+    )
+    expect(cardHeight(regular, carrier, plain)).toBe(153)
+  })
+
+  it('charges a stand-in its row back to the original', () => {
+    expect(
+      cardHeight(regular, { ...TEXT, backRow: true, footer: true }, plain) -
+        cardHeight(regular, { ...TEXT, footer: true }, plain),
+    ).toBe(6 + 16)
+  })
+
+  it('never trims the folded lines, the footer or the back row', () => {
+    // A busy day spends the title and the time first; the message's parts
+    // cost the same at every rung.
+    const carrier = { ...TEXT, folded: 3, footer: true, backRow: true }
+    const parts = (rung: (typeof CARD_RUNGS)[number]) =>
+      cardHeight(rung, carrier, plain) - cardHeight(rung, TEXT, plain)
+    for (const rung of CARD_RUNGS) expect(parts(rung)).toBe(parts(regular))
+    expect(cardHeight(minimal, carrier, plain)).toBeLessThan(
+      cardHeight(regular, carrier, plain),
+    )
+  })
+
+  it('counts a slim line at its own height, off the ladder', () => {
+    const lane: LaneFacts[] = [{ ...TEXT, folded: 1, footer: true }, line, line]
+    expect(stackHeight(regular, lane, plain)).toBe(
+      153 + 2 * LINE + 2 * CARD_GAP,
+    )
+    // The same at every rung: only the card shrinks.
+    expect(
+      stackHeight(regular, [line, line], plain) -
+        stackHeight(minimal, [line, line], plain),
+    ).toBe(0)
+  })
+
+  it("draws the month's lines shorter", () => {
+    expect(stackHeight(regular, [line], MONTH, 'compact')).toBe(MONTH_LINE)
+  })
+
+  it('lets a week column with lines still scroll when nothing fits', () => {
+    const lane: LaneFacts[] = [
+      { ...TEXT, footer: true },
+      ...Array(20).fill(line),
+    ]
+    expect(fitRung(lane, 300, plain)).toBeNull()
+    expect(pickRung(lane, 300, plain)).toBe(minimal)
+  })
+
+  it('collapses a month cell of lines to the density when they do not fit', () => {
+    const lane: LaneFacts[] = Array(5).fill(line)
+    expect(
+      fitMonthCell(lane, 5 * MONTH_LINE + 4 * CARD_GAP, MONTH),
+    ).not.toBeNull()
+    expect(fitMonthCell(lane, 5 * MONTH_LINE, MONTH)).toBeNull()
   })
 })
