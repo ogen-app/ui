@@ -305,9 +305,28 @@ and readiness is never "scheduled", since a post ready to go out by hand counts.
 Its Esc is the dialog's own, like every dialog's, so it comes before the
 list's. The hover card opens for the pointer only and never during a drag.
 
+**Moving a message (CON-638).** A dragged original moves at once, through
+the ordinary PUT, like any post; only once that save has succeeded does the
+calendar ask whether its dated adaptations should move by the same calendar
+days — counted in the viewer's zone and sent with it as `tz`, so a drop across
+a clock change is still a day and each keeps its wall-clock time. A bar when
+every one can move, a dialog listing who moves and who stays when some can't
+(published and auto-publish keep their dates: the single post's date rule,
+which the server's shift applies too), an info toast and nothing to ask when
+none can. "Move" is one `POST /api/pieces/:id/shift` leaving the original out,
+not optimistic, and the toast is worded from the server's `moved` / `skipped`
+rather than the prediction. The question never times out — ignoring it already
+means "keep them where they are" — and a new drag or leaving the calendar drops
+it; paging keeps it. Adaptations, a stand-in carrier and a post from Not
+scheduled never ask. The dashed "Would land here" lines are lane entries like
+any line, so the ladder budgets them, and they stay until the moved rows have
+arrived so nothing flickers.
+
 **Where.** `components/campaigns/calendar/calendarFold.ts`, `PostCard`,
 `SlimLine`, `FoldedLine`, `MessageFooter`, `PostHoverCard`, `PiecePeek`,
-`stores/calendarPeekStore`, `lib/postCache.ts` (`withPieceOf`).
+`stores/calendarPeekStore`, `lib/postCache.ts` (`withPieceOf`); for moving,
+`lib/pieceMove.ts`, `MoveQuestion`, `LandingPreview`, `stores/calendarMoveStore`,
+`hooks/useCalendarDrop.ts`.
 
 ## Personal preferences namespace themselves into the tenant settings table {#user-scoped-settings}
 

@@ -172,7 +172,9 @@ rewrite.
   `piece.ready`, never worked out here, and a save copies its `piece` onto the
   message's other rows (`patchLists`). The peek's read, `pieceKey`, refreshes
   with the lists, so list writes cancel their exact key only. On screen there
-  is no noun for the set. See
+  is no noun for the set. A dragged original moves at once and then asks
+  whether its adaptations move by the same days (CON-638): one shift
+  request, worded from the server's answer, never a timeout. See
   `docs/technical-decisions.md#calendar-adaptations`.
 
 - **The campaign Overview is its time cards, with one list beside them.** The
