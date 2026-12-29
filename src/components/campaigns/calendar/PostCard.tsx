@@ -476,7 +476,6 @@ function PostCardComponent({
         'cursor-pointer transition-[box-shadow,background-color]',
         cursor,
         !carrier && draggable && lift,
-        peekHovers && 'bg-quaternary',
         // Ticked (CON-472): an outline inside the card's own edge, so the
         // lane's layout never moves when the selection changes.
         ticked && 'outline-2 -outline-offset-2 outline-foreground',
@@ -495,6 +494,9 @@ function PostCardComponent({
           // The corner box's room (CON-486): 16px kept clear on the right, so
           // the lock and the title's last word are never under it.
           selection && 'pr-4',
+          // The peek's cursor is on this post (CON-637): the hover grey on its
+          // rows, not over its picture.
+          peekHovers && 'bg-quaternary',
         )}
       >
         {/* Row 1 — the marks and one time, where the status label and a

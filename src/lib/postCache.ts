@@ -115,6 +115,28 @@ export function cachedPostFromList(
 }
 
 /**
+ * A post's row in any post list the cache holds — a campaign's or the
+ * workspace's, filtered or not — for drawing it before its own read answers:
+ * the calendar's peek, which opens on a message whose posts the calendar
+ * already holds (CON-637).
+ */
+export function cachedListRow(
+  qc: QueryClient,
+  postId: string,
+): Post | undefined {
+  for (const query of qc.getQueryCache().getAll()) {
+    const key = query.queryKey
+    const isList =
+      (key[0] === 'campaigns' && key[2] === 'posts') ||
+      (key[0] === 'posts' && key[1] !== 'piece')
+    if (!isList || !Array.isArray(query.state.data)) continue
+    const post = (query.state.data as Post[]).find((p) => p.id === postId)
+    if (post) return post
+  }
+  return undefined
+}
+
+/**
  * A post somebody just wrote, into every list that shows it.
  */
 export async function landSavedPost(

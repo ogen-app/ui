@@ -1,0 +1,46 @@
+import { useMemo, type RefObject } from 'react'
+import type { ListKeysOptions } from '@/hooks/useListKeys'
+import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
+import type { Post } from '@/types/posts'
+
+/**
+ * The calendar's keys for an original and its adaptations (CON-637), on the
+ * post under the list's cursor — `useListKeys`' `rowActions`, read off the
+ * row's `rowData`:
+ *
+ * - **Space** peeks at every post of its message; nothing on a post in none.
+ * - **`n` / `p`** go to the next and previous post of the same message drawn
+ *   on screen, in member order, and stop at the ends. A post folded out of
+ *   sight ("N more on this day") is not on screen, so it is passed over.
+ */
+export function usePieceKeys(
+  posts: readonly Post[],
+  grid: RefObject<HTMLElement | null>,
+): NonNullable<ListKeysOptions['rowActions']> {
+  const open = useCalendarPeekStore((s) => s.open)
+  return useMemo(() => {
+    const byId = new Map(posts.map((p) => [p.id, p]))
+    const step = (row: HTMLElement, by: 1 | -1): HTMLElement | false => {
+      const post = byId.get(row.dataset.postRow ?? '')
+      const members = post?.piece?.members
+      if (!post || !members) return false
+      const at = members.findIndex((m) => m.post_id === post.id)
+      for (let i = at + by; i >= 0 && i < members.length; i += by) {
+        const next = grid.current?.querySelector<HTMLElement>(
+          `[data-post-row="${CSS.escape(members[i].post_id)}"]`,
+        )
+        if (next) return next
+      }
+      return false
+    }
+    return {
+      'adaptations.peek': (row) => {
+        const { pieceId, postRow } = row.dataset
+        if (!pieceId || !postRow) return false
+        open(pieceId, postRow, true)
+      },
+      'adaptations.next': (row) => step(row, 1),
+      'adaptations.previous': (row) => step(row, -1),
+    }
+  }, [posts, grid, open])
+}

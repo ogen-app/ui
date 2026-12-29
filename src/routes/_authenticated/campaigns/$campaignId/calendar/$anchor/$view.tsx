@@ -14,6 +14,7 @@ import {
   postsInRange,
 } from '@/components/campaigns/calendar/date'
 import { CalendarSelectionContext } from '@/components/campaigns/calendar/calendarSelection'
+import { usePieceKeys } from '@/components/campaigns/calendar/usePieceKeys'
 import { CalendarSelectionBar } from '@/components/campaigns/BulkActionsBar'
 import { PostsSearchNoMatches } from '@/components/campaigns/postsFilter/PostsSearchNoMatches'
 import { useAddPost, useCampaignPosts } from '@/hooks/usePosts.ts'
@@ -215,12 +216,14 @@ function CalendarView() {
     [selectedPosts],
   )
   // j / k walk the cards in time order, `x` ticks (CON-582); ← → stay the
-  // period's step.
+  // period's step. Space peeks at a post's message, n / p walk it (CON-637).
   const gridRef = useRef<HTMLDivElement>(null)
+  const pieceKeys = usePieceKeys(rows, gridRef)
   useListKeys(gridRef, {
     selected: selectedPosts.length,
     onClear: () => setSelectedIds(new Set()),
     pinned: 0,
+    rowActions: pieceKeys,
   })
   // Only the cards on screen can be ticked, and the rail says how many were.
   useAssistantRequest((action) => {

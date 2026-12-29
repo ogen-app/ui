@@ -252,6 +252,7 @@ Loaded automatically in `src/components/campaigns`, `src/components/strategy`, `
 - Series and content formats are two flags, and the split is the design.
 - Series are backed by the API; a campaign's runs are attached, detached and re-rhythmed one at a time, never restated.
 - The campaign Overview is its time cards, with one list beside them.
+- A calendar draws an original and its adaptations as one card, and its readiness is the server's.
 
 ### Internationalisation — [`docs/conventions/i18n.md`](./docs/conventions/i18n.md)
 

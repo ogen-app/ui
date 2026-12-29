@@ -6,6 +6,8 @@ import { PostsEmptyState } from '@/components/campaigns/PostsEmptyState'
 import { PostsSearchNoMatches } from '@/components/campaigns/postsFilter/PostsSearchNoMatches'
 import { CalendarHeader } from '@/components/campaigns/calendar/CalendarHeader'
 import { CalendarDrawer } from '@/components/campaigns/calendar/CalendarDrawer'
+import { PiecePeek } from '@/components/campaigns/calendar/PiecePeek'
+import { usePieceKeys } from '@/components/campaigns/calendar/usePieceKeys'
 import { MonthlyCalendar } from '@/components/campaigns/calendar/MonthlyCalendar'
 import { WeeklyCalendar } from '@/components/campaigns/calendar/WeeklyCalendar'
 import {
@@ -146,12 +148,14 @@ function WorkspaceCalendarView() {
     'step.previous': () => step(-1),
     'step.next': () => step(1),
   })
-  // j / k walk the cards in time order (CON-582); nothing ticks here.
+  // j / k walk the cards in time order (CON-582); nothing ticks here. Space
+  // peeks at a post's message, n / p walk it (CON-637).
   const gridRef = useRef<HTMLDivElement>(null)
-  useListKeys(gridRef, { pinned: 0 })
+  const pieceKeys = usePieceKeys(rows, gridRef)
+  useListKeys(gridRef, { pinned: 0, rowActions: pieceKeys })
 
   return (
-    <PageContainer variant="fullFlex" className="flex-row">
+    <PageContainer variant="fullFlex" className="relative flex-row">
       <div className="flex-1 min-w-0 min-h-0 flex flex-col">
         <CalendarHeader
           campaignId={null}
@@ -184,6 +188,7 @@ function WorkspaceCalendarView() {
         </div>
       </div>
       <CalendarDrawer />
+      <PiecePeek />
     </PageContainer>
   )
 }
