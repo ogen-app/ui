@@ -51,7 +51,14 @@ import {
 import { selectStreamedPosts, useAssistantStore } from '@/stores/assistantStore'
 import { toast } from '@/stores/toastStore'
 import type { StreamedPost } from '@/types/assistant'
-import type { PieceDetail, Post, PostPayload, ShiftResult } from '@/types/posts'
+import type {
+  PieceDetail,
+  PieceMember,
+  Post,
+  PostPayload,
+  ShiftResult,
+} from '@/types/posts'
+import { landing } from '@/lib/pieceMove'
 import { ApiError } from '@/services/api/errors'
 
 /**
@@ -556,13 +563,26 @@ export function useShiftPiece() {
       days: number
       exceptPostId: string
       tz: string
+      /** The posts asked to move, with their dates from before. */
+      moves: readonly PieceMember[]
     }
   >({
     mutationFn: ({ pieceId, days, exceptPostId, tz }) =>
       shiftPiece(pieceId, { days, except_post_id: exceptPostId, tz }),
     meta: { errorTitle: t('calendar.move.failed') },
-    onSuccess: (result) => {
+    onSuccess: (result, { days, moves }) => {
       for (const id of result.moved) {
+        // An edit the editor holds unsaved would put the old date back with
+        // its next autosave; it takes the new one, as after a drag (review
+        // on #375). The server added the days in the same zone.
+        const from = moves.find((m) => m.post_id === id)?.scheduled_at
+        if (from) {
+          carryOntoOpenEdit(
+            id,
+            { scheduled_at: from },
+            { scheduled_at: landing(from, days).toISOString() },
+          )
+        }
         void qc.invalidateQueries({ queryKey: postKey(id) })
       }
     },

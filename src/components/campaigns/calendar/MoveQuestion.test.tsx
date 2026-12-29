@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { moveQuestionFor } from '@/lib/pieceMove'
+import { registerOpenPostEdit } from '@/lib/openPostEdits'
 import { useCalendarMoveStore } from '@/stores/calendarMoveStore'
 import { useToastStore } from '@/stores/toastStore'
 import type { PieceMember, Post, PostStatus } from '@/types/posts'
@@ -32,7 +33,10 @@ vi.mock('@/services/api/posts', async (original) => ({
 }))
 
 afterEach(() => {
-  act(() => useCalendarMoveStore.getState().dismiss())
+  act(() => {
+    useCalendarMoveStore.getState().dismiss()
+    useCalendarMoveStore.getState().setDrawn(0)
+  })
   useToastStore.setState({ toasts: [] })
   shiftPiece.mockReset()
 })
@@ -69,7 +73,7 @@ function setup() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={qc}>
-      <MoveQuestionSlot onScreen={() => true} />
+      <MoveQuestionSlot />
     </QueryClientProvider>,
   )
 }
@@ -79,6 +83,8 @@ const toasts = () => useToastStore.getState().toasts.map((t) => t.title)
 describe('the move bar', () => {
   it('asks how far, and says the lines show where they would land', () => {
     setup()
+    // The grid draws two of them.
+    act(() => useCalendarMoveStore.getState().setDrawn(2))
     ask([member('fb', 'draft'), member('x', 'failed', 17)])
     expect(
       screen.getByText(
@@ -91,6 +97,14 @@ describe('the move bar', () => {
     expect(
       screen.getByRole('button', { name: 'Move all 2' }),
     ).toBeInTheDocument()
+  })
+
+  it('promises no dashed lines the grid does not draw', () => {
+    // Review on #375: a busy month cell shows its density instead.
+    setup()
+    ask([member('x', 'draft')])
+    expect(screen.getByText('Each keeps its time.')).toBeInTheDocument()
+    expect(screen.queryByText(/dashed lines/)).toBeNull()
   })
 
   it('says which way when the original went back', () => {
@@ -130,6 +144,41 @@ describe('the move bar', () => {
     })
     // A teammate scheduled X meanwhile: the server's answer is the truth.
     expect(toasts()).toContain('Moved 1 adaptation · 1 already scheduled')
+  })
+})
+
+describe('a move under way', () => {
+  it('leaves a question asked meanwhile open', async () => {
+    // Review on #375: a drag made while the request ran asks again.
+    let answer!: (r: unknown) => void
+    shiftPiece.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    setup()
+    ask([member('x', 'draft')])
+    fireEvent.click(screen.getByRole('button', { name: 'Move it too' }))
+    ask([member('fb', 'draft'), member('x', 'draft')])
+    const next = useCalendarMoveStore.getState().question
+    await act(async () => answer({ moved: ['x'], skipped: [] }))
+    expect(useCalendarMoveStore.getState().question).toBe(next)
+  })
+})
+
+describe('an open editor', () => {
+  it('takes the new date into an edit it holds unsaved', async () => {
+    // Review on #375: its next autosave would otherwise put the old one back.
+    shiftPiece.mockResolvedValue({ moved: ['x'], skipped: [] })
+    const carry = vi.fn(() => true)
+    const unregister = registerOpenPostEdit('x', carry)
+    setup()
+    ask([member('x', 'draft')])
+    fireEvent.click(screen.getByRole('button', { name: 'Move it too' }))
+    await waitFor(() => expect(carry).toHaveBeenCalled())
+    const old = new Date(2026, 11, 16, 10)
+    const moved = new Date(2026, 11, 17, 10)
+    expect(carry).toHaveBeenCalledWith(
+      { scheduled_at: old.toISOString() },
+      { scheduled_at: moved.toISOString() },
+    )
+    unregister()
   })
 })
 
