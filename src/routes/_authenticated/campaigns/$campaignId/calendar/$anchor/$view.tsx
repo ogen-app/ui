@@ -9,7 +9,6 @@ import {
   addDays,
   addMonths,
   calendarRange,
-  dayOnScreen,
   formatAnchor,
   parseAnchor,
   postsInRange,
@@ -205,10 +204,6 @@ function CalendarView() {
   )
   // The move question's bar (CON-638) takes the selection bar's slot while
   // it is open; the ticks come back with the selection bar when it closes.
-  const isDayOnScreen = useMemo(
-    () => dayOnScreen(range, hiddenDays),
-    [range, hiddenDays],
-  )
   const askingInBar = useCalendarMoveStore(
     (s) => s.question !== null && s.question.plan.stays.length === 0,
   )
@@ -379,7 +374,7 @@ function CalendarView() {
                 />
               )}
             </CalendarSelectionContext.Provider>
-            <MoveQuestionSlot onScreen={isDayOnScreen} />
+            <MoveQuestionSlot />
             {selectedPosts.length > 0 && !askingInBar && (
               <CalendarSelectionBar
                 posts={selectedPosts}

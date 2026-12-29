@@ -16,15 +16,24 @@ type CalendarMoveState = {
   question: MoveQuestion | null
   /** The shift is under way; the previews stay until its rows arrive. */
   moving: boolean
+  /**
+   * How many landing previews the grid on screen actually draws — a busy
+   * month cell shows its density instead — so the bar only points at dashed
+   * lines that are there.
+   */
+  drawn: number
   ask: (question: MoveQuestion) => void
   dismiss: () => void
   setMoving: (moving: boolean) => void
+  setDrawn: (drawn: number) => void
 }
 
 export const useCalendarMoveStore = create<CalendarMoveState>((set) => ({
   question: null,
   moving: false,
+  drawn: 0,
   ask: (question) => set({ question, moving: false }),
   dismiss: () => set({ question: null, moving: false }),
   setMoving: (moving) => set({ moving }),
+  setDrawn: (drawn) => set((s) => (s.drawn === drawn ? {} : { drawn })),
 }))
