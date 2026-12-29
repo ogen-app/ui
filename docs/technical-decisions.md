@@ -309,6 +309,57 @@ list's. The hover card opens for the pointer only and never during a drag.
 `SlimLine`, `FoldedLine`, `MessageFooter`, `PostHoverCard`, `PiecePeek`,
 `stores/calendarPeekStore`, `lib/postCache.ts` (`withPieceOf`).
 
+## A posts list folds a message into one row, on the client {#posts-list-folding}
+
+**Decision.** Both posts lists draw an original and its adaptations — as many
+as the list holds — as **one row** until it is opened (CON-640). `foldPosts`
+(`lib/postFold`) runs over the rows the list endpoint returned: a message with
+two or more of them becomes a row that is its **lead's** post plus a `fold` —
+the original if loaded, else the first loaded member in the server's order —
+placed where the lead stood. Every column reads the lead's own fields, so
+sorting and grouping place the row by its original and nothing in the sort
+knows about folding. A message with one post loaded stays that post's row,
+with a platform stack after its title.
+
+**Why on the client, and why nothing is fetched on open.** The list endpoint
+answers unpaged, and every post carries its whole message as `piece` whatever
+the filter. So the only posts of a message a list can lack are the ones the
+filter left out, and `piece.size` already says how many: the row reads
+"3 of 5" and, opened, ends in "2 more not shown by this filter". Fetching them
+would draw rows the filter just excluded.
+
+**`VirtualTable` learned children, generically.** `data` holds the top-level
+rows only; an open row (`expanded`, keyed by `rowIdOf` — `fold:<pieceId>`)
+is followed in the body by `subRowsOf`'s rows, drawn with the same cells
+(`cellContent`) in their own order, unsorted and ungrouped, and a
+non-interactive `subRowsFootOf` line that the list keys skip. A group head
+counts `weightOf` — posts, not rows. The open set lives in `PostsTable`'s
+memory and resets with the filter or the switch.
+
+**Counting stays in posts.** The header box, `x`, the selection line and the
+assistant all count posts; a folded row's box ticks or clears its loaded
+members and shows partial state. The line adds rows only when folding folded
+something: "24 posts · 17 rows", or "8 of 24 · 5 rows" filtered.
+
+**The switch is a preference, stored like the sort.** "Adaptations under
+their original" is `postsTableFold.<userId>` in `/api/settings`, `"off"` or
+`"on"`, and nothing stored means on (`usePostsTableFold`). It shows only where
+the unfiltered read has a post in a message; the Adaptations filter clause
+rides the address like every other clause.
+
+**Unlink is serial within a message.** `POST /api/posts/:id/piece/detach`
+hands an original's role to the earliest remaining post and dissolves a
+message left with one post, so two detaches of one message at once race.
+`unlinkRuns` runs each message's posts one after another — adaptations first,
+so an original hands over once, to a post that stays — and the messages side
+by side. A 404 `not_in_piece` is a post already out (its message dissolved
+under an earlier detach) and counts as done.
+
+**Where.** `lib/postFold.ts`, `components/tables/bodyItems.ts`,
+`VirtualTable`, `components/tables/postsTable/` (`foldCells`, `foldText`),
+`hooks/usePostsTableFold.ts`, `lib/bulkPostEdits.ts` (`planUnlink`,
+`unlinkRuns`), `hooks/useBulkPostActions.ts`.
+
 ## Personal preferences namespace themselves into the tenant settings table {#user-scoped-settings}
 
 **Decision.** Calendar preferences (first day of week, hidden days, which rows
