@@ -8,9 +8,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   refreshAfterDelete,
   useDeletePost,
+  useDetachPost,
   useUpdatePost,
 } from '@/hooks/usePosts'
-import type { BulkPlan } from '@/lib/bulkPostEdits'
+import { postKey } from '@/hooks/usePost'
+import { unlinkRuns, type BulkPlan } from '@/lib/bulkPostEdits'
 import { invalidateCampaignPosts } from '@/lib/postCache'
 import { postToPayload } from '@/services/api/posts'
 import type { Post } from '@/types/posts'
@@ -36,6 +38,7 @@ export function useBulkPostActions(
   const { mutateAsync: deleteOne } = useDeletePost(campaignId, {
     partOfSweep: true,
   })
+  const { mutateAsync: detach } = useDetachPost()
   const { mutateAsync: updatePost, isPending: applying } = useUpdatePost(
     campaignId,
     { partOfSweep: true },
@@ -90,11 +93,36 @@ export function useBulkPostActions(
     [deleteOne, setSelectedIds, sweep, qc, campaignId],
   )
 
+  // Unlink (CON-640): one detach at a time within a message, the messages side
+  // by side (`unlinkRuns`). A refused detach stops nothing after it — each
+  // post's answer is its own. The ticks stay, as after any edit.
+  const unlinkPosts = useCallback(
+    (targets: Post[]) =>
+      sweep(async () => {
+        let failed = 0
+        await Promise.all(
+          unlinkRuns(targets).map(async (run) => {
+            for (const post of run)
+              await detach(post.id).catch(() => {
+                failed += 1
+              })
+          }),
+        )
+        invalidateCampaignPosts(qc, campaignId)
+        // The editor's copy carries the message too.
+        for (const post of targets)
+          void qc.invalidateQueries({ queryKey: postKey(post.id), exact: true })
+        return failed
+      }),
+    [detach, sweep, qc, campaignId],
+  )
+
   // A delete sweep in flight must hold the bar just like an update sweep, or
   // a second action can race the first.
   return {
     applyPlan,
     deletePosts,
+    unlinkPosts,
     busy: sweeps > 0 || applying || deleting,
     deletePost,
   }

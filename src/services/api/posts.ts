@@ -69,6 +69,18 @@ export function getPostPiece(postId: string): Promise<PieceDetail> {
 }
 
 /**
+ * Takes a post out of its message (`POST /api/posts/:id/piece/detach`,
+ * CON-633); it stays a post on its own. An original hands its role to the
+ * earliest post left, and a message left with one post dissolves — so a
+ * second post of the same message may answer 404 `not_in_piece`.
+ */
+export function detachPost(postId: string): Promise<void> {
+  return apiVoid(`${BASE}/${postId}/piece/detach`, 'Unable to unlink post', {
+    method: 'POST',
+  })
+}
+
+/**
  * What `content` would publish as on `platformId`, without saving it
  * (CON-284 R2).
  *

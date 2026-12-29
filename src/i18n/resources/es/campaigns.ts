@@ -84,6 +84,10 @@ export const campaigns: Translation['campaigns'] = {
     unschedule: 'Desprogramar',
     delete: 'Eliminar',
     clear: 'Borrar selección',
+    unlink: 'Desvincular',
+    unlinkFailed: 'No se pudo desvincular la publicación',
+    unlinked_one: '{{formatted}} publicación desvinculada',
+    unlinked_other: '{{formatted}} publicaciones desvinculadas',
     deleted_one: '{{formatted}} publicación eliminada',
     deleted_other: '{{formatted}} publicaciones eliminadas',
     updated_one: '{{formatted}} publicación actualizada',
@@ -112,6 +116,14 @@ export const campaigns: Translation['campaigns'] = {
         title: 'Desprogramar publicaciones',
         body: 'Se borran la fecha y la hora de publicación. Las publicaciones quedan como borradores y no salen hasta que se vuelvan a programar.',
       },
+      unlink: {
+        title_one: '¿Desvincular esta publicación?',
+        title_other: '¿Desvincular {{formatted}} publicaciones?',
+        body_one:
+          'Queda como publicación independiente; no cambia nada en ella.',
+        body_other:
+          'Cada una queda como publicación independiente; no cambia nada en ellas.',
+      },
       delete: {
         title: 'Eliminar publicaciones',
         body: 'Estas publicaciones se eliminan de Ogen de forma permanente. Esta acción no se puede deshacer.',
@@ -125,6 +137,16 @@ export const campaigns: Translation['campaigns'] = {
       noneUnscheduled: 'No se desprogramará ninguna publicación.',
       deleted_one: 'Se eliminará {{formatted}} publicación.',
       deleted_other: 'Se eliminarán {{formatted}} publicaciones.',
+      unlinked_one: 'Se desvinculará {{formatted}} publicación.',
+      unlinked_other: 'Se desvincularán {{formatted}} publicaciones.',
+      unlinkNotLinked_one:
+        'Sin cambios: {{formatted}} no es original ni adaptación.',
+      unlinkNotLinked_other:
+        'Sin cambios: {{formatted}} no son originales ni adaptaciones.',
+      originalHandOver:
+        'Si se desvincula un original, su adaptación más temprana pasa a ser el original.',
+      deleteHandOver:
+        'Al eliminar un original, su adaptación más temprana pasa a ser el original.',
       leftAlone: 'Se quedan como están: {{reasons}}.',
       deleteBlocked_one:
         'Se queda como está {{formatted}} programada o publicada, que hay que cancelar antes.',

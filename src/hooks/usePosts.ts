@@ -11,7 +11,9 @@ import {
   clonePost,
   createPost,
   deletePost,
+  detachPost,
   getPostPiece,
+  NOT_IN_PIECE,
   listCampaignPosts,
   listPosts,
   updatePost,
@@ -44,6 +46,7 @@ import { selectStreamedPosts, useAssistantStore } from '@/stores/assistantStore'
 import { toast } from '@/stores/toastStore'
 import type { StreamedPost } from '@/types/assistant'
 import type { PieceDetail, Post, PostPayload } from '@/types/posts'
+import { ApiError } from '@/services/api/errors'
 
 /**
  * How a post list keeps its covers drawable. Each row's `cover_url` is a
@@ -466,6 +469,29 @@ export function useUpdatePost(
       if (partOfSweep) return
       invalidateCampaignPosts(qc, campaignId ?? payload.campaign_id)
     },
+  })
+}
+
+/**
+ * Takes one post out of its message (CON-640), as one of an Unlink sweep: the
+ * sweep refreshes the lists once its last detach is in. A post already out
+ * of one — its message dissolved under an earlier detach, or someone else's —
+ * is done, not refused.
+ */
+export function useDetachPost() {
+  const { t } = useTranslation()
+  return useMutation({
+    meta: { errorTitle: t('campaigns.bulk.unlinkFailed') },
+    mutationFn: (id: string) =>
+      detachPost(id).catch((err: unknown) => {
+        if (
+          err instanceof ApiError &&
+          err.status === 404 &&
+          err.code === NOT_IN_PIECE
+        )
+          return
+        throw err
+      }),
   })
 }
 

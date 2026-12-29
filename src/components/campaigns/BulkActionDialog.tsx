@@ -9,18 +9,20 @@ import { Label } from '@/components/ui/label'
 import { ModalContainer } from '@/components/ui/modal'
 import {
   describeSkipped,
+  handsOverOriginal,
   planClearDate,
   planDelete,
   planSetDate,
   planSetTime,
+  planUnlink,
   type BulkPlan,
 } from '@/lib/bulkPostEdits'
 import { counted } from '@/lib/intl'
 import { getLocalTimezoneLabel } from '@/lib/postSchedule'
 import type { Post } from '@/types/posts'
 
-/** The four things a selection can be put through. */
-export type BulkAction = 'date' | 'time' | 'unschedule' | 'delete'
+/** What a selection can be put through. */
+export type BulkAction = 'date' | 'time' | 'unschedule' | 'unlink' | 'delete'
 
 type Props = {
   /** `null` closes the dialog. */
@@ -29,6 +31,7 @@ type Props = {
   onClose: () => void
   onApply: (plan: BulkPlan) => void
   onDelete: (posts: Post[]) => void
+  onUnlink: (posts: Post[]) => void
   busy?: boolean
 }
 
@@ -65,6 +68,7 @@ export function BulkActionDialog({
   onClose,
   onApply,
   onDelete,
+  onUnlink,
   busy,
 }: Props) {
   const { t } = useTranslation()
@@ -164,6 +168,39 @@ export function BulkActionDialog({
           </>
         )
       }
+      case 'unlink': {
+        const { linked, notLinked, original } = planUnlink(posts)
+        return (
+          <>
+            <p className="text-sm text-secondary-foreground">
+              {t('campaigns.bulk.dialog.unlink.body', counted(linked.length))}
+            </p>
+            <Summary
+              text={[
+                t('campaigns.bulk.dialog.unlinked', counted(linked.length)),
+                notLinked > 0 &&
+                  t(
+                    'campaigns.bulk.dialog.unlinkNotLinked',
+                    counted(notLinked),
+                  ),
+                original && t('campaigns.bulk.dialog.originalHandOver'),
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            />
+            <Actions
+              confirmLabel={t('campaigns.bulk.unlink')}
+              disabled={linked.length === 0}
+              busy={busy}
+              onCancel={close}
+              onConfirm={() => {
+                onUnlink(linked)
+                close()
+              }}
+            />
+          </>
+        )
+      }
       case 'delete': {
         const { deletable, blocked } = planDelete(posts)
         return (
@@ -176,6 +213,8 @@ export function BulkActionDialog({
                 t('campaigns.bulk.dialog.deleted', counted(deletable.length)),
                 blocked > 0 &&
                   t('campaigns.bulk.dialog.deleteBlocked', counted(blocked)),
+                handsOverOriginal(deletable) &&
+                  t('campaigns.bulk.dialog.deleteHandOver'),
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -201,7 +240,14 @@ export function BulkActionDialog({
     <ModalContainer
       isOpen
       onClose={busy ? () => {} : close}
-      title={t(`campaigns.bulk.dialog.${action}.title`)}
+      title={
+        action === 'unlink'
+          ? t(
+              'campaigns.bulk.dialog.unlink.title',
+              counted(planUnlink(posts).linked.length),
+            )
+          : t(`campaigns.bulk.dialog.${action}.title`)
+      }
       size="small"
       closeOnBackdropClick={!busy}
       closeOnEscape={!busy}

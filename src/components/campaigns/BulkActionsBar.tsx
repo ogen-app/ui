@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TrashIcon } from '@phosphor-icons/react'
+import { LinkBreakIcon, TrashIcon } from '@phosphor-icons/react'
 
 import { Button } from '@/components/ui/button'
 import { SelectionLine } from '@/components/page-primitives/SelectionLine'
@@ -19,6 +19,8 @@ type Props = {
   onApply: (plan: BulkPlan) => Promise<number>
   /** Resolves with the number of deletions that failed. */
   onDelete: (posts: Post[]) => Promise<number>
+  /** Resolves with the number of posts that couldn't be unlinked (CON-640). */
+  onUnlink: (posts: Post[]) => Promise<number>
   busy?: boolean
   /**
    * Every post the filter matches is ticked (CON-482): the line says so, as
@@ -30,7 +32,7 @@ type Props = {
 /**
  * A campaign's ticked posts, in the line the filter stood in on the posts
  * list (`SelectionLine`, the Ideas and Assets head): how many, the way out,
- * and the four things that can be done to them — each a button of its own
+ * and what can be done to them — each a button of its own
  * rather than a menu of menus, the way the other lists offer theirs. Delete
  * is ghost like the rest and red in its icon; the dialog behind every one of
  * them says what will happen before it does.
@@ -40,6 +42,7 @@ export function PostSelectionLine({
   onClear,
   onApply,
   onDelete,
+  onUnlink,
   busy = false,
   allMatching = false,
 }: Props) {
@@ -64,6 +67,14 @@ export function PostSelectionLine({
     })
   }
 
+  const unlinkPosts = (targets: Post[]) => {
+    void onUnlink(targets).then((failed) => {
+      const unlinked = targets.length - failed
+      if (unlinked > 0)
+        toast.success(t('campaigns.bulk.unlinked', counted(unlinked)))
+    })
+  }
+
   const act = (id: BulkAction, label: string) => (
     <Button
       variant="ghost"
@@ -71,6 +82,7 @@ export function PostSelectionLine({
       disabled={busy}
       onClick={() => setAction(id)}
     >
+      {id === 'unlink' && <LinkBreakIcon />}
       {id === 'delete' && <TrashIcon className="text-destructive" />}
       <span>{label}</span>
     </Button>
@@ -93,6 +105,9 @@ export function PostSelectionLine({
         {act('date', t('campaigns.bulk.changeDate'))}
         {act('time', t('campaigns.bulk.changeTime'))}
         {act('unschedule', t('campaigns.bulk.unschedule'))}
+        {/* Only where some ticked post is an original or an adaptation. */}
+        {posts.some((p) => p.piece) &&
+          act('unlink', t('campaigns.bulk.unlink'))}
         {act('delete', t('campaigns.bulk.delete'))}
       </SelectionLine>
 
@@ -102,6 +117,7 @@ export function PostSelectionLine({
         onClose={() => setAction(null)}
         onApply={applyPlan}
         onDelete={deletePosts}
+        onUnlink={unlinkPosts}
         busy={busy}
       />
     </>

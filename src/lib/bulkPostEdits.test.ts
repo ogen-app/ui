@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { i18next } from '@/i18n'
-import type { Post, PostStatus } from '@/types/posts'
+import type { PieceSummary, Post, PostStatus } from '@/types/posts'
 import { toLocalParts } from './postSchedule.ts'
 import {
   describeResult,
+  handsOverOriginal,
   planClearDate,
   planDelete,
   planSetDate,
   planSetTime,
+  planUnlink,
+  unlinkRuns,
 } from './bulkPostEdits.ts'
 
 function post(
@@ -180,5 +183,54 @@ describe('describeResult', () => {
 
   it('says nothing about skips when there were none', () => {
     expect(describeResult(i18next.t, 1, [])).toBe('1 post updated')
+  })
+})
+
+describe('Unlink (CON-640)', () => {
+  /** `id` in message `pieceId`, whose posts are `members`, the first the original. */
+  function linked(id: string, pieceId: string, members: string[]): Post {
+    const piece: PieceSummary = {
+      id: pieceId,
+      original_post_id: members[0],
+      is_original: id === members[0],
+      size: members.length,
+      ready: 0,
+      members: members.map((m) => ({
+        post_id: m,
+        platform_id: 'p1',
+        social_account_id: '',
+        post_type: 'text-post',
+        status: 'draft',
+        scheduled_at: null,
+      })),
+    }
+    return { ...post(id, 'draft', null), piece }
+  }
+  const A = ['a0', 'a1', 'a2']
+  const a0 = linked('a0', 'A', A)
+  const a1 = linked('a1', 'A', A)
+  const a2 = linked('a2', 'A', A)
+  const b1 = linked('b1', 'B', ['b0', 'b1'])
+  const plain = post('p', 'draft', null)
+
+  it('reaches the posts in a message, and says what it leaves alone', () => {
+    expect(planUnlink([a1, plain])).toEqual({
+      linked: [a1],
+      notLinked: 1,
+      original: false,
+    })
+    expect(planUnlink([a0]).original).toBe(true)
+  })
+
+  it('runs each message on its own, its adaptations before its original', () => {
+    expect(
+      unlinkRuns([a0, plain, b1, a2, a1]).map((run) => run.map((p) => p.id)),
+    ).toEqual([['a2', 'a1', 'a0'], ['b1']])
+  })
+
+  it('warns of a hand-over only when the original leaves posts behind', () => {
+    expect(handsOverOriginal([a0])).toBe(true)
+    expect(handsOverOriginal([a0, a1, a2])).toBe(false)
+    expect(handsOverOriginal([a1, plain])).toBe(false)
   })
 })

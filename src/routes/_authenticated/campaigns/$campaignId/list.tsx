@@ -112,10 +112,8 @@ function CampaignListView() {
   // claims about how many posts there are, and a paused read is not an answer.
   const isLoading = awaiting(postsQuery)
   // `mutateAsync` is stable, so the columns aren't rebuilt on every render.
-  const { applyPlan, deletePosts, busy, deletePost } = useBulkPostActions(
-    campaignId,
-    setSelectedIds,
-  )
+  const { applyPlan, deletePosts, unlinkPosts, busy, deletePost } =
+    useBulkPostActions(campaignId, setSelectedIds)
   // The single-row delete: fire-and-forget on purpose, and caught because the
   // mutation rethrows after its own error toast.
   const handleDelete = useCallback(
@@ -253,6 +251,7 @@ function CampaignListView() {
               onClear={clearSelection}
               onApply={applyPlan}
               onDelete={deletePosts}
+              onUnlink={unlinkPosts}
               busy={busy}
             />
           ) : (
