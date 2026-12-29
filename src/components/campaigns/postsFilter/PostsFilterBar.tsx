@@ -14,7 +14,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { NoMatches } from '@/components/smartFilter/NoMatches'
 import { viewerTimeZone } from '@/lib/assetFilter'
-import { formatNumber } from '@/lib/intl'
+import { counted, formatNumber } from '@/lib/intl'
+import { cn } from '@/lib'
+import { Switch } from '@/components/ui/switch'
 import {
   filteredCampaignPostsKey,
   filteredWorkspacePostsKey,
@@ -71,6 +73,7 @@ export function PostsFilterBar({
   total,
   totalUnfiltered,
   originals,
+  rows,
   setByAssistant = false,
   showCount = true,
   end,
@@ -82,6 +85,11 @@ export function PostsFilterBar({
   totalUnfiltered: number
   /** Originals in the unfiltered list, for the Adaptations clause's hint. */
   originals?: number
+  /**
+   * The rows the table draws, when folding made them fewer than the posts
+   * (CON-640): the count goes on to say so, "8 of 24 · 5 rows".
+   */
+  rows?: number
   /** The assistant put this filter here (CON-482), and it hasn't changed. */
   setByAssistant?: boolean
   /**
@@ -89,7 +97,7 @@ export function PostsFilterBar({
    * is still answering, when the number would be the last filter's.
    */
   showCount?: boolean
-  /** At the line's end: the list's Group by. */
+  /** At the line's end: the list's Group by, and folding's switch. */
   end?: ReactNode
 }) {
   const { t, i18n } = useTranslation()
@@ -122,6 +130,10 @@ export function PostsFilterBar({
                   shown: formatNumber(total, {}, locale),
                   total: formatNumber(totalUnfiltered, {}, locale),
                 })}
+                {rows !== undefined &&
+                  t('postsTable.fold.rowsSuffix', {
+                    rows: t('postsTable.fold.rows', counted(rows, locale)),
+                  })}
               </span>
             )}
             {setByAssistant && (
@@ -183,6 +195,54 @@ export function PostsGroupMenu({
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/**
+ * Folding's switch (CON-640), after Group by in the line's voice: its label
+ * names it, and reads in full ink while it's on.
+ */
+export function PostsFoldSwitch({
+  folding,
+  onChange,
+}: {
+  folding: boolean
+  onChange: (next: boolean) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <label className={cn(LINE_CONTROL, 'gap-2 select-none')}>
+      <Switch checked={folding} onCheckedChange={onChange} />
+      <span className={cn(folding && 'text-foreground')}>
+        {t('postsTable.fold.switch')}
+      </span>
+    </label>
+  )
+}
+
+/**
+ * At an unfiltered line's end, once folding made fewer rows than posts:
+ * "24 posts · 17 rows", so folding never hides how many posts there are.
+ */
+export function PostsFoldCount({
+  posts,
+  rows,
+}: {
+  posts: number
+  rows: number
+}) {
+  const { t, i18n } = useTranslation()
+  const locale = i18n.language
+  return (
+    <span
+      aria-live="polite"
+      className="text-control tabular-nums text-secondary-foreground"
+    >
+      {t('postsTable.fold.count', {
+        posts: t('postsTable.fold.posts', counted(posts, locale)),
+        rows: t('postsTable.fold.rows', counted(rows, locale)),
+      })}
+    </span>
   )
 }
 

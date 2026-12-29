@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { PostsEmptyState } from '@/components/campaigns/PostsEmptyState'
 import {
   PostsFilterBar,
+  PostsFoldCount,
+  PostsFoldSwitch,
   PostsGroupMenu,
   PostsNoMatches,
 } from '@/components/campaigns/postsFilter/PostsFilterBar'
@@ -14,8 +16,10 @@ import { campaignsQuery } from '@/hooks/useCampaigns'
 import { useDeletePost, useWorkspacePosts } from '@/hooks/usePosts'
 import { usePostWarnings } from '@/hooks/usePostWarnings'
 import { usePostsTableSort } from '@/hooks/usePostsTableSort'
+import { usePostsFoldLine, usePostsTableFold } from '@/hooks/usePostsTableFold'
 import { viewerTimeZone } from '@/lib/assetFilter'
 import { awaiting } from '@/lib/fetched'
+import { listFilter } from '@/lib/viewContext'
 import {
   isPostFilterActive,
   parseCampaignPostListSearch,
@@ -114,6 +118,9 @@ function WorkspacePostsView() {
   const rows = posts ?? NO_POSTS
   // The same stored order every campaign's list reads (CON-170).
   const { sorting, setSorting, isPending: sortPending } = usePostsTableSort()
+  // And the same folding (CON-640).
+  const { folding, setFolding, isPending: foldPending } = usePostsTableFold()
+  const foldLine = usePostsFoldLine(allPosts.data, rows, folding)
 
   const { mutateAsync: deletePost } = useDeletePost(null)
   // Fire-and-forget, caught because the mutation rethrows after its toast.
@@ -153,12 +160,22 @@ function WorkspacePostsView() {
             total={rows.length}
             totalUnfiltered={allPosts.data?.length ?? rows.length}
             showCount={filtered && !isLoading}
+            originals={foldLine.originals}
+            rows={foldLine.rows}
             end={
-              <PostsGroupMenu
-                grouping={grouping}
-                onChange={onGroupingChange}
-                scoped={false}
-              />
+              <div className="flex items-center gap-4">
+                <PostsGroupMenu
+                  grouping={grouping}
+                  onChange={onGroupingChange}
+                  scoped={false}
+                />
+                {foldLine.offered && (
+                  <PostsFoldSwitch folding={folding} onChange={setFolding} />
+                )}
+                {!filtered && foldLine.rows !== undefined && (
+                  <PostsFoldCount posts={rows.length} rows={foldLine.rows} />
+                )}
+              </div>
             }
           />
         </div>
@@ -188,10 +205,12 @@ function WorkspacePostsView() {
             onDelete={handleDelete}
             onShowWarnings={showWarnings}
             warningsOpenFor={warningsFor}
-            loading={isLoading || sortPending}
+            loading={isLoading || sortPending || foldPending}
             sorting={sorting}
             onSortingChange={setSorting}
             grouping={grouping}
+            folding={folding}
+            foldScope={listFilter(params)}
           />
         </div>
       )}
