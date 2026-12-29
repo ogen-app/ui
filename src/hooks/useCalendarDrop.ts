@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Post } from '@/types/posts'
 import { useUpdatePost } from '@/hooks/usePosts'
 import { postToPayload } from '@/services/api/posts'
@@ -6,6 +7,10 @@ import { canEditScheduledAt } from '@/lib/postStatusMachine'
 import { DEFAULT_HOUR } from '@/lib/postSchedule'
 import { isSameDay } from '@/components/campaigns/calendar/date'
 import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
+import { useCalendarMoveStore } from '@/stores/calendarMoveStore'
+import { toast } from '@/stores/toastStore'
+import { describeSkipped } from '@/lib/bulkPostEdits'
+import { moveQuestionFor, skippedByReason } from '@/lib/pieceMove'
 
 /**
  * Dragging a post onto a day, shared by the week columns and the month cells.
@@ -21,12 +26,19 @@ import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
  * than the one the grid is drawn for — see `useUpdatePost`, which reads it off
  * the payload. Nothing else here changes: a post is dragged by the same handle
  * onto the same kind of lane, and lands on the day it was dropped on.
+ *
+ * An original with adaptations moves at once like any post, and only once
+ * its save has succeeded does the calendar ask whether the rest should move
+ * by the same days (CON-638, `calendarMoveStore`). When every dated
+ * adaptation's date is locked there is nothing to ask: a toast says so.
  */
 export function useCalendarDrop(campaignId: string | null, posts: Post[]) {
   /** Key of the lane the pointer is currently over, for the drop highlight. */
   const [dragOverKey, setDragOverKey] = useState<string | null>(null)
   const { mutate: updatePost } = useUpdatePost(campaignId)
   const setDragging = useCalendarPeekStore((s) => s.setDragging)
+  const ask = useCalendarMoveStore((s) => s.ask)
+  const { t } = useTranslation()
 
   const applyDrop = useCallback(
     (post: Post, targetDay: Date) => {
@@ -43,12 +55,33 @@ export function useCalendarDrop(campaignId: string | null, posts: Post[]) {
         orig ? orig.getMinutes() : 0,
         orig ? orig.getSeconds() : 0,
       )
-      updatePost({
-        id: post.id,
-        payload: { ...postToPayload(post), scheduled_at: next.toISOString() },
-      })
+      // Read off the row as it was dropped: its summary still has every
+      // adaptation's date from before the move.
+      const question = moveQuestionFor(post, orig, next)
+      updatePost(
+        {
+          id: post.id,
+          payload: { ...postToPayload(post), scheduled_at: next.toISOString() },
+        },
+        {
+          // Never on a refusal: the rollback and its toast are the answer.
+          onSuccess: () => {
+            if (!question) return
+            if (question.plan.moves.length > 0) {
+              ask(question)
+              return
+            }
+            toast.info(t('calendar.move.allStay'), {
+              description: describeSkipped(
+                t,
+                skippedByReason(question.plan.stays),
+              ),
+            })
+          },
+        },
+      )
     },
-    [updatePost],
+    [updatePost, ask, t],
   )
 
   const laneHandlers = useCallback(
