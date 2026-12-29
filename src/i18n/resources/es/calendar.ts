@@ -133,5 +133,38 @@ export const calendar: Translation['calendar'] = {
       loadFailed: 'No se han podido cargar estas publicaciones.',
     },
   },
+  move: {
+    ask_one: 'Movida al {{day}}. ¿Mover también su adaptación {{by}}?',
+    ask_other:
+      'Movida al {{day}}. ¿Mover también sus {{formatted}} adaptaciones {{by}}?',
+    later_one: 'un día después',
+    later_other: '{{formatted}} días después',
+    earlier_one: 'un día antes',
+    earlier_other: '{{formatted}} días antes',
+    keepsTime: 'Cada una conserva su hora.',
+    previewHint: 'Las líneas discontinuas muestran dónde quedarían.',
+    onlyThis: 'Solo esta publicación',
+    moveAll_one: 'Moverla también',
+    moveAll_other: 'Mover las {{formatted}}',
+    wouldLand: 'Quedaría aquí',
+    dialog: {
+      title: '¿Mover también las adaptaciones?',
+      body_one:
+        'Moviste el original de {{platform}} al {{day}}. {{formatted}} de sus adaptaciones no se puede mover y se queda donde está.',
+      body_other:
+        'Moviste el original de {{platform}} al {{day}}. {{formatted}} de sus adaptaciones no se pueden mover y se quedan donde están.',
+      stays: 'Se queda',
+      autoPublishNote:
+        'Las publicaciones automáticas conservan su hora hasta que las desprogrames.',
+      onlyOriginal: 'Solo el original',
+      move_one: 'Mover {{formatted}} adaptación',
+      move_other: 'Mover {{formatted}} adaptaciones',
+      rowLabel: '{{platform}}, {{when}}, {{status}}, {{outcome}}',
+    },
+    moved_one: '{{formatted}} adaptación movida',
+    moved_other: '{{formatted}} adaptaciones movidas',
+    allStay: 'Sus adaptaciones se quedan donde están',
+    failed: 'No se pudieron mover las adaptaciones',
+  },
   saveFailed: 'No se han podido guardar tus preferencias del calendario',
 }

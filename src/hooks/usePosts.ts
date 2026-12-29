@@ -12,6 +12,7 @@ import {
   createPost,
   deletePost,
   getPostPiece,
+  shiftPiece,
   listCampaignPosts,
   listPosts,
   updatePost,
@@ -43,7 +44,7 @@ import {
 import { selectStreamedPosts, useAssistantStore } from '@/stores/assistantStore'
 import { toast } from '@/stores/toastStore'
 import type { StreamedPost } from '@/types/assistant'
-import type { PieceDetail, Post, PostPayload } from '@/types/posts'
+import type { PieceDetail, Post, PostPayload, ShiftResult } from '@/types/posts'
 
 /**
  * How a post list keeps its covers drawable. Each row's `cover_url` is a
@@ -466,6 +467,48 @@ export function useUpdatePost(
       if (partOfSweep) return
       invalidateCampaignPosts(qc, campaignId ?? payload.campaign_id)
     },
+  })
+}
+
+/**
+ * Moves the rest of a message by the days its original was just dragged
+ * (CON-638), through the server's one-request shift. Not optimistic: the
+ * server decides who moves (`moved` / `skipped`), so the caller words its
+ * toast from the answer. Every list and each moved post's editor copy are
+ * refreshed — an open editor would otherwise write the old date back — and
+ * so they are after a refusal, which means the message changed under us.
+ */
+export function useShiftPiece() {
+  const qc = useQueryClient()
+  const { t } = useTranslation()
+  return useMutation<
+    ShiftResult,
+    Error,
+    {
+      pieceId: string
+      campaignId: string
+      days: number
+      exceptPostId: string
+      tz: string
+    }
+  >({
+    mutationFn: ({ pieceId, days, exceptPostId, tz }) =>
+      shiftPiece(pieceId, { days, except_post_id: exceptPostId, tz }),
+    meta: { errorTitle: t('calendar.move.failed') },
+    onSuccess: (result) => {
+      for (const id of result.moved) {
+        void qc.invalidateQueries({ queryKey: postKey(id) })
+      }
+    },
+    // Awaited, unlike `invalidateCampaignPosts`: the caller keeps its "would
+    // land here" lines up until the rows that replace them have arrived, so
+    // nothing flickers between the two.
+    onSettled: (_result, _err, { campaignId }) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: campaignPostsKey(campaignId) }),
+        qc.invalidateQueries({ queryKey: CAMPAIGN_SUMMARIES_KEY }),
+        qc.invalidateQueries({ queryKey: WORKSPACE_POSTS_KEY }),
+      ]),
   })
 }
 

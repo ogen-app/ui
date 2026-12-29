@@ -4,6 +4,7 @@ import {
   getPostPiece,
   NOT_IN_PIECE,
   postToPayload,
+  shiftPiece,
   previewThread,
   removePostAsset,
   setPostBrand,
@@ -394,6 +395,27 @@ describe('getPostPiece', () => {
     await expect(getPostPiece('po2')).rejects.toMatchObject({
       status: 404,
       code: NOT_IN_PIECE,
+    })
+  })
+})
+
+describe('shiftPiece', () => {
+  it('moves the message by days, leaving out the post just moved', async () => {
+    const answer = {
+      moved: ['x'],
+      skipped: [{ post_id: 'fb', reason: 'published' }],
+    }
+    const fetchMock = stubFetch(jsonResponse(200, answer))
+    await expect(
+      shiftPiece('pc1', { days: 1, except_post_id: 'li', tz: 'Europe/Kyiv' }),
+    ).resolves.toEqual(answer)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/pieces/pc1/shift')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body)).toEqual({
+      days: 1,
+      except_post_id: 'li',
+      tz: 'Europe/Kyiv',
     })
   })
 })

@@ -1,5 +1,6 @@
 import type {
   PieceDetail,
+  ShiftResult,
   Post,
   PostAdvice,
   PostPayload,
@@ -51,6 +52,26 @@ export function listPosts(
 
 export function getPost(id: string): Promise<Post> {
   return apiJson<Post>(`${BASE}/${id}`, 'Unable to fetch post')
+}
+
+/**
+ * Moves every post of a message by `days` calendar days, each keeping its time
+ * of day in `tz` (`POST /api/pieces/:id/shift`, CON-633) — exactly when a
+ * single post's date change would move it: published and scheduled posts and
+ * undated ones stay, and are listed in `skipped`. One transaction.
+ * `exceptPostId` leaves out the post the caller has just moved itself.
+ * 404 `piece_not_found`, 422 `not_a_member`, 400 `invalid_days` (0 or past
+ * ±365).
+ */
+export function shiftPiece(
+  pieceId: string,
+  body: { days: number; except_post_id?: string; tz?: string },
+): Promise<ShiftResult> {
+  return apiJson<ShiftResult>(
+    `/api/pieces/${pieceId}/shift`,
+    'Unable to move the posts',
+    { method: 'POST', body },
+  )
 }
 
 /** 404 code of `getPostPiece` for a post that has left its message. */
