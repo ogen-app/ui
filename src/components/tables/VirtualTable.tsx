@@ -26,7 +26,12 @@ import {
 import { useVirtualizer } from '@tanstack/react-virtual'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib'
-import type { VirtualTableProps, ColumnConfig, TableGroup } from './types'
+import type { VirtualTableProps, ColumnConfig } from './types'
+import {
+  bodyItemKey,
+  bodyItems,
+  type BodyItem as SharedBodyItem,
+} from './bodyItems'
 import { calculateTotal } from './utils'
 import { useColumnWidths, useContainerWidth } from './hooks/useColumnWidths'
 import { Button } from '@/components/ui/button'
@@ -64,10 +69,11 @@ const features = tableFeatures({
 })
 type Features = typeof features
 
-/** What the body draws, in order: a group's head, or one of its rows. */
-type BodyItem<TData extends Record<string, unknown>> =
-  | { kind: 'group'; group: TableGroup; count: number; folded: boolean }
-  | { kind: 'row'; row: Row<Features, TData> }
+/** What the body draws, in order — see `bodyItems`. */
+type BodyItem<TData extends Record<string, unknown>> = SharedBodyItem<
+  TData,
+  Row<Features, TData>
+>
 
 function VirtualTableComponent<TData extends Record<string, unknown>>({
   data,
@@ -90,6 +96,11 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
   rowClassName,
   groupOf,
   listKeys,
+  rowIdOf,
+  subRowsOf,
+  subRowsFootOf,
+  expanded,
+  weightOf,
 }: VirtualTableProps<TData>) {
   const { t, i18n } = useTranslation()
   // Controlled when the caller passes `sorting`, otherwise the table owns it.
@@ -124,6 +135,48 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
       return columnConfigs.find((config) => config.id === columnId)
     },
     [columnConfigs],
+  )
+
+  /**
+   * One cell's content: the column's own `cell`, or the value as text. A row
+   * and an open row's child are drawn by the same function, so the two can't
+   * drift apart.
+   */
+  const cellContent = useCallback(
+    (config: ColumnConfig<TData>, value: unknown, original: TData) => {
+      const alignment = config.alignment || 'left'
+      const cellClass = cn(
+        alignment === 'right' ? 'text-right' : 'text-left',
+        config.cellClassName ?? '',
+      )
+
+      if (config.cell) {
+        return (
+          // The second hard-coded 34: every custom cell is wrapped here, so
+          // a table asking for a taller row got a correctly-sized row
+          // containing 34px cell boxes its content hung out of — the
+          // hairline drawn a third of the way up the row, and the cell's own
+          // box no longer the thing the eye reads as the row. Same fix as
+          // the wrapper: one number, read in both places.
+          <div
+            className={cn(
+              'border-b-2 border-background leading-7 relative',
+              cellClass,
+            )}
+            style={
+              measureRows
+                ? { height: '100%', minHeight: `${estimatedRowHeight}px` }
+                : { height: `${estimatedRowHeight}px` }
+            }
+          >
+            {config.cell(value, original)}
+          </div>
+        )
+      }
+
+      return <div className={cn('', cellClass)}>{String(value)}</div>
+    },
+    [estimatedRowHeight, measureRows],
   )
 
   // Create TanStack Table columns from configs
@@ -205,42 +258,14 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
           </Button>
         )
       },
-      cell: ({ row }: { row: Row<Features, TData> }) => {
-        const value = config.accessorKey
-          ? row.getValue(config.accessorKey as string)
-          : row.getValue(config.id)
-        const alignment = config.alignment || 'left'
-        const cellClass = cn(
-          alignment === 'right' ? 'text-right' : 'text-left',
-          config.cellClassName ?? '',
-        )
-
-        if (config.cell) {
-          return (
-            // The second hard-coded 34: every custom cell is wrapped here, so
-            // a table asking for a taller row got a correctly-sized row
-            // containing 34px cell boxes its content hung out of — the
-            // hairline drawn a third of the way up the row, and the cell's own
-            // box no longer the thing the eye reads as the row. Same fix as
-            // the wrapper: one number, read in both places.
-            <div
-              className={cn(
-                'border-b-2 border-background leading-7 relative',
-                cellClass,
-              )}
-              style={
-                measureRows
-                  ? { height: '100%', minHeight: `${estimatedRowHeight}px` }
-                  : { height: `${estimatedRowHeight}px` }
-              }
-            >
-              {config.cell(value, row.original)}
-            </div>
-          )
-        }
-
-        return <div className={cn('', cellClass)}>{String(value)}</div>
-      },
+      cell: ({ row }: { row: Row<Features, TData> }) =>
+        cellContent(
+          config,
+          config.accessorKey
+            ? row.getValue(config.accessorKey as string)
+            : row.getValue(config.id),
+          row.original,
+        ),
       footer: config.totals
         ? ({ table }) => {
             const allRows = table.getRowModel().rows.map((row) => row.original)
@@ -263,7 +288,7 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
           }
         : undefined,
     }))
-  }, [activeColumns, getColumnConfig, estimatedRowHeight, measureRows])
+  }, [activeColumns, getColumnConfig, cellContent])
 
   // Create TanStack Table instance
   const table = useTable({
@@ -275,6 +300,7 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
     // header only reports the click.
     manualSorting,
     state: { sorting },
+    ...(rowIdOf && { getRowId: (row: TData) => rowIdOf(row) }),
   })
 
   const { rows } = table.getRowModel()
@@ -282,36 +308,30 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
   // Grouped, the body is each group's head and then its rows, in the table's
   // sort; a folded group is its head alone. Ungrouped, it is the rows.
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
-  const items = useMemo<BodyItem<TData>[]>(() => {
-    if (!groupOf) return rows.map((row) => ({ kind: 'row', row }))
-    const groups = new Map<
-      string,
-      { group: TableGroup; rows: Row<Features, TData>[] }
-    >()
-    for (const row of rows) {
-      const group = groupOf(row.original)
-      const entry = groups.get(group.key) ?? { group, rows: [] }
-      entry.rows.push(row)
-      groups.set(group.key, entry)
-    }
-    const out: BodyItem<TData>[] = []
-    const ordered = [...groups.values()].sort(
-      (a, b) =>
-        a.group.rank - b.group.rank ||
-        a.group.label.localeCompare(b.group.label, i18n.language),
-    )
-    for (const { group, rows: inGroup } of ordered) {
-      const isFolded = folded.has(group.key)
-      out.push({
-        kind: 'group',
-        group,
-        count: inGroup.length,
-        folded: isFolded,
-      })
-      if (!isFolded) for (const row of inGroup) out.push({ kind: 'row', row })
-    }
-    return out
-  }, [rows, groupOf, folded, i18n.language])
+  const items = useMemo<BodyItem<TData>[]>(
+    () =>
+      bodyItems(rows, {
+        groupOf,
+        folded,
+        locale: i18n.language,
+        rowIdOf,
+        subRowsOf,
+        subRowsFootOf,
+        expanded,
+        weightOf,
+      }),
+    [
+      rows,
+      groupOf,
+      folded,
+      i18n.language,
+      rowIdOf,
+      subRowsOf,
+      subRowsFootOf,
+      expanded,
+      weightOf,
+    ],
+  )
   const toggleFold = useCallback(
     (key: string) =>
       setFolded((prev) => {
@@ -334,8 +354,7 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
   const getItemKey = useCallback(
     (index: number) => {
       const item = items[index]
-      if (!item) return index
-      return item.kind === 'group' ? `group:${item.group.key}` : item.row.id
+      return item ? bodyItemKey(item) : index
     },
     [items],
   )
@@ -667,10 +686,51 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
                     </div>
                   )
                 }
-                const { row } = item
+                if (item.kind === 'foot') {
+                  // Not a row: the keys pass it by, and nothing on it acts.
+                  return (
+                    <div
+                      key={virtualRow.key}
+                      data-index={virtualRow.index}
+                      className="absolute top-0 left-0 flex items-center border-b-2 border-background bg-table-row px-3 text-xs text-tertiary-foreground"
+                      style={{
+                        height: `${estimatedRowHeight}px`,
+                        transform: `translateY(${virtualRow.start}px)`,
+                        width: hasOverflow ? `${totalWidth}px` : '100%',
+                      }}
+                    >
+                      {item.node}
+                    </div>
+                  )
+                }
+                const original =
+                  item.kind === 'row' ? item.row.original : item.data
+                const cells =
+                  item.kind === 'row'
+                    ? item.row.getAllCells().map((cell) => ({
+                        id: cell.id,
+                        columnId: cell.column.id,
+                        node: flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        ),
+                      }))
+                    : table.getAllLeafColumns().map((column) => {
+                        const config = getColumnConfig(column.id)!
+                        const value = config.accessorFn
+                          ? config.accessorFn(item.data)
+                          : config.accessorKey
+                            ? item.data[config.accessorKey as keyof TData]
+                            : undefined
+                        return {
+                          id: `${item.key}_${column.id}`,
+                          columnId: column.id,
+                          node: cellContent(config, value, item.data),
+                        }
+                      })
                 return (
                   <div
-                    key={row.id}
+                    key={virtualRow.key}
                     // Measured rows report their own height; a fixed row's is
                     // the estimate, and `contain-strict` may size it.
                     ref={
@@ -684,7 +744,7 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
                       measureRows
                         ? 'contain-[layout_style_paint]'
                         : 'contain-strict',
-                      rowClassName?.(row.original),
+                      rowClassName?.(original),
                     )}
                     style={{
                       // Was hard-coded `h-[34px]`, which silently disagreed
@@ -700,8 +760,8 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
                       width: hasOverflow ? `${totalWidth}px` : '100%',
                     }}
                   >
-                    {row.getAllCells().map((cell) => {
-                      const columnConfig = getColumnConfig(cell.column.id)
+                    {cells.map((cell) => {
+                      const columnConfig = getColumnConfig(cell.columnId)
                       const isLeftSticky =
                         columnConfig?.isSticky &&
                         columnConfig?.stickyPosition === 'left'
@@ -709,10 +769,10 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
                         columnConfig?.isSticky &&
                         columnConfig?.stickyPosition === 'right'
                       const stickyLeftPosition = isLeftSticky
-                        ? getStickyLeftPosition(cell.column.id)
+                        ? getStickyLeftPosition(cell.columnId)
                         : 0
                       const stickyRightPosition = isRightSticky
-                        ? getStickyRightPosition(cell.column.id)
+                        ? getStickyRightPosition(cell.columnId)
                         : 0
 
                       return (
@@ -731,7 +791,7 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
                             columnConfig?.cellClassName,
                           )}
                           style={{
-                            width: `var(--col-${cell.column.id}-width)`,
+                            width: `var(--col-${cell.columnId}-width)`,
                             ...(isLeftSticky && {
                               left: stickyLeftPosition,
                               zIndex: ZIndex.stickyTableColumnLeft,
@@ -742,10 +802,7 @@ function VirtualTableComponent<TData extends Record<string, unknown>>({
                             }),
                           }}
                         >
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
-                          )}
+                          {cell.node}
                         </div>
                       )
                     })}
