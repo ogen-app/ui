@@ -1,6 +1,7 @@
 import type { DragEvent } from 'react'
 import { canEditScheduledAt } from '@/lib/postStatusMachine'
 import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
+import { useCalendarMoveStore } from '@/stores/calendarMoveStore'
 import type { Post } from '@/types/posts'
 
 /**
@@ -13,9 +14,13 @@ import type { Post } from '@/types/posts'
  * It also tells the calendar a drag is under way, which no hover card opens
  * during (CON-637). Cleared on `dragend` and, since a dropped line can unmount
  * before its own `dragend` arrives, by the drop (`useCalendarDrop`).
+ *
+ * A new drag drops an open move question (CON-638): the question was about
+ * the last drop, and ignoring it already means "keep them where they are".
  */
 export function useMemberDrag(post: Post) {
   const setDragging = useCalendarPeekStore((s) => s.setDragging)
+  const dismissMove = useCalendarMoveStore((s) => s.dismiss)
   const draggable = canEditScheduledAt(post.status)
   return {
     draggable,
@@ -27,6 +32,7 @@ export function useMemberDrag(post: Post) {
       e.dataTransfer.setData('text/plain', post.id)
       e.dataTransfer.effectAllowed = 'move'
       setDragging(true)
+      dismissMove()
     },
     onDragEnd: () => setDragging(false),
   }
