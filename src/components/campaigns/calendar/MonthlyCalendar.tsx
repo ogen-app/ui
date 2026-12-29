@@ -13,7 +13,15 @@ import { coverDrawable, useFailedCovers } from '@/lib/failedCovers'
 import { MonthDensity } from './MonthDensity'
 import { PostCard } from './PostCard'
 import { SlimLine } from './SlimLine'
-import { foldDays, laneFacts } from './calendarFold'
+import {
+  foldDays,
+  laneFacts,
+  previewsByDay,
+  withPreviews,
+} from './calendarFold'
+import { LandingPreview } from './LandingPreview'
+import { landing } from '@/lib/pieceMove'
+import { useCalendarMoveStore } from '@/stores/calendarMoveStore'
 import { AddPostButton } from './AddPostButton'
 import { withCampaignRow } from './cardFields'
 import { isDateLocked } from './LockMark'
@@ -126,6 +134,15 @@ function MonthlyCalendarComponent({
     () => foldDays(posts, weeks.flat(), 'month'),
     [posts, weeks],
   )
+  // Where the open move question's adaptations would land (CON-638).
+  const question = useCalendarMoveStore((s) => s.question)
+  const previews = useMemo(
+    () =>
+      question
+        ? previewsByDay(question.plan.moves, question.days, itemsByDay, landing)
+        : null,
+    [question, itemsByDay],
+  )
 
   /**
    * The height a cell gives its cards, measured rather than assumed: it
@@ -180,7 +197,10 @@ function MonthlyCalendarComponent({
           >
             {week.map((day, dayIndex) => {
               const key = day.toDateString()
-              const items = itemsByDay.get(key) ?? []
+              const items = withPreviews(
+                itemsByDay.get(key) ?? [],
+                previews?.get(key),
+              )
               const outside = !isSameMonth(day, anchor)
               // The same facts the week column feeds the ladder — a card's
               // height depends on what the post has, not only on how many of
@@ -312,15 +332,24 @@ function MonthlyCalendarComponent({
                   >
                     {fit === null ? (
                       // Every post of the day, lines included: the density
-                      // counts posts, not messages.
+                      // counts posts, not messages — and not previews.
                       <MonthDensity
                         campaignId={campaignId}
                         day={day}
-                        posts={items.map((item) => item.post)}
+                        posts={items.flatMap((item) =>
+                          item.kind === 'preview' ? [] : [item.post],
+                        )}
                       />
                     ) : (
                       items.map((item) =>
-                        item.kind === 'line' ? (
+                        item.kind === 'preview' ? (
+                          <LandingPreview
+                            key={`preview-${item.member.post_id}`}
+                            member={item.member}
+                            at={item.at}
+                            view="month"
+                          />
+                        ) : item.kind === 'line' ? (
                           <SlimLine
                             key={item.post.id}
                             post={item.post}

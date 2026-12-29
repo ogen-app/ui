@@ -63,6 +63,22 @@ export function postsInRange<P extends { scheduled_at: string | null }>(
   })
 }
 
+/**
+ * Whether a day is drawn by a calendar over `range` — inside its days and not
+ * a hidden weekday, the same test as `postsInRange`.
+ */
+export function dayOnScreen(
+  range: { from: string; to: string },
+  hiddenDays: readonly number[] | undefined,
+): (day: Date) => boolean {
+  const from = parseAnchor(range.from)!.getTime()
+  const end = addDays(parseAnchor(range.to)!, 1).getTime()
+  return (day) =>
+    day.getTime() >= from &&
+    day.getTime() < end &&
+    !(hiddenDays ?? []).includes(day.getDay())
+}
+
 export function addDays(date: Date, days: number): Date {
   const d = new Date(date)
   d.setDate(d.getDate() + days)

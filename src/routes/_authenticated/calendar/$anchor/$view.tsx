@@ -16,9 +16,14 @@ import { WeeklyCalendar } from '@/components/campaigns/calendar/WeeklyCalendar'
 import {
   addDays,
   addMonths,
+  calendarRange,
+  dayOnScreen,
   formatAnchor,
   parseAnchor,
 } from '@/components/campaigns/calendar/date'
+import { MoveQuestionSlot } from '@/components/campaigns/calendar/MoveQuestion'
+import { useCalendarMoveStore } from '@/stores/calendarMoveStore'
+import { cn } from '@/lib'
 import { useCalendarSettings } from '@/hooks/useCalendarSettings'
 import { useShortcutHandlers } from '@/hooks/useShortcuts'
 import { useListKeys } from '@/hooks/useListKeys'
@@ -108,13 +113,30 @@ function WorkspaceCalendarView() {
   // The grids read the settings themselves; the route only needs to know
   // whether they have arrived, because which day starts the week and which days
   // are shown at all decide the shape of the grid.
-  const { isPending: settingsPending } = useCalendarSettings()
+  const {
+    isPending: settingsPending,
+    firstDayOfWeek,
+    hiddenDays,
+  } = useCalendarSettings()
   // `beforeLoad` has already rejected anything else; this narrows the param
   // for the branches below rather than re-deciding it.
   const granularity = isGranularity(view) ? view : 'week'
   // Memoized because it is the key every range derivation downstream hangs
   // off: a fresh Date each render would rebuild the whole grid each render.
   const anchorDate = useMemo(() => parseAnchor(anchor) ?? new Date(), [anchor])
+  // The move question (CON-638) asks over the grid's foot, as on a
+  // campaign's calendar; its hint needs to know which days are drawn.
+  const isDayOnScreen = useMemo(
+    () =>
+      dayOnScreen(
+        calendarRange(anchorDate, granularity, firstDayOfWeek),
+        hiddenDays,
+      ),
+    [anchorDate, granularity, firstDayOfWeek, hiddenDays],
+  )
+  const askingInBar = useCalendarMoveStore(
+    (s) => s.question !== null && s.question.plan.stays.length === 0,
+  )
 
   // Filed under the workspace's own key in the same map the campaigns use, so
   // coming back to `/calendar` lands on the week that was being read.
@@ -172,7 +194,10 @@ function WorkspaceCalendarView() {
           <div
             ref={gridRef}
             {...CALENDAR_GRID}
-            className="flex flex-col h-full min-h-0 min-w-0 outline-none"
+            className={cn(
+              'relative flex flex-col h-full min-h-0 min-w-0 outline-none',
+              askingInBar && 'pb-20',
+            )}
           >
             {settingsPending ? null : postsFailed ? (
               <p className="px-6 py-8 text-sm text-tertiary-foreground">
@@ -191,6 +216,7 @@ function WorkspaceCalendarView() {
             ) : (
               <Calendar campaignId={null} posts={rows} anchor={anchorDate} />
             )}
+            <MoveQuestionSlot onScreen={isDayOnScreen} />
           </div>
         </div>
       </div>
