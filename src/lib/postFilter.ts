@@ -18,6 +18,10 @@ import type { PostStatus } from '@/types/posts'
  * The endpoint answers with the whole match, unpaged and uncounted, so the
  * filter has no facets and the table still sorts on the client.
  *
+ * `adaptations` (CON-640) picks posts by their part in a message — an
+ * original and the posts adapted from it: one value, like `scheduled`. It
+ * picks rows only; each post's `piece` still lists the whole message.
+ *
  * `text` (CON-534) is one phrase the server finds in a post's title, content
  * or thread segments. It is the only part of the filter the calendars carry
  * (`parseCalendarSearch`).
@@ -31,6 +35,7 @@ export const POST_FILTER_FIELDS = [
   'status',
   'platform',
   'post_type',
+  'adaptations',
   'scheduled',
   'date',
   'text',
@@ -78,7 +83,24 @@ export const POST_STATUSES: readonly PostStatus[] = [
 export const POST_SCHEDULED = ['yes', 'no'] as const
 export type PostScheduled = (typeof POST_SCHEDULED)[number]
 
+/**
+ * A post's part in a message (CON-640): in one at all, an original, an
+ * adaptation, or in none. "Any post" is no clause, so it is never a value —
+ * the server's `any` is never sent.
+ */
+export const POST_ADAPTATIONS = [
+  'in_set',
+  'originals',
+  'adaptations',
+  'none',
+] as const
+export type PostAdaptations = (typeof POST_ADAPTATIONS)[number]
+
+const isAdaptations = (value: unknown): value is PostAdaptations =>
+  (POST_ADAPTATIONS as readonly unknown[]).includes(value)
+
 export type PostFilter = Record<ChoiceField, ValueFilter> & {
+  adaptations: PostAdaptations | null
   scheduled: PostScheduled | null
   /** A `YYYY-MM-DD` day; inclusive. */
   after: string | null
@@ -93,6 +115,7 @@ export const EMPTY_POST_FILTER: PostFilter = {
   status: { any: [], not: [] },
   platform: { any: [], not: [] },
   post_type: { any: [], not: [] },
+  adaptations: null,
   scheduled: null,
   after: null,
   before: null,
@@ -115,6 +138,7 @@ export type PostListSearch = Partial<
   Record<
     | ChoiceField
     | `${ChoiceField}_not`
+    | 'adaptations'
     | 'scheduled'
     | 'scheduled_after'
     | 'scheduled_before'
@@ -176,6 +200,9 @@ export function parsePostListSearch(
       if (values.length) out[key] = values.join(',')
     }
   }
+  const adaptations = splitValues(raw.adaptations)
+  if (adaptations.length === 1 && isAdaptations(adaptations[0]))
+    out.adaptations = adaptations[0]
   const scheduled = splitValues(raw.scheduled)
   if (scheduled.length === 1 && scheduled[0] === 'yes') out.scheduled = 'yes'
   if (scheduled.length === 1 && scheduled[0] === 'no') out.scheduled = 'no'
@@ -235,6 +262,7 @@ export function postFilterFromSearch(search: PostListSearch): PostFilter {
     status: pair('status'),
     platform: pair('platform'),
     post_type: pair('post_type'),
+    adaptations: isAdaptations(search.adaptations) ? search.adaptations : null,
     scheduled:
       search.scheduled === 'yes' || search.scheduled === 'no'
         ? search.scheduled
@@ -251,6 +279,7 @@ export function searchFromPostFilter(filter: PostFilter): PostListSearch {
     if (filter[key].any.length) out[key] = filter[key].any.join(',')
     if (filter[key].not.length) out[`${key}_not`] = filter[key].not.join(',')
   }
+  if (filter.adaptations) out.adaptations = filter.adaptations
   if (filter.scheduled) out.scheduled = filter.scheduled
   if (filter.after) out.scheduled_after = filter.after
   if (filter.before) out.scheduled_before = filter.before
@@ -284,6 +313,11 @@ export type PostToken = SmartToken<PostFilterField>
 export function postTokensOf(filter: PostFilter): PostToken[] {
   const tokens: PostToken[] = []
   for (const field of POST_FILTER_FIELDS) {
+    if (field === 'adaptations') {
+      if (filter.adaptations)
+        tokens.push({ field, negated: false, values: [filter.adaptations] })
+      continue
+    }
     if (field === 'scheduled') {
       if (filter.scheduled)
         tokens.push({ field, negated: false, values: [filter.scheduled] })
@@ -326,6 +360,13 @@ export function withPostToken(
 ): PostFilter {
   const next = clone(filter)
   const { field, negated, values } = token
+  if (field === 'adaptations') {
+    // One value at a time: a new choice replaces the old, and anything else
+    // — "Any post", or two at once — is no clause.
+    next.adaptations =
+      values.length === 1 && isAdaptations(values[0]) ? values[0] : null
+    return next
+  }
   if (field === 'scheduled') {
     // Both values are no filter at all; one is the answer.
     next.scheduled =
@@ -369,6 +410,10 @@ export function withoutPostToken(
 ): PostFilter {
   const next = clone(filter)
   const { field, negated } = token
+  if (field === 'adaptations') {
+    next.adaptations = null
+    return next
+  }
   if (field === 'scheduled') {
     next.scheduled = null
     return next

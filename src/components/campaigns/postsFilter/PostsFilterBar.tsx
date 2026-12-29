@@ -70,6 +70,7 @@ export function PostsFilterBar({
   onChange,
   total,
   totalUnfiltered,
+  originals,
   setByAssistant = false,
   showCount = true,
   end,
@@ -79,6 +80,8 @@ export function PostsFilterBar({
   onChange: (next: PostFilter) => void
   total: number
   totalUnfiltered: number
+  /** Originals in the unfiltered list, for the Adaptations clause's hint. */
+  originals?: number
   /** The assistant put this filter here (CON-482), and it hasn't changed. */
   setByAssistant?: boolean
   /**
@@ -90,7 +93,7 @@ export function PostsFilterBar({
   end?: ReactNode
 }) {
   const { t, i18n } = useTranslation()
-  const vocabulary = usePostVocabulary(campaignId)
+  const vocabulary = usePostVocabulary(campaignId, { originals })
   const countQuery = countQueryFor(campaignId)
   const [adding, setAdding] = useState(false)
   const locale = i18n.language
