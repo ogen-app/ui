@@ -1,0 +1,185 @@
+import { describe, expect, it } from 'vitest'
+import { dayKey, foldDays, foldedLines, type LaneItem } from './calendarFold'
+import type { PieceMember, PieceSummary, Post } from '@/types/posts'
+
+/** Tue 15 – Thu 17 December 2026, the boards' week. */
+const TUE = new Date(2026, 11, 15)
+const WED = new Date(2026, 11, 16)
+const THU = new Date(2026, 11, 17)
+const WEEK = [TUE, WED, THU]
+
+const at = (day: Date, hour: number) =>
+  new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour).toISOString()
+
+type Spec = { id: string; when: string | null }
+
+/**
+ * A message of `specs`, the first the original, in the server's member order
+ * (scheduled by date, then the unscheduled).
+ */
+function message(specs: Spec[], id = 'pc1'): Post[] {
+  const members: PieceMember[] = specs.map((s) => ({
+    post_id: s.id,
+    platform_id: `pl-${s.id}`,
+    social_account_id: '',
+    post_type: 'text',
+    status: 'draft',
+    scheduled_at: s.when,
+  }))
+  const summary = (postId: string): PieceSummary => ({
+    id,
+    original_post_id: specs[0].id,
+    is_original: postId === specs[0].id,
+    size: specs.length,
+    ready: 0,
+    members,
+  })
+  return specs.map((s) => post(s.id, s.when, summary(s.id)))
+}
+
+function post(
+  id: string,
+  when: string | null,
+  piece: PieceSummary | null = null,
+): Post {
+  return { id, scheduled_at: when, piece } as Post
+}
+
+/** Each day's lane, as `card:id[folded]` and `line:id`. */
+function lanes(posts: Post[], view: 'week' | 'month' = 'week', days = WEEK) {
+  const folded = foldDays(posts, days, view)
+  return days.map((day) =>
+    folded
+      .get(dayKey(day))!
+      .map((item: LaneItem) =>
+        item.kind === 'line'
+          ? `line:${item.post.id}`
+          : `card:${item.post.id}${item.carrier ? `[${item.folded.map((p) => p.id).join(',')}]` : ''}${item.standIn ? '*' : ''}`,
+      ),
+  )
+}
+
+describe('foldDays', () => {
+  // The original, one same-day adaptation, three on other days.
+  const fivePosts = () =>
+    message([
+      { id: 'li', when: at(TUE, 9) },
+      { id: 'fb', when: at(TUE, 12) },
+      { id: 'th', when: at(WED, 10) },
+      { id: 'x', when: at(WED, 16) },
+      { id: 'ig', when: at(THU, 11) },
+    ])
+
+  it('draws a message as one card with its same-day member folded in and the rest as lines', () => {
+    expect(lanes(fivePosts())).toEqual([
+      ['card:li[fb]'],
+      ['line:th', 'line:x'],
+      ['line:ig'],
+    ])
+  })
+
+  it('leaves a post in no message a plain card, in time order with the rest', () => {
+    const posts = [
+      ...fivePosts(),
+      post('solo', at(TUE, 17)),
+      post('early', at(TUE, 8)),
+    ]
+    expect(lanes(posts)[0]).toEqual(['card:early', 'card:li[fb]', 'card:solo'])
+  })
+
+  it('hands the card to the earliest member on screen when the original is not', () => {
+    // The original's week paged away: Wednesday's first member stands in.
+    const posts = fivePosts()
+    expect(lanes(posts, 'week', [WED, THU])).toEqual([
+      ['card:th[x]*'],
+      ['line:ig'],
+    ])
+  })
+
+  it('hands it on the same way when a search hid the original', () => {
+    const visible = fivePosts().filter((p) => p.id !== 'li')
+    expect(lanes(visible)).toEqual([
+      ['card:fb[]*'],
+      ['line:th', 'line:x'],
+      ['line:ig'],
+    ])
+  })
+
+  it('picks the stand-in by member order, not by the order of the rows', () => {
+    const posts = fivePosts()
+      .filter((p) => p.id !== 'li')
+      .reverse()
+    expect(lanes(posts)[0]).toEqual(['card:fb[]*'])
+  })
+
+  it('keeps an unscheduled original off the grid and lets a member carry', () => {
+    const posts = message([
+      { id: 'li', when: null },
+      { id: 'fb', when: at(WED, 12) },
+    ])
+    expect(lanes(posts)).toEqual([[], ['card:fb[]*'], []])
+  })
+
+  it('folds every same-day member, in time order', () => {
+    const posts = message([
+      { id: 'li', when: at(TUE, 9) },
+      { id: 'th', when: at(TUE, 14) },
+      { id: 'fb', when: at(TUE, 11) },
+      { id: 'x', when: at(TUE, 10) },
+      { id: 'ig', when: at(TUE, 12) },
+    ])
+    expect(lanes(posts)[0]).toEqual(['card:li[x,fb,ig,th]'])
+  })
+
+  it('places each row by its own date, so a dragged post moves at once', () => {
+    // The summary still says Wednesday; the row has been dropped on Thursday.
+    const posts = fivePosts().map((p) =>
+      p.id === 'th' ? { ...p, scheduled_at: at(THU, 10) } : p,
+    )
+    expect(lanes(posts)).toEqual([
+      ['card:li[fb]'],
+      ['line:x'],
+      ['line:th', 'line:ig'],
+    ])
+  })
+
+  it('never folds on the month: every other member is a line, same day or not', () => {
+    expect(lanes(fivePosts(), 'month')).toEqual([
+      ['card:li[]', 'line:fb'],
+      ['line:th', 'line:x'],
+      ['line:ig'],
+    ])
+  })
+
+  it('keeps two messages apart', () => {
+    const posts = [
+      ...fivePosts(),
+      ...message(
+        [
+          { id: 'a', when: at(TUE, 10) },
+          { id: 'b', when: at(WED, 9) },
+        ],
+        'pc2',
+      ),
+    ]
+    expect(lanes(posts)).toEqual([
+      ['card:li[fb]', 'card:a[]'],
+      ['line:b', 'line:th', 'line:x'],
+      ['line:ig'],
+    ])
+  })
+
+  it('gives every visible day a lane, empty or not', () => {
+    const folded = foldDays([], WEEK, 'week')
+    expect([...folded.keys()]).toEqual(WEEK.map(dayKey))
+  })
+})
+
+describe('foldedLines', () => {
+  it('draws up to three, and past that two and a line saying how many more', () => {
+    expect(foldedLines(0)).toEqual({ shown: 0, more: 0 })
+    expect(foldedLines(3)).toEqual({ shown: 3, more: 0 })
+    expect(foldedLines(4)).toEqual({ shown: 2, more: 2 })
+    expect(foldedLines(7)).toEqual({ shown: 2, more: 5 })
+  })
+})

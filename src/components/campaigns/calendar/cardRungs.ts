@@ -84,7 +84,28 @@ export type CardFacts = {
    * budgets it like the flag.
    */
   notGrounded?: boolean
+  /**
+   * The card carries its message (CON-637). Each of these is drawn at every
+   * rung, like the flag: they are the message, and a ladder that trimmed them
+   * would have the week stop saying which posts go together. The title and the
+   * time go first.
+   *
+   * `folded` is the lines drawn inside the card (`foldedLines`: the third is
+   * "N more on this day" when there are four or more), `footer` the readiness
+   * row, `backRow` the stand-in's line back to its original.
+   */
+  folded?: number
+  footer?: boolean
+  backRow?: boolean
 }
+
+/** A slim line in a lane — an adaptation drawn away from its card. */
+export type LineFacts = { line: true }
+
+/** One item of a lane: a card, or a line, which is not on the ladder. */
+export type LaneFacts = CardFacts | LineFacts
+
+const isLine = (facts: LaneFacts): facts is LineFacts => 'line' in facts
 
 /*
  * The height model, in the units the card is actually built from. These
@@ -94,6 +115,25 @@ const CARD_PADDING = 16 // p-2, top and bottom
 const CARD_ROW_GAP = 6 // gap-1.5
 const TEXT_ROW = 16 // text-xs — status, time, platform, account, campaign
 const TITLE_LINE = 17 // 14px at leading-[1.2], rounded up so the ceiling holds
+
+/*
+ * A message's parts (CON-637), mirroring `PostCard`'s and `SlimLine`'s
+ * classes the same way.
+ */
+/** A line folded into its card — `h-6`. */
+export const FOLD_LINE = 24
+/** The folded block's top rule and the margin under it. */
+export const FOLD_EDGE = 3
+/**
+ * The footer — `h-[26px]` with `mt-0.5`. Its last 8px are drawn into the
+ * card's bottom padding (`-mb-2`), so it costs `2 + FOOTER - 8`.
+ */
+export const FOOTER = 26
+const FOOTER_COST = 2 + FOOTER - 8
+/** A slim line in a week lane — `h-7`. */
+export const LINE = 28
+/** A line in a month cell — `h-6`. */
+export const MONTH_LINE = 24
 
 /**
  * The band above the rows on a backed card: the part the rows are kept off,
@@ -164,20 +204,42 @@ export function cardHeight(
         // to be big enough to see and to click.
         TEXT_ROW
       : rows.reduce((a, b) => a + b, 0) + (rows.length - 1) * CARD_ROW_GAP
-  return CARD_PADDING + media + stack
+  // The message's parts, under the post's own rows and each a row of the
+  // stack. Never trimmed, so the rung has no say in them.
+  const message: number[] = []
+  if (facts.backRow) message.push(TEXT_ROW)
+  if (facts.folded) message.push(FOLD_EDGE + FOLD_LINE * facts.folded)
+  if (facts.footer) message.push(FOOTER_COST)
+  const parts = message.reduce((sum, h) => sum + CARD_ROW_GAP + h, 0)
+  return CARD_PADDING + media + stack + parts
 }
 
-/** What a whole column of these cards would measure at this rung. */
+/** What one item of a lane measures: a card at this rung, or a line. */
+function itemHeight(
+  rung: CardRung,
+  facts: LaneFacts,
+  fields: CardFields,
+  band: CardBand,
+): number {
+  if (isLine(facts)) return band === 'compact' ? MONTH_LINE : LINE
+  return cardHeight(rung, facts, fields, band)
+}
+
+/**
+ * What a whole column of these items would measure at this rung. A line is
+ * the week's slim line or the month's, by `band`: the month is the one that
+ * draws compact.
+ */
 export function stackHeight(
   rung: CardRung,
-  cards: CardFacts[],
+  cards: LaneFacts[],
   fields: CardFields = DEFAULT_WEEK_FIELDS,
   band: CardBand = 'full',
 ): number {
   if (cards.length === 0) return 0
   return (
     cards.reduce(
-      (sum, facts) => sum + cardHeight(rung, facts, fields, band),
+      (sum, facts) => sum + itemHeight(rung, facts, fields, band),
       0,
     ) +
     (cards.length - 1) * CARD_GAP
@@ -198,7 +260,7 @@ export function stackHeight(
  * titles move one click away. Hence two entry points over one ladder.
  */
 export function fitRung(
-  cards: CardFacts[],
+  cards: LaneFacts[],
   available: number,
   fields: CardFields = DEFAULT_WEEK_FIELDS,
   band: CardBand = 'full',
@@ -231,7 +293,7 @@ export function fitRung(
  * here, since the object's identity is a `memo` prop on every card.
  */
 export function fitMonthCell(
-  cards: CardFacts[],
+  cards: LaneFacts[],
   available: number,
   fields: CardFields,
 ): { rung: CardRung; image: boolean } | null {
@@ -252,7 +314,7 @@ export function fitMonthCell(
  * of them fit", and the ladder has done all it can.
  */
 export function pickRung(
-  cards: CardFacts[],
+  cards: LaneFacts[],
   available: number,
   fields: CardFields = DEFAULT_WEEK_FIELDS,
 ): CardRung {
