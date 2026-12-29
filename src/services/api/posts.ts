@@ -1,4 +1,5 @@
 import type {
+  PieceDetail,
   Post,
   PostAdvice,
   PostPayload,
@@ -50,6 +51,21 @@ export function listPosts(
 
 export function getPost(id: string): Promise<Post> {
   return apiJson<Post>(`${BASE}/${id}`, 'Unable to fetch post')
+}
+
+/** 404 code of `getPostPiece` for a post that has left its message. */
+export const NOT_IN_PIECE = 'not_in_piece'
+
+/**
+ * Every post of the message `postId` is in (`GET /api/posts/:id/piece`,
+ * CON-632): full posts in member order — the scheduled ones by date, then the
+ * unscheduled, each by creation. 404 `not_in_piece` when it is in none.
+ */
+export function getPostPiece(postId: string): Promise<PieceDetail> {
+  return apiJson<PieceDetail>(
+    `${BASE}/${postId}/piece`,
+    'Unable to load these posts',
+  )
 }
 
 /**

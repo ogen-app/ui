@@ -127,6 +127,7 @@ export async function landSavedPost(
   const firstFetches = keys.flatMap((queryKey) =>
     qc.getQueryCache().findAll({
       queryKey,
+      exact: true,
       fetchStatus: 'fetching',
       predicate: (query) => query.state.data === undefined,
     }),
@@ -138,8 +139,12 @@ export async function landSavedPost(
   // stale and refetches on the next mount or focus with the fresh row.
   // *Awaited*, because cancellation reverts the query to its pre-fetch state
   // as it settles — patching before that revert lands would have the revert
-  // erase the patch.
-  await Promise.all(keys.map((queryKey) => qc.cancelQueries({ queryKey })))
+  // erase the patch. *Exact*, because only these keys are patched: the
+  // filtered reads and an open peek (`pieceKey`) sit under them by prefix,
+  // and cancelling those would only throw their answers away.
+  await Promise.all(
+    keys.map((queryKey) => qc.cancelQueries({ queryKey, exact: true })),
+  )
   patchLists(qc, post)
   for (const { queryKey } of firstFetches) {
     void qc.refetchQueries({ queryKey, exact: true, type: 'active' })
@@ -161,6 +166,7 @@ export async function landPolledPost(
     keys.map((queryKey) =>
       qc.cancelQueries({
         queryKey,
+        exact: true,
         predicate: (query) => query.state.data !== undefined,
       }),
     ),
@@ -174,8 +180,25 @@ function patchLists(qc: QueryClient, post: Post): void {
   // for its staleTime.
   for (const key of [campaignPostsKey(post.campaign_id), WORKSPACE_POSTS_KEY]) {
     qc.setQueryData<Post[]>(key, (prev) =>
-      prev?.map((p) => (p.id === post.id ? post : p)),
+      prev?.map((p) => (p.id === post.id ? post : withPieceOf(p, post))),
     )
   }
   qc.invalidateQueries({ queryKey: CAMPAIGN_SUMMARIES_KEY })
+}
+
+/**
+ * `row` carrying `saved`'s message summary when the two are in the same one
+ * (CON-637). The summary is the whole message's — its `ready` count, each
+ * member's status and date — so a save that patched only its own row would
+ * leave the card that draws the message reading the old count until the next
+ * refetch. `is_original` is the one field that is the row's own, so it is
+ * worked out again for the row.
+ */
+export function withPieceOf(row: Post, saved: Post): Post {
+  const piece = saved.piece
+  if (!piece || row.piece?.id !== piece.id) return row
+  return {
+    ...row,
+    piece: { ...piece, is_original: piece.original_post_id === row.id },
+  }
 }

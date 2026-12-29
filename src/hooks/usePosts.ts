@@ -11,6 +11,7 @@ import {
   clonePost,
   createPost,
   deletePost,
+  getPostPiece,
   listCampaignPosts,
   listPosts,
   updatePost,
@@ -36,12 +37,13 @@ import {
   campaignPostsKey,
   filteredCampaignPostsKey,
   filteredWorkspacePostsKey,
+  pieceKey,
   WORKSPACE_POSTS_KEY,
 } from '@/lib/queryKeys'
 import { selectStreamedPosts, useAssistantStore } from '@/stores/assistantStore'
 import { toast } from '@/stores/toastStore'
 import type { StreamedPost } from '@/types/assistant'
-import type { Post, PostPayload } from '@/types/posts'
+import type { PieceDetail, Post, PostPayload } from '@/types/posts'
 
 /**
  * How a post list keeps its covers drawable. Each row's `cover_url` is a
@@ -173,6 +175,26 @@ export function useWorkspacePosts(
   )
 
   return { ...query, data }
+}
+
+/**
+ * Every post of one message, for the calendar's peek (CON-637). Keyed by the
+ * message and asked through the post it was opened from, which is the only
+ * address the endpoint takes. Refreshed like the lists it opens over — the
+ * thumbnails are presigned like `cover_url` — and, being under
+ * `WORKSPACE_POSTS_KEY`, by every write that refreshes them.
+ */
+export function usePiece(pieceId: string | null, fromPostId: string | null) {
+  return useQuery<PieceDetail>({
+    enabled: pieceId !== null && fromPostId !== null,
+    queryKey: pieceKey(pieceId ?? ''),
+    queryFn: () =>
+      getPostPiece(fromPostId!).then((detail) => ({
+        ...detail,
+        posts: withCoversRetried(detail.posts),
+      })),
+    ...COVER_REFRESH,
+  })
 }
 
 /** Fills a streamed draft out to a `Post` the calendar and list can render. */
@@ -403,7 +425,9 @@ export function useUpdatePost(
     mutationFn: ({ id, payload }: { id: string; payload: PostPayload }) =>
       updatePost(id, payload),
     onMutate: async ({ id, payload }) => {
-      await qc.cancelQueries({ queryKey: listKey })
+      // Exact: only this key is painted, and the peek's read sits under the
+      // workspace's by prefix (`pieceKey`).
+      await qc.cancelQueries({ queryKey: listKey, exact: true })
       const prev = qc.getQueryData<Post[]>(listKey)
       if (prev) {
         qc.setQueryData<Post[]>(

@@ -77,6 +77,19 @@ export const filteredWorkspacePostsKey = (params: Record<string, string>) =>
   [...WORKSPACE_POSTS_KEY, 'filtered', params] as const
 
 /**
+ * Every post of one message — an original and its adaptations — as the
+ * calendar's peek reads them (`GET /api/posts/:id/piece`, CON-637).
+ *
+ * Under `WORKSPACE_POSTS_KEY` on purpose: every write that refreshes the
+ * workspace's posts (`invalidatePostLists`, `invalidateCampaignPosts`, the
+ * event router's post lists) refreshes an open peek with no wiring of its
+ * own. Which is why the list writes cancel their exact key only — a prefix
+ * cancel of `['posts']` would cancel the peek's read mid-flight.
+ */
+export const pieceKey = (pieceId: string) =>
+  [...WORKSPACE_POSTS_KEY, 'piece', pieceId] as const
+
+/**
  * A post's attachments.
  *
  * Unlike the history and the notes, this one nests under the editor's

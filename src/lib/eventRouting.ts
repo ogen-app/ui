@@ -193,6 +193,12 @@ export function invalidationsFor(event: AppEvent): QueryFilters[] {
         // nobody has fetched yet has no cache entry to make stale.
         case 'post.cloned':
           return [CAMPAIGN_POST_LISTS, WORKSPACE_POST_LIST]
+        // The post's message changed (CON-632/633): linked, detached, given a
+        // new original, dissolved or shifted. Sent to every member, so the
+        // post and the lists — an open peek (`pieceKey`) is under the
+        // workspace's — carry the new summary.
+        case 'post.piece_changed':
+          return [post, CAMPAIGN_POST_LISTS, WORKSPACE_POST_LIST]
         // A restore writes two versions (the auto-save of unsnapshotted
         // edits, then the copy) — the history is as stale as the post is.
         case 'post.restored':
