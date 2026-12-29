@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { useCampaign, useCampaigns } from '@/hooks/useCampaigns'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { previousDay, startOfDay } from '@/lib/assetFilter'
-import { formatDate, formatList, formatNumber } from '@/lib/intl'
+import { counted, formatDate, formatList, formatNumber } from '@/lib/intl'
 import { postStatusLabel } from '@/lib/postStatusLabel'
 import {
   CAMPAIGN_POST_FILTER_FIELDS,
+  POST_ADAPTATIONS,
   POST_FILTER_FIELDS,
   POST_SCHEDULED,
   POST_STATUSES,
@@ -26,8 +27,14 @@ import type { PostStatus } from '@/types/posts'
  * workspace's (`campaignId` null) they are every live campaign's, and the
  * campaigns themselves are a field. The endpoint returns no facets, so no
  * value carries a count, and none is ever counted here.
+ *
+ * `originals` is how many originals the unfiltered list holds, for the
+ * Adaptations starter's hint ("6 originals", CON-640); none, no hint.
  */
-export function usePostVocabulary(campaignId: string | null) {
+export function usePostVocabulary(
+  campaignId: string | null,
+  { originals = 0 }: { originals?: number } = {},
+) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language
   const { resolve } = usePlatformCatalog()
@@ -90,6 +97,10 @@ export function usePostVocabulary(campaignId: string | null) {
           return resolve(value)?.name ?? t('postsFilter.unknownPlatform')
         case 'post_type':
           return postTypes.get(value) ?? value
+        case 'adaptations':
+          return t(`postsFilter.adaptations.${value as 'any'}`, {
+            defaultValue: value,
+          })
         case 'scheduled':
           return t(`postsFilter.scheduled.${value as 'yes'}`, {
             defaultValue: value,
@@ -113,6 +124,10 @@ export function usePostVocabulary(campaignId: string | null) {
           })
         case 'scheduled':
           return t(`postsFilter.sentence.scheduled.${value as 'yes'}`, {
+            defaultValue: value,
+          })
+        case 'adaptations':
+          return t(`postsFilter.sentence.adaptations.${value as 'in_set'}`, {
             defaultValue: value,
           })
         default:
@@ -146,6 +161,8 @@ export function usePostVocabulary(campaignId: string | null) {
       }
       if (field === 'scheduled')
         return key('scheduled', { values: sentenceValue(field, values[0]) })
+      if (field === 'adaptations')
+        return key('adaptations', { values: sentenceValue(field, values[0]) })
       if (field === 'text') return key('text', { values: values[0] ?? '' })
       const list = formatList(
         values.map((v) => sentenceValue(field, v)),
@@ -185,6 +202,12 @@ export function usePostVocabulary(campaignId: string | null) {
           return [...postTypes.keys()].map(option)
         case 'scheduled':
           return POST_SCHEDULED.map(option)
+        case 'adaptations':
+          // "Any post" sits under the rule, and choosing it is no clause.
+          return [
+            ...POST_ADAPTATIONS.map(option),
+            { ...option('any'), pinned: true },
+          ]
         case 'date':
           // The endpoint takes days, not presets: a range is picked.
           return []
@@ -202,7 +225,7 @@ export function usePostVocabulary(campaignId: string | null) {
   const switchLabels = useCallback(
     (field: PostFilterField): [string, string] | null =>
       // A search has no "not".
-      field === 'scheduled' || field === 'text'
+      field === 'scheduled' || field === 'adaptations' || field === 'text'
         ? null
         : [
             t(`postsFilter.sentence.include.${field}`),
@@ -222,9 +245,17 @@ export function usePostVocabulary(campaignId: string | null) {
     [t],
   )
   const starterHint = useCallback(
-    (field: PostFilterField) =>
-      field === 'status' ? t('postsFilter.sentence.starterHint.status') : null,
-    [t],
+    (field: PostFilterField) => {
+      if (field === 'status')
+        return t('postsFilter.sentence.starterHint.status')
+      if (field === 'adaptations' && originals > 0)
+        return t(
+          'postsFilter.sentence.starterHint.adaptations',
+          counted(originals, locale),
+        )
+      return null
+    },
+    [t, originals, locale],
   )
   const textPlaceholder = useCallback(
     () => t('postsFilter.sentence.textPlaceholder'),

@@ -12,6 +12,13 @@ export const postsFilter: Translation['postsFilter'] = {
     nothingMatches: 'Ninguna publicación menciona «{{text}}»',
     clearSearch: 'Borrar búsqueda',
   },
+  adaptations: {
+    any: 'Cualquier publicación',
+    in_set: 'Originales y adaptaciones',
+    originals: 'Solo originales',
+    adaptations: 'Solo adaptaciones',
+    none: 'Sin adaptar',
+  },
   scheduled: {
     yes: 'Con fecha',
     no: 'Sin fecha',
@@ -26,6 +33,7 @@ export const postsFilter: Translation['postsFilter'] = {
       platform_not: 'fuera de <v>{{values}}</v>',
       post_type: 'en formato <v>{{values}}</v>',
       post_type_not: 'que no están en formato <v>{{values}}</v>',
+      adaptations: 'mostrar <v>{{values}}</v>',
       scheduled: '<v>{{values}}</v>',
       date: 'programadas <v>desde el {{values}}</v>',
       date_range: 'programadas <v>entre el {{from}} y el {{to}}</v>',
@@ -42,11 +50,18 @@ export const postsFilter: Translation['postsFilter'] = {
       published: 'publicadas',
       not_published: 'no publicadas',
     },
+    adaptations: {
+      in_set: 'originales y adaptaciones',
+      originals: 'solo originales',
+      adaptations: 'solo adaptaciones',
+      none: 'publicaciones sin adaptar',
+    },
     scheduled: {
       yes: 'con fecha',
       no: 'sin fecha',
     },
     question: {
+      adaptations: 'Publicaciones…',
       campaign_id: 'Publicaciones en…',
       status: 'Publicaciones que son…',
       platform: 'Publicaciones en…',
@@ -70,6 +85,7 @@ export const postsFilter: Translation['postsFilter'] = {
       date: 'antes',
     },
     starter: {
+      adaptations: 'originales o adaptaciones…',
       campaign_id: 'en una campaña…',
       status: 'que son…',
       platform: 'en una plataforma…',
@@ -78,6 +94,8 @@ export const postsFilter: Translation['postsFilter'] = {
       date: 'programadas…',
     },
     starterHint: {
+      adaptations_one: '{{formatted}} original',
+      adaptations_other: '{{formatted}} originales',
       status: 'borradores, fallidas',
     },
     findCampaign: 'Buscar una campaña',

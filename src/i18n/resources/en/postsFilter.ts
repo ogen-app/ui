@@ -22,6 +22,14 @@ export const postsFilter = {
     nothingMatches: 'No posts mention “{{text}}”',
     clearSearch: 'Clear search',
   },
+  /** The Adaptations clause's values (CON-640); "Any post" removes it. */
+  adaptations: {
+    any: 'Any post',
+    in_set: 'Originals and adaptations',
+    originals: 'Originals only',
+    adaptations: 'Adaptations only',
+    none: 'Not adapted',
+  },
   scheduled: {
     yes: 'With a date',
     no: 'Without a date',
@@ -37,6 +45,7 @@ export const postsFilter = {
       platform_not: 'not on <v>{{values}}</v>',
       post_type: 'in the <v>{{values}}</v> format',
       post_type_not: 'not in the <v>{{values}}</v> format',
+      adaptations: 'show <v>{{values}}</v>',
       scheduled: '<v>{{values}}</v>',
       date: 'scheduled <v>from {{values}}</v>',
       date_range: 'scheduled <v>between {{from}} and {{to}}</v>',
@@ -53,11 +62,18 @@ export const postsFilter = {
       published: 'published',
       not_published: 'not published',
     },
+    adaptations: {
+      in_set: 'originals and adaptations',
+      originals: 'originals only',
+      adaptations: 'adaptations only',
+      none: 'posts not adapted',
+    },
     scheduled: {
       yes: 'with a date',
       no: 'without a date',
     },
     question: {
+      adaptations: 'Posts…',
       campaign_id: 'Posts in…',
       status: 'Posts that are…',
       platform: 'Posts on…',
@@ -81,6 +97,7 @@ export const postsFilter = {
       date: 'before',
     },
     starter: {
+      adaptations: 'originals or adaptations…',
       campaign_id: 'in a campaign…',
       status: 'that are…',
       platform: 'on a platform…',
@@ -89,6 +106,8 @@ export const postsFilter = {
       date: 'scheduled…',
     },
     starterHint: {
+      adaptations_one: '{{formatted}} original',
+      adaptations_other: '{{formatted}} originals',
       status: 'drafts, failed',
     },
     findCampaign: 'Find a campaign',

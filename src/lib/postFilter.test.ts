@@ -215,3 +215,57 @@ describe('the search (CON-534)', () => {
     expect(parseCalendarSearch({ status: 'draft' })).toEqual({})
   })
 })
+
+describe('the Adaptations clause (CON-640)', () => {
+  it('keeps one known value from the address and drops the rest', () => {
+    expect(parsePostListSearch({ adaptations: 'originals' })).toEqual({
+      adaptations: 'originals',
+    })
+    expect(parsePostListSearch({ adaptations: 'any' })).toEqual({})
+    expect(parsePostListSearch({ adaptations: 'originals,none' })).toEqual({})
+    expect(parsePostListSearch({ adaptations: 'families' })).toEqual({})
+  })
+
+  it('round-trips through the filter and into the request, never as any', () => {
+    const filter = postFilterFromSearch({ adaptations: 'in_set' })
+    expect(filter.adaptations).toBe('in_set')
+    expect(searchFromPostFilter(filter)).toEqual({ adaptations: 'in_set' })
+    expect(postRequestParams(filter, 'Europe/Kyiv')).toEqual({
+      adaptations: 'in_set',
+    })
+    expect(postRequestParams(EMPTY_POST_FILTER, 'Europe/Kyiv')).toEqual({})
+  })
+
+  it('is one value at a time; "Any post" removes the clause', () => {
+    const originals = withPostToken(EMPTY_POST_FILTER, {
+      field: 'adaptations',
+      negated: false,
+      values: ['originals'],
+    })
+    expect(postTokensOf(originals)).toEqual([
+      { field: 'adaptations', negated: false, values: ['originals'] },
+    ])
+    const none = withPostToken(originals, {
+      field: 'adaptations',
+      negated: false,
+      values: ['none'],
+    })
+    expect(none.adaptations).toBe('none')
+    const any = withPostToken(none, {
+      field: 'adaptations',
+      negated: false,
+      values: ['any'],
+    })
+    expect(any.adaptations).toBeNull()
+    expect(
+      withoutPostToken(none, { field: 'adaptations', negated: false })
+        .adaptations,
+    ).toBeNull()
+  })
+
+  it('stays off the calendars', () => {
+    expect(
+      parseCalendarSearch({ adaptations: 'originals', text: 'x' }),
+    ).toEqual({ text: 'x' })
+  })
+})

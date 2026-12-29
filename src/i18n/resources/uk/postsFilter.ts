@@ -12,6 +12,13 @@ export const postsFilter: UkrainianTranslation['postsFilter'] = {
     nothingMatches: 'Жоден допис не згадує «{{text}}»',
     clearSearch: 'Очистити пошук',
   },
+  adaptations: {
+    any: 'Будь-який допис',
+    in_set: 'Оригінали й адаптації',
+    originals: 'Лише оригінали',
+    adaptations: 'Лише адаптації',
+    none: 'Не адаптовані',
+  },
   scheduled: {
     yes: 'З датою',
     no: 'Без дати',
@@ -26,6 +33,7 @@ export const postsFilter: UkrainianTranslation['postsFilter'] = {
       platform_not: 'не в <v>{{values}}</v>',
       post_type: 'у форматі <v>{{values}}</v>',
       post_type_not: 'не у форматі <v>{{values}}</v>',
+      adaptations: 'показати <v>{{values}}</v>',
       scheduled: '<v>{{values}}</v>',
       date: 'заплановані <v>з {{values}}</v>',
       date_range: 'заплановані <v>з {{from}} по {{to}}</v>',
@@ -42,11 +50,18 @@ export const postsFilter: UkrainianTranslation['postsFilter'] = {
       published: 'опубліковані',
       not_published: 'неопубліковані',
     },
+    adaptations: {
+      in_set: 'оригінали й адаптації',
+      originals: 'лише оригінали',
+      adaptations: 'лише адаптації',
+      none: 'неадаптовані дописи',
+    },
     scheduled: {
       yes: 'з датою',
       no: 'без дати',
     },
     question: {
+      adaptations: 'Дописи…',
       campaign_id: 'Дописи в кампанії…',
       status: 'Дописи, які…',
       platform: 'Дописи в…',
@@ -70,6 +85,7 @@ export const postsFilter: UkrainianTranslation['postsFilter'] = {
       date: 'до',
     },
     starter: {
+      adaptations: 'оригінали чи адаптації…',
       campaign_id: 'у кампанії…',
       status: 'зі статусом…',
       platform: 'на платформі…',
@@ -78,6 +94,10 @@ export const postsFilter: UkrainianTranslation['postsFilter'] = {
       date: 'заплановані…',
     },
     starterHint: {
+      adaptations_one: '{{formatted}} оригінал',
+      adaptations_few: '{{formatted}} оригінали',
+      adaptations_many: '{{formatted}} оригіналів',
+      adaptations_other: '{{formatted}} оригіналу',
       status: 'чернетки, з помилкою',
     },
     findCampaign: 'Знайти кампанію',
