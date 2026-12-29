@@ -253,6 +253,7 @@ Loaded automatically in `src/components/campaigns`, `src/components/strategy`, `
 - Series are backed by the API; a campaign's runs are attached, detached and re-rhythmed one at a time, never restated.
 - The campaign Overview is its time cards, with one list beside them.
 - A calendar draws an original and its adaptations as one card, and its readiness is the server's.
+- A posts list folds a message into one row, and counts posts, not rows.
 
 ### Internationalisation — [`docs/conventions/i18n.md`](./docs/conventions/i18n.md)
 
