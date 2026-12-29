@@ -12,12 +12,13 @@ import { hasVisibleProblem } from '@/lib/postValidation'
 import { coverDrawable, useFailedCovers } from '@/lib/failedCovers'
 import { MonthDensity } from './MonthDensity'
 import { PostCard } from './PostCard'
+import { SlimLine } from './SlimLine'
+import { foldDays, laneFacts } from './calendarFold'
 import { AddPostButton } from './AddPostButton'
 import { withCampaignRow } from './cardFields'
 import { isDateLocked } from './LockMark'
 import { isNotGrounded } from '@/lib/grounding'
 import { fitMonthCell } from './cardRungs'
-import { comparePostOrder } from '@/lib/postOrder'
 import { formatDate } from '@/lib/intl'
 import {
   isSameDay,
@@ -117,23 +118,14 @@ function MonthlyCalendarComponent({
 
   // Keyed by `toDateString()`, which is unique per calendar day — the grid
   // spans three months at the edges, so the day number alone would collide.
-  const postsByDay = useMemo(() => {
-    const map = new Map<string, Post[]>()
-    for (const post of posts) {
-      if (!post.scheduled_at) continue
-      const key = new Date(post.scheduled_at).toDateString()
-      const bucket = map.get(key)
-      if (bucket) bucket.push(post)
-      else map.set(key, [post])
-    }
-    // Within a day, the order the arrow keys walk (time, then id) — the same
-    // rule as the week column, so the two views and ←/→ never disagree, and
-    // an unparseable date can't NaN its way to the front.
-    for (const bucket of map.values()) {
-      bucket.sort(comparePostOrder)
-    }
-    return map
-  }, [posts])
+  // Within a day, the order the arrow keys walk (time, then id) — the same
+  // rule as the week column, so the two views and ←/→ never disagree. An
+  // original and its adaptations are kept together, never folded: the month
+  // has no room for a folded line (CON-637).
+  const itemsByDay = useMemo(
+    () => foldDays(posts, weeks.flat(), 'month'),
+    [posts, weeks],
+  )
 
   /**
    * The height a cell gives its cards, measured rather than assumed: it
@@ -160,7 +152,7 @@ function MonthlyCalendarComponent({
     // Same rule as the week column: the add affordance is off while the
     // pointer is on a post, so it can't surface mid-drag or invite a click
     // meant for the card underneath.
-    setHoverKey((e.target as HTMLElement).closest('a') ? null : key)
+    setHoverKey((e.target as HTMLElement).closest('a, button') ? null : key)
   }, [])
 
   return (
@@ -188,13 +180,13 @@ function MonthlyCalendarComponent({
           >
             {week.map((day, dayIndex) => {
               const key = day.toDateString()
-              const dayPosts = postsByDay.get(key) ?? []
+              const items = itemsByDay.get(key) ?? []
               const outside = !isSameMonth(day, anchor)
               // The same facts the week column feeds the ladder — a card's
               // height depends on what the post has, not only on how many of
               // them there are. Resolved from one platform-list read rather
               // than a hook per row.
-              const facts = dayPosts.map((post) => ({
+              const facts = laneFacts(items, (post) => ({
                 hasTime: Boolean(post.scheduled_at ?? post.published_at),
                 hasFlag:
                   isDateLocked(post.status) ||
@@ -319,22 +311,38 @@ function MonthlyCalendarComponent({
                     className="flex flex-1 min-h-0 flex-col gap-0.5"
                   >
                     {fit === null ? (
+                      // Every post of the day, lines included: the density
+                      // counts posts, not messages.
                       <MonthDensity
                         campaignId={campaignId}
                         day={day}
-                        posts={dayPosts}
+                        posts={items.map((item) => item.post)}
                       />
                     ) : (
-                      dayPosts.map((post) => (
-                        <PostCard
-                          key={post.id}
-                          post={post}
-                          rung={fit.rung}
-                          fields={cellFields}
-                          targets={targets}
-                          band="compact"
-                        />
-                      ))
+                      items.map((item) =>
+                        item.kind === 'line' ? (
+                          <SlimLine
+                            key={item.post.id}
+                            post={item.post}
+                            view="month"
+                            targets={targets}
+                          />
+                        ) : (
+                          <PostCard
+                            key={item.post.id}
+                            post={item.post}
+                            rung={fit.rung}
+                            fields={cellFields}
+                            targets={targets}
+                            band="compact"
+                            piece={
+                              item.carrier
+                                ? { standIn: item.standIn }
+                                : undefined
+                            }
+                          />
+                        ),
+                      )
                     )}
                   </div>
                 </div>

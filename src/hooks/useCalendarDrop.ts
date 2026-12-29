@@ -5,6 +5,7 @@ import { postToPayload } from '@/services/api/posts'
 import { canEditScheduledAt } from '@/lib/postStatusMachine'
 import { DEFAULT_HOUR } from '@/lib/postSchedule'
 import { isSameDay } from '@/components/campaigns/calendar/date'
+import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
 
 /**
  * Dragging a post onto a day, shared by the week columns and the month cells.
@@ -25,6 +26,7 @@ export function useCalendarDrop(campaignId: string | null, posts: Post[]) {
   /** Key of the lane the pointer is currently over, for the drop highlight. */
   const [dragOverKey, setDragOverKey] = useState<string | null>(null)
   const { mutate: updatePost } = useUpdatePost(campaignId)
+  const setDragging = useCalendarPeekStore((s) => s.setDragging)
 
   const applyDrop = useCallback(
     (post: Post, targetDay: Date) => {
@@ -63,12 +65,15 @@ export function useCalendarDrop(campaignId: string | null, posts: Post[]) {
         e.preventDefault()
         const id = e.dataTransfer.getData('text/plain')
         setDragOverKey(null)
+        // The dragged line may move lanes and unmount before its own
+        // `dragend` — see `useMemberDrag`.
+        setDragging(false)
         if (!id) return
         const post = posts.find((p) => p.id === id)
         if (post) applyDrop(post, targetDay)
       },
     }),
-    [dragOverKey, posts, applyDrop],
+    [dragOverKey, posts, applyDrop, setDragging],
   )
 
   return { dragOverKey, laneHandlers }

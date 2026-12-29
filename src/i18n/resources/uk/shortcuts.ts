@@ -18,6 +18,7 @@ export const shortcuts: UkrainianTranslation['shortcuts'] = {
     Escape: 'esc',
     Home: 'Home',
     End: 'End',
+    Space: 'Пробіл',
   },
   group: {
     go: 'Перейти до',
@@ -25,6 +26,7 @@ export const shortcuts: UkrainianTranslation['shortcuts'] = {
     panels: 'Панелі',
     step: 'Крок',
     filter: 'Фільтр',
+    adaptations: 'Оригінал і адаптації',
   },
   go: {
     inbox: 'Вхідні',
@@ -56,5 +58,7 @@ export const shortcuts: UkrainianTranslation['shortcuts'] = {
     open: 'Відкрити рядок',
     clear: 'Зняти вибір',
     ends: 'Перший або останній рядок',
+    peek: 'Переглянути оригінал і адаптації',
+    adaptationStep: 'Наступний або попередній допис того самого повідомлення',
   },
 }

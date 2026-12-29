@@ -27,6 +27,8 @@ import {
 } from '@/lib/shortcuts'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useShortcutsStore } from '@/stores/shortcutsStore'
+import { KeyCap } from './KeyCap'
+import { useKeyCap } from './useKeyCap'
 
 /** Each group's heading glyph, in ink: the sheet scans by shape. */
 const GROUP_ICON: Record<ShortcutGroup, IconSvgElement> = {
@@ -45,34 +47,6 @@ const GROUP_ICON: Record<ShortcutGroup, IconSvgElement> = {
 const PLACE_GLYPH = 20
 const GROUP_GLYPH = 18
 
-/** Keys drawn as symbols rather than words. */
-const SYMBOL: Record<string, string> = {
-  ArrowUp: '↑',
-  ArrowDown: '↓',
-  ArrowLeft: '←',
-  ArrowRight: '→',
-}
-const WORD_KEYS = ['Enter', 'Escape', 'Home', 'End'] as const
-
-/** A key, drawn as a tile. */
-function Key({ children }: { children: string }) {
-  return (
-    <kbd className="inline-flex h-6 min-w-6 items-center justify-center bg-secondary px-1.5 font-sans text-control font-medium text-foreground">
-      {children}
-    </kbd>
-  )
-}
-
-/** How a key's cap reads: a symbol, a word in the language, or the key. */
-function useKeyCap() {
-  const { t } = useTranslation()
-  return (key: string) =>
-    SYMBOL[key] ??
-    ((WORD_KEYS as readonly string[]).includes(key)
-      ? t(`shortcuts.key.${key as (typeof WORD_KEYS)[number]}`)
-      : key)
-}
-
 /** Each way to press a shortcut, side by side; ⇧ is a tile of its own. */
 function Combos({ combos }: { combos: Combo[] }) {
   const { t } = useTranslation()
@@ -89,8 +63,8 @@ function Combos({ combos }: { combos: Combo[] }) {
     >
       {combos.map((c) => (
         <span key={`${c.shift ? '⇧' : ''}${c.key}`} className="flex gap-1">
-          {c.shift && <Key>⇧</Key>}
-          <Key>{cap(c.key)}</Key>
+          {c.shift && <KeyCap>⇧</KeyCap>}
+          <KeyCap>{cap(c.key)}</KeyCap>
         </span>
       ))}
     </span>
@@ -105,8 +79,8 @@ function Sequence({ letter }: { letter: string }) {
       className="flex shrink-0 items-center gap-1"
       aria-label={t('shortcuts.sequence', { first: 'g', second: letter })}
     >
-      <Key>g</Key>
-      <Key>{letter}</Key>
+      <KeyCap>g</KeyCap>
+      <KeyCap>{letter}</KeyCap>
     </span>
   )
 }
@@ -275,7 +249,7 @@ export function ShortcutsSheet() {
       <p className="mt-6 flex items-center gap-1.5 text-sm text-secondary-foreground">
         <Trans
           i18nKey="shortcuts.foot"
-          components={{ k1: <Key>?</Key>, k2: <Key>esc</Key> }}
+          components={{ k1: <KeyCap>?</KeyCap>, k2: <KeyCap>esc</KeyCap> }}
         />
       </p>
     </ModalContainer>

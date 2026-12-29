@@ -22,6 +22,7 @@
 
 import type { Post } from '@/types/posts'
 import { comparePostOrder } from '@/lib/postOrder'
+import type { CardFacts, LaneFacts } from './cardRungs'
 
 export type CalendarView = 'week' | 'month'
 
@@ -131,4 +132,26 @@ export function foldedLines(count: number): {
 } {
   if (count <= FOLD_LIMIT) return { shown: count, more: 0 }
   return { shown: FOLD_LIMIT - 1, more: count - (FOLD_LIMIT - 1) }
+}
+
+/**
+ * What the ladder needs to know about a lane: each card's own facts, plus the
+ * parts its message adds; each line, that it is a line.
+ */
+export function laneFacts(
+  items: LaneItem[],
+  cardFacts: (post: Post) => CardFacts,
+): LaneFacts[] {
+  return items.map((item) => {
+    if (item.kind === 'line') return { line: true }
+    const facts = cardFacts(item.post)
+    if (!item.carrier) return facts
+    const { shown, more } = foldedLines(item.folded.length)
+    return {
+      ...facts,
+      folded: shown + (more > 0 ? 1 : 0),
+      footer: true,
+      backRow: item.standIn,
+    }
+  })
 }

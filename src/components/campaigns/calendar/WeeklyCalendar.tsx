@@ -9,7 +9,6 @@ import type { Post } from '@/types/posts'
 // the month view shares. Only the ordering rule stayed behind, because it is
 // about how a column reads rather than about dropping into one.
 import { useCalendarDrop } from '@/hooks/useCalendarDrop'
-import { comparePostOrder } from '@/lib/postOrder'
 import { useCalendarSettings } from '@/hooks/useCalendarSettings'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { resolveForPlatform } from '@/lib/publishingAccount'
@@ -18,6 +17,8 @@ import { coverDrawable, useFailedCovers } from '@/lib/failedCovers'
 import { isDateLocked } from './LockMark'
 import { isNotGrounded } from '@/lib/grounding'
 import { PostCard } from './PostCard'
+import { SlimLine } from './SlimLine'
+import { dayKey, foldDays, laneFacts, type LaneItem } from './calendarFold'
 import { AddPostButton } from './AddPostButton'
 import { IDEA_SLOT_HEIGHT, IdeaSlotCard } from './IdeaSlotCard'
 import { useIdeaSlots } from '@/hooks/useIdeaPosts'
@@ -48,7 +49,11 @@ type Column = {
   dateLabel: string
   day: Date
   isToday: boolean
-  posts: Post[]
+  /**
+   * The day's cards and lines — an original and its adaptations folded
+   * together (`calendarFold`).
+   */
+  items: LaneItem[]
   /** Ideas with this day as their target date (CON-449), drawn as slots. */
   slots: IdeaSlot[]
   /** How much of itself every card in this column shows — see `cardRungs`. */
@@ -135,29 +140,11 @@ function WeeklyCalendarComponent({
     return map
   }, [slotsQuery.data, range])
 
-  const postsByDay = useMemo(() => {
-    const map = new Map<string, Post[]>()
-    for (const day of days) {
-      map.set(day.toDateString(), [])
-    }
-    for (const post of posts) {
-      if (!post.scheduled_at) continue
-      const postDate = new Date(post.scheduled_at)
-      for (const day of days) {
-        if (isSameDay(postDate, day)) {
-          map.get(day.toDateString())!.push(post)
-          break
-        }
-      }
-    }
-    // Each column in the order the arrow keys walk (time, then id) — the
-    // server's list order isn't time-sorted within a day, and a grid that
-    // shows [11:00, 09:00] while ←/→ visit [09:00, 11:00] reads as broken.
-    for (const column of map.values()) {
-      column.sort(comparePostOrder)
-    }
-    return map
-  }, [posts, days])
+  // Each column in the order the arrow keys walk (time, then id) — the
+  // server's list order isn't time-sorted within a day, and a grid that shows
+  // [11:00, 09:00] while ←/→ visit [09:00, 11:00] reads as broken. An
+  // original and its adaptations are folded together (CON-637).
+  const itemsByDay = useMemo(() => foldDays(posts, days, 'week'), [posts, days])
 
   /**
    * The lane's content height, which is all the ladder needs: every column is
@@ -187,7 +174,7 @@ function WeeklyCalendarComponent({
   const columns = useMemo<Column[]>(
     () =>
       days.map((day) => {
-        const dayPosts = postsByDay.get(day.toDateString()) ?? []
+        const items = itemsByDay.get(dayKey(day)) ?? []
         const daySlots = slotsByDay.get(isoDay(day)) ?? []
         // Past days draw no ADD POST button, so they have that much more room
         // for cards — the rung is per column, and so is what is in the column.
@@ -199,7 +186,7 @@ function WeeklyCalendarComponent({
             : laneHeight -
               (addable ? ADD_BUTTON_SPACE : 0) -
               daySlots.length * (IDEA_SLOT_HEIGHT + 2)
-        const facts = dayPosts.map((post) => ({
+        const facts = laneFacts(items, (post) => ({
           hasTime: Boolean(post.scheduled_at ?? post.published_at),
           // Resolved exactly as the card resolves it, from one platform-list
           // read rather than a hook per row — see `resolveForPlatform`. A card
@@ -237,7 +224,7 @@ function WeeklyCalendarComponent({
           dateLabel: dayLabel(day, i18n.language),
           day,
           isToday: isSameDay(day, today),
-          posts: dayPosts,
+          items,
           slots: daySlots,
           rung,
           // The same arithmetic the rung was picked with, asked one more
@@ -252,7 +239,7 @@ function WeeklyCalendarComponent({
     [
       days,
       today,
-      postsByDay,
+      itemsByDay,
       slotsByDay,
       laneHeight,
       platformViews,
@@ -289,7 +276,9 @@ function WeeklyCalendarComponent({
             // under the pointer, so the card test is just its ancestry.
             onMouseOver={(e) =>
               setHoverKey(
-                (e.target as HTMLElement).closest('a') ? null : col.key,
+                // A card's footer and its "more" line are buttons, and as much
+                // the card as its links.
+                (e.target as HTMLElement).closest('a, button') ? null : col.key,
               )
             }
             onMouseLeave={() => setHoverKey((k) => (k === col.key ? null : k))}
@@ -344,15 +333,26 @@ function WeeklyCalendarComponent({
                 dragOverKey === col.key && 'bg-quaternary',
               )}
             >
-              {col.posts.map((post) => (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  rung={col.rung}
-                  fields={fields}
-                  targets={targets}
-                />
-              ))}
+              {col.items.map((item) =>
+                item.kind === 'line' ? (
+                  <SlimLine
+                    key={item.post.id}
+                    post={item.post}
+                    view="week"
+                    targets={targets}
+                  />
+                ) : (
+                  <PostCard
+                    key={item.post.id}
+                    post={item.post}
+                    rung={col.rung}
+                    fields={fields}
+                    targets={targets}
+                    piece={item.carrier ? { standIn: item.standIn } : undefined}
+                    folded={item.folded}
+                  />
+                ),
+              )}
 
               {col.slots.map((slot) => (
                 <IdeaSlotCard

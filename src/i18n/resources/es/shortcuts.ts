@@ -18,6 +18,7 @@ export const shortcuts: Translation['shortcuts'] = {
     Escape: 'esc',
     Home: 'Inicio',
     End: 'Fin',
+    Space: 'Espacio',
   },
   group: {
     go: 'Ir a',
@@ -25,6 +26,7 @@ export const shortcuts: Translation['shortcuts'] = {
     panels: 'Paneles',
     step: 'Avanzar',
     filter: 'Filtro',
+    adaptations: 'Original y adaptaciones',
   },
   go: {
     inbox: 'Bandeja',
@@ -56,5 +58,7 @@ export const shortcuts: Translation['shortcuts'] = {
     open: 'Abrir la fila',
     clear: 'Quitar la selección',
     ends: 'Primera o última fila',
+    peek: 'Ver el original y sus adaptaciones',
+    adaptationStep: 'Publicación siguiente o anterior del mismo mensaje',
   },
 }

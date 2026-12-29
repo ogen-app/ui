@@ -185,5 +185,63 @@ export const calendar = {
     workspaceListSubtitle:
       'Posts are written inside a campaign. Add one there and it will show up here, whichever campaign it belongs to.',
   },
+  /**
+   * An original and its adaptations on the calendars (CON-637). The screen
+   * has no noun for the set — never "set", "piece", "family", "group" or
+   * "bundle": it says "Original", "adaptations", "On 5 platforms", "3/5". And
+   * readiness is never "scheduled": a post ready to go out by hand counts too.
+   */
+  adaptations: {
+    /** The footer's count: ready of the whole message. */
+    ready: '{{ready}}/{{count}}',
+    readyLong_one: '{{ready}} of {{count}} ready',
+    readyLong_other: '{{ready}} of {{count}} ready',
+    /** In place of `readyLong` once every post has gone out. */
+    allPublished_one: 'Published',
+    allPublished_other: 'All {{count}} published',
+    /** What the ring means, for a screen reader. */
+    readySr_one:
+      '{{ready}} of {{count}} posts will go out without further changes',
+    readySr_other:
+      '{{ready}} of {{count}} posts will go out without further changes',
+    /** What the overlapping platform marks say, for a screen reader. */
+    platforms_one: 'On {{count}} platform',
+    platforms_other: 'On {{count}} platforms',
+    /** The marks past the fifth. */
+    moreStack: '+{{count}}',
+    /** The folded block's last line, when four or more share the day. */
+    moreOnDay_one: '{{count}} more on this day',
+    moreOnDay_other: '{{count}} more on this day',
+    /** A stand-in's line back to the original: "LinkedIn · Tue 15 Dec". */
+    backRow: '{{platform}} · {{when}}',
+    backRowLabel: 'Original: {{platform}}, {{when}}',
+    /** The footer button's accessible name. */
+    footerLabel_one: 'Peek at the post, {{ready}} of {{count}} ready',
+    footerLabel_other: 'Peek all {{count}} posts, {{ready}} of {{count}} ready',
+    /** A folded or slim line's accessible name. */
+    lineLabel: '{{platform}}, {{time}}, {{status}}: {{title}}',
+    /** The hover card's line back to the original; `<mark/>` is its logo. */
+    from: 'From <mark/>{{platform}} · {{when}}',
+    original: 'Original',
+    notScheduled: 'Not scheduled',
+    /** The hover card's key hints. */
+    peekAll_one: 'Peek',
+    peekAll_other: 'Peek all {{count}}',
+    open: 'Open',
+    /** The overlay that lists every post of the message. */
+    peek: {
+      crumb: 'Peek',
+      /** "3 of 5 ready · 15–17 Dec" */
+      summary: '{{readiness}} · {{range}}',
+      openOriginal: 'Open the original',
+      close: 'Close',
+      move: 'Move',
+      /** The thumbnail of a post with no picture. */
+      textTile: 'Text',
+      rowLabel: '{{platform}}, {{type}}, {{status}}, {{when}}',
+      originalSuffix: ', original',
+      loadFailed: "Couldn't load these posts.",
+    },
+  },
   saveFailed: "Couldn't save your calendar preferences",
 }
