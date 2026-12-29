@@ -179,10 +179,17 @@ export async function landSavedPost(
  * the status a worker moved. The lists take it the same way, except that one
  * still on its first fetch is left to finish. That request went out alongside
  * this read, so its answer is no older.
+ *
+ * `readAt` is when the post was read (its query's `dataUpdatedAt`). The
+ * editor lands its cached copy on mount as well as a worker's fresh answer,
+ * so the message summary it carries travels only to a list read before it —
+ * a cached copy older than a sibling's save since must not put an old count
+ * back (CON-637). Without one, only the post's own row is patched.
  */
 export async function landPolledPost(
   qc: QueryClient,
   post: Post,
+  readAt?: number,
 ): Promise<void> {
   const keys = [campaignPostsKey(post.campaign_id), WORKSPACE_POSTS_KEY]
   await Promise.all(
@@ -194,34 +201,39 @@ export async function landPolledPost(
       }),
     ),
   )
-  patchLists(qc, post, { fresh: false })
+  patchLists(qc, post, { fresh: readAt ?? false })
 }
 
 /**
- * The post into both lists. `fresh` is a write's own answer: only then is its
- * message summary newer than what the other rows of the message hold, so
- * only then does it travel to them and make an open peek stale (CON-637). A
- * polled post can be the editor's cached copy, older than a sibling's save
- * since — copying its summary would put an old count back.
+ * The post into both lists. Its message summary travels to the other rows of
+ * the message — and makes an open peek stale — only where it is newer than
+ * what they hold (CON-637): always for a write's own answer (`fresh: true`),
+ * for a read only where the cached copy was read before it (`fresh` is when
+ * it was read), never when that is unknown (`false`).
  */
 function patchLists(
   qc: QueryClient,
   post: Post,
-  { fresh }: { fresh: boolean },
+  { fresh }: { fresh: boolean | number },
 ): void {
+  const newerThan = (key: readonly unknown[]) =>
+    fresh === true ||
+    (typeof fresh === 'number' &&
+      fresh > (qc.getQueryState(key)?.dataUpdatedAt ?? Infinity))
   // The workspace-wide list sits outside the `['campaigns']` namespace and
   // would otherwise keep serving the old `used_asset_ids` to `useAssetUsage`
   // for its staleTime.
   for (const key of [campaignPostsKey(post.campaign_id), WORKSPACE_POSTS_KEY]) {
+    const siblings = newerThan(key)
     qc.setQueryData<Post[]>(key, (prev) =>
       prev?.map((p) =>
-        p.id === post.id ? post : fresh ? withPieceOf(p, post) : p,
+        p.id === post.id ? post : siblings ? withPieceOf(p, post) : p,
       ),
     )
   }
   // The peek's copy of the message holds every post whole — this one's old
   // status and date included — so it is read again rather than patched.
-  if (fresh && post.piece) {
+  if (post.piece && newerThan(pieceKey(post.piece.id))) {
     void qc.invalidateQueries({ queryKey: pieceKey(post.piece.id) })
   }
   qc.invalidateQueries({ queryKey: CAMPAIGN_SUMMARIES_KEY })

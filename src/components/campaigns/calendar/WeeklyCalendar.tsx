@@ -20,6 +20,7 @@ import { PostCard } from './PostCard'
 import { SlimLine } from './SlimLine'
 import { dayKey, foldDays, laneFacts, type LaneItem } from './calendarFold'
 import { useCalendarSelection } from './calendarSelection'
+import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
 import { AddPostButton } from './AddPostButton'
 import { IDEA_SLOT_HEIGHT, IdeaSlotCard } from './IdeaSlotCard'
 import { useIdeaSlots } from '@/hooks/useIdeaPosts'
@@ -112,6 +113,7 @@ function WeeklyCalendarComponent({
   const { dragOverKey, laneHandlers } = useCalendarDrop(campaignId, posts)
   // A ticked member is never folded out of sight, so the ladder counts it.
   const ticked = useCalendarSelection()?.ticked
+  const held = useCalendarPeekStore((s) => s.heldFold)
   // One read of the cached platform list for the whole grid; the cards call
   // the hook form for themselves and get the same answer.
   const { views: platformViews, resolve: resolvePlatform } =
@@ -220,6 +222,7 @@ function WeeklyCalendarComponent({
             notGrounded: isNotGrounded(post.grounding_mode),
           }),
           ticked,
+          held,
         )
         const rung =
           laneHeight === null
@@ -256,6 +259,7 @@ function WeeklyCalendarComponent({
       i18n.language,
       targets,
       ticked,
+      held,
     ],
   )
 

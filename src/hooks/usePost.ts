@@ -777,10 +777,12 @@ export function usePost(postId: string): UsePostResult {
   // watched complete doesn't leave the calendar showing `scheduled` for the
   // list's staleTime. Every hook-side write already lands itself; landing
   // again on those changes is an idempotent re-patch of the same row.
+  // When it was read travels with it: a copy from the cache, landed on mount,
+  // must not carry its message's old count over a sibling's newer one.
   const polled = query.data
   const scheduledAt = polled?.scheduled_at
   useEffect(() => {
-    if (polled) void landPolledPost(qc, polled)
+    if (polled) void landPolledPost(qc, polled, query.dataUpdatedAt)
   }, [qc, status, scheduledAt]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
