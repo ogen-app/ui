@@ -10,7 +10,7 @@ import {
 } from '@phosphor-icons/react'
 import { cn, formatTitle } from '@/lib'
 import { ZIndex } from '@/config/zIndex'
-import { formatDate, formatDateRange } from '@/lib/intl'
+import { formatDateRange } from '@/lib/intl'
 import { postStatusLabel } from '@/lib/postStatusLabel'
 import { cachedListRow, invalidatePostLists } from '@/lib/postCache'
 import { coverDrawable, useFailedCovers } from '@/lib/failedCovers'
@@ -28,7 +28,7 @@ import { useKeyCap } from '@/components/layout/useKeyCap'
 import type { PieceSummary, Post, PostStatus } from '@/types/posts'
 import { OriginalTag, PlatformMark, PostStatusIcon } from './marks'
 import { ReadinessRing } from './ReadinessRing'
-import { postTypeLabel, readinessLong } from './pieceCopy'
+import { formatPieceWhen, postTypeLabel, readinessLong } from './pieceCopy'
 
 /** One row of the peek: a whole post once it has loaded, its summary before. */
 type PeekRow = {
@@ -345,18 +345,10 @@ function PeekRowLink({
   const { t, i18n } = useTranslation()
   const platform = usePlatformCatalog().resolve(row.platformId)
   const platformName = platform?.name ?? t('posts.noPlatform')
+  // As the hover card says it: a bare weekday and day read "15 Tue" in
+  // English, so the month goes with them.
   const when = row.scheduledAt
-    ? formatDate(
-        row.scheduledAt,
-        {
-          weekday: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        },
-        i18n.language,
-      )
+    ? formatPieceWhen(row.scheduledAt, i18n.language)
     : t('calendar.adaptations.notScheduled')
   const label =
     t('calendar.adaptations.peek.rowLabel', {
