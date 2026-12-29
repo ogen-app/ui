@@ -178,6 +178,20 @@ function CampaignListView() {
     })
   }, [])
 
+  // A folded row's box: its posts all ticked, or all cleared (CON-640).
+  const toggleRows = useCallback(
+    (ids: readonly string[], tick: boolean) =>
+      setSelectedIds((prev) => {
+        const next = new Set(prev)
+        for (const id of ids) {
+          if (tick) next.add(id)
+          else next.delete(id)
+        }
+        return next
+      }),
+    [],
+  )
+
   const toggleAll = useCallback(() => {
     setSelectedIds((prev) => {
       const allSelected = rows.length > 0 && rows.every((p) => prev.has(p.id))
@@ -293,6 +307,7 @@ function CampaignListView() {
               loading={isLoading || sortPending}
               selectedIds={selectedIds}
               onToggleRow={toggleRow}
+              onToggleRows={toggleRows}
               onToggleAll={toggleAll}
               onClearSelection={clearSelection}
               sorting={sorting}
