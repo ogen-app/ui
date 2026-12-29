@@ -460,6 +460,18 @@ export const SHORTCUTS: readonly Shortcut[] = [
     label: 'action.adaptationStep',
     hidden: true,
   },
+  // The calendar's move question (CON-638) while it is open: Esc means
+  // "only this post", ahead of the list's Esc, which clears the ticks. Not a
+  // dialog, but scoped as one so it comes first wherever focus is.
+  {
+    id: 'move.dismiss',
+    keys: [{ key: 'Escape' }],
+    scope: 'dialog',
+    group: 'adaptations',
+    label: 'action.clear',
+    dialog: true,
+    hidden: true,
+  },
   // The peek's own while it is open: ↑ ↓ move its cursor. Its Esc is the
   // dialog's own, as on every dialog, and it is ahead of the list's Esc,
   // which only clears once the peek is shut.

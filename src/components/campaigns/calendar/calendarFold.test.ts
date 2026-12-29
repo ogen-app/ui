@@ -4,8 +4,11 @@ import {
   foldDays,
   foldedShown,
   laneFacts,
+  previewsByDay,
+  withPreviews,
   type LaneItem,
 } from './calendarFold'
+import { landing } from '@/lib/pieceMove'
 import type { PieceMember, PieceSummary, Post } from '@/types/posts'
 
 /** Tue 15 – Thu 17 December 2026, the boards' week. */
@@ -232,5 +235,47 @@ describe('foldedShown', () => {
     expect(facts().folded).toBe(3)
     // …and three ticked members are three lines and the "more" line.
     expect(facts(new Set(['a', 'b', 'c'])).folded).toBe(4)
+  })
+})
+
+describe('landing previews', () => {
+  const members = (specs: Spec[]) =>
+    message(specs).map((p) => p.piece!.members)[0]
+
+  it('places each where it would land, on the days drawn only', () => {
+    const moves = members([
+      { id: 'th', when: at(TUE, 10) },
+      { id: 'ig', when: at(THU, 11) },
+    ])
+    const lanes = foldDays([], WEEK, 'week')
+    const previews = previewsByDay(moves, 1, lanes, landing)
+    // Tuesday's lands on Wednesday; Thursday's would land on Friday, off screen.
+    expect([...previews.keys()]).toEqual([dayKey(WED)])
+    expect(previews.get(dayKey(WED))?.[0].at.getHours()).toBe(10)
+  })
+
+  it('merges into a lane by time, after a post at the same time', () => {
+    const [x] = message([{ id: 'x', when: at(WED, 10) }], 'pc9')
+    const items: LaneItem[] = [
+      { kind: 'card', post: x, folded: [], carrier: false, standIn: false },
+    ]
+    const preview = (h: number) => ({
+      kind: 'preview' as const,
+      member: members([{ id: `p${h}`, when: at(WED, h) }])[0],
+      at: new Date(at(WED, h)),
+    })
+    const lane = withPreviews(items, [preview(10), preview(9)])
+    expect(
+      lane.map((e) => (e.kind === 'preview' ? e.at.getHours() : e.post.id)),
+    ).toEqual([9, 'x', 10])
+  })
+
+  it('costs a line on the ladder', () => {
+    const p = {
+      kind: 'preview' as const,
+      member: members([{ id: 'a', when: at(WED, 9) }])[0],
+      at: new Date(),
+    }
+    expect(laneFacts([p], () => ({ hasTime: true }))).toEqual([{ line: true }])
   })
 })
