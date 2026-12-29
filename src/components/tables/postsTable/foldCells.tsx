@@ -70,8 +70,8 @@ export const FoldTitle = memo(function FoldTitle({
     <div className="flex h-[34px] items-center gap-1 border-b-2 border-background pr-3 pl-1.5">
       <button
         type="button"
-        // What → and ← press (the list keys).
-        data-fold-toggle
+        // What → and ← press (the list keys, `foldKeys`).
+        data-fold-toggle={`fold:${fold.pieceId}`}
         aria-expanded={open}
         aria-label={
           open
@@ -169,8 +169,9 @@ export const MemberTitle = memo(function MemberTitle({
   return (
     <Link
       {...LIST_OPEN}
-      // What ← walks back from, to the folded row (the list keys).
-      data-fold-member
+      // Where ← goes back to: the folded row, this many rows up (`foldKeys`).
+      data-fold-member={`fold:${fold.pieceId}`}
+      data-fold-index={fold.members.findIndex((m) => m.id === post.id)}
       to="/campaigns/$campaignId/posts/$postId"
       params={{ campaignId: post.campaign_id, postId: post.id }}
       aria-label={

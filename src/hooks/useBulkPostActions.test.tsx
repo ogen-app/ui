@@ -13,6 +13,11 @@ const deletes = vi.hoisted(() => ({
 const detaches = vi.hoisted(() => ({
   started: [] as string[],
   settle: new Map<string, (ok: boolean) => void>(),
+  workspaces: [] as (string | undefined)[],
+}))
+const workspace = vi.hoisted(() => ({ id: 'ws-a' }))
+vi.mock('@/lib/activeWorkspace', () => ({
+  getActiveWorkspaceId: () => workspace.id,
 }))
 vi.mock('@/hooks/usePosts', () => ({
   refreshAfterDelete: vi.fn(),
@@ -24,8 +29,9 @@ vi.mock('@/hooks/usePosts', () => ({
   }),
   useUpdatePost: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDetachPost: () => ({
-    mutateAsync: (id: string) =>
+    mutateAsync: ({ id, workspaceId }: { id: string; workspaceId?: string }) =>
       new Promise<void>((resolve, reject) => {
+        detaches.workspaces.push(workspaceId)
         detaches.started.push(id)
         detaches.settle.set(id, (ok) =>
           ok ? resolve() : reject(new Error('refused')),
@@ -83,8 +89,11 @@ describe('Unlink’s sweep (CON-640)', () => {
     })
     // A's adaptation and B's post at once; A's original waits its turn.
     expect(detaches.started).toEqual(['a1', 'b1'])
+    // The tab switches mid-run: what is still to go stays in the first.
+    workspace.id = 'ws-b'
     await act(async () => detaches.settle.get('a1')!(true))
     expect(detaches.started).toEqual(['a1', 'b1', 'a0'])
+    expect(detaches.workspaces).toEqual(['ws-a', 'ws-a', 'ws-a'])
     // A refusal is counted, and stops nothing else.
     await act(async () => {
       detaches.settle.get('b1')!(false)

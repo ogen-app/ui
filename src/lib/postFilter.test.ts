@@ -251,10 +251,18 @@ describe('the Adaptations clause (CON-640)', () => {
       values: ['none'],
     })
     expect(none.adaptations).toBe('none')
-    const any = withPostToken(none, {
+    // The picker adds a choice after the one it holds: the newest wins,
+    // rather than two meaning no filter at all.
+    const switched = withPostToken(none, {
       field: 'adaptations',
       negated: false,
-      values: ['any'],
+      values: ['none', 'adaptations'],
+    })
+    expect(switched.adaptations).toBe('adaptations')
+    const any = withPostToken(switched, {
+      field: 'adaptations',
+      negated: false,
+      values: ['adaptations', 'any'],
     })
     expect(any.adaptations).toBeNull()
     expect(
