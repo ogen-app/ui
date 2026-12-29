@@ -19,10 +19,7 @@ import type { Post } from '@/types/posts'
 import { cn, formatTitle } from '@/lib'
 import { formatDate } from '@/lib/intl'
 import { postStatusLabel } from '@/lib/postStatusLabel'
-import { getPostTypeLabel } from '@/lib/platformDictionary'
-import { typeLabelWithPosts } from '@/lib/threadSequence'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
-import { canEditScheduledAt } from '@/lib/postStatusMachine'
 import { hasVisibleProblem } from '@/lib/postValidation'
 import { usePublishingAccount } from '@/hooks/usePublishingAccount'
 import { AccountAvatar } from '@/components/ui/account-avatar'
@@ -36,10 +33,20 @@ import {
 import { LockMark, isDateLocked } from './LockMark'
 import { NotGroundedMark } from '@/components/grounding/NotGroundedMark'
 import { STATUS_ACCENT_COLOR, STATUS_ICON, STATUS_TEXT_COLOR } from './status'
-import { TickBox } from '@/components/ui/tick-box'
 import { useCalendarSelection } from './calendarSelection'
-import { INSET_CURSOR } from '@/components/page-primitives/listCards'
-import { LIST_OPEN, LIST_ROW, LIST_ROW_LINK } from '@/hooks/useListKeys'
+import { LIST_OPEN } from '@/hooks/useListKeys'
+import {
+  selectPeekHovers,
+  useCalendarPeekStore,
+} from '@/stores/calendarPeekStore'
+import { foldedLines } from './calendarFold'
+import { FoldedLine } from './FoldedLine'
+import { BackRow, MessageFooter } from './MessageFooter'
+import { TickRow } from './TickRow'
+import { useRowLink } from './memberRow'
+import { postTypeLabel } from './pieceCopy'
+import { PostHoverCard } from './PostHoverCard'
+import { useMemberDrag } from './useMemberDrag'
 
 type PostCardProps = {
   post: Post
@@ -69,6 +76,15 @@ type PostCardProps = {
    * is no one campaign, as on the workspace calendar.
    */
   targets?: readonly CampaignPlatform[]
+  /**
+   * The card carries its message (CON-637, `calendarFold`): it draws the
+   * footer, and — standing in for an original that is not on screen — a row
+   * back to it. Omitted on a post in no message, and on a member drawn as a
+   * line.
+   */
+  piece?: { standIn: boolean }
+  /** Same-day members folded into the card — the week's only. */
+  folded?: Post[]
 }
 
 /** `line-clamp-N` as static strings, so Tailwind can see them. */
@@ -230,12 +246,17 @@ function titleSize(title: string): string {
   return 'text-xs'
 }
 
+/** Stable identity for the default: `folded` is a `memo` prop. */
+const NO_POSTS: Post[] = []
+
 function PostCardComponent({
   post,
   rung = CARD_RUNGS[0],
   fields = DEFAULT_WEEK_FIELDS,
   band = 'full',
   targets,
+  piece,
+  folded = NO_POSTS,
 }: PostCardProps) {
   const { t, i18n } = useTranslation()
   const title = formatTitle(post.title)
@@ -243,19 +264,9 @@ function PostCardComponent({
   // Fall back to a neutral, "undefined"-feeling dashed circle (in the muted
   // tertiary color, not a warning hue) when no platform is assigned.
   const PlatformIcon = platformInfo?.icon ?? CircleDashedIcon
-  // A post with no type of its own is deciding for itself (`lib/postTypeAuto`),
-  // and the card cannot say which format that came out as — resolving needs the
-  // attachments, and the list payload carries none. So it names the state
-  // rather than the answer; the editor is where the answer is.
-  const label = !platformInfo
-    ? t('posts.noPlatform')
-    : !post.platform_post_type
-      ? t('posts.postType.auto')
-      : typeLabelWithPosts(
-          t,
-          getPostTypeLabel(platformInfo, post.platform_post_type),
-          post,
-        )
+  // A post with no type of its own names the state rather than the answer —
+  // see `postTypeLabel`; the editor is where the answer is.
+  const label = postTypeLabel(t, platformInfo, post)
   const statusLabel = postStatusLabel(t, post.status)
   const borderColor = STATUS_ACCENT_COLOR[post.status] ?? 'border-l-border'
   // The calendar lays posts out by scheduled_at; show that time (or the
@@ -296,9 +307,10 @@ function PostCardComponent({
   const outside = outsideCampaign(post, targets)
 
   // Dragging rewrites scheduled_at, which is locked while `scheduled`
-  // (the Zernio submission owns the publish time) and once `published`.
-  // Anchors are natively draggable, so also block dragstart itself.
-  const draggable = canEditScheduledAt(post.status)
+  // (the Zernio submission owns the publish time) and once `published` —
+  // see `useMemberDrag`.
+  const drag = useMemberDrag(post)
+  const draggable = drag.draggable
 
   // Row 1's leading mark says what this post *is*: its status glyph, or a
   // warning where something is broken, since a broken post's status is the
@@ -326,65 +338,56 @@ function PostCardComponent({
   // column's.
   const showStatus = fields.status || cardIsBare(fields, Boolean(time))
   const selection = useCalendarSelection()
-  const ticked = selection?.ticked.has(post.id) ?? false
+  const { isRow, rowProps, cursor, ticked } = useRowLink(post)
+  // The peek's cursor is on this post: the week greys it (CON-637).
+  const peekHovers = useCalendarPeekStore(selectPeekHovers(post.id))
+  // The card carries its message: the footer, the folded lines, the back row.
+  const carrier = piece && post.piece ? post.piece : null
 
-  const card = (
-    <Link
-      // What Enter opens; with no tick beside it, the card is the row too.
-      {...LIST_OPEN}
-      {...(!selection && LIST_ROW_LINK)}
-      to="/campaigns/$campaignId/posts/$postId"
-      params={{ campaignId: post.campaign_id, postId: post.id }}
-      draggable={draggable}
-      onDragStart={(e) => {
-        if (!draggable) {
-          e.preventDefault()
-          return
-        }
-        e.dataTransfer.setData('text/plain', post.id)
-        e.dataTransfer.effectAllowed = 'move'
-      }}
-      className={cn(
-        // 8px of padding, against the lane's none: the card is the object and
-        // the lane is the space between objects, so the whole inset belongs to
-        // the card. Its fill against the lane's is what separates the two — no
-        // border needed, and none wanted, since the left edge is spoken for by
-        // the status accent.
-        // `shrink-0` because the lane is a flex column and a card is not a
-        // thing that compresses: without it a day whose posts overrun the
-        // column has every card squeezed a few pixels instead of the column
-        // scrolling, and a backed card loses its picture band first. The rung
-        // ladder is how a column gets smaller; flexbox does not get a vote.
-        'relative shrink-0 overflow-hidden bg-primary p-2 w-full border-l-2',
-        borderColor,
-        // The picture's own band on top of the card's own 8px, so the rows
-        // start below it. See the image block for why the picture is still
-        // full-bleed behind them.
-        image && BAND_PADDING[band],
-        // `@container` so the title can size itself off the card's own width
-        // — the columns are flex-1 from a 150px floor, so the same card is
-        // narrow on a seven-day week and roomy on a two-day one.
-        '@container block cursor-pointer transition-shadow',
-        !selection && INSET_CURSOR,
-        // Every card lies flat at rest, so a column reads as one surface
-        // rather than a stack of chips, and the status accents are the only
-        // thing varying across it. Elevation is reserved for the answer to
-        // one question — "can I drag this?" — and appears under the pointer
-        // only on a card whose date is still editable. A `scheduled` or
-        // `published` card never lifts, which is the whole signal.
-        //
-        // The lift needs the card to out-rank its neighbours while it lasts:
-        // cards are positioned siblings, so without this the card *below*
-        // paints its own fill over the four pixels of shadow it is meant to be
-        // catching. This is sibling ordering inside one lane rather than a
-        // layer of the app, which is why it isn't from `config/zIndex.ts` —
-        // and it can't be, since only CSS knows what the pointer is on.
-        draggable && 'hover:shadow-md hover:z-10',
-        // Ticked (CON-472): an outline inside the card's own edge, so the
-        // lane's layout never moves when the selection changes.
-        ticked && 'outline-2 -outline-offset-2 outline-foreground',
-      )}
-    >
+  // The card's surface: its fill, its status edge, its picture.
+  //
+  // 8px of padding, against the lane's none: the card is the object and the
+  // lane is the space between objects, so the whole inset belongs to the
+  // card. Its fill against the lane's is what separates the two — no border
+  // needed, and none wanted, since the left edge is spoken for by the status
+  // accent.
+  // `shrink-0` because the lane is a flex column and a card is not a thing
+  // that compresses: without it a day whose posts overrun the column has every
+  // card squeezed a few pixels instead of the column scrolling, and a backed
+  // card loses its picture band first. The rung ladder is how a column gets
+  // smaller; flexbox does not get a vote.
+  // `@container` so the title can size itself off the card's own width — the
+  // columns are flex-1 from a 150px floor, so the same card is narrow on a
+  // seven-day week and roomy on a two-day one.
+  //
+  // On a plain card the surface is the link. On one that carries its message
+  // it is a box around the link, the folded lines and the footer — each its
+  // own target, since a control inside a link is two targets in one.
+  const surface = cn(
+    'relative shrink-0 overflow-hidden bg-primary w-full border-l-2 @container',
+    borderColor,
+  )
+
+  // Every card lies flat at rest, so a column reads as one surface rather
+  // than a stack of chips, and the status accents are the only thing varying
+  // across it. Elevation is reserved for the answer to one question — "can I
+  // drag this?" — and appears under the pointer only on a card whose date is
+  // still editable. A `scheduled` or `published` card never lifts, which is
+  // the whole signal. On a card carrying its message it is the post's own
+  // part that lifts the card: a folded line drags its own post, and greys.
+  //
+  // The lift needs the card to out-rank its neighbours while it lasts: cards
+  // are positioned siblings, so without this the card *below* paints its own
+  // fill over the four pixels of shadow it is meant to be catching. This is
+  // sibling ordering inside one lane rather than a layer of the app, which is
+  // why it isn't from `config/zIndex.ts` — and it can't be, since only CSS
+  // knows what the pointer is on.
+  const lift = carrier
+    ? 'has-[[data-card-own]:hover]:shadow-md has-[[data-card-own]:hover]:z-10'
+    : 'hover:shadow-md hover:z-10'
+
+  const picture = image && (
+    <>
       {/* The picture, where there is one — behind the card rather than above
           it, which is the whole of the difference between the two types of
           week card.
@@ -415,43 +418,71 @@ function PostCardComponent({
           starts and finishes but its *shape* — see `FADE_CURVE`, which spends
           the transition in the first third and leaves the whole stack, the
           first row included, on something near the card's own fill. */}
-      {image && (
-        <>
-          {/* Lazy and off the main thread: a month grid can hold a few dozen
+      {/* Lazy and off the main thread: a month grid can hold a few dozen
               covers, most of them below the fold. Each is the server's small
               picture of the file — an image's 800px display copy (CON-547), a
               PDF's first page, a video's poster — or the original of an image
               that has none. No size attributes: it fills the card's own box,
               so nothing moves when it arrives. */}
-          <img
-            src={image}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => markCoverFailed(image)}
-            className={cn(
-              'pointer-events-none absolute inset-0 size-full object-cover',
-              // A broken post's picture drains. Same `problem` that turns the
-              // status mark into a warning, so the two can't disagree, and it
-              // reaches the one part of the card that was still saying
-              // everything is fine — a full-colour photograph is the most
-              // confident thing on the screen, and a card that can't publish
-              // has no business being the brightest one in the column.
-              //
-              // 70%, not 100%: the point is that the picture is *less* than the
-              // others, not that it has become a different kind of object. A
-              // tenth of it is showing through the fade at the bottom too, so a
-              // full grey would also change the colour of the card's own
-              // surface, which belongs to the status accent and nothing else.
-              problem && 'grayscale-[0.7]',
-            )}
-          />
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{ background: FADE_BACKGROUNDS[band] }}
-          />
-        </>
+      <img
+        src={image}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={() => markCoverFailed(image)}
+        className={cn(
+          'pointer-events-none absolute inset-0 size-full object-cover',
+          // A broken post's picture drains. Same `problem` that turns the
+          // status mark into a warning, so the two can't disagree, and it
+          // reaches the one part of the card that was still saying
+          // everything is fine — a full-colour photograph is the most
+          // confident thing on the screen, and a card that can't publish
+          // has no business being the brightest one in the column.
+          //
+          // 70%, not 100%: the point is that the picture is *less* than the
+          // others, not that it has become a different kind of object. A
+          // tenth of it is showing through the fade at the bottom too, so a
+          // full grey would also change the colour of the card's own
+          // surface, which belongs to the status accent and nothing else.
+          problem && 'grayscale-[0.7]',
+        )}
+      />
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{ background: FADE_BACKGROUNDS[band] }}
+      />
+    </>
+  )
+
+  const own = (
+    <Link
+      // What Enter opens; with no tick beside it, the link is the row too.
+      {...LIST_OPEN}
+      {...rowProps}
+      data-card-own=""
+      to="/campaigns/$campaignId/posts/$postId"
+      params={{ campaignId: post.campaign_id, postId: post.id }}
+      {...drag}
+      className={cn(
+        carrier
+          ? // Inside the surface: the link takes its top and sides, so the
+            // whole of the post's own part is the target.
+            cn('relative block px-2 pt-2', isRow ? '-mx-2' : 'w-full')
+          : cn(surface, 'block p-2'),
+        // The picture's own band on top of the card's own 8px, so the rows
+        // start below it. See the image block for why the picture is still
+        // full-bleed behind them.
+        image && BAND_PADDING[band],
+        'cursor-pointer transition-[box-shadow,background-color]',
+        cursor,
+        !carrier && draggable && lift,
+        peekHovers && 'bg-quaternary',
+        // Ticked (CON-472): an outline inside the card's own edge, so the
+        // lane's layout never moves when the selection changes.
+        ticked && 'outline-2 -outline-offset-2 outline-foreground',
       )}
+    >
+      {!carrier && picture}
 
       {/* The rows, in their own positioned box so they paint over the picture.
           Without it the absolutely-positioned image would cover them — the
@@ -640,33 +671,80 @@ function PostCardComponent({
             </span>
           </div>
         )}
+
+        {/* Standing in for an original that is not on screen: where it is. */}
+        {carrier && piece?.standIn && <BackRow piece={carrier} />}
       </div>
     </Link>
   )
-  if (!selection) return card
-  // The tick sits beside the link rather than in it — a control inside a link
-  // is two targets in one. It shows under the pointer, and on every card once
-  // anything is ticked, so a selection is never invisible.
+
+  const ownRow = (
+    <TickRow
+      post={post}
+      className={carrier ? '-mx-2 w-auto' : undefined}
+      tickClassName="top-2 right-2"
+    >
+      <PostHoverCard post={post}>{own}</PostHoverCard>
+    </TickRow>
+  )
+  if (!carrier) return ownRow
   return (
     <div
-      {...LIST_ROW}
-      className={cn('group/card relative w-full shrink-0', INSET_CURSOR)}
+      className={cn(
+        surface,
+        'flex flex-col gap-1.5 px-2 pb-2 transition-shadow',
+        draggable && lift,
+      )}
     >
-      {card}
-      <TickBox
-        checked={ticked}
-        onCheckedChange={() => selection.toggle(post.id)}
-        aria-label={t('postsTable.selectPost', { title })}
-        className={cn(
-          'absolute top-2 right-2 bg-primary',
-          // Without hover to reveal it, a touch screen shows it from the start.
-          selection.ticked.size === 0 &&
-            'opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100',
-        )}
-        // Above the card's own hover lift (`hover:z-10`): sibling order
-        // inside one card, not a layer of the app.
-        style={{ zIndex: 11 }}
-      />
+      {picture}
+      {ownRow}
+      {folded.length > 0 && (
+        <FoldedBlock post={post} piece={carrier} folded={folded} />
+      )}
+      <MessageFooter post={post} />
+    </div>
+  )
+}
+
+/**
+ * The carrier's same-day members (CON-637): up to three lines, or two and
+ * "N more on this day", which opens the peek with the rest.
+ */
+function FoldedBlock({
+  post,
+  piece,
+  folded,
+}: {
+  post: Post
+  piece: NonNullable<Post['piece']>
+  folded: Post[]
+}) {
+  const { t } = useTranslation()
+  const open = useCalendarPeekStore((s) => s.open)
+  const { shown, more } = foldedLines(folded.length)
+  // Two posts on one platform are told apart by their accounts.
+  const onPlatform = new Map<string, number>()
+  for (const m of piece.members) {
+    onPlatform.set(m.platform_id, (onPlatform.get(m.platform_id) ?? 0) + 1)
+  }
+  return (
+    <div className="relative flex flex-col border-t border-border pt-0.5">
+      {folded.slice(0, shown).map((member) => (
+        <FoldedLine
+          key={member.id}
+          post={member}
+          showAccount={(onPlatform.get(member.platform_id) ?? 0) > 1}
+        />
+      ))}
+      {more > 0 && (
+        <button
+          type="button"
+          onClick={() => open(piece.id, post.id, false)}
+          className="-mx-2 flex h-6 cursor-pointer items-center px-2 text-xs text-tertiary-foreground outline-none transition-colors hover:bg-quaternary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        >
+          {t('calendar.adaptations.moreOnDay', { count: more })}
+        </button>
+      )}
     </div>
   )
 }

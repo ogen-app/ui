@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { counted } from '@/lib/intl'
 import { cn, formatTitle } from '@/lib'
-import { canEditScheduledAt } from '@/lib/postStatusMachine'
 import { typeLabelWithPosts } from '@/lib/threadSequence'
 import { NotGroundedMark } from '@/components/grounding/NotGroundedMark'
 import { OutsideCampaignMark } from '@/components/campaigns/OutsideCampaignMark'
@@ -11,13 +10,16 @@ import { outsideCampaign } from '@/lib/campaignTarget'
 import type { CampaignPlatform } from '@/types/campaigns'
 import type { Post } from '@/types/posts'
 import type { AccountGap } from '@/lib/publishingAccount'
+import { PostHoverCard } from './PostHoverCard'
+import { useMemberDrag } from './useMemberDrag'
 
 /**
  * One post in the Not scheduled panel (CON-485): a card with the title, then
  * "Instagram · Carousel · from 1 idea" — smaller than the grid's, since the
  * panel is a pile to drag from rather than a calendar.
  * A draft just written in this tab leads, tinted, under a JUST WRITTEN
- * eyebrow. Dragged onto a day it is scheduled, as a calendar card is.
+ * eyebrow. Dragged onto a day it is scheduled, as a calendar card is. A
+ * member of a message names its original on hover, as on the grid (CON-637).
  */
 export function UnscheduledRow({
   post,
@@ -51,47 +53,42 @@ export function UnscheduledRow({
     ideas > 0 && t('calendar.fromIdeas', counted(ideas)),
     showCampaign && post.campaign?.name,
   ].filter((part): part is string => !!part)
-  const draggable = canEditScheduledAt(post.status)
+  const drag = useMemberDrag(post)
+  const draggable = drag.draggable
   const outside = outsideCampaign(post, targets)
   return (
-    <Link
-      to="/campaigns/$campaignId/posts/$postId"
-      params={{ campaignId: post.campaign_id, postId: post.id }}
-      draggable={draggable}
-      onDragStart={(e) => {
-        if (!draggable) {
-          e.preventDefault()
-          return
-        }
-        e.dataTransfer.setData('text/plain', post.id)
-        e.dataTransfer.effectAllowed = 'move'
-      }}
-      // A card, as on the grid, because it is the thing dragged onto it — and
-      // the grab cursor says so before the drag does.
-      className={cn(
-        'flex flex-col gap-0.5 border border-border bg-primary p-3 transition-shadow hover:shadow-md',
-        draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
-        justWritten && 'bg-accent/5',
-      )}
-    >
-      {justWritten && (
-        <span className="text-xs font-semibold tracking-[0.08em] text-accent-ink">
-          {t('calendar.justWritten')}
-        </span>
-      )}
-      <span className="text-sm font-medium text-foreground">
-        {formatTitle(post.title)}
-      </span>
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-tertiary-foreground">
-        <span>{meta.join(' · ')}</span>
-        <NotGroundedMark mode={post.grounding_mode} />
-        <OutsideCampaignMark outside={outside} />
-        {gap && (
-          <span className="text-warning">
-            {t(`calendar.accountGap.${gap}`)}
+    <PostHoverCard post={post}>
+      <Link
+        to="/campaigns/$campaignId/posts/$postId"
+        params={{ campaignId: post.campaign_id, postId: post.id }}
+        {...drag}
+        // A card, as on the grid, because it is the thing dragged onto it — and
+        // the grab cursor says so before the drag does.
+        className={cn(
+          'flex flex-col gap-0.5 border border-border bg-primary p-3 transition-shadow hover:shadow-md',
+          draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
+          justWritten && 'bg-accent/5',
+        )}
+      >
+        {justWritten && (
+          <span className="text-xs font-semibold tracking-[0.08em] text-accent-ink">
+            {t('calendar.justWritten')}
           </span>
         )}
-      </span>
-    </Link>
+        <span className="text-sm font-medium text-foreground">
+          {formatTitle(post.title)}
+        </span>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-tertiary-foreground">
+          <span>{meta.join(' · ')}</span>
+          <NotGroundedMark mode={post.grounding_mode} />
+          <OutsideCampaignMark outside={outside} />
+          {gap && (
+            <span className="text-warning">
+              {t(`calendar.accountGap.${gap}`)}
+            </span>
+          )}
+        </span>
+      </Link>
+    </PostHoverCard>
   )
 }

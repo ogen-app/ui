@@ -1,0 +1,54 @@
+import { create } from 'zustand'
+
+/**
+ * The calendar's page state for an original and its adaptations (CON-637):
+ * which message the peek is open on, which post is under the peek's cursor —
+ * one state for the peek and the week, so the week greys the same post — and
+ * whether a card is being dragged, which no hover card opens during.
+ *
+ * Page state, not the URL: a peek is a glance, not a place to link to, and it
+ * closes when the route changes (`CalendarPeek`).
+ */
+type CalendarPeekState = {
+  /** The message the peek shows, or `null` while it is closed. */
+  pieceId: string | null
+  /** The post it was opened from — the address `GET …/piece` takes. */
+  fromPostId: string | null
+  /**
+   * Opened from the post's own row (Space, a hover hint) rather than from
+   * the footer or "N more", which put the cursor on the first row instead.
+   */
+  fromRow: boolean
+  /** The post under the peek's pointer or its ↑↓ cursor. */
+  hoveredPostId: string | null
+  /** A card or a line is being dragged somewhere on the calendar. */
+  dragging: boolean
+  open: (pieceId: string, fromPostId: string, fromRow: boolean) => void
+  close: () => void
+  hover: (postId: string | null) => void
+  setDragging: (dragging: boolean) => void
+}
+
+export const useCalendarPeekStore = create<CalendarPeekState>((set) => ({
+  pieceId: null,
+  fromPostId: null,
+  fromRow: false,
+  hoveredPostId: null,
+  dragging: false,
+  open: (pieceId, fromPostId, fromRow) =>
+    set({ pieceId, fromPostId, fromRow, hoveredPostId: null }),
+  close: () =>
+    set({
+      pieceId: null,
+      fromPostId: null,
+      fromRow: false,
+      hoveredPostId: null,
+    }),
+  hover: (hoveredPostId) => set({ hoveredPostId }),
+  setDragging: (dragging) => set({ dragging }),
+}))
+
+/** Whether the peek's cursor is on `postId`, for the week to grey it. */
+export const selectPeekHovers =
+  (postId: string) => (state: CalendarPeekState) =>
+    state.hoveredPostId === postId

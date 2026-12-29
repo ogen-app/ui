@@ -29,6 +29,8 @@ export const shortcuts = {
     Escape: 'esc',
     Home: 'Home',
     End: 'End',
+    /** The space bar, which the table writes as `' '`. */
+    Space: 'Space',
   },
   group: {
     go: 'Go to',
@@ -36,6 +38,7 @@ export const shortcuts = {
     panels: 'Panels',
     step: 'Step',
     filter: 'Filter',
+    adaptations: 'Original and adaptations',
   },
   go: {
     inbox: 'Inbox',
@@ -67,5 +70,7 @@ export const shortcuts = {
     open: 'Open the row',
     clear: 'Clear the selection',
     ends: 'First or last row',
+    peek: 'Peek at the original and its adaptations',
+    adaptationStep: 'Next or previous post of the same message',
   },
 }
