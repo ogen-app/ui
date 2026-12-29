@@ -731,14 +731,30 @@ function FoldedBlock({
   const { t } = useTranslation()
   const open = useCalendarPeekStore((s) => s.open)
   const selection = useCalendarSelection()
-  const { shown, more } = foldedShown(folded, selection?.ticked)
+  const held = useCalendarPeekStore((s) => s.heldFold)
+  const holdFold = useCalendarPeekStore((s) => s.holdFold)
+  const { shown, more } = foldedShown(folded, selection?.ticked, held)
   // Two posts on one platform are told apart by their accounts.
   const onPlatform = new Map<string, number>()
   for (const m of piece.members) {
     onPlatform.set(m.platform_id, (onPlatform.get(m.platform_id) ?? 0) + 1)
   }
   return (
-    <div className="relative flex flex-col border-t border-border pt-0.5">
+    <div
+      className="relative flex flex-col border-t border-border pt-0.5"
+      // The line under the list's cursor stays drawn until the cursor moves
+      // on, so unticking it doesn't fold it away from under itself.
+      onFocus={(e) =>
+        holdFold(
+          (e.target as HTMLElement).closest<HTMLElement>('[data-post-row]')
+            ?.dataset.postRow ?? null,
+        )
+      }
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          holdFold(null)
+      }}
+    >
       {shown.map((member) => (
         <FoldedLine
           key={member.id}

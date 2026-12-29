@@ -193,7 +193,8 @@ function PeekContent() {
   }
   // Focus goes back where the peek was opened from. That element can be gone
   // by now — a teammate moved the post off this week and the grid redrew —
-  // so then the post's row as drawn now, and failing that the list's first.
+  // so then the post's row as drawn now, failing that the list's first, and
+  // with no row left the grid itself (`CALENDAR_GRID`), which always is.
   const dismiss = () => {
     const opener = useCalendarPeekStore.getState().opener
     close()
@@ -201,7 +202,9 @@ function PeekContent() {
       ? opener
       : (document.querySelector<HTMLElement>(
           `[data-post-row="${CSS.escape(fromPostId)}"]`,
-        ) ?? document.querySelector<HTMLElement>('[data-list-row]'))
+        ) ??
+        document.querySelector<HTMLElement>('[data-list-row]') ??
+        document.querySelector<HTMLElement>('[data-calendar-grid]'))
     back?.focus()
   }
   useShortcutHandlers('dialog', {

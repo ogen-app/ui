@@ -200,6 +200,13 @@ describe('foldedShown', () => {
     expect(r.more).toBe(3)
   })
 
+  it('keeps the line under the cursor drawn once it is unticked', () => {
+    // Review on #374: folding it away from under focus lost the list's place.
+    const r = foldedShown(ids(5), new Set(), 'p4')
+    expect(names(r)).toEqual(['p0', 'p4'])
+    expect(r.more).toBe(3)
+  })
+
   it('draws every ticked member, however many', () => {
     const r = foldedShown(ids(5), new Set(['p1', 'p2', 'p4']))
     expect(names(r)).toEqual(['p1', 'p2', 'p4'])

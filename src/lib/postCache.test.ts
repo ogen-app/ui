@@ -294,9 +294,26 @@ describe("a message's summary", () => {
     expect(pieces()?.map((p) => p?.is_original)).toEqual([true, false])
   })
 
-  it("never copies a polled post's summary onto the others", async () => {
-    // Review on #374: a polled post can be the editor's cached copy, older
-    // than a sibling's save since; its summary would put an old count back.
+  it("never copies a polled post's older summary onto the others", async () => {
+    // Review on #374: the editor lands its cached copy on mount, which can be
+    // older than a sibling's save since; its summary would put an old count
+    // back.
+    qc.setQueryData<Post[]>(LIST, [inPiece('p1', 2), inPiece('p2', 2)])
+    const listReadAt = qc.getQueryState(LIST)!.dataUpdatedAt
+    await landPolledPost(qc, inPiece('p2', 1), listReadAt - 1000)
+    expect(pieces()?.map((p) => p?.ready)).toEqual([2, 1])
+  })
+
+  it("copies a polled post's newer summary, as a worker's answer is", async () => {
+    // A cancel the editor watched complete: the original must stop counting
+    // the adaptation, not only the adaptation's own row.
+    qc.setQueryData<Post[]>(LIST, [inPiece('p1', 2), inPiece('p2', 2)])
+    const listReadAt = qc.getQueryState(LIST)!.dataUpdatedAt
+    await landPolledPost(qc, inPiece('p2', 1), listReadAt + 1000)
+    expect(pieces()?.map((p) => p?.ready)).toEqual([1, 1])
+  })
+
+  it('patches only its own row when when it was read is unknown', async () => {
     qc.setQueryData<Post[]>(LIST, [inPiece('p1', 2), inPiece('p2', 2)])
     await landPolledPost(qc, inPiece('p2', 1))
     expect(pieces()?.map((p) => p?.ready)).toEqual([2, 1])

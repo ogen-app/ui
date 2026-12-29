@@ -14,7 +14,10 @@ import {
   postsInRange,
 } from '@/components/campaigns/calendar/date'
 import { CalendarSelectionContext } from '@/components/campaigns/calendar/calendarSelection'
-import { usePieceKeys } from '@/components/campaigns/calendar/usePieceKeys'
+import {
+  CALENDAR_GRID,
+  usePieceKeys,
+} from '@/components/campaigns/calendar/usePieceKeys'
 import { CalendarSelectionBar } from '@/components/campaigns/BulkActionsBar'
 import { PostsSearchNoMatches } from '@/components/campaigns/postsFilter/PostsSearchNoMatches'
 import { useAddPost, useCampaignPosts } from '@/hooks/usePosts.ts'
@@ -337,8 +340,9 @@ function CalendarView() {
         ) : (
           <div
             ref={gridRef}
+            {...CALENDAR_GRID}
             className={cn(
-              'relative flex flex-1 min-h-0 min-w-0 flex-col',
+              'relative flex flex-1 min-h-0 min-w-0 flex-col outline-none',
               // While the bulk bar shows, its strip under the grid is the bar's
               // (CON-486): its 48px and the 16px it stands off the edge. The
               // grid ends above it, so no card or tick box is ever under it —

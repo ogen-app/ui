@@ -137,11 +137,18 @@ const NOTHING_TICKED: ReadonlySet<string> = new Set()
 export function foldedShown(
   folded: Post[],
   ticked: ReadonlySet<string> = NOTHING_TICKED,
+  /**
+   * The member whose line has focus, kept drawn until focus leaves it: an
+   * unticked line folding away under the cursor would take the list's
+   * position with it (`calendarPeekStore.heldFold`).
+   */
+  held: string | null = null,
 ): { shown: Post[]; more: number } {
   if (folded.length <= FOLD_LIMIT) return { shown: folded, more: 0 }
-  let room = FOLD_LIMIT - 1 - folded.filter((p) => ticked.has(p.id)).length
+  const always = (p: Post) => ticked.has(p.id) || p.id === held
+  let room = FOLD_LIMIT - 1 - folded.filter(always).length
   const shown = folded.filter((p) => {
-    if (ticked.has(p.id)) return true
+    if (always(p)) return true
     if (room <= 0) return false
     room -= 1
     return true
@@ -158,12 +165,13 @@ export function laneFacts(
   items: LaneItem[],
   cardFacts: (post: Post) => CardFacts,
   ticked: ReadonlySet<string> = NOTHING_TICKED,
+  held: string | null = null,
 ): LaneFacts[] {
   return items.map((item) => {
     if (item.kind === 'line') return { line: true }
     const facts = cardFacts(item.post)
     if (!item.carrier) return facts
-    const { shown, more } = foldedShown(item.folded, ticked)
+    const { shown, more } = foldedShown(item.folded, ticked, held)
     return {
       ...facts,
       folded: shown.length + (more > 0 ? 1 : 0),

@@ -4,6 +4,16 @@ import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
 import type { Post } from '@/types/posts'
 
 /**
+ * The calendar's grid, as somewhere focus can always land: the peek gives it
+ * focus back when neither its opener nor any row is left on screen
+ * (`PiecePeek`). Out of the tab order, and drawn without a ring.
+ */
+export const CALENDAR_GRID = {
+  'data-calendar-grid': '',
+  tabIndex: -1,
+} as const
+
+/**
  * The calendar's keys for an original and its adaptations (CON-637), on the
  * post under the list's cursor — `useListKeys`' `rowActions`, read off the
  * row's `rowData`:

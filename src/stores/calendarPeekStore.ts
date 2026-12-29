@@ -28,10 +28,17 @@ type CalendarPeekState = {
    * back. Read at `open`, before the peek moves focus into itself.
    */
   opener: HTMLElement | null
+  /**
+   * The folded line that has focus, which stays drawn while it does — see
+   * `foldedShown`. Set by the folded block, read by it and by the week's
+   * ladder, so the two count the same lines.
+   */
+  heldFold: string | null
   open: (pieceId: string, fromPostId: string, fromRow: boolean) => void
   close: () => void
   hover: (postId: string | null) => void
   setDragging: (dragging: boolean) => void
+  holdFold: (postId: string | null) => void
 }
 
 export const useCalendarPeekStore = create<CalendarPeekState>((set) => ({
@@ -41,6 +48,7 @@ export const useCalendarPeekStore = create<CalendarPeekState>((set) => ({
   hoveredPostId: null,
   dragging: false,
   opener: null,
+  heldFold: null,
   open: (pieceId, fromPostId, fromRow) =>
     set({
       pieceId,
@@ -62,6 +70,7 @@ export const useCalendarPeekStore = create<CalendarPeekState>((set) => ({
     }),
   hover: (hoveredPostId) => set({ hoveredPostId }),
   setDragging: (dragging) => set({ dragging }),
+  holdFold: (heldFold) => set({ heldFold }),
 }))
 
 /** Whether the peek's cursor is on `postId`, for the week to grey it. */

@@ -7,7 +7,10 @@ import { PostsSearchNoMatches } from '@/components/campaigns/postsFilter/PostsSe
 import { CalendarHeader } from '@/components/campaigns/calendar/CalendarHeader'
 import { CalendarDrawer } from '@/components/campaigns/calendar/CalendarDrawer'
 import { PiecePeek } from '@/components/campaigns/calendar/PiecePeek'
-import { usePieceKeys } from '@/components/campaigns/calendar/usePieceKeys'
+import {
+  CALENDAR_GRID,
+  usePieceKeys,
+} from '@/components/campaigns/calendar/usePieceKeys'
 import { MonthlyCalendar } from '@/components/campaigns/calendar/MonthlyCalendar'
 import { WeeklyCalendar } from '@/components/campaigns/calendar/WeeklyCalendar'
 import {
@@ -166,7 +169,11 @@ function WorkspaceCalendarView() {
           onSearchChange={handleSearchChange}
         />
         <div className="page-content-motion grid overflow-hidden h-full px-3 lg:px-6 pt-3">
-          <div ref={gridRef} className="flex flex-col h-full min-h-0 min-w-0">
+          <div
+            ref={gridRef}
+            {...CALENDAR_GRID}
+            className="flex flex-col h-full min-h-0 min-w-0 outline-none"
+          >
             {settingsPending ? null : postsFailed ? (
               <p className="px-6 py-8 text-sm text-tertiary-foreground">
                 {t('calendar.loadFailed')}
