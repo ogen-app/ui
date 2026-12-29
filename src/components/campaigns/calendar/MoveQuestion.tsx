@@ -1,0 +1,286 @@
+import { useEffect } from 'react'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
+import { ArrowRightIcon, LockIcon } from '@phosphor-icons/react'
+import { cn } from '@/lib'
+import { ZIndex } from '@/config/zIndex'
+import { counted } from '@/lib/intl'
+import { viewerTimeZone } from '@/lib/assetFilter'
+import { describeShift, landing, type MoveQuestion } from '@/lib/pieceMove'
+import { postStatusLabel } from '@/lib/postStatusLabel'
+import { useShiftPiece } from '@/hooks/usePosts'
+import { useShortcutHandlers } from '@/hooks/useShortcuts'
+import { usePlatformCatalog } from '@/hooks/usePlatforms'
+import { useCalendarMoveStore } from '@/stores/calendarMoveStore'
+import { toast } from '@/stores/toastStore'
+import { Button } from '@/components/ui/button'
+import { ModalContainer } from '@/components/ui/modal'
+import { KeyCap } from '@/components/layout/KeyCap'
+import { useKeyCap } from '@/components/layout/useKeyCap'
+import type { PieceMember } from '@/types/posts'
+import { PlatformMark, PostStatusIcon } from './marks'
+import { formatPieceDay, formatPieceWhen } from './pieceCopy'
+
+/**
+ * The calendar's question after an original moved (CON-638): whether its
+ * adaptations should move by the same days. A bar over the grid's foot when
+ * every dated adaptation can move; a short dialog saying who moves and who
+ * stays when some can't. Rendered by the two calendar pages, in the slot the
+ * selection bar uses; leaving the page drops the question.
+ *
+ * `onScreen` says whether a day is drawn, for the bar's hint about the
+ * dashed landing lines — said only when at least one of them is.
+ */
+export function MoveQuestionSlot({
+  onScreen,
+}: {
+  onScreen: (day: Date) => boolean
+}) {
+  const question = useCalendarMoveStore((s) => s.question)
+  const dismiss = useCalendarMoveStore((s) => s.dismiss)
+  // Leaving the calendar — not paging it — drops the question.
+  useEffect(() => dismiss, [dismiss])
+  if (!question) return null
+  return question.plan.stays.length > 0 ? (
+    <MoveDialog question={question} />
+  ) : (
+    <MoveBar question={question} onScreen={onScreen} />
+  )
+}
+
+/** "a day later", "3 days earlier". */
+function offset(t: TFunction, days: number) {
+  return days > 0
+    ? t('calendar.move.later', counted(days))
+    : t('calendar.move.earlier', counted(-days))
+}
+
+/**
+ * Moves the adaptations through the server's shift and says what it did,
+ * from its answer rather than the prediction. The question stays open — and
+ * the landing lines with it — until the moved rows have arrived.
+ */
+function useMoveAdaptations(question: MoveQuestion) {
+  const { t } = useTranslation()
+  const shift = useShiftPiece()
+  const dismiss = useCalendarMoveStore((s) => s.dismiss)
+  const setMoving = useCalendarMoveStore((s) => s.setMoving)
+  const move = async () => {
+    setMoving(true)
+    try {
+      const result = await shift.mutateAsync({
+        pieceId: question.pieceId,
+        campaignId: question.original.campaign_id,
+        days: question.days,
+        exceptPostId: question.original.id,
+        tz: viewerTimeZone(),
+      })
+      toast.success(describeShift(t, result))
+    } catch {
+      // The shared error toast says it (`meta.errorTitle`); the original
+      // stays where it was dropped.
+    } finally {
+      dismiss()
+    }
+  }
+  return { move, moving: shift.isPending }
+}
+
+function MoveBar({
+  question,
+  onScreen,
+}: {
+  question: MoveQuestion
+  onScreen: (day: Date) => boolean
+}) {
+  const { t, i18n } = useTranslation()
+  const cap = useKeyCap()
+  const dismiss = useCalendarMoveStore((s) => s.dismiss)
+  const { move, moving } = useMoveAdaptations(question)
+  const count = question.plan.moves.length
+  const previewed = question.plan.moves.some((m) =>
+    onScreen(landing(m.scheduled_at!, question.days)),
+  )
+  // Esc means "only this post", before the list's Esc clears the ticks.
+  useShortcutHandlers('dialog', {
+    'move.dismiss': moving ? undefined : dismiss,
+  })
+  return (
+    <div
+      className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center"
+      style={{ zIndex: ZIndex.pageActionBar }}
+    >
+      <div
+        className={cn(
+          'pointer-events-auto flex min-h-12 items-center gap-6 bg-primary px-4 py-2 shadow-lg',
+          'motion-safe:animate-in motion-safe:fade-in-0',
+        )}
+      >
+        {/* Announced after the drop, without taking focus from where the
+            pointer left it. */}
+        <div role="status" aria-live="polite" className="flex flex-col">
+          <span className="text-sm font-medium text-foreground">
+            {t('calendar.move.ask', {
+              ...counted(count),
+              day: formatPieceDay(question.day.toISOString(), i18n.language),
+              by: offset(t, question.days),
+            })}
+          </span>
+          <span className="text-xs text-tertiary-foreground">
+            {t('calendar.move.keepsTime')}
+            {previewed && <> {t('calendar.move.previewHint')}</>}
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            variant="outline"
+            size="bar"
+            onClick={dismiss}
+            disabled={moving}
+          >
+            {t('calendar.move.onlyThis')}
+            <KeyCap size="sm">{cap('Escape')}</KeyCap>
+          </Button>
+          <Button
+            variant="defaultInverted"
+            size="bar"
+            onClick={() => void move()}
+            loading={moving}
+          >
+            {t('calendar.move.moveAll', counted(count))}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function MoveDialog({ question }: { question: MoveQuestion }) {
+  const { t, i18n } = useTranslation()
+  const catalog = usePlatformCatalog()
+  const dismiss = useCalendarMoveStore((s) => s.dismiss)
+  const { move, moving } = useMoveAdaptations(question)
+  const { moves, stays } = question.plan
+  // Every dated adaptation, in member order.
+  const rows = (question.original.piece?.members ?? []).filter(
+    (m) => moves.includes(m) || stays.includes(m),
+  )
+  const onPlatform = new Map<string, number>()
+  for (const m of rows) {
+    onPlatform.set(m.platform_id, (onPlatform.get(m.platform_id) ?? 0) + 1)
+  }
+  const original = catalog.resolve(question.original.platform_id)
+  return (
+    <ModalContainer
+      isOpen
+      // Esc, × and the backdrop all mean "only the original".
+      onClose={moving ? () => {} : dismiss}
+      title={t('calendar.move.dialog.title')}
+    >
+      <div className="flex flex-col gap-4">
+        <p className="text-sm text-secondary-foreground">
+          {t('calendar.move.dialog.body', {
+            ...counted(stays.length),
+            platform: original?.name ?? t('posts.noPlatform'),
+            day: formatPieceDay(question.day.toISOString(), i18n.language),
+          })}
+        </p>
+        <ul className="flex flex-col border-t border-border">
+          {rows.map((member) => (
+            <MoveRow
+              key={member.post_id}
+              member={member}
+              days={question.days}
+              stays={stays.includes(member)}
+              showAccount={(onPlatform.get(member.platform_id) ?? 0) > 1}
+            />
+          ))}
+        </ul>
+        {stays.some((m) => m.status === 'scheduled') && (
+          <p className="text-xs text-tertiary-foreground">
+            {t('calendar.move.dialog.autoPublishNote')}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={dismiss} disabled={moving}>
+            {t('calendar.move.dialog.onlyOriginal')}
+          </Button>
+          <Button
+            variant="defaultInverted"
+            onClick={() => void move()}
+            loading={moving}
+            autoFocus
+          >
+            {t('calendar.move.dialog.move', counted(moves.length))}
+          </Button>
+        </div>
+      </div>
+    </ModalContainer>
+  )
+}
+
+/** One dated adaptation: where it is, what it is, and whether it moves. */
+function MoveRow({
+  member,
+  days,
+  stays,
+  showAccount,
+}: {
+  member: PieceMember
+  days: number
+  stays: boolean
+  /** Another row is on the same platform, so the account tells them apart. */
+  showAccount: boolean
+}) {
+  const { t, i18n } = useTranslation()
+  const catalog = usePlatformCatalog()
+  const platform =
+    catalog.resolve(member.platform_id)?.name ?? t('posts.noPlatform')
+  const account = showAccount
+    ? catalog.account(member.social_account_id)?.display_name
+    : undefined
+  const name = account
+    ? t('calendar.adaptations.platformAccount', { platform, account })
+    : platform
+  const when = formatPieceWhen(member.scheduled_at!, i18n.language)
+  const status = postStatusLabel(t, member.status)
+  const outcome = stays ? t('calendar.move.dialog.stays') : offset(t, days)
+  return (
+    <li className="flex items-center gap-3 border-b border-border py-3">
+      <span className="sr-only">
+        {t('calendar.move.dialog.rowLabel', {
+          platform: name,
+          when,
+          status,
+          outcome,
+        })}
+      </span>
+      <span aria-hidden className="contents">
+        <PlatformMark platformId={member.platform_id} className="size-4" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-medium text-foreground">
+            {name}
+          </span>
+          <span className="text-xs text-tertiary-foreground">{when}</span>
+        </span>
+        <span className="flex w-36 shrink-0 items-center gap-1.5 text-sm text-foreground">
+          <PostStatusIcon status={member.status} className="size-3.5" />
+          {status}
+        </span>
+        <span
+          className={cn(
+            'flex w-32 shrink-0 items-center justify-end gap-1.5 text-sm',
+            stays ? 'text-tertiary-foreground' : 'text-foreground',
+          )}
+        >
+          {stays ? (
+            <LockIcon className="size-3.5" />
+          ) : (
+            <ArrowRightIcon className="size-3.5" />
+          )}
+          {outcome}
+        </span>
+      </span>
+    </li>
+  )
+}

@@ -4,10 +4,11 @@ import {
   calendarDaysBetween,
   describeShift,
   landing,
+  moveQuestionFor,
   planMove,
   skippedByReason,
 } from './pieceMove'
-import type { PieceMember, PieceSummary, PostStatus } from '@/types/posts'
+import type { PieceMember, PieceSummary, Post, PostStatus } from '@/types/posts'
 
 const t = i18next.t.bind(i18next)
 
@@ -137,5 +138,47 @@ describe('the answer in words', () => {
       { reason: 'published', count: 1 },
       { reason: 'scheduled', count: 1 },
     ])
+  })
+})
+
+describe('moveQuestionFor', () => {
+  const TUE = new Date(2026, 11, 15, 9)
+  const WED = new Date(2026, 11, 16, 9)
+  const original = (overrides: Partial<PieceSummary> = {}): Post =>
+    ({
+      id: 'li',
+      piece: {
+        ...piece([member('li', 'ready_for_publish'), member('x', 'draft')]),
+        ...overrides,
+      },
+    }) as Post
+
+  it('asks after an original moves from one day to another', () => {
+    const q = moveQuestionFor(original(), TUE, WED)
+    expect(q).toMatchObject({ pieceId: 'pc1', days: 1 })
+    expect(q?.plan.moves.map((m) => m.post_id)).toEqual(['x'])
+  })
+
+  it('never asks for an adaptation, a stand-in carrier included', () => {
+    expect(
+      moveQuestionFor(original({ is_original: false }), TUE, WED),
+    ).toBeNull()
+  })
+
+  it('never asks for a post dragged in from Not scheduled', () => {
+    expect(moveQuestionFor(original(), null, WED)).toBeNull()
+  })
+
+  it('never asks for a post in no message', () => {
+    expect(
+      moveQuestionFor({ id: 'li', piece: null } as Post, TUE, WED),
+    ).toBeNull()
+  })
+
+  it('has nothing to ask when no adaptation has a date', () => {
+    const p = original({
+      members: [member('li', 'draft'), member('x', 'draft', null)],
+    })
+    expect(moveQuestionFor(p, TUE, WED)).toBeNull()
   })
 })

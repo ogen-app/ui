@@ -20,7 +20,7 @@
  * marks — reads `piece`, which is the whole message wherever its posts are.
  */
 
-import type { Post } from '@/types/posts'
+import type { PieceMember, Post } from '@/types/posts'
 import { comparePostOrder } from '@/lib/postOrder'
 import type { CardFacts, LaneFacts } from './cardRungs'
 
@@ -38,6 +38,15 @@ export type LaneItem =
       standIn: boolean
     }
   | { kind: 'line'; post: Post }
+
+/**
+ * Where an adaptation would land if the open move question is answered yes
+ * (CON-638): drawn dashed, read by nobody, gone with the question.
+ */
+export type PreviewItem = { kind: 'preview'; member: PieceMember; at: Date }
+
+/** What a lane draws: its posts, and the open question's previews. */
+export type LaneEntry = LaneItem | PreviewItem
 
 /** A grid's day key — unique per calendar day, as both grids key them. */
 export const dayKey = (day: Date): string => day.toDateString()
@@ -162,13 +171,13 @@ export function foldedShown(
  * ticked member always draws (`foldedShown`).
  */
 export function laneFacts(
-  items: LaneItem[],
+  items: LaneEntry[],
   cardFacts: (post: Post) => CardFacts,
   ticked: ReadonlySet<string> = NOTHING_TICKED,
   held: string | null = null,
 ): LaneFacts[] {
   return items.map((item) => {
-    if (item.kind === 'line') return { line: true }
+    if (item.kind !== 'card') return { line: true }
     const facts = cardFacts(item.post)
     if (!item.carrier) return facts
     const { shown, more } = foldedShown(item.folded, ticked, held)
@@ -179,4 +188,46 @@ export function laneFacts(
       backRow: item.standIn,
     }
   })
+}
+
+/**
+ * The landing previews of a move question, by the day they fall on — only the
+ * days `lanes` draws. `landing` places each at its own time, `days` later.
+ */
+export function previewsByDay(
+  moves: readonly PieceMember[],
+  days: number,
+  lanes: ReadonlyMap<string, unknown>,
+  landingOf: (scheduledAt: string, days: number) => Date,
+): Map<string, PreviewItem[]> {
+  const out = new Map<string, PreviewItem[]>()
+  for (const member of moves) {
+    const at = landingOf(member.scheduled_at!, days)
+    const key = dayKey(at)
+    if (!lanes.has(key)) continue
+    const list = out.get(key)
+    const item: PreviewItem = { kind: 'preview', member, at }
+    if (list) list.push(item)
+    else out.set(key, [item])
+  }
+  return out
+}
+
+/** A lane with its previews in time order; a post comes before a preview at the same time. */
+export function withPreviews(
+  items: LaneItem[],
+  previews: PreviewItem[] | undefined,
+): LaneEntry[] {
+  if (!previews?.length) return items
+  const time = (item: LaneEntry) =>
+    item.kind === 'preview'
+      ? item.at.getTime()
+      : item.post.scheduled_at
+        ? new Date(item.post.scheduled_at).getTime()
+        : Number.POSITIVE_INFINITY
+  return [...items, ...previews].sort(
+    (a, b) =>
+      time(a) - time(b) ||
+      Number(a.kind === 'preview') - Number(b.kind === 'preview'),
+  )
 }
