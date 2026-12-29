@@ -60,5 +60,6 @@ export const shortcuts: UkrainianTranslation['shortcuts'] = {
     ends: 'Перший або останній рядок',
     peek: 'Переглянути оригінал і адаптації',
     adaptationStep: 'Наступний або попередній допис того самого повідомлення',
+    foldRow: 'Показати чи сховати адаптації рядка',
   },
 }

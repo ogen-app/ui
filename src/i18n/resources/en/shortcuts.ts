@@ -72,5 +72,6 @@ export const shortcuts = {
     ends: 'First or last row',
     peek: 'Peek at the original and its adaptations',
     adaptationStep: 'Next or previous post of the same message',
+    foldRow: 'Open or close a row’s adaptations',
   },
 }

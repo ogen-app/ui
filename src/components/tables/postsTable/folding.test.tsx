@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
@@ -266,5 +266,39 @@ describe('folding off', () => {
     show(message(), { folding: false })
     expect(screen.queryByRole('button', { name: /^Show the/ })).toBeNull()
     expect(screen.getAllByText('On 5 platforms')).toHaveLength(5)
+  })
+})
+
+describe('the keys on a folded row', () => {
+  beforeAll(() => {
+    // jsdom lays nothing out, so it has no `scrollIntoView` to call.
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+  const press = (key: string) =>
+    act(() => {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key })
+    })
+  const rowOf = (el: HTMLElement) => el.closest<HTMLElement>('[data-list-row]')!
+
+  it('opens and closes with → and ←, staying put; ← from a post goes up to it', () => {
+    show(message())
+    const row = rowOf(caret())
+    act(() => row.focus())
+    press('ArrowRight')
+    expect(
+      screen.getByRole('button', {
+        name: `Hide the adaptations of “${TITLE}”`,
+      }),
+    ).toHaveAttribute('aria-expanded', 'true')
+    expect(document.activeElement).toBe(row)
+
+    const member = rowOf(
+      screen.getByRole('link', { name: `X, adaptation of “${TITLE}”` }),
+    )
+    act(() => member.focus())
+    press('ArrowLeft')
+    expect(document.activeElement).toBe(row)
+    press('ArrowLeft')
+    expect(caret()).toHaveAttribute('aria-expanded', 'false')
   })
 })
