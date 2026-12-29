@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { SortingState } from '@tanstack/react-table'
+import type { ListKeysOptions } from '@/hooks/useListKeys'
 
 // Totals configuration for columns
 export type TotalsConfig<T> = {
@@ -98,9 +99,10 @@ export type VirtualTableProps<TData extends Record<string, unknown>> = {
   /**
    * The list keys over the rows (CON-582, `useListKeys`): `j` / `k` move, `x`
    * ticks the row's box, Enter opens its `LIST_OPEN` link, Esc clears the
-   * selection. Omitted, the rows take no keys.
+   * selection, and `rowActions` answer more keys on a row (a posts list's
+   * → and ←). Omitted, the rows take no keys.
    */
-  listKeys?: { selected?: number; onClear?: () => void }
+  listKeys?: Pick<ListKeysOptions, 'selected' | 'onClear' | 'rowActions'>
   /**
    * Rows with children (CON-640): a row's stable id, which is also its key
    * in `expanded` — omitted, rows are keyed by position.

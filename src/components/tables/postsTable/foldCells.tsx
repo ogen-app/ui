@@ -169,6 +169,8 @@ export const MemberTitle = memo(function MemberTitle({
   return (
     <Link
       {...LIST_OPEN}
+      // What ← walks back from, to the folded row (the list keys).
+      data-fold-member
       to="/campaigns/$campaignId/posts/$postId"
       params={{ campaignId: post.campaign_id, postId: post.id }}
       aria-label={
