@@ -151,5 +151,57 @@ export const calendar: UkrainianTranslation['calendar'] = {
       loadFailed: 'Не вдалося завантажити ці дописи.',
     },
   },
+  move: {
+    ask_one:
+      'Перенесено на {{day}}. Перенести і {{formatted}} адаптацію {{by}}?',
+    ask_few:
+      'Перенесено на {{day}}. Перенести і {{formatted}} адаптації {{by}}?',
+    ask_many:
+      'Перенесено на {{day}}. Перенести і {{formatted}} адаптацій {{by}}?',
+    ask_other:
+      'Перенесено на {{day}}. Перенести і {{formatted}} адаптації {{by}}?',
+    later_one: 'на {{formatted}} день пізніше',
+    later_few: 'на {{formatted}} дні пізніше',
+    later_many: 'на {{formatted}} днів пізніше',
+    later_other: 'на {{formatted}} дня пізніше',
+    earlier_one: 'на {{formatted}} день раніше',
+    earlier_few: 'на {{formatted}} дні раніше',
+    earlier_many: 'на {{formatted}} днів раніше',
+    earlier_other: 'на {{formatted}} дня раніше',
+    keepsTime: 'Час кожної не зміниться.',
+    previewHint: 'Пунктиром показано, куди вони потраплять.',
+    onlyThis: 'Лише цей допис',
+    moveAll_one: 'Перенести й її',
+    moveAll_few: 'Перенести всі {{formatted}}',
+    moveAll_many: 'Перенести всі {{formatted}}',
+    moveAll_other: 'Перенести всі {{formatted}}',
+    wouldLand: 'Опиниться тут',
+    dialog: {
+      title: 'Перенести й адаптації?',
+      body_one:
+        'Ви перенесли оригінал для {{platform}} на {{day}}. {{formatted}} з його адаптацій не можна перенести, вона лишається на місці.',
+      body_few:
+        'Ви перенесли оригінал для {{platform}} на {{day}}. {{formatted}} з його адаптацій не можна перенести, вони лишаються на місці.',
+      body_many:
+        'Ви перенесли оригінал для {{platform}} на {{day}}. {{formatted}} з його адаптацій не можна перенести, вони лишаються на місці.',
+      body_other:
+        'Ви перенесли оригінал для {{platform}} на {{day}}. {{formatted}} з його адаптацій не можна перенести, вони лишаються на місці.',
+      stays: 'Лишається',
+      autoPublishNote:
+        'Дописи з автопублікацією зберігають свій час, доки ви не скасуєте планування.',
+      onlyOriginal: 'Лише оригінал',
+      move_one: 'Перенести {{formatted}} адаптацію',
+      move_few: 'Перенести {{formatted}} адаптації',
+      move_many: 'Перенести {{formatted}} адаптацій',
+      move_other: 'Перенести {{formatted}} адаптації',
+      rowLabel: '{{platform}}, {{when}}, {{status}}, {{outcome}}',
+    },
+    moved_one: 'Перенесено адаптацій: {{formatted}}',
+    moved_few: 'Перенесено адаптацій: {{formatted}}',
+    moved_many: 'Перенесено адаптацій: {{formatted}}',
+    moved_other: 'Перенесено адаптацій: {{formatted}}',
+    allStay: 'Адаптації лишаються на місці',
+    failed: 'Не вдалося перенести адаптації',
+  },
   saveFailed: 'Не вдалося зберегти налаштування календаря',
 }

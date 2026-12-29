@@ -52,6 +52,18 @@ export type PieceSummary = {
   members: PieceMember[]
 }
 
+/** Why a shift left a post of the message where it was (CON-633). */
+export type ShiftSkipReason = 'published' | 'scheduled' | 'unscheduled'
+
+/**
+ * `POST /api/pieces/:id/shift`: which posts of the message moved and which
+ * stayed. The server's answer, not a prediction — read what moved from here.
+ */
+export type ShiftResult = {
+  moved: string[]
+  skipped: { post_id: string; reason: ShiftSkipReason }[]
+}
+
 /** `GET /api/posts/:id/piece`: every post of the message, in member order. */
 export type PieceDetail = {
   piece: {
