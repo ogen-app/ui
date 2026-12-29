@@ -248,5 +248,46 @@ export const calendar = {
       loadFailed: "Couldn't load these posts.",
     },
   },
+  /**
+   * Moving an original's adaptations with it (CON-638). Never names the set:
+   * "original", "adaptations" and counts. Which way and how far is said in
+   * `later` / `earlier`, as the dialog's rows say it.
+   */
+  move: {
+    ask_one: 'Moved to {{day}}. Move its adaptation {{by}} too?',
+    ask_other:
+      'Moved to {{day}}. Move its {{formatted}} adaptations {{by}} too?',
+    later_one: 'a day later',
+    later_other: '{{formatted}} days later',
+    earlier_one: 'a day earlier',
+    earlier_other: '{{formatted}} days earlier',
+    keepsTime: 'Each keeps its time.',
+    previewHint: 'The dashed lines show where they’d land.',
+    onlyThis: 'Only this post',
+    moveAll_one: 'Move it too',
+    moveAll_other: 'Move all {{formatted}}',
+    /** A dashed line where an adaptation would land. */
+    wouldLand: 'Would land here',
+    dialog: {
+      title: 'Move the adaptations too?',
+      body_one:
+        'You moved the {{platform}} original to {{day}}. {{formatted}} of its adaptations can’t move and stays where it is.',
+      body_other:
+        'You moved the {{platform}} original to {{day}}. {{formatted}} of its adaptations can’t move and stay where they are.',
+      stays: 'Stays',
+      autoPublishNote:
+        'Auto-publish posts keep their time until you unschedule them.',
+      onlyOriginal: 'Only the original',
+      move_one: 'Move {{formatted}} adaptation',
+      move_other: 'Move {{formatted}} adaptations',
+      /** A row as one sentence, for a screen reader. */
+      rowLabel: '{{platform}}, {{when}}, {{status}}, {{outcome}}',
+    },
+    moved_one: 'Moved {{formatted}} adaptation',
+    moved_other: 'Moved {{formatted}} adaptations',
+    /** The info toast when every dated adaptation has a locked date. */
+    allStay: 'Its adaptations stay where they are',
+    failed: 'Couldn’t move the adaptations',
+  },
   saveFailed: "Couldn't save your calendar preferences",
 }
