@@ -572,16 +572,29 @@ export function useShiftPiece() {
     meta: { errorTitle: t('calendar.move.failed') },
     onSuccess: (result, { days, moves }) => {
       for (const id of result.moved) {
-        // An edit the editor holds unsaved would put the old date back with
-        // its next autosave; it takes the new one, as after a drag (review
-        // on #375). The server added the days in the same zone.
-        const from = moves.find((m) => m.post_id === id)?.scheduled_at
-        if (from) {
-          carryOntoOpenEdit(
-            id,
-            { scheduled_at: from },
-            { scheduled_at: landing(from, days).toISOString() },
-          )
+        // The editor's copy takes the new date at once, as after a drag
+        // (review on #375): an edit it holds unsaved, else the cached post an
+        // edit would be built from before the refetch below lands. Either
+        // would otherwise send the old date back with its next autosave.
+        const before = moves.find((m) => m.post_id === id)?.scheduled_at
+        if (before) {
+          // The post's own spelling of the same moment, when it holds one:
+          // `withChange` compares values, and two reads needn't format a
+          // time alike.
+          const cached = qc.getQueryData<Post>(postKey(id))?.scheduled_at
+          const from = {
+            scheduled_at:
+              cached && Date.parse(cached) === Date.parse(before)
+                ? cached
+                : before,
+          }
+          const to = { scheduled_at: landing(before, days).toISOString() }
+          if (!carryOntoOpenEdit(id, from, to)) {
+            qc.setQueryData<Post>(
+              postKey(id),
+              (held) => held && withChange(held, from, to),
+            )
+          }
         }
         void qc.invalidateQueries({ queryKey: postKey(id) })
       }
