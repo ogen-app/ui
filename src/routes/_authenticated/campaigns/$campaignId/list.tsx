@@ -10,6 +10,7 @@ import { useAddPost, useCampaignPosts } from '@/hooks/usePosts.ts'
 import { usePostWarnings } from '@/hooks/usePostWarnings'
 import { useBulkPostActions } from '@/hooks/useBulkPostActions'
 import { usePostsTableSort } from '@/hooks/usePostsTableSort'
+import { usePostsFoldLine, usePostsTableFold } from '@/hooks/usePostsTableFold'
 import { useRememberPostsPlace } from '@/hooks/usePostsPlace'
 import type { Post } from '@/types/posts'
 import { awaiting } from '@/lib/fetched'
@@ -20,6 +21,8 @@ import {
 } from '@/hooks/useAssistantContext'
 import {
   PostsFilterBar,
+  PostsFoldCount,
+  PostsFoldSwitch,
   PostsGroupMenu,
   PostsNoMatches,
 } from '@/components/campaigns/postsFilter/PostsFilterBar'
@@ -127,6 +130,11 @@ function CampaignListView() {
   const { sorting, setSorting, isPending: sortPending } = usePostsTableSort()
 
   const rows = posts ?? NO_POSTS
+
+  // Each original and its adaptations as one row, unless the user turned it
+  // off (CON-640) — a choice stored like the order.
+  const { folding, setFolding, isPending: foldPending } = usePostsTableFold()
+  const foldLine = usePostsFoldLine(allPosts.data, rows, folding)
 
   /**
    * The selection is held by id but every action needs the post itself, so it
@@ -255,12 +263,22 @@ function CampaignListView() {
               total={rows.length}
               totalUnfiltered={totalUnfiltered}
               showCount={filtered && !isLoading}
+              originals={foldLine.originals}
+              rows={foldLine.rows}
               end={
-                <PostsGroupMenu
-                  grouping={grouping}
-                  onChange={onGroupingChange}
-                  scoped
-                />
+                <div className="flex items-center gap-4">
+                  <PostsGroupMenu
+                    grouping={grouping}
+                    onChange={onGroupingChange}
+                    scoped
+                  />
+                  {foldLine.offered && (
+                    <PostsFoldSwitch folding={folding} onChange={setFolding} />
+                  )}
+                  {!filtered && foldLine.rows !== undefined && (
+                    <PostsFoldCount posts={rows.length} rows={foldLine.rows} />
+                  )}
+                </div>
               }
               setByAssistant={
                 !!assistantFilter &&
@@ -304,7 +322,7 @@ function CampaignListView() {
               onShowWarnings={showWarnings}
               warningsOpenFor={warningsFor}
               selectAllLabel={selectAllLabel}
-              loading={isLoading || sortPending}
+              loading={isLoading || sortPending || foldPending}
               selectedIds={selectedIds}
               onToggleRow={toggleRow}
               onToggleRows={toggleRows}
@@ -313,6 +331,8 @@ function CampaignListView() {
               sorting={sorting}
               onSortingChange={setSorting}
               grouping={grouping}
+              folding={folding}
+              foldScope={question}
             />
           </div>
         )}

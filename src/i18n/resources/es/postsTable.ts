@@ -101,6 +101,7 @@ export const postsTable: Translation['postsTable'] = {
 
   fold: {
     switch: 'Adaptaciones bajo su original',
+    saveFailed: 'No se pudo guardar si las adaptaciones van bajo su original',
     posts_one: '{{formatted}} publicación',
     posts_other: '{{formatted}} publicaciones',
     rows_one: '{{formatted}} fila',

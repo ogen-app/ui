@@ -112,6 +112,7 @@ export const postsTable: UkrainianTranslation['postsTable'] = {
 
   fold: {
     switch: 'Адаптації під оригіналом',
+    saveFailed: 'Не вдалося зберегти, чи показувати адаптації під оригіналом',
     posts_one: '{{formatted}} допис',
     posts_few: '{{formatted}} дописи',
     posts_many: '{{formatted}} дописів',
