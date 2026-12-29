@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { outsideCampaign } from '@/lib/campaignTarget'
 import { useCampaign } from '@/hooks/useCampaigns'
 import { useTranslation } from 'react-i18next'
@@ -163,6 +163,7 @@ function WeeklyCalendarComponent({
   // Where the open move question's adaptations would land (CON-638), on the
   // days drawn here.
   const question = useCalendarMoveStore((s) => s.question)
+  const setDrawn = useCalendarMoveStore((s) => s.setDrawn)
   const previews = useMemo(
     () =>
       question
@@ -286,6 +287,14 @@ function WeeklyCalendarComponent({
       held,
     ],
   )
+
+  // Every preview on a visible day is drawn: a week column scrolls.
+  const drawn = columns.reduce(
+    (sum, col) => sum + col.items.filter((i) => i.kind === 'preview').length,
+    0,
+  )
+  useEffect(() => setDrawn(drawn), [drawn, setDrawn])
+  useEffect(() => () => setDrawn(0), [setDrawn])
 
   return (
     // min-w-0 lets the calendar shrink to its grid cell so the day columns
