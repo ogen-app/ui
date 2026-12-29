@@ -175,6 +175,15 @@ rewrite.
   is no noun for the set. See
   `docs/technical-decisions.md#calendar-adaptations`.
 
+- **A posts list folds a message into one row, and counts posts, not rows**
+  (CON-640). `foldPosts` runs over what the list endpoint returned — never a
+  fetch on open: the endpoint is unpaged, so a missing member is one the filter
+  left out, and `piece.size` says how many. The folded row is the lead's post
+  plus `fold`, so every column sorts and groups it by its original. Selection,
+  the header box and the assistant keep counting posts; folding is a per-user
+  setting stored like the sort. Unlink detaches one post at a time within a
+  message (`unlinkRuns`). See `docs/technical-decisions.md#posts-list-folding`.
+
 - **The campaign Overview is its time cards, with one list beside them.** The
   wide column holds the progress card from planning to closing — the stage
   and today's phase on the left, the day and the dates on the right, then a
