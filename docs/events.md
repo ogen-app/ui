@@ -83,6 +83,7 @@ a skipped event is caught up rather than lost. The match is exact: a write on
 | | `assessment.completed` / `assessment.failed` | A quality assessment ends | Invalidate the post's quality; muted for the starting tab |
 | | `assessment.started` | An **automatic** assessment begins at a lifecycle checkpoint — marked ready, version saved, scheduled, published (CON-438). Payload `{postId, trigger}`; never sent for a manual run | Show "Assessing…" in the quality panel (`autoAssessmentStore`) until the run's `completed`/`failed`, or three minutes, or a reconnect. Automatic endings carry the same `trigger` and raise no toast |
 | | `post.cloned` | A post is duplicated | Invalidate the campaign's post list. The topic names the **clone**, not its source — `payload.sourcePostId` is the post it came from |
+| | `post.piece_changed` | The post's message changed — linked, detached, a new original, dissolved or shifted (CON-632/633). Sent to every member. Payload `{pieceId, change}` | Invalidate the post and the post lists; an open calendar peek (`pieceKey`, under `['posts']`) refreshes with them |
 | | `post.restored` | A post version is restored | Invalidate the post |
 | | `post.thread_split` | A post is split into a thread, in place (CON-555). Payload `{posts, previousVersionNumber, versionNumber}` | Invalidate the post, its versions, its attachments (every file moves to post 1) and the post lists. Held while this tab's own split lands |
 | | `post.scheduled` | A post is scheduled | Invalidate the post and its campaign's list |

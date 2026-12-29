@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   addPostAssets,
+  getPostPiece,
+  NOT_IN_PIECE,
   postToPayload,
   previewThread,
   removePostAsset,
@@ -100,6 +102,26 @@ describe('postToPayload', () => {
     const payload = postToPayload(makePost())
     expect('publisher_post_id' in payload).toBe(false)
     expect('id' in payload).toBe(false)
+  })
+
+  it("never sends the post's message back — the server writes it", () => {
+    // CON-632: membership has its own endpoints; a whole-post PUT that
+    // restated it would race a teammate's link.
+    const payload = postToPayload(
+      makePost({
+        piece: {
+          id: 'pc1',
+          original_post_id: 'po1',
+          is_original: true,
+          size: 2,
+          ready: 1,
+          members: [],
+        },
+        adapted_from_version_id: null,
+      }),
+    )
+    expect('piece' in payload).toBe(false)
+    expect('adapted_from_version_id' in payload).toBe(false)
   })
 
   /**
@@ -343,5 +365,35 @@ describe('post membership', () => {
     await expect(addPostAssets('p1', ['a1'])).rejects.toThrow(
       'unschedule to edit',
     )
+  })
+})
+
+describe('getPostPiece', () => {
+  it('asks for the message through the post it was opened from', async () => {
+    const detail = {
+      piece: {
+        id: 'pc1',
+        campaign_id: 'c1',
+        original_post_id: 'po1',
+        created_at: '2026-12-01T09:00:00Z',
+      },
+      posts: [makePost()],
+    }
+    const fetchMock = stubFetch(jsonResponse(200, detail))
+    await expect(getPostPiece('po2')).resolves.toEqual(detail)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/posts/po2/piece')
+  })
+
+  it('carries not_in_piece on the 404 for a post that left its message', async () => {
+    stubFetch(
+      jsonResponse(404, {
+        error: 'the post is not in a set',
+        code: NOT_IN_PIECE,
+      }),
+    )
+    await expect(getPostPiece('po2')).rejects.toMatchObject({
+      status: 404,
+      code: NOT_IN_PIECE,
+    })
   })
 })

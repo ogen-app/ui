@@ -21,6 +21,46 @@ export type PostStatus =
 export type PostCTAType = 'link' | 'button' | 'none'
 
 /**
+ * One post of a message, as much of it as a calendar needs to draw the whole
+ * message without loading every post (CON-632).
+ */
+export type PieceMember = {
+  post_id: string
+  platform_id: string
+  social_account_id: string
+  post_type: string
+  status: PostStatus
+  scheduled_at: string | null
+}
+
+/**
+ * A post's message — its original and the adaptations — as every post read
+ * carries it (CON-632). `members` is the whole message whatever the read's
+ * filters, in the server's member order; `ready` counts those that are
+ * `ready_for_publish`, `scheduled` or `published`.
+ */
+export type PieceSummary = {
+  id: string
+  original_post_id: string
+  /** Whether the post carrying this summary is the original. */
+  is_original: boolean
+  size: number
+  ready: number
+  members: PieceMember[]
+}
+
+/** `GET /api/posts/:id/piece`: every post of the message, in member order. */
+export type PieceDetail = {
+  piece: {
+    id: string
+    campaign_id: string
+    original_post_id: string
+    created_at: string
+  }
+  posts: Post[]
+}
+
+/**
  * What became of a post's first comment (CON-360). Written by the publish
  * workers only, and `null` until the post goes live — or for good, when the
  * post went live without one.
@@ -351,6 +391,22 @@ export type Post = {
    * Counted per read on the server, so it is read-only here.
    */
   idea_count?: number
+  /**
+   * The message this post carries with its other versions (CON-632): the
+   * original and the posts adapted from it for other platforms, as the
+   * calendar draws them together. `null` for a post in none. The screen has
+   * no noun for it; the API calls it a piece.
+   *
+   * Read-only, and the server's own count — `ready` is never recomputed here.
+   * Loaded per read like `cover_url`, so it is absent from `PostPayload`.
+   * Optional because a streamed assistant draft and an older API carry none.
+   */
+  piece?: PieceSummary | null
+  /**
+   * The version of the original this adaptation was made from; `null` for an
+   * original or a post in no message. Read-only, like `piece`.
+   */
+  adapted_from_version_id?: string | null
   created_by: string
   created_at: string
   updated_at: string

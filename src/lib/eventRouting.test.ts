@@ -114,6 +114,7 @@ describe('invalidationsFor', () => {
     for (const type of [
       'post.analytics.updated',
       'post.cloned',
+      'post.piece_changed',
       'post.restored',
       'post.thread_split',
       'post.scheduled',
@@ -136,6 +137,19 @@ describe('invalidationsFor', () => {
     expect(keys(e)).toContainEqual(['post', 'p1', 'attachments'])
     expect(keys(e)).toContainEqual(['posts'])
     expect(keys(e)).not.toContainEqual(['post', 'p1'])
+    expect(hitsPostLists(e)).toBe(true)
+  })
+
+  it("refreshes the post, the calendars and an open peek when a post's message changes", () => {
+    // CON-637: a teammate linking, detaching, making an original or shifting
+    // sends this to every member. The peek's `['posts', 'piece', id]` is
+    // under the workspace's list, so naming `['posts']` covers it.
+    const e = event('entity:post:p1', 'post.piece_changed', {
+      pieceId: 'pc1',
+      change: 'linked',
+    })
+    expect(keys(e)).toContainEqual(['post', 'p1'])
+    expect(keys(e)).toContainEqual(['posts'])
     expect(hitsPostLists(e)).toBe(true)
   })
 
@@ -289,6 +303,7 @@ describe('invalidationsFor', () => {
       ['entity:post:p1', 'assessment.completed'],
       ['entity:post:p1', 'assessment.failed'],
       ['entity:post:p1', 'post.cloned'],
+      ['entity:post:p1', 'post.piece_changed'],
       ['entity:post:p1', 'post.restored'],
       ['entity:post:p1', 'post.thread_split'],
       ['entity:post:p1', 'post.scheduled'],

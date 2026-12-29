@@ -10,6 +10,7 @@ import {
 import {
   CAMPAIGN_SUMMARIES_KEY,
   campaignPostsKey,
+  pieceKey,
   WORKSPACE_POSTS_KEY,
 } from './queryKeys'
 import type { Post } from '@/types/posts'
@@ -255,5 +256,69 @@ describe('a list on its first fetch', () => {
     answers[1]([post('p1', 'renamed')])
     await vi.waitFor(() => expect(titles()).toEqual(['renamed']))
     stop()
+  })
+})
+
+describe("a message's summary", () => {
+  const summary = (ready: number): NonNullable<Post['piece']> => ({
+    id: 'pc1',
+    original_post_id: 'p1',
+    is_original: false,
+    size: 3,
+    ready,
+    members: [],
+  })
+  const inPiece = (id: string, ready: number): Post => ({
+    ...post(id, id),
+    piece: { ...summary(ready), is_original: id === 'p1' },
+  })
+  const pieces = () => qc.getQueryData<Post[]>(LIST)?.map((p) => p.piece)
+
+  it('travels to every row of the same message when one of them is saved', async () => {
+    // CON-637: the card that draws the message reads its own row's summary,
+    // so a draft scheduled from the editor has to move that card's count too.
+    qc.setQueryData<Post[]>(LIST, [
+      inPiece('p1', 1),
+      inPiece('p2', 1),
+      post('p9', 'alone'),
+    ])
+    await landSavedPost(qc, { ...inPiece('p2', 2), title: 'saved' })
+
+    expect(pieces()?.map((p) => p?.ready)).toEqual([2, 2, undefined])
+  })
+
+  it('keeps each row its own is_original', async () => {
+    qc.setQueryData<Post[]>(LIST, [inPiece('p1', 1), inPiece('p2', 1)])
+    await landSavedPost(qc, inPiece('p2', 2))
+
+    expect(pieces()?.map((p) => p?.is_original)).toEqual([true, false])
+  })
+
+  it('leaves the rows of another message alone', async () => {
+    const other: Post = {
+      ...post('p5', 'other'),
+      piece: { ...summary(0), id: 'pc2' },
+    }
+    qc.setQueryData<Post[]>(LIST, [inPiece('p1', 1), other])
+    await landPolledPost(qc, inPiece('p1', 3))
+
+    expect(pieces()?.map((p) => p?.ready)).toEqual([3, 0])
+  })
+
+  it("never cancels an open peek's read under the workspace's list", async () => {
+    // `pieceKey` nests under `['posts']`; a prefix cancel would throw its
+    // answer away and flash the peek's error state on a drag.
+    let resolvePeek!: (v: string) => void
+    const peek = qc.fetchQuery({
+      queryKey: pieceKey('pc1'),
+      queryFn: () =>
+        new Promise<string>((resolve) => {
+          resolvePeek = resolve
+        }),
+    })
+    await landSavedPost(qc, post('p1', 'renamed'))
+    resolvePeek('answered')
+
+    await expect(peek).resolves.toBe('answered')
   })
 })
