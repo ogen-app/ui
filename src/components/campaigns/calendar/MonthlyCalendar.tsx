@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { outsideCampaign } from '@/lib/campaignTarget'
 import { useCampaign } from '@/hooks/useCampaigns'
 import { useTranslation } from 'react-i18next'
@@ -18,6 +18,7 @@ import {
   laneFacts,
   previewsByDay,
   withPreviews,
+  type LaneEntry,
 } from './calendarFold'
 import { LandingPreview } from './LandingPreview'
 import { landing } from '@/lib/pieceMove'
@@ -136,6 +137,7 @@ function MonthlyCalendarComponent({
   )
   // Where the open move question's adaptations would land (CON-638).
   const question = useCalendarMoveStore((s) => s.question)
+  const setDrawn = useCalendarMoveStore((s) => s.setDrawn)
   const previews = useMemo(
     () =>
       question
@@ -172,6 +174,74 @@ function MonthlyCalendarComponent({
     setHoverKey((e.target as HTMLElement).closest('a, button') ? null : key)
   }, [])
 
+  /**
+   * Each cell's items — its posts and the open move question's previews — and
+   * what fits in it, worked out once per render rather than inside the JSX, so
+   * the previews a fitting cell draws can be counted for the bar (CON-638).
+   */
+  const cells = useMemo(() => {
+    const out = new Map<
+      string,
+      { items: LaneEntry[]; fit: ReturnType<typeof fitMonthCell> }
+    >()
+    for (const day of weeks.flat()) {
+      const key = day.toDateString()
+      const items = withPreviews(itemsByDay.get(key) ?? [], previews?.get(key))
+      // The same facts the week column feeds the ladder — a card's
+      // height depends on what the post has, not only on how many of
+      // them there are. Resolved from one platform-list read rather
+      // than a hook per row.
+      const facts = laneFacts(items, (post) => ({
+        hasTime: Boolean(post.scheduled_at ?? post.published_at),
+        hasFlag:
+          isDateLocked(post.status) ||
+          // The card's off-campaign mark rides on the same row (CON-483).
+          outsideCampaign(post, targets) !== null ||
+          hasVisibleProblem(
+            post,
+            resolveForPlatform(
+              platformViews,
+              post.platform_id,
+              post.social_account_id,
+              post.social_account,
+            ),
+            resolvePlatform(post.platform_id),
+          ),
+        hasImage: coverDrawable(post.cover_url, failedCovers),
+        hasCampaign: Boolean(post.campaign),
+        notGrounded: isNotGrounded(post.grounding_mode),
+      }))
+      // `null` means the day fits at no rung, with or without its
+      // pictures — draw the summary. A cell cannot scroll the way a
+      // week column can, so this is where the two views' answers to a
+      // full lane part company.
+      const fit = fitMonthCell(facts, laneHeight, fields)
+      out.set(key, { items, fit })
+    }
+    return out
+  }, [
+    weeks,
+    itemsByDay,
+    previews,
+    targets,
+    platformViews,
+    resolvePlatform,
+    failedCovers,
+    laneHeight,
+    fields,
+  ])
+  // A busy cell draws its density, not its previews, so the bar's hint
+  // counts only what a fitting cell draws.
+  const drawn = useMemo(() => {
+    let sum = 0
+    for (const { items, fit } of cells.values()) {
+      if (fit) sum += items.filter((i) => i.kind === 'preview').length
+    }
+    return sum
+  }, [cells])
+  useEffect(() => setDrawn(drawn), [drawn, setDrawn])
+  useEffect(() => () => setDrawn(0), [setDrawn])
+
   return (
     <div className="flex-1 flex flex-col min-h-0 min-w-0 gap-0.5">
       {/* Column headers — one weekday name per visible day, for the whole
@@ -197,40 +267,9 @@ function MonthlyCalendarComponent({
           >
             {week.map((day, dayIndex) => {
               const key = day.toDateString()
-              const items = withPreviews(
-                itemsByDay.get(key) ?? [],
-                previews?.get(key),
-              )
               const outside = !isSameMonth(day, anchor)
-              // The same facts the week column feeds the ladder — a card's
-              // height depends on what the post has, not only on how many of
-              // them there are. Resolved from one platform-list read rather
-              // than a hook per row.
-              const facts = laneFacts(items, (post) => ({
-                hasTime: Boolean(post.scheduled_at ?? post.published_at),
-                hasFlag:
-                  isDateLocked(post.status) ||
-                  // The card's off-campaign mark rides on the same row (CON-483).
-                  outsideCampaign(post, targets) !== null ||
-                  hasVisibleProblem(
-                    post,
-                    resolveForPlatform(
-                      platformViews,
-                      post.platform_id,
-                      post.social_account_id,
-                      post.social_account,
-                    ),
-                    resolvePlatform(post.platform_id),
-                  ),
-                hasImage: coverDrawable(post.cover_url, failedCovers),
-                hasCampaign: Boolean(post.campaign),
-                notGrounded: isNotGrounded(post.grounding_mode),
-              }))
-              // `null` means the day fits at no rung, with or without its
-              // pictures — draw the summary. A cell cannot scroll the way a
-              // week column can, so this is where the two views' answers to a
-              // full lane part company.
-              const fit = fitMonthCell(facts, laneHeight, fields)
+              const { items, fit } = cells.get(key)!
+
               // A day that had to give up its pictures draws the same cards
               // with the field off, so nothing below has to know why.
               const cellFields = fit?.image === false ? fieldsUnbacked : fields
