@@ -5,6 +5,7 @@ import { describeSkipped, type SkipReason } from '@/lib/bulkPostEdits'
 import type {
   PieceMember,
   PieceSummary,
+  Post,
   ShiftResult,
   ShiftSkipReason,
 } from '@/types/posts'
@@ -57,6 +58,38 @@ export function planMove(piece: PieceSummary, originalId: string): MovePlan {
     else plan.stays.push(member)
   }
   return plan
+}
+
+/** What the calendar asks once an original has moved (`calendarMoveStore`). */
+export type MoveQuestion = {
+  pieceId: string
+  /** The original as it was dropped — its campaign, platform and title. */
+  original: Post
+  /** The day it was dropped on. */
+  day: Date
+  /** Calendar days it moved by, in the viewer's zone; never 0. */
+  days: number
+  plan: MovePlan
+}
+
+/**
+ * The question a drop of `post` from `from` to `to` raises, or `null` for
+ * none: only an original with at least one dated adaptation, moved from a
+ * day to another day. An adaptation — a stand-in carrier included — and a
+ * post dragged in from Not scheduled never ask.
+ */
+export function moveQuestionFor(
+  post: Post,
+  from: Date | null,
+  to: Date,
+): MoveQuestion | null {
+  const piece = post.piece
+  if (!piece || !piece.is_original || piece.size < 2 || !from) return null
+  const days = calendarDaysBetween(from, to)
+  if (days === 0) return null
+  const plan = planMove(piece, post.id)
+  if (plan.moves.length === 0 && plan.stays.length === 0) return null
+  return { pieceId: piece.id, original: post, day: to, days, plan }
 }
 
 /** The server's skip reasons in the bulk edits' words (`describeSkipped`). */
