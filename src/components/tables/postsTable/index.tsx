@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Link } from '@tanstack/react-router'
@@ -26,8 +26,29 @@ import { PostWarningsMark } from '@/components/campaigns/postsList/PostWarningsM
 import { usePostWarnings } from '@/hooks/usePostWarnings'
 import { counted } from '@/lib/intl'
 import { POST_STATUSES, type PostGrouping } from '@/lib/postFilter'
+import {
+  foldPosts,
+  isLone,
+  rowWeight,
+  sharedFormat,
+  type Fold,
+  type PostRow as FoldedRow,
+} from '@/lib/postFold'
+import { FoldPlatforms, FoldTitle, LoneMark, MemberTitle } from './foldCells'
+import { foldDates, foldStatusLine, formatFoldDates } from './foldText'
 
-type PostRow = Post & Record<string, unknown>
+/**
+ * A row of the table: a post, a folded row standing for a message's posts
+ * (`fold`), or — under an open one — one of those posts (`memberOf`).
+ */
+type PostRow = FoldedRow & { memberOf?: Fold } & Record<string, unknown>
+
+/** Stable identity for "no row open". */
+const NONE_OPEN: ReadonlySet<string> = new Set()
+
+/** A row's id, and its key among the open ones: a folded row's is its message's. */
+const rowIdOf = (row: PostRow) =>
+  row.fold ? `fold:${row.fold.pieceId}` : row.id
 
 type PostsTableProps = {
   posts: Post[]
@@ -55,6 +76,11 @@ type PostsTableProps = {
    */
   selectAllLabel?: string
   onToggleRow?: (id: string) => void
+  /**
+   * Ticks every one of `ids`, or clears them all (`tick` false) — a folded
+   * row's box, which stands for its posts. Required with `onToggleRow`.
+   */
+  onToggleRows?: (ids: readonly string[], tick: boolean) => void
   /** Ticks every row, or clears them all when none are missing. */
   onToggleAll?: () => void
   /** Esc's first job while something is ticked (the list keys). */
@@ -71,6 +97,17 @@ type PostsTableProps = {
    * per campaign, by name. Omitted or `none`, one run of rows.
    */
   grouping?: PostGrouping
+  /**
+   * Each original and its adaptations — as many as the rows hold — as one
+   * row until it is opened (CON-640). Off, every post is its own row, and a
+   * post in a message carries a mark after its title.
+   */
+  folding?: boolean
+  /**
+   * What the open rows were opened under, typically the filter: a new value
+   * closes them all, as does turning folding off and on.
+   */
+  foldScope?: string
 }
 
 /**
@@ -111,7 +148,10 @@ function formatDate(row: Post, t: TFunction, locale: string): string {
  */
 function formatRelativeDate(row: Post, t: TFunction): string {
   const dateStr = rowDate(row)
-  if (!dateStr) return noDate(row, t)
+  return dateStr ? relativeDay(dateStr, t) : noDate(row, t)
+}
+
+function relativeDay(dateStr: string, t: TFunction): string {
   const now = new Date()
   const date = new Date(dateStr)
   const startOfToday = new Date(
@@ -133,6 +173,20 @@ function formatRelativeDate(row: Post, t: TFunction): string {
   if (diffDays === -1) return t('postsTable.yesterday')
   if (diffDays > 1) return t('postsTable.inDays', { count: diffDays })
   return t('postsTable.daysAgo', { count: Math.abs(diffDays) })
+}
+
+/** The Publish date cell: a folded row's is the span of its posts' dates. */
+function dateCell(row: PostRow, t: TFunction, locale: string): string {
+  if (!row.fold) return formatDate(row, t, locale)
+  const dates = foldDates(row.fold, rowDate)
+  return dates ? formatFoldDates(dates, locale) : t('postsTable.notSet')
+}
+
+/** The When cell: a folded row's counts to its earliest dated post. */
+function whenCell(row: PostRow, t: TFunction): string {
+  if (!row.fold) return formatRelativeDate(row, t)
+  const dates = foldDates(row.fold, rowDate)
+  return dates ? relativeDay(dates.first, t) : t('postsTable.notSet')
 }
 
 /**
@@ -168,13 +222,49 @@ function PostsTableComponent({
   selectedIds,
   selectAllLabel,
   onToggleRow,
+  onToggleRows,
   onToggleAll,
   onClearSelection,
   sorting,
   onSortingChange,
   grouping = 'none',
+  folding = false,
+  foldScope = '',
 }: PostsTableProps) {
-  const data = posts as PostRow[]
+  const rows = useMemo(
+    () => foldPosts(posts, folding) as PostRow[],
+    [posts, folding],
+  )
+  // The posts under each folded row, marked as such for their cells.
+  const membersOf = useMemo(() => {
+    const out = new Map<string, PostRow[]>()
+    for (const row of rows)
+      if (row.fold)
+        out.set(
+          row.fold.pieceId,
+          row.fold.members.map(
+            (m) => ({ ...m, memberOf: row.fold }) as PostRow,
+          ),
+        )
+    return out
+  }, [rows])
+
+  // Which folded rows are open: in memory, and all closed again under a new
+  // filter or a switch of folding. A row whose message has since gone just
+  // isn't drawn.
+  const scope = `${folding}:${foldScope}`
+  const [opened, setOpened] = useState({ scope, ids: NONE_OPEN })
+  const expanded = opened.scope === scope ? opened.ids : NONE_OPEN
+  const toggleOpen = useCallback(
+    (id: string, open?: boolean) =>
+      setOpened((prev) => {
+        const ids = new Set(prev.scope === scope ? prev.ids : NONE_OPEN)
+        if (open ?? !ids.has(id)) ids.add(id)
+        else ids.delete(id)
+        return { scope, ids }
+      }),
+    [scope],
+  )
   const { t, i18n } = useTranslation()
   const locale = i18n.language
   const formats = useFeatureFlag('content-formats')
@@ -183,7 +273,8 @@ function PostsTableComponent({
   // carries it, else the list's campaign — read once, from the cache.
   const listCampaignLanguage = useCampaign(campaignId ?? '').data?.language
 
-  const selectable = !!selectedIds && !!onToggleRow && !!onToggleAll
+  const selectable =
+    !!selectedIds && !!onToggleRow && !!onToggleRows && !!onToggleAll
   // Against the rows on screen, not against the whole selection: the header
   // answers "is everything here ticked?", and a stale id from a deleted post
   // must not make it claim otherwise.
@@ -221,17 +312,36 @@ function PostsTableComponent({
               minSize: 44,
               sortable: false,
               isControl: true,
-              cell: (_value: unknown, row: PostRow) => (
-                <div className="h-[34px] border-b-2 border-background px-3 flex items-center justify-center">
-                  <Checkbox
-                    checked={selectedIds!.has(row.id)}
-                    onCheckedChange={() => onToggleRow!(row.id)}
-                    aria-label={t('postsTable.selectPost', {
-                      title: formatTitle(row.title),
-                    })}
-                  />
-                </div>
-              ),
+              cell: (_value: unknown, row: PostRow) => {
+                // A folded row's box stands for its posts: ticked when every
+                // one is, partly when some are.
+                const ids = row.fold?.members.map((m) => m.id) ?? [row.id]
+                const ticked = ids.filter((id) => selectedIds!.has(id)).length
+                return (
+                  <div className="h-[34px] border-b-2 border-background px-3 flex items-center justify-center">
+                    <Checkbox
+                      checked={
+                        ticked === 0
+                          ? false
+                          : ticked === ids.length
+                            ? true
+                            : 'indeterminate'
+                      }
+                      onCheckedChange={() =>
+                        row.fold
+                          ? onToggleRows!(ids, ticked !== ids.length)
+                          : onToggleRow!(row.id)
+                      }
+                      aria-label={t(
+                        row.fold
+                          ? 'postsTable.fold.select'
+                          : 'postsTable.selectPost',
+                        { title: formatTitle(row.title) },
+                      )}
+                    />
+                  </div>
+                )
+              },
             } satisfies ColumnConfig<PostRow>,
           ]
         : []),
@@ -245,6 +355,23 @@ function PostsTableComponent({
         // without it the title falls to the 50px default and reads as nothing.
         minSize: 240,
         cell: (_value, row) => {
+          if (row.fold)
+            return (
+              <FoldTitle
+                fold={row.fold}
+                open={expanded.has(rowIdOf(row))}
+                onToggle={() => toggleOpen(rowIdOf(row))}
+                campaignLanguage={listCampaignLanguage}
+              />
+            )
+          if (row.memberOf)
+            return (
+              <MemberTitle
+                post={row}
+                fold={row.memberOf}
+                campaignLanguage={listCampaignLanguage}
+              />
+            )
           const displayTitle = formatTitle(row.title)
           return (
             <Link
@@ -254,8 +381,9 @@ function PostsTableComponent({
               params={{ campaignId: row.campaign_id, postId: row.id }}
               className="flex h-[34px] items-center gap-2 border-b-2 border-background px-3 leading-8 hover:underline"
             >
-              <span className="min-w-0 flex-1">
-                <TextCell value={displayTitle} />
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <TextCell value={displayTitle} className="min-w-0 truncate" />
+                {isLone(row) && <LoneMark post={row} />}
               </span>
               <LanguageTag
                 language={row.language}
@@ -293,7 +421,13 @@ function PostsTableComponent({
         minSize: 130,
         cell: (_value, row) => (
           <div className="h-[34px] border-b-2 border-background px-3 leading-8">
-            <TextCell value={postStatusLabel(t, row.status)} />
+            <TextCell
+              value={
+                row.fold
+                  ? foldStatusLine(t, row.fold, locale)
+                  : postStatusLabel(t, row.status)
+              }
+            />
           </div>
         ),
       },
@@ -308,6 +442,26 @@ function PostsTableComponent({
         minSize: 90,
         sortable: false,
         cell: (_value, row) => {
+          if (row.fold) {
+            // The posts with something wrong, counted; their own rows say
+            // what, so the mark opens the row rather than the drawer.
+            const each = row.fold.members
+              .map(warningsOf)
+              .filter((w) => w.length)
+            return (
+              <div className="flex h-[34px] items-center border-b-2 border-background px-3">
+                <PostWarningsMark
+                  warnings={each.flat()}
+                  pressed={false}
+                  label={t(
+                    'postsTable.fold.warnings',
+                    counted(each.length, locale),
+                  )}
+                  onPress={() => toggleOpen(rowIdOf(row), true)}
+                />
+              </div>
+            )
+          }
           const warnings = warningsOf(row)
           return (
             <div className="flex h-[34px] items-center border-b-2 border-background px-3">
@@ -334,7 +488,9 @@ function PostsTableComponent({
         size: 190,
         minSize: 140,
         cell: (_value, row) =>
-          row.platform ? (
+          row.fold ? (
+            <FoldPlatforms fold={row.fold} />
+          ) : row.platform ? (
             <div className="flex h-[34px] items-center border-b-2 border-background px-3">
               <AccountCell post={row} />
             </div>
@@ -358,18 +514,25 @@ function PostsTableComponent({
         header: t('postsTable.columnFormat'),
         size: 140,
         minSize: 110,
-        cell: (_value, row) =>
-          contentFormat(row.content_format) ? (
+        cell: (_value, row) => {
+          // A folded row's posts share theirs, or say they don't.
+          const format = row.fold
+            ? sharedFormat(row.fold.members)
+            : row.content_format
+          return format !== 'mixed' && contentFormat(format) ? (
             <div className="h-[34px] border-b-2 border-background px-3 leading-8">
-              <TextCell value={contentFormatLabel(t, row.content_format)} />
+              <TextCell value={contentFormatLabel(t, format)} />
             </div>
           ) : (
             <div className="h-[34px] border-b-2 border-background px-3 leading-8">
               <span className="table-text text-tertiary-foreground">
-                {t('formats.none')}
+                {format === 'mixed'
+                  ? t('postsTable.fold.formatsMixed')
+                  : t('formats.none')}
               </span>
             </div>
-          ),
+          )
+        },
       },
       {
         id: 'series',
@@ -398,7 +561,7 @@ function PostsTableComponent({
         minSize: 130,
         cell: (_value, row) => (
           <div className="h-[34px] border-b-2 border-background px-3 leading-8">
-            <TextCell value={formatDate(row, t, locale)} />
+            <TextCell value={dateCell(row, t, locale)} />
           </div>
         ),
       },
@@ -411,7 +574,7 @@ function PostsTableComponent({
         minSize: 110,
         cell: (_value, row) => (
           <div className="h-[34px] border-b-2 border-background px-3 leading-8">
-            <TextCell value={formatRelativeDate(row, t)} />
+            <TextCell value={whenCell(row, t)} />
           </div>
         ),
       },
@@ -423,7 +586,8 @@ function PostsTableComponent({
         sortable: false,
         isControl: true,
         cell: (_value, row) => {
-          const canDelete = DELETABLE_STATUSES.includes(row.status)
+          // Delete is per post: a folded row has none of its own.
+          const canDelete = !row.fold && DELETABLE_STATUSES.includes(row.status)
           if (!canDelete)
             return <div className="h-[34px] border-b-2 border-background" />
           return (
@@ -452,9 +616,12 @@ function PostsTableComponent({
       selectedIds,
       selectAllLabel,
       onToggleRow,
+      onToggleRows,
       onToggleAll,
       posts,
       visibleSelected,
+      expanded,
+      toggleOpen,
       locale,
       listCampaignLanguage,
       t,
@@ -464,7 +631,7 @@ function PostsTableComponent({
   const groupOf = useMemo(() => groupOfFor(grouping, t), [grouping, t])
 
   const seriesOn = useFeatureFlag('series')
-  const withSeries = seriesOn && data.some((post) => post.series_id)
+  const withSeries = seriesOn && posts.some((post) => post.series_id)
 
   const activeColumns = useMemo(
     () => [
@@ -491,9 +658,24 @@ function PostsTableComponent({
     [ticked, onClearSelection],
   )
 
+  const subRowsOf = useCallback(
+    (row: PostRow) => (row.fold ? membersOf.get(row.fold.pieceId) : undefined),
+    [membersOf],
+  )
+  // What the filter left out of an open row's message — said, not fetched.
+  const subRowsFootOf = useCallback(
+    (row: PostRow) =>
+      row.fold && row.fold.hidden > 0 ? (
+        <span className={selectable ? 'pl-[68px]' : 'pl-6'}>
+          {t('postsTable.fold.hidden', counted(row.fold.hidden, locale))}
+        </span>
+      ) : null,
+    [selectable, t, locale],
+  )
+
   return (
     <VirtualTable
-      data={data}
+      data={rows}
       columnConfigs={columnConfigs}
       activeColumns={activeColumns}
       initialSorting={DEFAULT_POSTS_SORT}
@@ -506,6 +688,11 @@ function PostsTableComponent({
       loading={loading}
       groupOf={groupOf}
       listKeys={listKeys}
+      rowIdOf={rowIdOf}
+      subRowsOf={subRowsOf}
+      subRowsFootOf={subRowsFootOf}
+      expanded={expanded}
+      weightOf={rowWeight}
     />
   )
 }
