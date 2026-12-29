@@ -9,6 +9,11 @@ import { useBulkPostActions } from './useBulkPostActions'
 const deletes = vi.hoisted(() => ({
   pending: new Map<string, () => void>(),
 }))
+/** Each detach in the order it started, waiting on its own settler. */
+const detaches = vi.hoisted(() => ({
+  started: [] as string[],
+  settle: new Map<string, (ok: boolean) => void>(),
+}))
 vi.mock('@/hooks/usePosts', () => ({
   refreshAfterDelete: vi.fn(),
   useDeletePost: () => ({
@@ -18,7 +23,20 @@ vi.mock('@/hooks/usePosts', () => ({
     isPending: false,
   }),
   useUpdatePost: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDetachPost: () => ({
+    mutateAsync: (id: string) =>
+      new Promise<void>((resolve, reject) => {
+        detaches.started.push(id)
+        detaches.settle.set(id, (ok) =>
+          ok ? resolve() : reject(new Error('refused')),
+        )
+      }),
+  }),
 }))
+
+function piece(id: string, isOriginal: boolean) {
+  return { id, is_original: isOriginal } as Post['piece']
+}
 
 describe('useBulkPostActions (CON-472)', () => {
   it('stays busy until every request of a sweep has settled, in any order', async () => {
@@ -41,6 +59,37 @@ describe('useBulkPostActions (CON-472)', () => {
     await act(async () => {
       deletes.pending.get('p1')!()
       await sweep
+    })
+    expect(result.current.busy).toBe(false)
+  })
+})
+
+describe('Unlink’s sweep (CON-640)', () => {
+  it('detaches one at a time within a message, messages side by side', async () => {
+    const client = new QueryClient()
+    const { result } = renderHook(() => useBulkPostActions('c1', () => {}), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    })
+    const posts = [
+      { id: 'a0', piece: piece('A', true) },
+      { id: 'a1', piece: piece('A', false) },
+      { id: 'b1', piece: piece('B', false) },
+    ] as Post[]
+    let sweep!: Promise<number>
+    act(() => {
+      sweep = result.current.unlinkPosts(posts)
+    })
+    // A's adaptation and B's post at once; A's original waits its turn.
+    expect(detaches.started).toEqual(['a1', 'b1'])
+    await act(async () => detaches.settle.get('a1')!(true))
+    expect(detaches.started).toEqual(['a1', 'b1', 'a0'])
+    // A refusal is counted, and stops nothing else.
+    await act(async () => {
+      detaches.settle.get('b1')!(false)
+      detaches.settle.get('a0')!(true)
+      expect(await sweep).toBe(1)
     })
     expect(result.current.busy).toBe(false)
   })
