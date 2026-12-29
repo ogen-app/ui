@@ -18,7 +18,17 @@ import { isDateLocked } from './LockMark'
 import { isNotGrounded } from '@/lib/grounding'
 import { PostCard } from './PostCard'
 import { SlimLine } from './SlimLine'
-import { dayKey, foldDays, laneFacts, type LaneItem } from './calendarFold'
+import {
+  dayKey,
+  foldDays,
+  laneFacts,
+  previewsByDay,
+  withPreviews,
+  type LaneEntry,
+} from './calendarFold'
+import { LandingPreview } from './LandingPreview'
+import { landing } from '@/lib/pieceMove'
+import { useCalendarMoveStore } from '@/stores/calendarMoveStore'
 import { useCalendarSelection } from './calendarSelection'
 import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
 import { AddPostButton } from './AddPostButton'
@@ -55,7 +65,7 @@ type Column = {
    * The day's cards and lines — an original and its adaptations folded
    * together (`calendarFold`).
    */
-  items: LaneItem[]
+  items: LaneEntry[]
   /** Ideas with this day as their target date (CON-449), drawn as slots. */
   slots: IdeaSlot[]
   /** How much of itself every card in this column shows — see `cardRungs`. */
@@ -150,6 +160,16 @@ function WeeklyCalendarComponent({
   // [11:00, 09:00] while ←/→ visit [09:00, 11:00] reads as broken. An
   // original and its adaptations are folded together (CON-637).
   const itemsByDay = useMemo(() => foldDays(posts, days, 'week'), [posts, days])
+  // Where the open move question's adaptations would land (CON-638), on the
+  // days drawn here.
+  const question = useCalendarMoveStore((s) => s.question)
+  const previews = useMemo(
+    () =>
+      question
+        ? previewsByDay(question.plan.moves, question.days, itemsByDay, landing)
+        : null,
+    [question, itemsByDay],
+  )
 
   /**
    * The lane's content height, which is all the ladder needs: every column is
@@ -179,7 +199,10 @@ function WeeklyCalendarComponent({
   const columns = useMemo<Column[]>(
     () =>
       days.map((day) => {
-        const items = itemsByDay.get(dayKey(day)) ?? []
+        const items = withPreviews(
+          itemsByDay.get(dayKey(day)) ?? [],
+          previews?.get(dayKey(day)),
+        )
         const daySlots = slotsByDay.get(isoDay(day)) ?? []
         // Past days draw no ADD POST button, so they have that much more room
         // for cards — the rung is per column, and so is what is in the column.
@@ -250,6 +273,7 @@ function WeeklyCalendarComponent({
       days,
       today,
       itemsByDay,
+      previews,
       slotsByDay,
       laneHeight,
       platformViews,
@@ -346,7 +370,14 @@ function WeeklyCalendarComponent({
               )}
             >
               {col.items.map((item) =>
-                item.kind === 'line' ? (
+                item.kind === 'preview' ? (
+                  <LandingPreview
+                    key={`preview-${item.member.post_id}`}
+                    member={item.member}
+                    at={item.at}
+                    view="week"
+                  />
+                ) : item.kind === 'line' ? (
                   <SlimLine
                     key={item.post.id}
                     post={item.post}

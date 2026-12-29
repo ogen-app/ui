@@ -9,6 +9,7 @@ import {
   addDays,
   addMonths,
   calendarRange,
+  dayOnScreen,
   formatAnchor,
   parseAnchor,
   postsInRange,
@@ -19,6 +20,8 @@ import {
   usePieceKeys,
 } from '@/components/campaigns/calendar/usePieceKeys'
 import { CalendarSelectionBar } from '@/components/campaigns/BulkActionsBar'
+import { MoveQuestionSlot } from '@/components/campaigns/calendar/MoveQuestion'
+import { useCalendarMoveStore } from '@/stores/calendarMoveStore'
 import { PostsSearchNoMatches } from '@/components/campaigns/postsFilter/PostsSearchNoMatches'
 import { useAddPost, useCampaignPosts } from '@/hooks/usePosts.ts'
 import { useBulkPostActions } from '@/hooks/useBulkPostActions'
@@ -200,6 +203,15 @@ function CalendarView() {
     () => postsInRange(rows, range, hiddenDays),
     [rows, range, hiddenDays],
   )
+  // The move question's bar (CON-638) takes the selection bar's slot while
+  // it is open; the ticks come back with the selection bar when it closes.
+  const isDayOnScreen = useMemo(
+    () => dayOnScreen(range, hiddenDays),
+    [range, hiddenDays],
+  )
+  const askingInBar = useCalendarMoveStore(
+    (s) => s.question !== null && s.question.plan.stays.length === 0,
+  )
   // Resolved against the cards on screen, so a post that has gone or that is
   // in another week is never counted or acted on.
   const selectedPosts = useMemo(
@@ -348,7 +360,8 @@ function CalendarView() {
               // grid ends above it, so no card or tick box is ever under it —
               // the month grid can't scroll out from under a bar, and a week
               // lane at its foot couldn't either.
-              selectedPosts.length > 0 && 'pb-16',
+              // The move question's bar has a second line, so a little more.
+              askingInBar ? 'pb-20' : selectedPosts.length > 0 && 'pb-16',
             )}
           >
             <CalendarSelectionContext.Provider value={selection}>
@@ -366,7 +379,8 @@ function CalendarView() {
                 />
               )}
             </CalendarSelectionContext.Provider>
-            {selectedPosts.length > 0 && (
+            <MoveQuestionSlot onScreen={isDayOnScreen} />
+            {selectedPosts.length > 0 && !askingInBar && (
               <CalendarSelectionBar
                 posts={selectedPosts}
                 onClear={() => setSelectedIds(new Set())}
