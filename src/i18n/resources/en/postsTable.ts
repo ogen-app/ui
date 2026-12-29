@@ -138,6 +138,7 @@ export const postsTable = {
   fold: {
     /** The filter line's switch. */
     switch: 'Adaptations under their original',
+    saveFailed: "Couldn't save whether adaptations sit under their original",
     /** At the filter line's end: folding never hides how many posts there are. */
     posts_one: '{{formatted}} post',
     posts_other: '{{formatted}} posts',
