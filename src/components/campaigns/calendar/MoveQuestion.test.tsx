@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { moveQuestionFor } from '@/lib/pieceMove'
 import { registerOpenPostEdit } from '@/lib/openPostEdits'
+import { postKey } from '@/hooks/usePost'
 import { useCalendarMoveStore } from '@/stores/calendarMoveStore'
 import { useToastStore } from '@/stores/toastStore'
 import type { PieceMember, Post, PostStatus } from '@/types/posts'
@@ -179,6 +180,33 @@ describe('an open editor', () => {
       { scheduled_at: moved.toISOString() },
     )
     unregister()
+  })
+
+  it('moves the cached post an edit would start from, when none is held', async () => {
+    // Typing after the move but before the refetch lands builds the edit
+    // from the cache, so the cache takes the new date at once — in its own
+    // spelling of the old one.
+    shiftPiece.mockResolvedValue({ moved: ['x'], skipped: [] })
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const old = new Date(2026, 11, 16, 10)
+    qc.setQueryData(postKey('x'), {
+      id: 'x',
+      scheduled_at: old.toISOString().replace('.000Z', 'Z'),
+    })
+    render(
+      <QueryClientProvider client={qc}>
+        <MoveQuestionSlot />
+      </QueryClientProvider>,
+    )
+    ask([member('x', 'draft')])
+    fireEvent.click(screen.getByRole('button', { name: 'Move it too' }))
+    await waitFor(() =>
+      expect(qc.getQueryData<Post>(postKey('x'))?.scheduled_at).toBe(
+        new Date(2026, 11, 17, 10).toISOString(),
+      ),
+    )
   })
 })
 
