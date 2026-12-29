@@ -46,6 +46,38 @@ type PostRow = FoldedRow & { memberOf?: Fold } & Record<string, unknown>
 /** Stable identity for "no row open". */
 const NONE_OPEN: ReadonlySet<string> = new Set()
 
+/** A folded row's caret, inside a row. */
+const caretOf = (row: HTMLElement) =>
+  row.querySelector<HTMLElement>('[data-fold-toggle]')
+
+/**
+ * → and ← on the rows (CON-640): a folded row opens and closes, staying where
+ * it is; a post under one goes back up to it. Any other row passes them on.
+ */
+const FOLD_KEYS = {
+  'list.expand': (row: HTMLElement) => {
+    const caret = caretOf(row)
+    if (!caret) return false
+    if (caret.getAttribute('aria-expanded') !== 'true') caret.click()
+    return row
+  },
+  'list.collapse': (row: HTMLElement) => {
+    const caret = caretOf(row)
+    if (caret) {
+      if (caret.getAttribute('aria-expanded') === 'true') caret.click()
+      return row
+    }
+    if (!row.querySelector('[data-fold-member]')) return false
+    for (
+      let at = row.previousElementSibling;
+      at;
+      at = at.previousElementSibling
+    )
+      if (at instanceof HTMLElement && caretOf(at)) return at
+    return false
+  },
+}
+
 /** A row's id, and its key among the open ones: a folded row's is its message's. */
 const rowIdOf = (row: PostRow) =>
   row.fold ? `fold:${row.fold.pieceId}` : row.id
@@ -654,7 +686,11 @@ function PostsTableComponent({
 
   const ticked = selectedIds?.size ?? 0
   const listKeys = useMemo(
-    () => ({ selected: ticked, onClear: onClearSelection }),
+    () => ({
+      selected: ticked,
+      onClear: onClearSelection,
+      rowActions: FOLD_KEYS,
+    }),
     [ticked, onClearSelection],
   )
 

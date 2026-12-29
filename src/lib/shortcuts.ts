@@ -70,7 +70,8 @@ export type ShortcutLabel =
       | 'clear'
       | 'ends'
       | 'peek'
-      | 'adaptationStep'}`
+      | 'adaptationStep'
+      | 'foldRow'}`
 
 export type Shortcut = KeyRule & {
   id: string
@@ -297,6 +298,23 @@ export const SHORTCUTS: readonly Shortcut[] = [
     scope: 'list',
     group: 'lists',
     label: 'action.ends',
+    hidden: true,
+  },
+  // A posts list's folded row (CON-640). Anywhere else they answer `false`
+  // and fall through to the screen's step keys.
+  {
+    id: 'list.expand',
+    keys: [{ key: 'ArrowRight' }],
+    scope: 'list',
+    group: 'lists',
+    label: 'action.foldRow',
+  },
+  {
+    id: 'list.collapse',
+    keys: [{ key: 'ArrowLeft' }],
+    scope: 'list',
+    group: 'lists',
+    label: 'action.foldRow',
     hidden: true,
   },
 
