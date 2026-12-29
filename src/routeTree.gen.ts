@@ -52,6 +52,7 @@ import { Route as AuthRegisterIndexRouteImport } from './routes/auth/register/in
 import { Route as AuthResetIndexRouteImport } from './routes/auth/reset/index'
 import { Route as AuthSecureAccountIndexRouteImport } from './routes/auth/secure-account/index'
 import { Route as ConnectTokenIndexRouteImport } from './routes/connect/$token/index'
+import { Route as DesignPostsFoldingIndexRouteImport } from './routes/design/posts-folding/index'
 import { Route as AuthenticatedCalendarAnchorViewRouteImport } from './routes/_authenticated/calendar/$anchor/$view'
 import { Route as AuthenticatedCampaignsCampaignIdIndexRouteImport } from './routes/_authenticated/campaigns/$campaignId/index'
 import { Route as AuthenticatedCampaignsCampaignIdActivityRouteImport } from './routes/_authenticated/campaigns/$campaignId/activity'
@@ -311,6 +312,11 @@ const ConnectTokenIndexRoute = ConnectTokenIndexRouteImport.update({
   path: '/connect/$token/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DesignPostsFoldingIndexRoute = DesignPostsFoldingIndexRouteImport.update({
+  id: '/design/posts-folding/',
+  path: '/design/posts-folding/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCalendarAnchorViewRoute =
   AuthenticatedCalendarAnchorViewRouteImport.update({
     id: '/calendar/$anchor/$view',
@@ -490,6 +496,7 @@ export interface FileRoutesByFullPath {
   '/auth/reset/': typeof AuthResetIndexRoute
   '/auth/secure-account/': typeof AuthSecureAccountIndexRoute
   '/connect/$token/': typeof ConnectTokenIndexRoute
+  '/design/posts-folding/': typeof DesignPostsFoldingIndexRoute
   '/calendar/$anchor/$view': typeof AuthenticatedCalendarAnchorViewRoute
   '/campaigns/$campaignId/activity': typeof AuthenticatedCampaignsCampaignIdActivityRoute
   '/campaigns/$campaignId/analytics': typeof AuthenticatedCampaignsCampaignIdAnalyticsRoute
@@ -554,6 +561,7 @@ export interface FileRoutesByTo {
   '/auth/reset': typeof AuthResetIndexRoute
   '/auth/secure-account': typeof AuthSecureAccountIndexRoute
   '/connect/$token': typeof ConnectTokenIndexRoute
+  '/design/posts-folding': typeof DesignPostsFoldingIndexRoute
   '/calendar/$anchor/$view': typeof AuthenticatedCalendarAnchorViewRoute
   '/campaigns/$campaignId/activity': typeof AuthenticatedCampaignsCampaignIdActivityRoute
   '/campaigns/$campaignId/analytics': typeof AuthenticatedCampaignsCampaignIdAnalyticsRoute
@@ -623,6 +631,7 @@ export interface FileRoutesById {
   '/auth/reset/': typeof AuthResetIndexRoute
   '/auth/secure-account/': typeof AuthSecureAccountIndexRoute
   '/connect/$token/': typeof ConnectTokenIndexRoute
+  '/design/posts-folding/': typeof DesignPostsFoldingIndexRoute
   '/_authenticated/calendar/$anchor/$view': typeof AuthenticatedCalendarAnchorViewRoute
   '/_authenticated/campaigns/$campaignId/activity': typeof AuthenticatedCampaignsCampaignIdActivityRoute
   '/_authenticated/campaigns/$campaignId/analytics': typeof AuthenticatedCampaignsCampaignIdAnalyticsRoute
@@ -692,6 +701,7 @@ export interface FileRouteTypes {
     | '/auth/reset/'
     | '/auth/secure-account/'
     | '/connect/$token/'
+    | '/design/posts-folding/'
     | '/calendar/$anchor/$view'
     | '/campaigns/$campaignId/activity'
     | '/campaigns/$campaignId/analytics'
@@ -756,6 +766,7 @@ export interface FileRouteTypes {
     | '/auth/reset'
     | '/auth/secure-account'
     | '/connect/$token'
+    | '/design/posts-folding'
     | '/calendar/$anchor/$view'
     | '/campaigns/$campaignId/activity'
     | '/campaigns/$campaignId/analytics'
@@ -824,6 +835,7 @@ export interface FileRouteTypes {
     | '/auth/reset/'
     | '/auth/secure-account/'
     | '/connect/$token/'
+    | '/design/posts-folding/'
     | '/_authenticated/calendar/$anchor/$view'
     | '/_authenticated/campaigns/$campaignId/activity'
     | '/_authenticated/campaigns/$campaignId/analytics'
@@ -866,6 +878,7 @@ export interface RootRouteChildren {
   AuthResetIndexRoute: typeof AuthResetIndexRoute
   AuthSecureAccountIndexRoute: typeof AuthSecureAccountIndexRoute
   ConnectTokenIndexRoute: typeof ConnectTokenIndexRoute
+  DesignPostsFoldingIndexRoute: typeof DesignPostsFoldingIndexRoute
   AuthRegisterGoogleIndexRoute: typeof AuthRegisterGoogleIndexRoute
   ConnectTokenChooseIndexRoute: typeof ConnectTokenChooseIndexRoute
   ConnectTokenDoneIndexRoute: typeof ConnectTokenDoneIndexRoute
@@ -1173,6 +1186,13 @@ declare module '@tanstack/react-router' {
       path: '/connect/$token'
       fullPath: '/connect/$token/'
       preLoaderRoute: typeof ConnectTokenIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design/posts-folding/': {
+      id: '/design/posts-folding/'
+      path: '/design/posts-folding'
+      fullPath: '/design/posts-folding/'
+      preLoaderRoute: typeof DesignPostsFoldingIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/calendar/$anchor/$view': {
@@ -1517,6 +1537,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthResetIndexRoute: AuthResetIndexRoute,
   AuthSecureAccountIndexRoute: AuthSecureAccountIndexRoute,
   ConnectTokenIndexRoute: ConnectTokenIndexRoute,
+  DesignPostsFoldingIndexRoute: DesignPostsFoldingIndexRoute,
   AuthRegisterGoogleIndexRoute: AuthRegisterGoogleIndexRoute,
   ConnectTokenChooseIndexRoute: ConnectTokenChooseIndexRoute,
   ConnectTokenDoneIndexRoute: ConnectTokenDoneIndexRoute,
