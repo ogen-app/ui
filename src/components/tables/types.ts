@@ -101,6 +101,26 @@ export type VirtualTableProps<TData extends Record<string, unknown>> = {
    * selection. Omitted, the rows take no keys.
    */
   listKeys?: { selected?: number; onClear?: () => void }
+  /**
+   * Rows with children (CON-640): a row's stable id, which is also its key
+   * in `expanded` — omitted, rows are keyed by position.
+   */
+  rowIdOf?: (row: TData) => string
+  /**
+   * What an expanded row opens to: rows drawn under it with the same cells,
+   * in the order given — not sorted, not grouped. Each child's id is
+   * `rowIdOf(child)`.
+   */
+  subRowsOf?: (row: TData) => TData[] | undefined
+  /** A last, non-interactive line under an expanded row's children. */
+  subRowsFootOf?: (row: TData) => ReactNode
+  /** The ids of the rows open now (`rowIdOf`). Controlled by the caller. */
+  expanded?: ReadonlySet<string>
+  /**
+   * How many things a row stands for — a group head counts these, not rows.
+   * Omitted, each row is one.
+   */
+  weightOf?: (row: TData) => number
 }
 
 /** A row's group, as a table's group head names it. */
