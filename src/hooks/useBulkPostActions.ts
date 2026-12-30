@@ -14,6 +14,7 @@ import {
 import { postKey } from '@/hooks/usePost'
 import { getActiveWorkspaceId } from '@/lib/activeWorkspace'
 import { unlinkRuns, type BulkPlan } from '@/lib/bulkPostEdits'
+import { memberIdsOf, messageMatesOf } from '@/lib/adaptationsCache'
 import { invalidateCampaignPosts } from '@/lib/postCache'
 import { postToPayload } from '@/services/api/posts'
 import type { Post } from '@/types/posts'
@@ -77,10 +78,14 @@ export function useBulkPostActions(
   const deletePosts = useCallback(
     (targets: Post[]) =>
       sweep(async () => {
+        const mates = messageMatesOf(
+          qc,
+          targets.map((p) => p.id),
+        )
         const results = await Promise.allSettled(
           targets.map((post) => deleteOne(post.id)),
         )
-        refreshAfterDelete(qc, campaignId)
+        refreshAfterDelete(qc, campaignId, mates)
         const deleted = targets.filter(
           (_, i) => results[i].status === 'fulfilled',
         )
@@ -113,9 +118,12 @@ export function useBulkPostActions(
           }),
         )
         invalidateCampaignPosts(qc, campaignId)
-        // The editor's copy carries the message too.
-        for (const post of targets)
-          void qc.invalidateQueries({ queryKey: postKey(post.id), exact: true })
+        // The editor's copy of every post of those messages carries them too.
+        const touched = new Set(
+          targets.flatMap((p) => [p.id, ...memberIdsOf(p.piece)]),
+        )
+        for (const id of touched)
+          void qc.invalidateQueries({ queryKey: postKey(id), exact: true })
         return failed
       }),
     [detach, sweep, qc, campaignId],
