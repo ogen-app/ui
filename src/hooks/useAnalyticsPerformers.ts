@@ -70,6 +70,8 @@ export function useAnalyticsPerformers(
   platforms: readonly string[] = [],
   /** The campaign to narrow to; absent for the whole workspace. */
   campaignId?: string,
+  /** Off while the board shows messages instead (CON-641). */
+  enabled = true,
 ): AnalyticsPerformersResult {
   const { t } = useTranslation()
   const scope = canonicalPlatforms(platforms)
@@ -85,6 +87,7 @@ export function useAnalyticsPerformers(
         campaignId,
       }),
     }),
+    enabled,
     staleTime: 5 * 60_000,
     retry: 2,
     // Re-ranking is a refetch, and a board that empties itself into a skeleton
