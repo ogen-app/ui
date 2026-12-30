@@ -226,6 +226,7 @@ export function LinkPostDialog({
           </Button>
           <Button
             type="button"
+            variant="defaultInverted"
             onClick={run}
             disabled={ticked.size === 0}
             loading={link.isPending}
