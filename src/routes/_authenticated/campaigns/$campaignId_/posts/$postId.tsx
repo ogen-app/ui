@@ -28,6 +28,7 @@ import {
 import { PostLockNotice } from '@/components/posts/PostLockNotice'
 import { PostFailureNotice } from '@/components/posts/PostFailureNotice'
 import { PostPerformanceSection } from '@/components/analytics/PostPerformanceSection'
+import { AcrossPlatformsCard } from '@/components/analytics/AcrossPlatformsCard'
 import { usePostPerformance } from '@/hooks/usePostPerformance'
 import { PostMediaCard } from '@/components/posts/PostMediaCard'
 import { PostOverviewTab } from '@/components/posts/editor/PostOverviewTab'
@@ -1985,9 +1986,12 @@ function PostEditorSurface({
               </div>
               {/* For a published post this is the reason the screen was opened.
                 `empty:hidden` because most of its states render nothing. */}
-              <div className="empty:hidden">
+              <div className="flex flex-col gap-3 empty:hidden">
                 <PostPerformanceSection
                   result={performance}
+                  across={
+                    <AcrossPlatformsCard post={doc} campaignId={campaignId} />
+                  }
                   onAddPostLink={() => setPublishedUrlOpen(true)}
                   noStats={
                     platformRow(doc.platform_id)?.analytics_supported === false

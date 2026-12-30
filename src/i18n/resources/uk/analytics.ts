@@ -631,7 +631,6 @@ export const analytics: UkrainianTranslation['analytics'] = {
       against: 'Порівняно зі звичним',
     },
     kind: '{{platform}} · {{type}}',
-    original: 'Оригінал',
     thisPost: 'Цей допис',
     seenBy: {
       impressions_one: 'показ',
