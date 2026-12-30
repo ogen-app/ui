@@ -2588,7 +2588,8 @@ export const assistant = {
         views: 'views',
       },
       open: 'Open the comparison',
-      waiting: 'Waiting for numbers',
+      notOut: 'Not out yet: {{list}}.',
+      notOutItem: '{{platform}} ({{status}})',
       usual: {
         above: 'above usual',
         typical: 'about usual',
@@ -2602,7 +2603,7 @@ export const assistant = {
       /** "X · post 2 of 4": one of a thread's posts changed. */
       wherePost: '{{platform}} · post {{n}} of {{total}}',
       /** "X · 2 of 4 posts": several did. */
-      wherePosts: '{{platform}} · {{count}} of {{total}} posts',
+      wherePosts: '{{platform}} · {{formatted}} of {{total}} posts',
       footnote:
         'Only the changed lines are rewritten. Each post’s own wording elsewhere stays.',
       apply_one: 'Apply to {{formatted}} post',
