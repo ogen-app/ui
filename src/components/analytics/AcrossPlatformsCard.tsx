@@ -98,7 +98,9 @@ export function AcrossPlatformsCard({
   }
 
   const best = posts.find((p) => p.post_id === stats.best_post_id)
-  const lead = best ? leadSentence(t, best, named(best), locale) : null
+  const lead = best
+    ? leadSentence(t, best, named(best), platformOf(best), locale)
+    : null
   const ready = posts.filter((p) => p.metrics_state === 'ready').length
   const unpublished = piece.members.length - published.length
   const { totals } = stats

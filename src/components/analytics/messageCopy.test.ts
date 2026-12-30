@@ -47,7 +47,7 @@ describe('signedPercent', () => {
 
 describe('the lead sentence (CON-641)', () => {
   const lead = (over: Partial<PieceStatsPost>) =>
-    leadSentence(t, post(over), 'LinkedIn', 'en')
+    leadSentence(t, post(over), 'LinkedIn', 'LinkedIn', 'en')
 
   it('says about twice near 2×, and the multiple elsewhere', () => {
     expect(lead({})).toBe(
@@ -87,7 +87,7 @@ describe('the lead sentence (CON-641)', () => {
   })
 
   it('says nothing with no best post', () => {
-    expect(leadSentence(t, undefined, 'LinkedIn', 'en')).toBeNull()
+    expect(leadSentence(t, undefined, 'LinkedIn', 'LinkedIn', 'en')).toBeNull()
   })
 })
 

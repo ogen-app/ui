@@ -587,18 +587,18 @@ export const analytics = {
     qualifier_other: '{{formatted}} posts · since each was published',
     /** The lead: the post that did best against its platform's usual. */
     bestTwice:
-      'This message did best on {{platform}}: {{rate}} engagement, about twice what {{platform}} posts usually get.',
+      'This message did best on {{where}}: {{rate}} engagement, about twice what {{platform}} posts usually get.',
     bestTimes:
-      'This message did best on {{platform}}: {{rate}} engagement, {{times}}× what {{platform}} posts usually get.',
+      'This message did best on {{where}}: {{rate}} engagement, {{times}}× what {{platform}} posts usually get.',
     bestTypical:
-      'This message did best on {{platform}}: {{rate}} engagement, about what {{platform}} posts usually get.',
+      'This message did best on {{where}}: {{rate}} engagement, about what {{platform}} posts usually get.',
     bestBelow:
-      'This message did best on {{platform}}: {{rate}} engagement, still below what {{platform}} posts usually get.',
-    bestPlain: 'This message did best on {{platform}}: {{rate}} engagement.',
+      'This message did best on {{where}}: {{rate}} engagement, still below what {{platform}} posts usually get.',
+    bestPlain: 'This message did best on {{where}}: {{rate}} engagement.',
     bestNoRate_one:
-      'This message did best on {{platform}}: {{formatted}} interaction.',
+      'This message did best on {{where}}: {{formatted}} interaction.',
     bestNoRate_other:
-      'This message did best on {{platform}}: {{formatted}} interactions.',
+      'This message did best on {{where}}: {{formatted}} interactions.',
     /** A second account on a platform, named with it. */
     platformAccount: '{{platform}} ({{account}})',
     addedUp_one: '{{formatted}} post added up',
