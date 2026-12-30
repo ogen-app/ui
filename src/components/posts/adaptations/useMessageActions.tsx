@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMakeOriginal, useUnlinkPost } from '@/hooks/useAdaptations'
 import type { Post } from '@/types/posts'
+import { AdaptDialog } from './AdaptDialog'
 import { UnlinkDialog } from './UnlinkDialog'
 
 /**
@@ -14,6 +15,7 @@ export function useMessageActions(post: Post | undefined, campaignId: string) {
   const makeOriginal = useMakeOriginal(scope)
   const unlink = useUnlinkPost(scope)
   const [unlinking, setUnlinking] = useState<string | null>(null)
+  const [adapting, setAdapting] = useState(false)
 
   const piece = post?.piece
   const dialogs = (
@@ -29,6 +31,15 @@ export function useMessageActions(post: Post | undefined, campaignId: string) {
           }
         />
       )}
+      {adapting && post && (
+        <AdaptDialog
+          // Every Adapt starts from the original, whichever post it is on.
+          originalPostId={piece?.original_post_id ?? post.id}
+          campaignId={campaignId}
+          openPostId={post.id}
+          onClose={() => setAdapting(false)}
+        />
+      )}
     </>
   )
 
@@ -36,6 +47,8 @@ export function useMessageActions(post: Post | undefined, campaignId: string) {
     makeOriginal: (id: string) => makeOriginal.mutate(id),
     /** Asks first: the dialog says what unlinking leaves. */
     unlink: (id: string) => setUnlinking(id),
+    /** Opens "Adapt to other platforms". */
+    adaptMany: () => setAdapting(true),
     busy: makeOriginal.isPending || unlink.isPending,
     dialogs,
   }

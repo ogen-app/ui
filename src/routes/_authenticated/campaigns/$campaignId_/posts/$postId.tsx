@@ -878,6 +878,7 @@ function PostEditorSurface({
     <AdaptMenu
       rows={adaptRows}
       unlinked={duplicateRows}
+      onSeveral={message.adaptMany}
       running={duplicating}
       variant={variant}
     />
@@ -1597,6 +1598,7 @@ function PostEditorSurface({
                   postId={doc.id}
                   piece={doc.piece}
                   actions={message}
+                  onAdaptMany={message.adaptMany}
                 />
               )
             }
@@ -1975,6 +1977,7 @@ function PostEditorSurface({
                   post={doc}
                   campaignId={campaignId}
                   actions={message}
+                  onAdapt={message.adaptMany}
                 />
               }
               pinsForLink={
