@@ -1,5 +1,7 @@
+import type { LineRun } from '@/types/assistant'
 import type {
   PieceDetail,
+  PieceSummary,
   Post,
   PostAdvice,
   PostPayload,
@@ -7,6 +9,8 @@ import type {
   ThreadPreview,
 } from '@/types/posts'
 import { apiJson, apiVoid } from './http'
+import { ApiError } from './errors'
+import { lineRuns } from './assistant'
 
 const BASE = '/api/posts'
 
@@ -56,6 +60,14 @@ export function getPost(id: string): Promise<Post> {
 /** 404 code of `getPostPiece` for a post that has left its message. */
 export const NOT_IN_PIECE = 'not_in_piece'
 
+/** 422 of a save whose `caught_up_to_version_id` isn't the original's. */
+export const VERSION_NOT_OF_ORIGINAL = 'version_not_of_original'
+
+/** A posts endpoint's refusal code, when it sent one. */
+export function postErrorCode(err: unknown): string | undefined {
+  return err instanceof ApiError ? err.code : undefined
+}
+
 /**
  * Every post of the message `postId` is in (`GET /api/posts/:id/piece`,
  * CON-632): full posts in member order — the scheduled ones by date, then the
@@ -85,6 +97,151 @@ export function detachPost(
   return apiVoid(`${BASE}/${postId}/piece/detach`, 'Unable to unlink post', {
     method: 'POST',
     workspaceId,
+  })
+}
+
+/**
+ * Links posts written separately into this post's message as adaptations
+ * (`POST /api/posts/:id/piece/link`, CON-633): all or nothing, up to 20. An
+ * adaptation's call links them to its original. Answers the message as a
+ * post read carries it.
+ */
+export function linkToPiece(
+  postId: string,
+  postIds: string[],
+): Promise<PieceSummary> {
+  return apiJson<PieceSummary>(
+    `${BASE}/${postId}/piece/link`,
+    'Unable to link the posts',
+    { method: 'POST', body: { post_ids: postIds } },
+  )
+}
+
+/** Makes this post its message's original (`…/piece/original`, CON-633). */
+export function makeOriginal(postId: string): Promise<PieceSummary> {
+  return apiJson<PieceSummary>(
+    `${BASE}/${postId}/piece/original`,
+    'Unable to make this the original',
+    { method: 'POST' },
+  )
+}
+
+/** Why a post looks like the same message (`…/piece/suggestions`). */
+export type PieceSuggestionReason =
+  'same_idea' | 'same_title' | 'similar_title' | 'similar_opening'
+
+export type PieceSuggestion = {
+  post: Post
+  reasons: PieceSuggestionReason[]
+  /** Already in another message: it can't be linked until unlinked there. */
+  in_other_piece: boolean
+}
+
+/**
+ * Posts of the campaign that look like the same message (CON-633): at most
+ * ten, by shared idea, title or opening. No model call.
+ */
+export function pieceSuggestions(postId: string): Promise<PieceSuggestion[]> {
+  return apiJson<{ items: PieceSuggestion[] | null }>(
+    `${BASE}/${postId}/piece/suggestions`,
+    'Unable to load suggestions',
+  ).then((r) => r.items ?? [])
+}
+
+/** One account to adapt to (CON-634). */
+export type AdaptTarget = {
+  platform_id: string
+  post_type?: string
+  social_account_id?: string
+}
+
+/** `rewrite` writes each draft for its platform; `copy` copies the text. */
+export type AdaptMode = 'rewrite' | 'copy'
+/** When the drafts go out, relative to the original. */
+export type AdaptSchedule = 'spread' | 'same_time' | 'unscheduled'
+
+/** A target the request couldn't make, by why. */
+export type AdaptFailure = { target: AdaptTarget; code: string }
+
+/** A draft as a dry run proposes it. */
+export type AdaptDraft = {
+  target: AdaptTarget
+  content: string
+  scheduled_at: string | null
+}
+
+export type AdaptResult = {
+  /** The drafts made, in request order; absent on a dry run. */
+  posts: Post[]
+  /** What a dry run would make; absent on a real run. */
+  drafts: AdaptDraft[]
+  failed: AdaptFailure[]
+}
+
+/**
+ * Adapts the message's original to several accounts in one request
+ * (`POST /api/posts/:id/adapt`, CON-634) — called on an adaptation, it still
+ * adapts the original. Synchronous; up to 8 targets. A dry run makes nothing
+ * and is free: it proposes the drafts and their dates.
+ */
+export function adaptPost(
+  postId: string,
+  body: {
+    targets: AdaptTarget[]
+    mode: AdaptMode
+    schedule: AdaptSchedule
+    dry_run?: boolean
+  },
+): Promise<AdaptResult> {
+  return apiJson<Partial<AdaptResult>>(
+    `${BASE}/${postId}/adapt`,
+    'Unable to adapt the post',
+    { method: 'POST', body },
+  ).then((r) => ({
+    posts: r.posts ?? [],
+    drafts: r.drafts ?? [],
+    failed: r.failed ?? [],
+  }))
+}
+
+/**
+ * What changed in the original since this adaptation was made or caught up
+ * (`GET /api/posts/:id/original-diff`, CON-634), as runs of lines.
+ */
+export function originalDiff(postId: string): Promise<LineRun[]> {
+  return apiJson<{ diff: unknown }>(
+    `${BASE}/${postId}/original-diff`,
+    'Unable to load the changes',
+  ).then((r) => lineRuns(r.diff) ?? [])
+}
+
+/** A carry-over's proposal: nothing is saved until the post is. */
+export type CarryOver = {
+  content: string
+  from_version_id: string
+  to_version_id: string
+}
+
+/**
+ * Proposes this adaptation's text with the original's change carried over
+ * (`POST /api/posts/:id/carry-over`, CON-634). Saves nothing; the save that
+ * takes it sends `caught_up_to_version_id: to_version_id`.
+ */
+export function carryOver(postId: string): Promise<CarryOver> {
+  return apiJson<CarryOver>(
+    `${BASE}/${postId}/carry-over`,
+    'Unable to carry the change over',
+    { method: 'POST' },
+  )
+}
+
+/**
+ * Keeps this adaptation as it is (`POST /api/posts/:id/keep`, CON-634): it
+ * is no longer behind. Answers the post.
+ */
+export function keepAsIs(postId: string): Promise<Post> {
+  return apiJson<Post>(`${BASE}/${postId}/keep`, 'Unable to keep the post', {
+    method: 'POST',
   })
 }
 
@@ -180,6 +337,12 @@ export function clonePost(
      */
     target_social_account_id?: string
     title?: string | null
+    /**
+     * The copy joins this post's message as an adaptation (CON-632), keeping
+     * the title; the source becomes an original when it is in none. Omitted
+     * is an unrelated copy, as before.
+     */
+    link?: boolean
   },
 ): Promise<Post> {
   return apiJson<Post>(

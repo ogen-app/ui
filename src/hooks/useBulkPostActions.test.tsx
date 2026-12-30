@@ -41,7 +41,11 @@ vi.mock('@/hooks/usePosts', () => ({
 }))
 
 function piece(id: string, isOriginal: boolean) {
-  return { id, is_original: isOriginal } as Post['piece']
+  return {
+    id,
+    is_original: isOriginal,
+    members: [],
+  } as unknown as Post['piece']
 }
 
 describe('useBulkPostActions (CON-472)', () => {
