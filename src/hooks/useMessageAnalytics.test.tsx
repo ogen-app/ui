@@ -87,6 +87,29 @@ describe('the grid and the board by message', () => {
     expect(api.fetchMessagesGrid).not.toHaveBeenCalled()
   })
 
+  it('holds the last grid over another period, never over another campaign', async () => {
+    const grid = (title: string) => ({
+      available: true,
+      data: { platforms: [], rows: [{ title, cells: {} }] },
+    })
+    api.fetchMessagesGrid.mockResolvedValueOnce(grid('A'))
+    const { result, rerender } = renderHook(
+      ({ window, campaign }) => useAnalyticsMessages({ window }, campaign),
+      { wrapper, initialProps: { window: '28d', campaign: 'cA' } },
+    )
+    await waitFor(() => expect(result.current.data).toBeDefined())
+
+    // Another period of the same campaign: A's grid stays while it loads.
+    api.fetchMessagesGrid.mockReturnValue(new Promise(() => {}))
+    rerender({ window: '7d', campaign: 'cA' })
+    expect(result.current.data?.rows?.[0].title).toBe('A')
+
+    // Another campaign: A's rows would link under B, so nothing is held.
+    rerender({ window: '7d', campaign: 'cB' })
+    expect(result.current.data).toBeUndefined()
+    expect(result.current.isPending).toBe(true)
+  })
+
   it('keeps the two boards apart in the cache', () => {
     const byPost = analyticsPerformersKey({ window: '28d' }, 'interactions')
     const byMessage = analyticsMessagePerformersKey({ window: '28d' })

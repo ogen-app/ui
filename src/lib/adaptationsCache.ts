@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { postKey } from '@/hooks/usePost'
+import { PIECE_ANALYTICS_KEY } from '@/hooks/useMessageAnalytics'
 import { cachedListRow, invalidateCampaignPosts } from '@/lib/postCache'
 import { getPost } from '@/services/api/posts'
 import type { PieceSummary, Post } from '@/types/posts'
@@ -56,6 +57,8 @@ export function refreshAdaptations(
   }: { campaignId: string; memberIds: readonly string[]; openPostId?: string },
 ): Promise<void> {
   invalidateCampaignPosts(qc, campaignId)
+  // A message's figures name its original and count its members (CON-641).
+  void qc.invalidateQueries({ queryKey: PIECE_ANALYTICS_KEY })
   for (const id of new Set(memberIds))
     if (id !== openPostId)
       void qc.invalidateQueries({ queryKey: postKey(id), exact: true })
