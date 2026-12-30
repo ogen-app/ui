@@ -1,12 +1,10 @@
 import { Link } from '@tanstack/react-router'
-import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { PlatformMark } from '@/components/campaigns/calendar/marks'
 import { LineDiff } from '@/components/ui/line-diff'
-import { postKey } from '@/hooks/usePost'
 import { usePlatformCatalog, type PlatformCatalog } from '@/hooks/usePlatforms'
-import { counted, formatDate, formatList } from '@/lib/intl'
+import { counted, formatDate, formatList, formatNumber } from '@/lib/intl'
 import { connectedAccounts, getPostTypeLabel } from '@/lib/platformDictionary'
 import type {
   CardAdaptation,
@@ -15,7 +13,7 @@ import type {
   ProposalDetails,
   ThreadSubject,
 } from '@/types/assistant'
-import type { Post } from '@/types/posts'
+import { useMessageMembers } from './useMessageMembers'
 import { TEXT_ACTION_CLASS, TextAction } from './blocks'
 import { ADAPT, why } from '@/lib/adaptationOffers'
 
@@ -139,7 +137,7 @@ function AdaptationRow({ adaptation }: { adaptation: CardAdaptation }) {
           </span>
         </div>
         {adaptation.preview && (
-          <q className="line-clamp-2 text-xs text-secondary-foreground">
+          <q className="line-clamp-2 text-xs text-foreground">
             {adaptation.preview}
           </q>
         )}
@@ -169,7 +167,7 @@ function SkippedLine({ kept }: { kept: CardSkip[] }) {
     }),
   )
   return (
-    <p className="border-t border-border pt-2.5 text-xs text-secondary-foreground">
+    <p className="border-t border-border pt-2.5 text-xs text-foreground">
       {t('assistant.adaptations.adapt.skipped', { list: formatList(items) })}
     </p>
   )
@@ -195,14 +193,14 @@ function CarryRow({
     carry.threadPosts > 1 && carry.changedPosts.length === 1
       ? t('assistant.adaptations.carry.wherePost', {
           platform: name,
-          n: carry.changedPosts[0],
-          total: carry.threadPosts,
+          n: formatNumber(carry.changedPosts[0]),
+          total: formatNumber(carry.threadPosts),
         })
       : carry.threadPosts > 1 && carry.changedPosts.length > 1
         ? t('assistant.adaptations.carry.wherePosts', {
             platform: name,
-            count: carry.changedPosts.length,
-            total: carry.threadPosts,
+            ...counted(carry.changedPosts.length),
+            total: formatNumber(carry.threadPosts),
           })
         : name
   return (
@@ -254,7 +252,7 @@ function CarryKept({
     byCode.set(code, [...(byCode.get(code) ?? []), name])
   }
   return (
-    <div className="flex flex-col gap-1 border-t border-border pt-2.5 text-xs text-secondary-foreground">
+    <div className="flex flex-col gap-1 border-t border-border pt-2.5 text-xs text-foreground">
       <p>{t('assistant.adaptations.carry.footnote')}</p>
       {[...byCode].map(([code, names]) => (
         <p key={code}>
@@ -277,16 +275,6 @@ const CARRY_SKIPS = [
 ] as const
 type CarryKeptCode = (typeof CARRY_SKIPS)[number] | 'failed'
 const CARRY_KEPT = new Set<string>(CARRY_SKIPS)
-
-/** The open post's message, by post, from the editor's copy. */
-function useMessageMembers(subject: ThreadSubject | undefined) {
-  const qc = useQueryClient()
-  const post =
-    subject?.kind === 'post'
-      ? qc.getQueryData<Post>(postKey(subject.postId))
-      : undefined
-  return new Map((post?.piece?.members ?? []).map((m) => [m.post_id, m]))
-}
 
 /**
  * The offer's text actions beside its confirm: "Change platforms" puts
