@@ -82,6 +82,13 @@ describe('MessagePerformersView', () => {
       data: board([
         row({}),
         row({
+          piece_id: 'pc2',
+          post_id: 'li2',
+          title: 'Two pages',
+          platforms: ['linkedin', 'linkedin', 'facebook'],
+          engagements: 400,
+        }),
+        row({
           piece_id: null,
           post_id: 'th1',
           title: 'A note',
@@ -102,13 +109,18 @@ describe('MessagePerformersView', () => {
         }),
       ]),
     })
-    const [first, second, third] = screen.getAllByRole('listitem')
+    const [first, twoPages, second, third] = screen.getAllByRole('listitem')
 
     expect(within(first).getByRole('link')).toHaveAttribute('href', '#c1/li1')
     expect(
       within(first).getByText('3 platforms · best on LinkedIn'),
     ).toBeInTheDocument()
     expect(within(first).getByText('1,200')).toBeInTheDocument()
+
+    // Two accounts on one platform are two posts, not two platforms.
+    expect(
+      within(twoPages).getByText('2 platforms · best on LinkedIn'),
+    ).toBeInTheDocument()
 
     // A message of one post, before CON-658: the platform alone.
     expect(within(second).getByText('Threads')).toBeInTheDocument()

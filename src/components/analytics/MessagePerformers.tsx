@@ -189,7 +189,10 @@ function MessageRow({
 }) {
   const { t } = useTranslation()
   const catalog = usePlatformCatalog()
+  // One id per post counted, so a platform with two of the message's
+  // accounts is in it twice: the marks show both, the count says platforms.
   const platforms = row.platforms ?? []
+  const distinct = new Set(platforms).size
   const nameOf = (id: string) => catalog.resolve(id)?.name ?? id
   const single = platforms.length <= 1
   const only = platforms[0]
@@ -211,10 +214,10 @@ function MessageRow({
     ? [accountName ?? (only && nameOf(only)), reach].filter(Boolean).join(' · ')
     : row.best_platform_id
       ? t('analytics.performers.messageLine', {
-          ...counted(platforms.length),
+          ...counted(distinct),
           platform: nameOf(row.best_platform_id),
         })
-      : formatList(platforms.map(nameOf))
+      : formatList([...new Set(platforms)].map(nameOf))
 
   return (
     <li className="flex items-start gap-3 border-b border-border py-2.5 last:border-0">
@@ -228,7 +231,10 @@ function MessageRow({
           />
         ) : (
           <PlatformStack
-            members={platforms.map((id) => ({ post_id: id, platform_id: id }))}
+            members={platforms.map((id, i) => ({
+              post_id: `${i}`,
+              platform_id: id,
+            }))}
           />
         )}
       </span>
