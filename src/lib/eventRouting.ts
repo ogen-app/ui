@@ -16,6 +16,7 @@ import { ZERNIO_ACCOUNTS_KEY, ZERNIO_HEALTH_KEY } from '@/hooks/useZernio'
 import { CONNECT_INVITES_KEY } from '@/hooks/useConnectInvites'
 import { ASSISTANT_THREADS_KEY } from '@/hooks/useAssistantThreads'
 import { localRunKey } from '@/lib/localRuns'
+import { PIECE_ANALYTICS_KEY } from '@/hooks/useMessageAnalytics'
 import {
   localWriteKey,
   postAttachmentsKey,
@@ -69,6 +70,13 @@ const CAMPAIGN_POST_LISTS: QueryFilters = {
  * wherever a post changed.
  */
 const WORKSPACE_POST_LIST: QueryFilters = { queryKey: WORKSPACE_POSTS_KEY }
+
+/**
+ * Every message's figures on the post screen (CON-641): a message change
+ * moves its Original tag and its members, and new numbers move its sums.
+ * The read carries no post ids to aim at, and only an open card refetches.
+ */
+const MESSAGE_FIGURES: QueryFilters = { queryKey: PIECE_ANALYTICS_KEY }
 
 /**
  * The assistant's thread list (CON-459). A run ending — a teammate's, since
@@ -187,7 +195,12 @@ export function invalidationsFor(event: AppEvent): QueryFilters[] {
         // A background job wrote numbers no client could have known about.
         // The single genuinely new fact in the catalogue.
         case 'post.analytics.updated':
-          return [post, CAMPAIGN_POST_LISTS, WORKSPACE_POST_LIST]
+          return [
+            post,
+            CAMPAIGN_POST_LISTS,
+            WORKSPACE_POST_LIST,
+            MESSAGE_FIGURES,
+          ]
         // The clone is a new row, so only the lists change: `subject.id` is
         // the *new* post (the source is in `payload.sourcePostId`), and a post
         // nobody has fetched yet has no cache entry to make stale.
@@ -198,7 +211,12 @@ export function invalidationsFor(event: AppEvent): QueryFilters[] {
         // post and the lists — an open peek (`pieceKey`) is under the
         // workspace's — carry the new summary.
         case 'post.piece_changed':
-          return [post, CAMPAIGN_POST_LISTS, WORKSPACE_POST_LIST]
+          return [
+            post,
+            CAMPAIGN_POST_LISTS,
+            WORKSPACE_POST_LIST,
+            MESSAGE_FIGURES,
+          ]
         // A restore writes two versions (the auto-save of unsnapshotted
         // edits, then the copy) — the history is as stale as the post is.
         case 'post.restored':
@@ -432,6 +450,8 @@ export const RECONCILE_FILTERS: QueryFilters[] = [
   // Asset analyses distil ideas in the background (CON-364).
   IDEA_LISTS,
   WORKSPACE_POST_LIST,
+  // A message relinked, or new numbers, while the stream was down (CON-641).
+  MESSAGE_FIGURES,
   // A teammate's run that ended while the stream was down (CON-459).
   ASSISTANT_THREADS,
   ...ZERNIO_SURFACES,
