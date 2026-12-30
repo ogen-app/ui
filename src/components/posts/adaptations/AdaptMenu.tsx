@@ -114,7 +114,7 @@ export function AdaptMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuSub>
-              <DropdownMenuSubTrigger>
+              <DropdownMenuSubTrigger className="gap-2">
                 <CopyIcon />
                 <span>{t('posts.adaptations.adapt.unlinked')}</span>
               </DropdownMenuSubTrigger>

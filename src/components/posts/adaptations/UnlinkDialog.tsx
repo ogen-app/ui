@@ -57,7 +57,12 @@ export function UnlinkDialog({
           >
             {t('common.cancel')}
           </Button>
-          <Button type="button" onClick={onConfirm} loading={busy}>
+          <Button
+            type="button"
+            variant="defaultInverted"
+            onClick={onConfirm}
+            loading={busy}
+          >
             {t('posts.adaptations.unlink.confirm')}
           </Button>
         </div>

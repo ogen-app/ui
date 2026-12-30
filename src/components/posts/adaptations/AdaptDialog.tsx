@@ -497,6 +497,7 @@ export function AdaptDialog({
           </Button>
           <Button
             type="button"
+            variant="defaultInverted"
             onClick={run}
             disabled={pending.length === 0}
             loading={running}
