@@ -87,6 +87,9 @@ import { usePostStatusActions } from '@/hooks/usePostStatusActions'
 import { useDuplicatePost } from '@/hooks/usePosts'
 import { AdaptationStrip } from '@/components/posts/editor/AdaptationStrip'
 import { AdaptedFrom } from '@/components/posts/editor/AdaptedFrom'
+import { AdaptationsSection } from '@/components/posts/adaptations/AdaptationsSection'
+import { MessageMenuItems } from '@/components/posts/adaptations/MessageMenuItems'
+import { useMessageActions } from '@/components/posts/adaptations/useMessageActions'
 import { useAutoPublishAllowlist } from '@/hooks/useAutoPublishAllowlist'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { usePublishingAccount } from '@/hooks/usePublishingAccount'
@@ -672,6 +675,9 @@ function PostEditorSurface({
   // of something that has not happened yet.
   const { run: runDuplicate, running: duplicating } =
     useDuplicatePost(campaignId)
+  // What can be done to the post's message (CON-639), from the strip, the
+  // Overview section and the bar's ⋮ alike.
+  const message = useMessageActions(doc, campaignId)
   // ← / → step to the neighbouring post, unless the keypress belongs to a
   // field the user is typing in.
   usePostArrowNavigation(campaignId, doc.id)
@@ -1518,6 +1524,15 @@ function PostEditorSurface({
             telegram={telegramBar}
             language={doc.language}
             campaignLanguage={campaignQuery.data?.language}
+            messageItems={
+              doc.piece && (
+                <MessageMenuItems
+                  postId={doc.id}
+                  piece={doc.piece}
+                  actions={message}
+                />
+              )
+            }
           />
           {/* An original or an adaptation: its posts, one tab each
               (CON-639). Outside the scroll, so it stays with the bar. */}
@@ -1882,6 +1897,13 @@ function PostEditorSurface({
               onAskAssistant={askAssistant}
               boardPickerOpen={boardPickerOpen}
               onBoardPickerOpenChange={setBoardPickerOpen}
+              adaptations={
+                <AdaptationsSection
+                  post={doc}
+                  campaignId={campaignId}
+                  actions={message}
+                />
+              }
               pinsForLink={
                 isPinterest && linkPins.length > 1 ? (
                   <PinsForLink
@@ -2062,6 +2084,7 @@ function PostEditorSurface({
         isOpen={deleteOpen}
         onClose={() => setDeleteOpen(false)}
       />
+      {message.dialogs}
       {cropping && (
         <CropDialog
           postId={doc.id}
