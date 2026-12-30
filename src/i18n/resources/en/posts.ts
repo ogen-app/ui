@@ -1354,6 +1354,176 @@ export const posts = {
   },
 
   /**
+   * The post screen's original and adaptations (CON-639). As on the
+   * calendars, there is no noun for them together — never set, piece,
+   * family, group or bundle; and the AI allowance is the "AI spending
+   * limit", never credits. Readiness and platform counts are the
+   * calendar's (`calendar.adaptations`).
+   */
+  adaptations: {
+    strip: {
+      /** The strip's `<nav>`. */
+      label: 'Platforms for this post',
+      adapt: 'Adapt',
+      /** A tab's name: "X, thread, draft". */
+      tabLabel: '{{platform}}, {{type}}, {{status}}',
+      tabLabelOriginal: '{{platform}}, {{type}}, {{status}}, original',
+      /** The tabs folded into one button when they don't fit. */
+      platforms_one: '{{formatted}} platform',
+      platforms_other: '{{formatted}} platforms',
+      /** A tab's tooltip: where `n` / `p` go. */
+      stepHint: 'Next or previous post',
+    },
+    /** Under an adaptation's title; `<link>` is the original. */
+    adaptedFrom: 'Adapted from the <link>{{platform}}</link> original',
+    section: {
+      title_one: 'On {{formatted}} platform',
+      title_other: 'On {{formatted}} platforms',
+      thisPost: 'This post',
+      noDate: 'No date',
+      /** "Threads · Thread" */
+      kind: '{{platform}} · {{type}}',
+      threadPosts_one: '{{formatted}} post',
+      threadPosts_other: '{{formatted}} posts',
+      adapt: 'Adapt to another platform',
+      link: 'Link a post',
+      /** A row's ⋮. */
+      more: 'More for the {{platform}} post',
+    },
+    menu: {
+      adaptMany: 'Adapt to other platforms…',
+      makeOriginal: 'Make this the original',
+      unlinkAdaptation: 'Unlink from the original',
+      unlinkOriginal: 'Unlink from its adaptations',
+    },
+    madeOriginal: 'This is now the original',
+    unlink: {
+      title: 'Unlink this post?',
+      body: 'It stays as a post on its own; nothing in it changes.',
+      /** On an original with two or more adaptations. */
+      handover: 'The {{platform}} post becomes the original.',
+      confirm: 'Unlink',
+      done: 'Unlinked',
+    },
+    behind: {
+      title: 'The original changed after this was adapted',
+      body: 'The {{platform}} post was edited on {{date}}. This one still says the old thing.',
+      scheduled:
+        'The original changed after this was scheduled. Unschedule it to carry the change over.',
+      carry: 'Carry the change over',
+      carrying: 'Carrying over…',
+      carried: 'Carried over. Check it reads right.',
+      undo: 'Undo',
+      show: 'Show what changed',
+      hide: 'Hide what changed',
+      diffTitle: 'In the original since this was adapted',
+      diffFailed: 'Couldn’t load the changes.',
+      retry: 'Try again',
+      keep: 'Keep as it is',
+      kept: 'Kept as it is',
+      wentOut: 'It went out meanwhile; published posts are left as they are.',
+    },
+    adapt: {
+      button: 'Adapt',
+      header: 'Adapt into a new draft',
+      several: 'Several platforms…',
+      unlinked: 'Duplicate without linking',
+      already: 'Already adapted',
+      created: 'Adaptation created',
+      toPinterest: 'Adapt to Pinterest',
+    },
+    dialog: {
+      title: 'Adapt to other platforms',
+      subtitle:
+        'From the {{platform}} original, “{{title}}”. Each new post is a draft adapted from it.',
+      accounts: 'Accounts',
+      how: 'How',
+      when: 'When',
+      /** An account row: "LinkedIn · Marta Kovalenko". */
+      account: '{{platform}} · {{account}}',
+      rewrite: 'Write each one for its platform',
+      rewriteHint:
+        'The assistant fits length, tone and format to each platform and splits threads. Counts toward your workspace’s AI spending limit.',
+      copy: 'Copy the text as it is',
+      copyHint:
+        'Splits into a thread where the platform needs one, like Duplicate does.',
+      emptyBody: 'Nothing to write from yet',
+      spread: 'Spread after the original',
+      spreadLine: '{{from}} → {{to}}',
+      spreadPending: 'One a day after the original',
+      sameTime: 'Same time as the original',
+      unscheduled: 'Leave unscheduled',
+      noDate: 'The original has no date yet',
+      create_one: 'Create {{formatted}} draft',
+      create_other: 'Create {{formatted}} drafts',
+      writing_one: 'Writing {{formatted}} draft…',
+      writing_other: 'Writing {{formatted}} drafts…',
+      copying: 'Copying…',
+      done_one: '{{formatted}} draft created',
+      done_other: '{{formatted}} drafts created',
+      retry_one: 'Try {{formatted}} again',
+      retry_other: 'Try {{formatted}} again',
+      created: 'Created',
+      open: 'Open',
+      max: 'Up to 8 at a time',
+      none: 'Every connected account on this campaign’s platforms already has an adaptation.',
+      noneLink: 'Settings › Platforms',
+      /** Why a row wasn't made, by the server's code. */
+      failed: {
+        account_already_in_piece: 'Already adapted',
+        usage_limit_exceeded: 'AI spending limit reached',
+        writer_failed: 'Couldn’t write this one',
+        timeout: 'Took too long',
+        internal: 'Something went wrong',
+        account_unavailable: 'Reconnect this account first',
+        invalid_platform: 'Not available for this campaign',
+        invalid_post_type: 'Not available for this campaign',
+      },
+    },
+    link: {
+      title: 'Link a post',
+      subtitle:
+        'For a post written separately that carries the same message. It becomes an adaptation of this one; nothing in it changes.',
+      subtitleAdaptation:
+        'For a post written separately that carries the same message. It becomes an adaptation of the {{platform}} original; nothing in it changes.',
+      search: 'Search posts in {{campaign}}',
+      suggested: 'Looks like the same message',
+      others: 'Other posts',
+      reason: {
+        same_idea: 'Same idea',
+        same_title: 'Same title',
+        similar_title: 'Similar title',
+        similar_opening: 'Similar opening',
+      },
+      inOther: 'Already an adaptation of another post. Unlink it there first.',
+      hasOwn: 'Already has its own adaptations.',
+      button_one: 'Link {{formatted}} post',
+      button_other: 'Link {{formatted}} posts',
+      done_one: '{{formatted}} post linked',
+      done_other: '{{formatted}} posts linked',
+      empty: 'No other posts in this campaign yet.',
+      noMatch: 'No posts match “{{query}}”.',
+      differentCampaign: 'Only posts in this campaign can be linked.',
+      inAnother:
+        'That post is already an adaptation of another post. Unlink it there first.',
+    },
+    errors: {
+      gone: 'That post no longer exists.',
+      limitAdapt:
+        'Your workspace has reached its AI spending limit, so Ogen can’t write these now. Copy the text as it is instead.',
+      limitCarry:
+        'Your workspace has reached its AI spending limit, so Ogen can’t carry the change over now.',
+      noTargets: 'Pick at least one account.',
+      makeOriginal: 'Couldn’t make this the original. Try again.',
+      unlink: 'Couldn’t unlink the post. Try again.',
+      link: 'Couldn’t link the posts. Try again.',
+      adapt: 'Couldn’t adapt the post. Try again.',
+      carry: 'Couldn’t carry the change over. Try again.',
+      keep: 'Couldn’t keep it as it is. Try again.',
+    },
+  },
+
+  /**
    * A post's first comment (CON-361) — text posted under the live post, with
    * it or a few minutes after it publishes.
    */

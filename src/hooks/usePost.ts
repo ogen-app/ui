@@ -11,10 +11,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   cancelPost,
   getPost,
+  postErrorCode,
   postToPayload,
   schedulePost,
   updatePost,
   verifyExternalPost,
+  VERSION_NOT_OF_ORIGINAL,
   type CancelTarget,
 } from '@/services/api/posts'
 import { registerOpenPostEdit, withChange } from '@/lib/openPostEdits'
@@ -142,6 +144,10 @@ type UsePostResult = {
   // A write the server makes to fields it owns, around this editor's
   // autosave — see `serverWrite` below.
   serverWrite: ServerWrite
+  // The version of the original the next save says this adaptation now
+  // matches (CON-634): set by a carry-over, put back by its Undo, `null` to
+  // drop it. Sent on that one save only — see `catchUpRef`.
+  catchUpOnNextSave: (versionId: string | null) => void
   loading: boolean
   error: Error | undefined
 }
@@ -252,9 +258,43 @@ export function usePost(postId: string): UsePostResult {
     // `mutationFn` from the *latest* render's options, so after an arrow-key
     // post switch a flush of post A's pending edit would otherwise PUT it to
     // post B — overwriting B wholesale with A's content (CON-195 review).
-    mutationFn: ({ id, next }: { id: string; next: Post }) =>
-      updatePost(id, postToPayload(next)),
+    mutationFn: async ({
+      id,
+      next,
+      catchUp,
+    }: {
+      id: string
+      next: Post
+      catchUp?: string
+    }) => {
+      const payload = postToPayload(next)
+      if (!catchUp) return updatePost(id, payload)
+      try {
+        return await updatePost(id, {
+          ...payload,
+          caught_up_to_version_id: catchUp,
+        })
+      } catch (err) {
+        // The original moved on again — the words still save; the post just
+        // stays behind, and its notice says so on the next read.
+        if (postErrorCode(err) === VERSION_NOT_OF_ORIGINAL)
+          return updatePost(id, payload)
+        throw err
+      }
+    },
   })
+
+  // The version a carried-over text catches up to (`catchUpOnNextSave`), for
+  // the post it was carried onto. Taken by the next flush of that post and
+  // never restated: the autosave sends every field each time, and this one
+  // is a fact about one edit, not about the post.
+  const catchUpRef = useRef<{ postId: string; versionId: string } | null>(null)
+  const catchUpOnNextSave = useCallback(
+    (versionId: string | null) => {
+      catchUpRef.current = versionId ? { postId, versionId } : null
+    },
+    [postId],
+  )
 
   // Resolves `true` when nothing is left unsaved — the edit landed, or there
   // was none (after any PUT already in flight lands) — and `false` when the
@@ -275,13 +315,18 @@ export function usePost(postId: string): UsePostResult {
       timerRef.current = null
       pendingRef.current = null
       const genAtFlush = genRef.current
+      const catchUp =
+        catchUpRef.current?.postId === postId
+          ? catchUpRef.current.versionId
+          : undefined
+      if (catchUp) catchUpRef.current = null
       try {
         // `postId` here is the closure's — the post this flush was armed for.
         // The sources come off the cache rather than the response: this PUT no
         // longer sends `used_asset_ids` (CON-233), so its answer carries the set
         // as the server read it *before* an attach that may have landed since.
         const saved = withHeldSources(
-          await saveDoc({ id: postId, next }),
+          await saveDoc({ id: postId, next, catchUp }),
           qc.getQueryData<Post>(postKey(postId)),
         )
         if (genRef.current === genAtFlush) {
@@ -820,6 +865,7 @@ export function usePost(postId: string): UsePostResult {
     saveNow: flushNow,
     draftRef,
     serverWrite,
+    catchUpOnNextSave,
     loading: awaiting(query),
     error: query.error ?? undefined,
   }
