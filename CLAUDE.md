@@ -224,6 +224,7 @@ Loaded automatically in `src/components/posts`.
 - A thread is one body with breaks in it.
 - The split is the server's: never send `thread_segments` and never re-implement the split.
 - A long post becomes a thread by the server's split, in place or on a duplicate, and Undo is a restore.
+- A post's original and adaptations are moved between on the post screen, and Adapt always starts from the original.
 
 ### Assets & uploads — [`docs/conventions/assets.md`](./docs/conventions/assets.md)
 
