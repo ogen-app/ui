@@ -86,4 +86,17 @@ describe('searchFromWindow', () => {
       to: '2026-03-31',
     })
   })
+
+  it('keeps the board by message, and nothing else under group (CON-641)', () => {
+    expect(validateAnalyticsSearch({ group: 'message' })).toEqual({
+      group: 'message',
+    })
+    expect(validateAnalyticsSearch({ group: 'post' })).toEqual({})
+    expect(
+      searchFromWindow(
+        { from: '2026-10-13', to: '2026-11-09', group: 'message' },
+        { window: '28d' },
+      ),
+    ).toEqual({ window: '28d', group: 'message' })
+  })
 })

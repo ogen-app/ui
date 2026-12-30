@@ -15,6 +15,11 @@ export type AnalyticsSearch = {
   /** Zernio slugs, comma-separated; absent is every platform. */
   platform?: string
   campaign_id?: string
+  /**
+   * The performers board ranked by message (CON-641): an original and its
+   * adaptations as one row. Absent is by post.
+   */
+  group?: 'message'
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -54,6 +59,7 @@ export function validateAnalyticsSearch(
   if (platforms.length > 0) out.platform = [...new Set(platforms)].join(',')
   const campaign = text(raw.campaign_id)
   if (campaign) out.campaign_id = campaign
+  if (text(raw.group) === 'message') out.group = 'message'
   return out
 }
 
@@ -75,6 +81,8 @@ export function searchFromWindow(
     preset?: string
     platforms?: string[]
     campaignId?: string
+    /** Kept as it is: a window carries no grouping of its own. */
+    group?: AnalyticsSearch['group']
   },
   keepPeriod?: Pick<AnalyticsSearch, 'window' | 'from' | 'to'>,
 ): AnalyticsSearch {
@@ -89,5 +97,6 @@ export function searchFromWindow(
     out.platform = window.platforms.join(',')
   }
   if (window.campaignId) out.campaign_id = window.campaignId
+  if (window.group) out.group = window.group
   return validateAnalyticsSearch(out)
 }
