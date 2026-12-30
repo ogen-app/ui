@@ -32,6 +32,11 @@ import {
   withChange,
 } from '@/lib/openPostEdits'
 import { postKey } from '@/hooks/usePost'
+import {
+  memberIdsOf,
+  messageMatesOf,
+  refreshAdaptations,
+} from '@/lib/adaptationsCache'
 import { forgetFailedCovers } from '@/lib/failedCovers'
 import { PRESIGN_REFRESH_MS } from '@/lib/presignedUrls'
 import {
@@ -314,6 +319,10 @@ export function useAddPostTo() {
  *
  * It navigates rather than landing the draft silently — a copy you are not
  * taken to is indistinguishable from a button that did nothing.
+ *
+ * `link` makes the copy an adaptation (CON-639): it joins the message,
+ * always copied from the message's original — whichever of its posts the
+ * pick was made on — and keeps the original's title, so it reads the same.
  */
 export function useDuplicatePost(campaignId: string) {
   const navigate = useNavigate()
@@ -323,13 +332,30 @@ export function useDuplicatePost(campaignId: string) {
   const clone = useMutation({
     // Worded below: a thread too long to make is the reason, not a failure.
     meta: { errorToast: false },
-    mutationFn: ({ post, target }: { post: Post; target: DuplicateTarget }) => {
-      const sameNetwork = target.platformId === post.platform_id
-      const source = post.title.trim()
-      return clonePost(post.id, {
+    mutationFn: ({
+      post,
+      target,
+      link,
+    }: {
+      post: Post
+      target: DuplicateTarget
+      link: boolean
+    }) => {
+      const target_ = {
         target_platform_id: target.platformId,
         target_post_type: target.postType,
         ...(target.accountId && { target_social_account_id: target.accountId }),
+      }
+      if (link)
+        return clonePost(post.piece?.original_post_id ?? post.id, {
+          ...target_,
+          link: true,
+          title: null,
+        })
+      const sameNetwork = target.platformId === post.platform_id
+      const source = post.title.trim()
+      return clonePost(post.id, {
+        ...target_,
         title: !sameNetwork
           ? null
           : source
@@ -337,9 +363,22 @@ export function useDuplicatePost(campaignId: string) {
             : '',
       })
     },
-    onSuccess: (created) => {
-      invalidateCampaignPosts(qc, campaignId)
-      toast.success(t('posts.duplicate.success'))
+    onSuccess: (created, { post, link }) => {
+      if (link) {
+        // Every post of the message names the new one in its strip, and the
+        // copy carries the original's idea links.
+        void refreshAdaptations(qc, {
+          campaignId,
+          memberIds: [...memberIdsOf(post.piece), post.id, created.id],
+          openPostId: post.id,
+        })
+        void qc.invalidateQueries({ queryKey: ['ideas'] })
+      } else {
+        invalidateCampaignPosts(qc, campaignId)
+      }
+      toast.success(
+        t(link ? 'posts.adaptations.adapt.created' : 'posts.duplicate.success'),
+      )
       void navigate({
         to: '/campaigns/$campaignId/posts/$postId',
         params: { campaignId, postId: created.id },
@@ -357,7 +396,8 @@ export function useDuplicatePost(campaignId: string) {
 
   const { mutate } = clone
   const run = useCallback(
-    (post: Post, target: DuplicateTarget) => mutate({ post, target }),
+    (post: Post, target: DuplicateTarget, { link = false } = {}) =>
+      mutate({ post, target, link }),
     [mutate],
   )
 
@@ -495,11 +535,18 @@ export function useDetachPost() {
   })
 }
 
-/** Everything that counted a post, or listed it, once it is gone. */
+/**
+ * Everything that counted a post, or listed it, once it is gone — and the
+ * posts it shared a message with (`mates`, `messageMatesOf` read before the
+ * delete), whose strips still name it (CON-639).
+ */
 export function refreshAfterDelete(
   qc: QueryClient,
   campaignId: string | null,
+  mates: readonly string[] = [],
 ): void {
+  for (const id of mates)
+    void qc.invalidateQueries({ queryKey: postKey(id), exact: true })
   if (campaignId) {
     invalidateCampaignPosts(qc, campaignId)
   } else {
@@ -528,8 +575,9 @@ export function useDeletePost(
     // what the user was trying to do.
     meta: { errorTitle: t('posts.delete.failed') },
     mutationFn: (id: string) => deletePost(id),
-    onSuccess: () => {
-      if (!partOfSweep) refreshAfterDelete(qc, campaignId)
+    onMutate: (id) => ({ mates: messageMatesOf(qc, [id]) }),
+    onSuccess: (_done, _id, ctx) => {
+      if (!partOfSweep) refreshAfterDelete(qc, campaignId, ctx?.mates)
     },
   })
 }

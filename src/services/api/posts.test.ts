@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  adaptPost,
   addPostAssets,
+  clonePost,
   getPostPiece,
+  linkToPiece,
+  originalDiff,
+  pieceSuggestions,
   NOT_IN_PIECE,
   postToPayload,
   previewThread,
@@ -122,6 +127,16 @@ describe('postToPayload', () => {
     )
     expect('piece' in payload).toBe(false)
     expect('adapted_from_version_id' in payload).toBe(false)
+  })
+
+  it('never sends drift back, nor a catch-up it was not asked for', () => {
+    // CON-634: read-only, and `caught_up_to_version_id` rides one save only.
+    const payload = postToPayload(
+      makePost({ behind_original: true, original_changed_at: null }),
+    )
+    expect('behind_original' in payload).toBe(false)
+    expect('original_changed_at' in payload).toBe(false)
+    expect('caught_up_to_version_id' in payload).toBe(false)
   })
 
   /**
@@ -395,5 +410,108 @@ describe('getPostPiece', () => {
       status: 404,
       code: NOT_IN_PIECE,
     })
+  })
+})
+
+describe('the adaptations endpoints (CON-639)', () => {
+  it('clones as an adaptation, leaving the title to the server', async () => {
+    const fetchMock = stubFetch(jsonResponse(201, makePost({ id: 'po9' })))
+    await clonePost('po1', {
+      target_platform_id: 'twitter',
+      target_post_type: 'thread',
+      link: true,
+      title: null,
+    })
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/posts/po1/clone')
+    expect(JSON.parse(init.body)).toEqual({
+      target_platform_id: 'twitter',
+      target_post_type: 'thread',
+      link: true,
+      title: null,
+    })
+  })
+
+  it('links several posts in one call', async () => {
+    const fetchMock = stubFetch(
+      jsonResponse(200, {
+        id: 'pc1',
+        original_post_id: 'po1',
+        is_original: true,
+        size: 3,
+        ready: 0,
+        members: [],
+      }),
+    )
+    await linkToPiece('po1', ['po2', 'po3'])
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/posts/po1/piece/link')
+    expect(JSON.parse(init.body)).toEqual({ post_ids: ['po2', 'po3'] })
+  })
+
+  it('carries the post a link refused on, with its code', async () => {
+    stubFetch(
+      jsonResponse(409, {
+        error: 'in another set',
+        code: 'in_another_piece',
+        post_id: 'po3',
+      }),
+    )
+    await expect(linkToPiece('po1', ['po3'])).rejects.toMatchObject({
+      status: 409,
+      code: 'in_another_piece',
+      body: expect.objectContaining({ post_id: 'po3' }),
+    })
+  })
+
+  it('unwraps the suggestions, and an empty answer is none', async () => {
+    stubFetch(
+      jsonResponse(200, {
+        items: [
+          { post: makePost(), reasons: ['same_title'], in_other_piece: false },
+        ],
+      }),
+    )
+    await expect(pieceSuggestions('po1')).resolves.toHaveLength(1)
+    stubFetch(jsonResponse(200, { items: null }))
+    await expect(pieceSuggestions('po1')).resolves.toEqual([])
+  })
+
+  it('fills what a run leaves out: a dry run makes no posts', async () => {
+    const fetchMock = stubFetch(
+      jsonResponse(200, {
+        drafts: [
+          {
+            target: { platform_id: 'twitter' },
+            content: 'x',
+            thread_segments: [],
+            scheduled_at: '2026-12-15T12:30:00Z',
+          },
+        ],
+        failed: [],
+      }),
+    )
+    const result = await adaptPost('po2', {
+      targets: [{ platform_id: 'twitter' }],
+      mode: 'copy',
+      schedule: 'spread',
+      dry_run: true,
+    })
+    expect(result.posts).toEqual([])
+    expect(result.drafts[0].scheduled_at).toBe('2026-12-15T12:30:00Z')
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/posts/po2/adapt')
+  })
+
+  it('reads the diff as runs of lines', async () => {
+    stubFetch(
+      jsonResponse(200, {
+        from_version_id: 'v1',
+        to_version_id: 'v2',
+        diff: [{ before: ['old'], after: ['new'] }],
+      }),
+    )
+    await expect(originalDiff('po2')).resolves.toEqual([
+      { before: ['old'], after: ['new'] },
+    ])
   })
 })

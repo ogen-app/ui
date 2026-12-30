@@ -31,6 +31,9 @@ export type PieceMember = {
   post_type: string
   status: PostStatus
   scheduled_at: string | null
+  /** See `Post.behind_original` (CON-634). Absent from an older API. */
+  behind_original?: boolean
+  original_changed_at?: string | null
 }
 
 /**
@@ -407,6 +410,14 @@ export type Post = {
    * original or a post in no message. Read-only, like `piece`.
    */
   adapted_from_version_id?: string | null
+  /**
+   * An adaptation whose original's text changed since it was made or last
+   * caught up (CON-634). The server sends false for an original, a published
+   * post and a post in no message; absent — an older API — reads as false.
+   */
+  behind_original?: boolean
+  /** When the original changed, while `behind_original`; `null` otherwise. */
+  original_changed_at?: string | null
   created_by: string
   created_at: string
   updated_at: string
@@ -528,4 +539,10 @@ export type PostPayload = {
    * does.
    */
   series_id?: string | null
+  /**
+   * The version of the original this post now says what it says (CON-634):
+   * sent once, on the save after a carry-over, which marks the adaptation
+   * in step. Never restated — `usePost` adds it to one save only.
+   */
+  caught_up_to_version_id?: string
 }
