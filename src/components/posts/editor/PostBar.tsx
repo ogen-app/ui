@@ -6,11 +6,9 @@ import {
   ArrowUUpLeftIcon,
   CalendarPlusIcon,
   CalendarXIcon,
-  CaretDownIcon,
   CaretLeftIcon,
   CaretRightIcon,
   CheckCircleIcon,
-  CopyIcon,
   DotsThreeVerticalIcon,
   DownloadSimpleIcon,
   ArrowSquareOutIcon,
@@ -25,7 +23,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -85,13 +82,10 @@ type Props = {
   /** The one step back, if the post can also still move forward. */
   back: PostStatusAction | null
   /**
-   * Copy this post into a new draft — offered on a published post only, once
-   * per platform it can go to (CON-558).
+   * Adapt, in the primary button's place on a published post (CON-639,
+   * which replaced CON-558's "Duplicate into draft"). Absent everywhere else.
    */
-  duplicate: {
-    targets: { key: string; label: string; run: () => void }[]
-    running: boolean
-  } | null
+  adapt?: ReactNode
   /** What happens to the post next (CON-195), or null when nothing will. */
   publishStatus: PublishStatus | null
   /** A transition or a cancellation is in flight. */
@@ -142,7 +136,7 @@ export function PostBar({
   saving,
   buttons,
   back,
-  duplicate,
+  adapt,
   publishStatus,
   pending,
   onBlocked,
@@ -249,7 +243,7 @@ export function PostBar({
                 onBlocked={onBlocked}
               />
             ) : (
-              duplicate && <DuplicateMenu duplicate={duplicate} />
+              adapt
             )}
           </>
         )}
@@ -337,46 +331,6 @@ function TelegramEditing({ telegram }: { telegram: TelegramBarActions }) {
         <span>{t('telegram.live.update')}</span>
       </Button>
     </>
-  )
-}
-
-/**
- * "Duplicate into draft", and where to: this platform first, then the
- * campaign's others — each as it is, or split into a thread on the way when
- * it is too long for one post there (CON-558). A menu even with one entry, so
- * the button always says where the copy lands before it is made.
- */
-function DuplicateMenu({
-  duplicate,
-}: {
-  duplicate: NonNullable<Props['duplicate']>
-}) {
-  const { t } = useTranslation()
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="defaultInverted"
-          size="sm"
-          className="h-8"
-          disabled={duplicate.running}
-          loading={duplicate.running}
-        >
-          <CopyIcon />
-          <span>{t('posts.duplicate.action')}</span>
-          <CaretDownIcon />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel>{t('posts.duplicate.action')}</DropdownMenuLabel>
-        {duplicate.targets.map((target) => (
-          <DropdownMenuItem key={target.key} onSelect={target.run}>
-            <span>{target.label}</span>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 
