@@ -15,7 +15,7 @@ export const analytics: UkrainianTranslation['analytics'] = {
     interactions: {
       label: 'Взаємодії',
       periodLabel: 'Сукупні взаємодії',
-      hint: 'Вподобання, коментарі, поширення та збереження разом',
+      hint: 'Вподобання, коментарі й поширення разом',
     },
     engagement_rate: {
       label: 'Рівень залученості',
@@ -185,6 +185,15 @@ export const analytics: UkrainianTranslation['analytics'] = {
   },
 
   performers: {
+    show: 'Показати',
+    eachPost: 'Кожен допис',
+    eachMessage: 'Кожне повідомлення',
+    messageLine_one: '{{formatted}} платформа · найкраще в {{platform}}',
+    messageLine_few: '{{formatted}} платформи · найкраще в {{platform}}',
+    messageLine_many: '{{formatted}} платформ · найкраще в {{platform}}',
+    messageLine_other: '{{formatted}} платформи · найкраще в {{platform}}',
+    messageNote:
+      'Повідомлення рахується за сумою його дописів. Дата — дата оригіналу.',
     title: 'Лідери та аутсайдери',
     by: 'За',
     publishedColumn: 'Опубліковано',
@@ -579,6 +588,127 @@ export const analytics: UkrainianTranslation['analytics'] = {
       '{{count}} допису вже вийшло, але платформи ще не повідомили про них даних. Зазвичай це займає кілька годин.',
   },
 
+  across: {
+    title: 'На всіх платформах',
+    qualifier_one: '{{formatted}} допис · від публікації',
+    qualifier_few: '{{formatted}} дописи · від публікації кожного',
+    qualifier_many: '{{formatted}} дописів · від публікації кожного',
+    qualifier_other: '{{formatted}} допису · від публікації кожного',
+    bestTwice:
+      'Найкраще це повідомлення спрацювало в {{platform}}: залученість {{rate}}, приблизно вдвічі більше, ніж зазвичай мають дописи в {{platform}}.',
+    bestTimes:
+      'Найкраще це повідомлення спрацювало в {{platform}}: залученість {{rate}}, у {{times}} раза більше, ніж зазвичай у {{platform}}.',
+    bestTypical:
+      'Найкраще це повідомлення спрацювало в {{platform}}: залученість {{rate}}, приблизно як зазвичай у {{platform}}.',
+    bestBelow:
+      'Найкраще це повідомлення спрацювало в {{platform}}: залученість {{rate}}, але все ще нижче, ніж зазвичай у {{platform}}.',
+    bestPlain:
+      'Найкраще це повідомлення спрацювало в {{platform}}: залученість {{rate}}.',
+    bestNoRate_one:
+      'Найкраще це повідомлення спрацювало в {{platform}}: {{formatted}} взаємодія.',
+    bestNoRate_few:
+      'Найкраще це повідомлення спрацювало в {{platform}}: {{formatted}} взаємодії.',
+    bestNoRate_many:
+      'Найкраще це повідомлення спрацювало в {{platform}}: {{formatted}} взаємодій.',
+    bestNoRate_other:
+      'Найкраще це повідомлення спрацювало в {{platform}}: {{formatted}} взаємодії.',
+    platformAccount: '{{platform}} ({{account}})',
+    addedUp_one: '{{formatted}} допис разом',
+    addedUp_few: 'Усі {{formatted}} дописи разом',
+    addedUp_many: 'Усі {{formatted}} дописів разом',
+    addedUp_other: 'Усі {{formatted}} допису разом',
+    interactionsHint: 'реакції, коментарі й поширення',
+    reactions: 'Реакції',
+    comments: 'Коментарі',
+    shares: 'Поширення',
+    linkClicks: 'Кліки на посилання',
+    sideBySide: 'Поруч, без підсумовування',
+    col: {
+      post: 'Допис',
+      seenBy: 'Побачили',
+      interactions: 'Взаємодії',
+      rate: 'Залученість',
+      against: 'Порівняно зі звичним',
+    },
+    kind: '{{platform}} · {{type}}',
+    original: 'Оригінал',
+    thisPost: 'Цей допис',
+    seenBy: {
+      impressions_one: 'показ',
+      impressions_few: 'покази',
+      impressions_many: 'показів',
+      impressions_other: 'показу',
+      reach_one: 'охоплення',
+      reach_few: 'охоплення',
+      reach_many: 'охоплення',
+      reach_other: 'охоплення',
+      views_one: 'перегляд',
+      views_few: 'перегляди',
+      views_many: 'переглядів',
+      views_other: 'перегляду',
+    },
+    noRate: 'Немає охоплення від {{platform}}',
+    waiting: 'Чекаємо на цифри від {{platform}}',
+    notTracked: '{{platform}} не ділиться цифрами для цього допису',
+    tooFew: 'Поки замало дописів у {{platform}}, щоб порівняти',
+    noReach: '{{platform}} не повідомляє охоплення для цього допису',
+    usual: {
+      above: 'вище звичного',
+      below: 'нижче звичного',
+      typical: 'як зазвичай',
+    },
+    footnote:
+      'Кожна платформа рахує, хто побачив допис, по-своєму (покази, охоплення, перегляди), тож «Побачили» лише порівнюємо, а не додаємо. Залученість — це взаємодії як частка охоплення, яке повідомляє платформа.',
+    notOutYet_one: 'Ще {{formatted}} не вийшов.',
+    notOutYet_few: 'Ще {{formatted}} не вийшли.',
+    notOutYet_many: 'Ще {{formatted}} не вийшли.',
+    notOutYet_other: 'Ще {{formatted}} не вийшли.',
+    allWaiting:
+      'Інші платформи ще не надіслали цифри. Зазвичай це займає кілька годин.',
+    failedTitle: 'Не вдалося завантажити цифри інших платформ',
+    failedBody: 'З дописами нічого не сталося. Спробуйте за хвилину.',
+  },
+  grid: {
+    title: 'Де яке повідомлення спрацювало',
+    subtitle: 'Залученість порівняно зі звичною для кожної платформи.',
+    message: 'Повідомлення',
+    allBetter_one: '{{platform}} спрацювала краще за звичне на єдиному',
+    allBetter_few:
+      '{{platform}} спрацювала краще за звичне на всіх {{formatted}} повідомленнях',
+    allBetter_many:
+      '{{platform}} спрацювала краще за звичне на всіх {{formatted}} повідомленнях',
+    allBetter_other:
+      '{{platform}} спрацювала краще за звичне на всіх {{formatted}} повідомленнях',
+    someBetter_one:
+      '{{platform}} спрацювала краще за звичне на {{formatted}} з {{total}}',
+    someBetter_few:
+      '{{platform}} спрацювала краще за звичне на {{formatted}} з {{total}}',
+    someBetter_many:
+      '{{platform}} спрацювала краще за звичне на {{formatted}} з {{total}}',
+    someBetter_other:
+      '{{platform}} спрацювала краще за звичне на {{formatted}} з {{total}}',
+    allWorse_one: '{{platform}} спрацювала гірше на єдиному',
+    allWorse_few:
+      '{{platform}} спрацювала гірше за звичне на всіх {{formatted}} повідомленнях',
+    allWorse_many:
+      '{{platform}} спрацювала гірше за звичне на всіх {{formatted}} повідомленнях',
+    allWorse_other:
+      '{{platform}} спрацювала гірше за звичне на всіх {{formatted}} повідомленнях',
+    someWorse_one:
+      '{{platform}} спрацювала гірше за звичне на {{formatted}} з {{total}}',
+    someWorse_few:
+      '{{platform}} спрацювала гірше за звичне на {{formatted}} з {{total}}',
+    someWorse_many:
+      '{{platform}} спрацювала гірше за звичне на {{formatted}} з {{total}}',
+    someWorse_other:
+      '{{platform}} спрацювала гірше за звичне на {{formatted}} з {{total}}',
+    summary: '{{lead}}; {{tail}}',
+    notAdapted: 'Не адаптовано для {{platform}}',
+    noPlatformFilter: 'Усі платформи, незалежно від вибору вище.',
+    nothingTitle: 'За цей період нічого не опубліковано',
+    nothingBody:
+      'Щойно дописи цієї кампанії вийдуть, кожне повідомлення з’явиться тут порівняно зі звичним для кожної платформи.',
+  },
   post: {
     identityTitle: 'Допис',
     openOn: 'Відкрити в {{platform}}',
