@@ -62,7 +62,20 @@ export function WorkspacePerformersView({
   const { view, isPending, isError, isUnavailable, isEmpty } = result
 
   if (isPending) {
-    return <Skeleton className="h-80 w-full" />
+    // With the Each post | Each message switch, inside the card, so a reader
+    // switching to a board not loaded yet can switch back meanwhile.
+    return show ? (
+      <Shell
+        by={by}
+        onChangeBasis={onChangeBasis}
+        withPicker={false}
+        show={show}
+      >
+        <Skeleton className="h-64 w-full" />
+      </Shell>
+    ) : (
+      <Skeleton className="h-80 w-full" />
+    )
   }
 
   if (isUnavailable) {
@@ -373,7 +386,7 @@ function PostRow({ row, leader }: { row: PerformerRowView; leader: number }) {
         {/* Reach on every row, always, because it is the denominator of every
             rate here — 7% of forty people is not a finding, and the only way to
             see that is to be shown the forty. */}
-        <span className="truncate text-xs text-tertiary-foreground">
+        <span className="truncate text-xs text-foreground">
           {row.account.name}
           {' · '}
           {row.reach}

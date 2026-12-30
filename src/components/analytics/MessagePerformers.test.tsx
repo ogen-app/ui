@@ -137,8 +137,9 @@ describe('MessagePerformersView', () => {
     ).toBeInTheDocument()
   })
 
-  it('keeps the switch when there is nothing to rank, or a failure', () => {
+  it('keeps the switch while loading, when there is nothing to rank, or a failure', () => {
     for (const over of [
+      { isPending: true },
       { isEmpty: true },
       { isUnavailable: true },
       { isError: true },
