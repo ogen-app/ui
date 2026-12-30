@@ -446,6 +446,135 @@ export type PerformersBoard = {
   insights: AnalyticsInsight[] | null
 }
 
+/* ----------------------------------------------- a message (CON-635) -- */
+
+/**
+ * Whether a post's figures are in (CON-635): `ready` is measured; the
+ * platform has not reported yet; or it shares no numbers for this post.
+ * Every figure on a row is `null` unless `ready` — never read a waiting post
+ * as zeros.
+ */
+export type MetricsState = 'ready' | 'awaiting_platform' | 'not_tracked'
+
+/** Where `against_typical` puts a post, by the server's thresholds. */
+export type AgainstDirection = 'above' | 'typical' | 'below'
+
+/** Why there is no `against_typical`, when there is a reason. */
+export type AgainstBaseline = 'insufficient_history' | 'no_reach'
+
+/** Who saw a post, in the metric its platform counts that by. Never summed. */
+export type SeenBy = {
+  metric: 'impressions' | 'reach' | 'views'
+  value: number
+}
+
+/** One published post of a message, measured (`GET /api/analytics/pieces/:id`). */
+export type PieceStatsPost = {
+  post_id: string
+  /** Our platform id (resolve through the catalog), not a slug. */
+  platform_id: string
+  /** `""` when the post has none. */
+  social_account_id: string
+  is_original: boolean
+  published_at: string
+  seen_by: SeenBy | null
+  reactions: number | null
+  comments: number | null
+  shares: number | null
+  link_clicks: number | null
+  /** Interactions on screen: likes + comments + shares. */
+  engagements: number | null
+  /** A fraction of the reach the platform reports (CON-596); null without it. */
+  engagement_rate: number | null
+  /** The rate against the platform's usual at the same age: 1 is usual. */
+  against_typical: number | null
+  direction: AgainstDirection | null
+  /** Set only instead of a multiple, when there is a reason. */
+  baseline: AgainstBaseline | null
+  metrics_state: MetricsState
+}
+
+/**
+ * A message measured across its platforms: its published posts in member
+ * order, the counts that mean the same everywhere added up — never reach,
+ * impressions or views — and the post that did best against its usual.
+ */
+export type PieceStats = {
+  piece_id: string | null
+  posts: PieceStatsPost[] | null
+  totals: {
+    reactions: number
+    comments: number
+    shares: number
+    link_clicks: number
+    engagements: number
+  }
+  best_post_id: string | null
+  /** RFC3339; the zero time when nothing has figures yet. */
+  updated_at: string
+}
+
+/**
+ * One message on the performers board (`group=message`): its posts added up
+ * into one row, dated by the original. `post_id` is the original's — or the
+ * post's own, for a message of one.
+ */
+export type MessagePerformerRow = {
+  piece_id: string | null
+  post_id: string
+  campaign_id: string
+  title: string
+  /** Our platform ids, of the members counted — narrowed by a platform filter. */
+  platforms: string[] | null
+  engagements: number
+  published_at: string
+  best_platform_id: string | null
+  /** A message of one only (CON-658): what the post board says of it. */
+  account?: PerformerAccount
+  reach?: number
+  reach_still_accruing?: boolean
+}
+
+export type MessagePerformersBoard = {
+  window: AnalyticsWindow
+  updated_at: string
+  by: 'interactions'
+  group: 'message'
+  total_posts: number
+  total_messages: number
+  best: MessagePerformerRow[] | null
+  worst: MessagePerformerRow[] | null
+}
+
+/** One message on one platform in the campaign's grid. */
+export type MessagesGridCell = {
+  post_id: string
+  against_typical: number | null
+  direction: AgainstDirection | null
+  baseline: AgainstBaseline | null
+  engagement_rate: number | null
+  metrics_state: MetricsState
+}
+
+export type MessagesGridRow = {
+  piece_id: string | null
+  /** The original's, or the post's own for a message of one. */
+  post_id: string
+  title: string
+  published_at: string
+  /** Every column of `platforms`; `null` where the message wasn't adapted. */
+  cells: Record<string, MessagesGridCell | null>
+}
+
+/** `GET /api/analytics/messages`: a campaign's messages × its platforms. */
+export type MessagesGrid = {
+  window: AnalyticsWindow
+  updated_at: string
+  /** Our platform ids: the ones a listed message has a post on, in order. */
+  platforms: string[] | null
+  rows: MessagesGridRow[] | null
+}
+
 /** What `/learnings` mines. Anything else is a 400 `invalid_param`. */
 export type LearningsMetric = 'reach' | 'saves'
 
