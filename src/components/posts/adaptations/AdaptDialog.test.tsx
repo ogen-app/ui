@@ -196,6 +196,32 @@ describe('Adapt to other platforms (CON-639)', () => {
       }),
     )
   })
+
+  it('says how long a thread may be when one is too long (CON-657)', async () => {
+    show()
+    fireEvent.click(box('X · Northwind'))
+    fireEvent.click(box('LinkedIn · Marta Kovalenko'))
+    api.adaptPost.mockImplementationOnce(async () => ({
+      posts: [
+        { id: 'new-li', platform_id: 'linkedin', social_account_id: 'li-mk' },
+      ],
+      drafts: [],
+      failed: [
+        {
+          target: { platform_id: 'twitter', social_account_id: 'x-nw' },
+          code: 'thread_too_long',
+          posts: 31,
+          max_posts: 25,
+        },
+      ],
+    }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create 2 drafts' }))
+    expect(
+      await screen.findByText(
+        "This is more than 25 posts, too long for one thread, so it wasn't copied.",
+      ),
+    ).toBeInTheDocument()
+  })
 })
 
 describe('the dialog’s rules', () => {
@@ -233,6 +259,26 @@ describe('the dialog’s rules', () => {
     ).toEqual({
       'linkedin:a': { state: 'failed', code: 'timeout' },
       'linkedin:b': { state: 'created', postId: 'p2' },
+    })
+  })
+
+  it('keeps the cap a thread_too_long named', () => {
+    const sent = [{ platform_id: 'twitter', social_account_id: 'x' }]
+    expect(
+      adaptOutcomes(sent, {
+        posts: [],
+        drafts: [],
+        failed: [
+          {
+            target: sent[0],
+            code: 'thread_too_long',
+            posts: 31,
+            max_posts: 25,
+          },
+        ],
+      }),
+    ).toEqual({
+      'twitter:x': { state: 'failed', code: 'thread_too_long', maxPosts: 25 },
     })
   })
 })
