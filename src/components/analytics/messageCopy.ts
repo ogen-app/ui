@@ -61,6 +61,9 @@ const TWICE: readonly [number, number] = [1.9, 2.1]
 export function leadSentence(
   t: TFunction,
   best: PieceStatsPost | undefined,
+  /** Where it did best: the platform, with its account where it has two. */
+  where: string,
+  /** The platform alone, whose usual the rate is held against. */
   platform: string,
   locale?: string,
 ): string | null {
@@ -70,9 +73,13 @@ export function leadSentence(
       ? null
       : t('analytics.across.bestNoRate', {
           ...counted(best.engagements, locale),
-          platform,
+          where,
         })
-  const values = { platform, rate: formatPercent(t, best.engagement_rate) }
+  const values = {
+    where,
+    platform,
+    rate: formatPercent(t, best.engagement_rate),
+  }
   const multiple = best.against_typical
   switch (multiple === null ? null : best.direction) {
     case 'above':
