@@ -2342,7 +2342,8 @@ export const assistant: Translation['assistant'] = {
         views: 'visualizaciones',
       },
       open: 'Abrir la comparación',
-      waiting: 'Esperando cifras',
+      notOut: 'Aún sin publicar: {{list}}.',
+      notOutItem: '{{platform}} ({{status}})',
       usual: {
         above: 'por encima de lo habitual',
         typical: 'en lo habitual',
@@ -2354,7 +2355,7 @@ export const assistant: Translation['assistant'] = {
       meta_one: '{{formatted}} publicación',
       meta_other: '{{formatted}} publicaciones',
       wherePost: '{{platform}} · publicación {{n}} de {{total}}',
-      wherePosts: '{{platform}} · {{count}} de {{total}} publicaciones',
+      wherePosts: '{{platform}} · {{formatted}} de {{total}} publicaciones',
       footnote:
         'Solo se reescriben las líneas cambiadas. El resto del texto de cada publicación se queda igual.',
       apply_one: 'Aplicar a {{formatted}} publicación',

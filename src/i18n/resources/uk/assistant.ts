@@ -2799,7 +2799,8 @@ export const assistant: UkrainianTranslation['assistant'] = {
         views: 'перегляди',
       },
       open: 'Відкрити порівняння',
-      waiting: 'Чекаємо на цифри',
+      notOut: 'Ще не вийшли: {{list}}.',
+      notOutItem: '{{platform}} ({{status}})',
       usual: {
         above: 'вище за звичне',
         typical: 'як зазвичай',
@@ -2813,7 +2814,7 @@ export const assistant: UkrainianTranslation['assistant'] = {
       meta_many: '{{formatted}} дописів',
       meta_other: '{{formatted}} допису',
       wherePost: '{{platform}} · допис {{n}} з {{total}}',
-      wherePosts: '{{platform}} · {{count}} з {{total}} дописів',
+      wherePosts: '{{platform}} · {{formatted}} з {{total}} дописів',
       footnote:
         'Переписуємо лише змінені рядки. Решта формулювань кожного допису лишається.',
       apply_one: 'Застосувати до дописів: {{formatted}}',

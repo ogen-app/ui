@@ -37,6 +37,8 @@ vi.mock('@tanstack/react-router', async () => {
     }),
   }
 })
+const api = vi.hoisted(() => ({ getPost: vi.fn() }))
+vi.mock('@/services/api/posts', () => ({ getPost: api.getPost }))
 vi.mock('@/hooks/usePlatforms', () => ({
   usePlatformCatalog: () => ({
     resolve: (id: string) => getPlatformByZernioId(id),
@@ -47,17 +49,19 @@ vi.mock('@/hooks/usePlatforms', () => ({
 
 const SUBJECT = { kind: 'post' as const, postId: 'li', campaignId: 'c1' }
 
-function show(results: Results) {
-  const qc = new QueryClient()
-  qc.setQueryData(postKey('li'), {
-    id: 'li',
-    piece: {
-      members: [
-        { post_id: 'x1', platform_id: 'twitter', social_account_id: 'x-nw' },
-        { post_id: 'fb1', platform_id: 'facebook', social_account_id: 'fb' },
-      ],
-    },
-  })
+const MESSAGE = {
+  id: 'li',
+  piece: {
+    members: [
+      { post_id: 'x1', platform_id: 'twitter', social_account_id: 'x-nw' },
+      { post_id: 'fb1', platform_id: 'facebook', social_account_id: 'fb' },
+    ],
+  },
+}
+
+function show(results: Results, { cached = true } = {}) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  if (cached) qc.setQueryData(postKey('li'), MESSAGE)
   return render(
     <QueryClientProvider client={qc}>
       <AdaptationsResults results={results} subject={SUBJECT} />
@@ -126,6 +130,18 @@ describe('the drafts an adapt made', () => {
 })
 
 describe('the adaptations a carry-over updated', () => {
+  it('names them on a thread reopened from the list, with no editor open', async () => {
+    api.getPost.mockResolvedValue(MESSAGE)
+    show(
+      { carried: { saved: [{ postId: 'x1', versionNumber: 7 }], skipped: [] } },
+      { cached: false },
+    )
+    expect(
+      await screen.findByRole('link', { name: 'X (Twitter)' }),
+    ).toBeTruthy()
+    expect(api.getPost).toHaveBeenCalledWith('li')
+  })
+
   it('is DONE with a row per post, named by its platform, with its version', () => {
     show({
       carried: {
@@ -201,7 +217,10 @@ describe('how the post did everywhere', () => {
     const fall = within(rows[2]).getByText('−35%')
     expect(fall.className).toContain('text-warning-ink')
     expect(within(fall).getByText('below usual')).toBeTruthy()
-    expect(within(rows[3]).getByText('Waiting for numbers')).toBeTruthy()
+    // Waiting is a clock; untracked never fills in, and says so.
+    expect(
+      within(rows[3]).getByText('Waiting for Facebook’s numbers'),
+    ).toBeTruthy()
     // Reach is never summed; the line says who counts what.
     expect(
       screen.getByText(
@@ -211,6 +230,45 @@ describe('how the post did everywhere', () => {
     expect(
       screen.getByRole('link', { name: 'Open the comparison' }),
     ).toHaveAttribute('href', '/campaigns/c1/posts/li#across-platforms')
+  })
+
+  it('says what isn’t out yet, and why a post shows no numbers', () => {
+    show({
+      stats: {
+        ...stats([
+          row({}),
+          row({
+            post_id: 'fb1',
+            platform_id: 'facebook',
+            seen_by: null,
+            engagement_rate: null,
+            against_typical: null,
+            direction: null,
+            metrics_state: 'not_tracked',
+          }),
+        ]).stats!,
+        notOut: [
+          { postId: 'ig', platformId: 'instagram', status: 'scheduled' },
+          { postId: 'pi', platformId: 'pinterest', status: 'draft' },
+        ],
+      },
+    })
+    expect(
+      screen.getByText('Facebook shares no numbers for this post'),
+    ).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Not out yet: Instagram (Auto-publish) and Pinterest (Draft).',
+      ),
+    ).toBeTruthy()
+  })
+
+  it('offers the comparison only where its card is drawn: another post out', () => {
+    // The open post the only one published: the card wouldn't show.
+    show(stats([row({})]))
+    expect(
+      screen.queryByRole('link', { name: 'Open the comparison' }),
+    ).toBeNull()
   })
 
   it('has no comparison to open for a post in no message, and no reach line for one metric', () => {
