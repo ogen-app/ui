@@ -615,6 +615,8 @@ export const analytics: Translation['analytics'] = {
     someWorse_other:
       '{{platform}} funcionó peor de lo habitual en {{formatted}} de sus {{total}} mensajes',
     summary: '{{lead}}; {{tail}}',
+    /** The summary as a sentence, so a note can follow it. */
+    line: '{{text}}.',
     notAdapted: 'No adaptado para {{platform}}',
     noPlatformFilter:
       'Todas las plataformas, sea cual sea la selección de arriba.',
