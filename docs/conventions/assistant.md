@@ -396,3 +396,29 @@ keep it accurate when these rules change.
   label the asset page already reads (`passagePlace`) — never by `chunkId`,
   which a re-ingest can reuse. Older ideas and ones from web pages or notes
   have none, and say only the asset and the lens.
+
+- **The post pack's results on a post and its adaptations are cards**
+  (CON-636, drawn by CON-642). Its two offers are drawn from their rows'
+  **facts**, never the server's English row prose: an adapt card
+  (`card.action` `adapt`) is a row per draft it would create
+  (`adaptation`: platform, type and parts, proposed time, first line, the
+  `note` it needs before it can go out) and one "Skipped: …" line from its
+  `kept` rows' `skip.code`, with **Create N drafts** worded here from
+  `card.count`, then "Change platforms", which fills the composer and
+  sends nothing. A carry-over card (`carry_over`) is a row per adaptation
+  with its `LineDiff` and where the lines fall ("X · post 2 of 4"), then
+  "Not changed: …" a line per reason, **Apply to N posts** and "Review
+  each", which opens the first adaptation's post screen. A card with no
+  facts keeps its prose. `adapt_draft_written` and `adapt_draft_created`
+  count the running step ("2 of 4") through `step_count`, and each created
+  draft lands on the open calendar as a `post_generated`. The results —
+  `results.post.adaptations`, `carriedOver`, `pieceStats` — are DONE "Made
+  N drafts" and "Updated N posts", linked, and "how did it do everywhere"
+  is a table of each platform's rate against its own usual in the rail's
+  colours (a fall amber, the rest muted, never colour alone), a line on
+  who counts reach how (it is never added up), and "Open the comparison",
+  which lands on the post screen's Across platforms card by its hash. What
+  a confirmed run left undone is worded from its code (`OfferNotMade.code`):
+  a carry-over's raw error reads as `internal` until CON-667. On a post of
+  a message the chip names it ("… · 5 posts", no ×), and the post's
+  starters lead with the asks that apply.

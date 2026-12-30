@@ -282,6 +282,7 @@ Loaded automatically in `src/components/assistant`.
 - The analytics pack's results are cards, and every card cites its filters.
 - The workspace pack's results are cards.
 - The ideas pack's results are cards.
+- The post pack's results on a post and its adaptations are cards, drawn from their facts.
 
 ### Feature flags & stubs — [`docs/conventions/flags.md`](./docs/conventions/flags.md)
 
