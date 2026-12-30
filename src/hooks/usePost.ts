@@ -28,7 +28,7 @@ import {
   landSavedPost,
   withHeldSources,
 } from '@/lib/postCache'
-import type { Post, PostStatus } from '@/types/posts'
+import type { Post, PostPayload, PostStatus } from '@/types/posts'
 import { awaiting } from '@/lib/fetched'
 
 const SAVE_DEBOUNCE_MS = 600
@@ -101,6 +101,30 @@ export type VerifyExternalResult =
   | { ok: false; reason: 'not_found' }
   | { ok: false; reason: 'error'; error: string }
 
+/**
+ * The post's PUT, carrying a carry-over's catch-up when one rides on it
+ * (CON-639). An original that moved on again since (422
+ * `version_not_of_original`) saves the words without it: the post just stays
+ * behind, and its notice says so on the next read.
+ */
+async function putPost(
+  id: string,
+  payload: PostPayload,
+  catchUp: string | undefined,
+): Promise<Post> {
+  if (!catchUp) return updatePost(id, payload)
+  try {
+    return await updatePost(id, {
+      ...payload,
+      caught_up_to_version_id: catchUp,
+    })
+  } catch (err) {
+    if (postErrorCode(err) === VERSION_NOT_OF_ORIGINAL)
+      return updatePost(id, payload)
+    throw err
+  }
+}
+
 type UsePostResult = {
   doc: Post | undefined
   changeDoc: (fn: (p: Post) => void) => void
@@ -148,6 +172,9 @@ type UsePostResult = {
   // matches (CON-634): set by a carry-over, put back by its Undo, `null` to
   // drop it. Sent on that one save only — see `catchUpRef`.
   catchUpOnNextSave: (versionId: string | null) => void
+  // Whether that version is still waiting for its save — not yet sent. Once
+  // sent, the save may already have marked the post in step.
+  catchUpQueued: () => boolean
   loading: boolean
   error: Error | undefined
 }
@@ -258,7 +285,7 @@ export function usePost(postId: string): UsePostResult {
     // `mutationFn` from the *latest* render's options, so after an arrow-key
     // post switch a flush of post A's pending edit would otherwise PUT it to
     // post B — overwriting B wholesale with A's content (CON-195 review).
-    mutationFn: async ({
+    mutationFn: ({
       id,
       next,
       catchUp,
@@ -266,28 +293,14 @@ export function usePost(postId: string): UsePostResult {
       id: string
       next: Post
       catchUp?: string
-    }) => {
-      const payload = postToPayload(next)
-      if (!catchUp) return updatePost(id, payload)
-      try {
-        return await updatePost(id, {
-          ...payload,
-          caught_up_to_version_id: catchUp,
-        })
-      } catch (err) {
-        // The original moved on again — the words still save; the post just
-        // stays behind, and its notice says so on the next read.
-        if (postErrorCode(err) === VERSION_NOT_OF_ORIGINAL)
-          return updatePost(id, payload)
-        throw err
-      }
-    },
+    }) => putPost(id, postToPayload(next), catchUp),
   })
 
   // The version a carried-over text catches up to (`catchUpOnNextSave`), for
-  // the post it was carried onto. Taken by the next flush of that post and
-  // never restated: the autosave sends every field each time, and this one
-  // is a fact about one edit, not about the post.
+  // the post it was carried onto. Taken by whichever save of that post sends
+  // the pending text next — the autosave's flush, or a transition's, a
+  // schedule's or a verify's own PUT — and never restated: the autosave sends
+  // every field each time, and this one is a fact about one edit.
   const catchUpRef = useRef<{ postId: string; versionId: string } | null>(null)
   const catchUpOnNextSave = useCallback(
     (versionId: string | null) => {
@@ -295,6 +308,17 @@ export function usePost(postId: string): UsePostResult {
     },
     [postId],
   )
+  const catchUpQueued = useCallback(
+    () => catchUpRef.current?.postId === postId,
+    [postId],
+  )
+  /** The queued catch-up, taken: the save about to go out sends it. */
+  const takeCatchUp = useCallback((): string | undefined => {
+    const queued = catchUpRef.current
+    if (queued?.postId !== postId) return undefined
+    catchUpRef.current = null
+    return queued.versionId
+  }, [postId])
 
   // Resolves `true` when nothing is left unsaved — the edit landed, or there
   // was none (after any PUT already in flight lands) — and `false` when the
@@ -315,11 +339,7 @@ export function usePost(postId: string): UsePostResult {
       timerRef.current = null
       pendingRef.current = null
       const genAtFlush = genRef.current
-      const catchUp =
-        catchUpRef.current?.postId === postId
-          ? catchUpRef.current.versionId
-          : undefined
-      if (catchUp) catchUpRef.current = null
+      const catchUp = takeCatchUp()
       try {
         // `postId` here is the closure's — the post this flush was armed for.
         // The sources come off the cache rather than the response: this PUT no
@@ -369,7 +389,7 @@ export function usePost(postId: string): UsePostResult {
       if (inflight.get(postId) === all) inflight.delete(postId)
     })
     return all
-  }, [postId, qc, saveDoc])
+  }, [postId, qc, saveDoc, takeCatchUp])
 
   const changeDoc = useCallback(
     (fn: (p: Post) => void) => {
@@ -599,7 +619,7 @@ export function usePost(postId: string): UsePostResult {
       transitionRef.current = next
       try {
         const saved = withHeldSources(
-          await updatePost(postId, postToPayload(requested)),
+          await putPost(postId, postToPayload(requested), takeCatchUp()),
           qc.getQueryData<Post>(postKey(postId)),
         )
         // Gen-guarded like `flush`: an edit made during the round-trip has
@@ -637,7 +657,7 @@ export function usePost(postId: string): UsePostResult {
         transitionRef.current = null
       }
     },
-    [postId, qc, t, takeDraft],
+    [postId, qc, t, takeDraft, takeCatchUp],
   )
 
   // Scheduling goes through the dedicated endpoint so the server validates
@@ -669,7 +689,7 @@ export function usePost(postId: string): UsePostResult {
     let landed: Post | null = null
     try {
       if (pending) {
-        await updatePost(postId, postToPayload(pending))
+        await putPost(postId, postToPayload(pending), takeCatchUp())
       }
       const result = await schedulePost(postId, base.scheduled_at)
       // Same as `flush`: the schedule endpoint reads the post to validate it,
@@ -703,7 +723,7 @@ export function usePost(postId: string): UsePostResult {
       settleHeld(landed, SCHEDULE_OWNS, base.platform_id)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- settleHeld and refetchUnlessHeld read refs
-  }, [postId, qc, t, takeDraft])
+  }, [postId, qc, t, takeDraft, takeCatchUp])
 
   // Cancellation is asynchronous on the server: it enqueues a Zernio
   // cancel job and the post stays `scheduled` until the worker confirms,
@@ -767,7 +787,7 @@ export function usePost(postId: string): UsePostResult {
         // server-side, so a debounced PUT landing afterwards would carry the
         // pre-publish status in its payload and quietly undo the publish.
         if (pending) {
-          await updatePost(postId, postToPayload(pending))
+          await putPost(postId, postToPayload(pending), takeCatchUp())
         }
         const result = await verifyExternalPost(postId, { url })
         if (!result.found) return { ok: false, reason: 'not_found' }
@@ -791,7 +811,7 @@ export function usePost(postId: string): UsePostResult {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- settleHeld and refetchUnlessHeld read refs
-    [postId, qc, t, takeDraft],
+    [postId, qc, t, takeDraft, takeCatchUp],
   )
 
   // This hook survives a post switch (arrow-key navigation swaps the route
@@ -866,6 +886,7 @@ export function usePost(postId: string): UsePostResult {
     draftRef,
     serverWrite,
     catchUpOnNextSave,
+    catchUpQueued,
     loading: awaiting(query),
     error: query.error ?? undefined,
   }

@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { Post } from '@/types/posts'
 import { BehindOriginalNotice } from './BehindOriginalNotice'
@@ -63,8 +70,13 @@ function show(post: Post) {
     fn(next)
     doc.current = next
   })
-  const catchUp = vi.fn()
+  // The catch-up waits for its save until the test says it was sent.
+  const queued = { current: false }
+  const catchUp = vi.fn((v: string | null) => {
+    queued.current = v !== null
+  })
   const saveNow = vi.fn(async () => true)
+  const onBusy = vi.fn()
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const ui = (p: Post) => (
     <QueryClientProvider client={qc}>
@@ -74,6 +86,8 @@ function show(post: Post) {
         changeDoc={changeDoc}
         saveNow={saveNow}
         catchUpOnNextSave={catchUp}
+        catchUpQueued={() => queued.current}
+        onBusy={onBusy}
       />
     </QueryClientProvider>
   )
@@ -82,7 +96,9 @@ function show(post: Post) {
     doc,
     changeDoc,
     catchUp,
+    queued,
     saveNow,
+    onBusy,
     rerender: (p: Post) => view.rerender(ui(p)),
   }
 }
@@ -134,6 +150,7 @@ describe('the behind-the-original notice (CON-639)', () => {
           changeDoc={vi.fn()}
           saveNow={vi.fn()}
           catchUpOnNextSave={vi.fn()}
+          catchUpQueued={() => false}
         />
       </QueryClientProvider>,
     )
@@ -168,16 +185,54 @@ describe('the behind-the-original notice (CON-639)', () => {
     ).toBeInTheDocument()
   })
 
-  it('undoes after the save by marking it behind again', async () => {
+  it('undoes a sent catch-up by marking it behind again, answered or not', async () => {
     const s = show(adaptation())
     fireEvent.click(
       screen.getByRole('button', { name: 'Carry the change over' }),
     )
     await screen.findByText('Carried over. Check it reads right.')
-    // The save took the text: the post read back in step.
-    act(() => s.rerender(adaptation({ behind_original: false })))
+    // The save took the catch-up and is still out: the read says behind.
+    s.queued.current = false
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(s.catchUp).toHaveBeenLastCalledWith('v1')
+  })
+
+  it('holds the editor still while the proposal is written', async () => {
+    let answer!: (v: unknown) => void
+    api.carryOver.mockReturnValueOnce(new Promise((r) => (answer = r)))
+    const s = show(adaptation())
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Carry the change over' }),
+    )
+    await waitFor(() => expect(s.onBusy).toHaveBeenLastCalledWith(true))
+    await act(async () =>
+      answer({
+        content: 'the new thing',
+        from_version_id: 'v1',
+        to_version_id: 'v2',
+      }),
+    )
+    await waitFor(() => expect(s.onBusy).toHaveBeenLastCalledWith(false))
+  })
+
+  it('drops a proposal that answers after the post was left', async () => {
+    let answer!: (v: unknown) => void
+    api.carryOver.mockReturnValueOnce(new Promise((r) => (answer = r)))
+    const s = show(adaptation())
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Carry the change over' }),
+    )
+    await waitFor(() => expect(api.carryOver).toHaveBeenCalled())
+    cleanup()
+    await act(async () =>
+      answer({
+        content: 'the new thing',
+        from_version_id: 'v1',
+        to_version_id: 'v2',
+      }),
+    )
+    expect(s.changeDoc).not.toHaveBeenCalled()
+    expect(s.catchUp).not.toHaveBeenCalled()
   })
 
   it('keeps it as it is, for good', async () => {

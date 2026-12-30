@@ -117,4 +117,22 @@ describe('catching up on the next save', () => {
       content: 'carried',
     })
   })
+
+  it('rides on a status move that saves the text first, not only the autosave', async () => {
+    api.updatePost.mockImplementation(async (_id, payload) => ({
+      ...post,
+      ...payload,
+    }))
+    const hook = mount()
+    await act(async () => {
+      hook.result.current.changeDoc((d) => {
+        d.content = 'carried'
+      })
+      hook.result.current.catchUpOnNextSave('v9')
+      expect(hook.result.current.catchUpQueued()).toBe(true)
+      await hook.result.current.transitionStatus('ready_for_publish')
+    })
+    expect(sentCatchUps()).toEqual(['v9'])
+    expect(hook.result.current.catchUpQueued()).toBe(false)
+  })
 })
