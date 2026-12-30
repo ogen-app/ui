@@ -152,6 +152,22 @@ keep it accurate when these rules change.
   row opening the post, a loading and an emptied state), and
   `used=used|unused` is a clause, facet and grouping like any other.
 
+- **A post's original and adaptations are moved between on the post screen,
+  and added to from it** (CON-639). An original or an adaptation opens with a
+  strip of its message's posts — links, so Back and the pager keep working —
+  and Overview's On N platforms lists them on every post. Adapt (the bar's,
+  in Duplicate into draft's place, and the strip's) clones **the original**
+  with `link: true` and the title left to the server, which keeps it; a
+  linked copy never gets "(copy)". The several-platforms dialog is one
+  `adapt` request, always from the original, and is exported for the
+  calendars. Membership is per **account**, so the target lists are too
+  (`lib/adaptTargets`). Every message write refreshes through
+  `refreshAdaptations`, which re-reads each member's editor copy but only
+  patches the open post's message fields — never a refetch over an unsaved
+  edit. A carry-over's version rides on the one save that takes its text
+  (`usePost.catchUpOnNextSave`), never on the payload. See
+  `docs/technical-decisions.md#post-screen-adaptations`.
+
 **A thread is one body with breaks in it** (CON-196/CON-284). The chain is
 **derived from the body** rather than composed in separate inputs: the editor
 stays the one Markdown card every post type uses, and the breaks come out of the
@@ -236,9 +252,10 @@ rules follow, and each of them is a thing not to undo:
   `previous_version_number`. The count it promises is the thread preview's,
   asked for this post too; over `max_segments`, or after a `thread_too_long`
   refusal, only "Rewrite as a thread" is offered — an assistant turn in the
-  post's thread. "Duplicate into draft" is the server's clone with a target
-  platform, and sends `target_post_type: thread` where the copy would land too
-  long for one post (`duplicateTargets`), so it is split on the way. An
+  post's thread. Adapt — "Duplicate into draft" until CON-639 — is the
+  server's clone with a target platform, and sends `target_post_type: thread`
+  where the copy would land too long for one post (`duplicateTargets`), so it
+  is split on the way. An
   automatic post is not offered the split: Auto already lands on `thread` for
   a body too long for one post, and the server refuses to split an empty type.
 - **`segment_index` is optional and NULL means the root.** A file nobody moved
