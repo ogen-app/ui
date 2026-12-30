@@ -15,7 +15,7 @@ export const analytics: Translation['analytics'] = {
     interactions: {
       label: 'Interacciones',
       periodLabel: 'Interacciones acumuladas',
-      hint: 'Me gusta, comentarios, veces compartida y guardados en conjunto',
+      hint: 'Me gusta, comentarios y compartidos juntos',
     },
     engagement_rate: {
       label: 'Tasa de interacción',
@@ -172,6 +172,13 @@ export const analytics: Translation['analytics'] = {
   },
 
   performers: {
+    show: 'Mostrar',
+    eachPost: 'Cada publicación',
+    eachMessage: 'Cada mensaje',
+    messageLine_one: '{{formatted}} plataforma · mejor en {{platform}}',
+    messageLine_other: '{{formatted}} plataformas · mejor en {{platform}}',
+    messageNote:
+      'Un mensaje se ordena por sus publicaciones sumadas. Su fecha es la del original.',
     title: 'Destacadas y atípicas',
     by: 'Por',
     publishedColumn: 'Publicada',
@@ -524,6 +531,98 @@ export const analytics: Translation['analytics'] = {
       'Han salido {{count}} publicaciones y las plataformas todavía no han reportado sobre ellas. Suele tardar unas horas.',
   },
 
+  across: {
+    title: 'En todas las plataformas',
+    qualifier_one: '{{formatted}} publicación · desde que salió',
+    qualifier_other: '{{formatted}} publicaciones · desde que salió cada una',
+    bestTwice:
+      'Este mensaje funcionó mejor en {{platform}}: {{rate}} de interacción, casi el doble de lo habitual en {{platform}}.',
+    bestTimes:
+      'Este mensaje funcionó mejor en {{platform}}: {{rate}} de interacción, {{times}} veces lo habitual en {{platform}}.',
+    bestTypical:
+      'Este mensaje funcionó mejor en {{platform}}: {{rate}} de interacción, en línea con lo habitual en {{platform}}.',
+    bestBelow:
+      'Este mensaje funcionó mejor en {{platform}}: {{rate}} de interacción, aún por debajo de lo habitual en {{platform}}.',
+    bestPlain:
+      'Este mensaje funcionó mejor en {{platform}}: {{rate}} de interacción.',
+    bestNoRate_one:
+      'Este mensaje funcionó mejor en {{platform}}: {{formatted}} interacción.',
+    bestNoRate_other:
+      'Este mensaje funcionó mejor en {{platform}}: {{formatted}} interacciones.',
+    platformAccount: '{{platform}} ({{account}})',
+    addedUp_one: '{{formatted}} publicación sumada',
+    addedUp_other: 'Las {{formatted}} publicaciones sumadas',
+    interactionsHint: 'reacciones, comentarios y compartidos',
+    reactions: 'Reacciones',
+    comments: 'Comentarios',
+    shares: 'Compartidos',
+    linkClicks: 'Clics en enlaces',
+    sideBySide: 'Lado a lado, sin sumar',
+    col: {
+      post: 'Publicación',
+      seenBy: 'Visto por',
+      interactions: 'Interacciones',
+      rate: 'Tasa de interacción',
+      against: 'Frente a lo habitual',
+    },
+    kind: '{{platform}} · {{type}}',
+    original: 'Original',
+    thisPost: 'Esta publicación',
+    seenBy: {
+      impressions_one: 'impresión',
+      impressions_other: 'impresiones',
+      reach_one: 'de alcance',
+      reach_other: 'de alcance',
+      views_one: 'visualización',
+      views_other: 'visualizaciones',
+    },
+    noRate: 'Sin cifra de alcance de {{platform}}',
+    waiting: 'Esperando las cifras de {{platform}}',
+    notTracked: '{{platform}} no comparte cifras de esta publicación',
+    tooFew: 'Aún hay muy pocas publicaciones en {{platform}} para comparar',
+    noReach: '{{platform}} no informa del alcance de esta publicación',
+    usual: {
+      above: 'por encima de lo habitual',
+      below: 'por debajo de lo habitual',
+      typical: 'como de costumbre',
+    },
+    footnote:
+      'Cada plataforma cuenta quién vio una publicación a su manera (impresiones, alcance, visualizaciones), así que “Visto por” se compara, nunca se suma. La tasa de interacción son las interacciones sobre el alcance que informa cada plataforma.',
+    notOutYet_one: 'Falta {{formatted}} por publicarse.',
+    notOutYet_other: 'Faltan {{formatted}} por publicarse.',
+    allWaiting:
+      'Las otras plataformas aún no han enviado sus cifras. Suele tardar unas horas.',
+    failedTitle: 'No se pudieron cargar las cifras de las otras plataformas',
+    failedBody:
+      'Nada ha cambiado en las publicaciones. Inténtalo de nuevo en un momento.',
+  },
+  grid: {
+    title: 'Dónde funcionó cada mensaje',
+    subtitle: 'Tasa de interacción frente a lo habitual en cada plataforma.',
+    message: 'Mensaje',
+    allBetter_one:
+      '{{platform}} funcionó mejor de lo habitual en el único que llevó',
+    allBetter_other:
+      '{{platform}} funcionó mejor de lo habitual en los {{formatted}} mensajes que llevó',
+    someBetter_one:
+      '{{platform}} funcionó mejor de lo habitual en {{formatted}} de sus {{total}} mensajes',
+    someBetter_other:
+      '{{platform}} funcionó mejor de lo habitual en {{formatted}} de sus {{total}} mensajes',
+    allWorse_one: '{{platform}} funcionó peor en el único que llevó',
+    allWorse_other:
+      '{{platform}} funcionó peor de lo habitual en los {{formatted}} mensajes que llevó',
+    someWorse_one:
+      '{{platform}} funcionó peor de lo habitual en {{formatted}} de sus {{total}} mensajes',
+    someWorse_other:
+      '{{platform}} funcionó peor de lo habitual en {{formatted}} de sus {{total}} mensajes',
+    summary: '{{lead}}; {{tail}}',
+    notAdapted: 'No adaptado para {{platform}}',
+    noPlatformFilter:
+      'Todas las plataformas, sea cual sea la selección de arriba.',
+    nothingTitle: 'Nada publicado en este periodo',
+    nothingBody:
+      'Cuando salgan publicaciones de esta campaña, cada mensaje aparecerá aquí frente a lo habitual en cada plataforma.',
+  },
   post: {
     identityTitle: 'La publicación',
     openOn: 'Abrir en {{platform}}',
