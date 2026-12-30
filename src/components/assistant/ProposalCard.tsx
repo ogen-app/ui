@@ -15,6 +15,7 @@ import { AdaptationsActions, AdaptationsDetails } from './AdaptationOffers'
 import {
   isAdaptationsOffer,
   offerMeta,
+  offerTitle,
   offerVerb,
 } from '@/lib/adaptationOffers'
 import {
@@ -91,6 +92,7 @@ export function ProposalCard({
     isAdaptationsOffer(card) &&
     !!card?.rows.some((row) => row.adaptation || row.carry)
   const meta = card?.meta || (card && offerMeta(t, card))
+  const title = (adaptations && card && offerTitle(t, card)) || summary
   // An offer lapses at its expiry while the card is open (CON-482), rather
   // than keeping CONFIRM until a click finds it gone.
   const lapsed = useLapsed(
@@ -156,7 +158,7 @@ export function ProposalCard({
           (choice ? t('assistant.word.choose') : t('assistant.word.proposal'))}
       </StatusWord>
       <h3 className="text-base/6 font-medium text-foreground">
-        {summary}
+        {title}
         {meta && (
           <span className="ml-2 text-sm font-normal text-secondary-foreground">
             {meta}
