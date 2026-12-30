@@ -97,6 +97,8 @@ describe('invalidationsFor', () => {
     const e = event('entity:post:p1', 'post.analytics.updated')
     expect(keys(e)).toContainEqual(['post', 'p1'])
     expect(hitsPostLists(e)).toBe(true)
+    // New numbers move a message's sums too (CON-641).
+    expect(keys(e)).toContainEqual(['analytics', 'piece'])
   })
 
   it('refreshes only the lists on a clone — the new post is not in any cache', () => {
@@ -151,6 +153,8 @@ describe('invalidationsFor', () => {
     expect(keys(e)).toContainEqual(['post', 'p1'])
     expect(keys(e)).toContainEqual(['posts'])
     expect(hitsPostLists(e)).toBe(true)
+    // A new original moves the Original tag on the message's figures.
+    expect(keys(e)).toContainEqual(['analytics', 'piece'])
   })
 
   it('refreshes the post, its history and its files after a split into a thread', () => {
