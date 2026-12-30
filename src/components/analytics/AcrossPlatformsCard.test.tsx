@@ -239,9 +239,9 @@ describe('AcrossPlatformsCard', () => {
       ),
     )
     expect(
-      screen.getByText('This message did best on LinkedIn (Northwind): 4.1%', {
-        exact: false,
-      }),
+      screen.getByText(
+        'This message did best on LinkedIn (Northwind): 4.1% engagement, about twice what LinkedIn posts usually get.',
+      ),
     ).toBeInTheDocument()
     expect(
       screen.getByText('LinkedIn (Northwind Careers) · Text post'),
