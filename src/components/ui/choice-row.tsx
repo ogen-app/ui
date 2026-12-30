@@ -18,12 +18,15 @@ export function ChoiceRow({
   onSelect,
   title,
   body,
+  disabled = false,
   children,
 }: {
   selected: boolean
   onSelect: () => void
   title: string
+  /** The line under the title — or, disabled, why it can't be chosen. */
   body: string
+  disabled?: boolean
   children?: ReactNode
 }) {
   return (
@@ -31,6 +34,7 @@ export function ChoiceRow({
       className={cn(
         'flex flex-col gap-3 rounded-md border px-4 py-3',
         selected ? 'border-accent bg-secondary' : 'border-border bg-primary',
+        disabled && 'opacity-60',
       )}
     >
       <button
@@ -38,9 +42,10 @@ export function ChoiceRow({
         role="radio"
         aria-checked={selected}
         tabIndex={selected ? 0 : -1}
+        disabled={disabled}
         onClick={onSelect}
         onKeyDown={move}
-        className="flex cursor-pointer items-start gap-3 text-left"
+        className="flex cursor-pointer items-start gap-3 text-left disabled:cursor-default"
       >
         <span
           aria-hidden
@@ -73,8 +78,11 @@ function move(e: KeyboardEvent<HTMLButtonElement>) {
   const group = e.currentTarget.closest('[role="radiogroup"]')
   if (!group) return
   e.preventDefault()
+  // A choice that can't be made is passed over.
   const radios = [
-    ...group.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
+    ...group.querySelectorAll<HTMLButtonElement>(
+      '[role="radio"]:not(:disabled)',
+    ),
   ]
   const next =
     radios[
