@@ -536,19 +536,19 @@ export const analytics: Translation['analytics'] = {
     qualifier_one: '{{formatted}} publicación · desde que salió',
     qualifier_other: '{{formatted}} publicaciones · desde que salió cada una',
     bestTwice:
-      'Este mensaje funcionó mejor en {{platform}}: {{rate}} de interacción, casi el doble de lo habitual en {{platform}}.',
+      'Este mensaje funcionó mejor en {{where}}: {{rate}} de interacción, casi el doble de lo habitual en {{platform}}.',
     bestTimes:
-      'Este mensaje funcionó mejor en {{platform}}: {{rate}} de interacción, {{times}} veces lo habitual en {{platform}}.',
+      'Este mensaje funcionó mejor en {{where}}: {{rate}} de interacción, {{times}} veces lo habitual en {{platform}}.',
     bestTypical:
-      'Este mensaje funcionó mejor en {{platform}}: {{rate}} de interacción, en línea con lo habitual en {{platform}}.',
+      'Este mensaje funcionó mejor en {{where}}: {{rate}} de interacción, en línea con lo habitual en {{platform}}.',
     bestBelow:
-      'Este mensaje funcionó mejor en {{platform}}: {{rate}} de interacción, aún por debajo de lo habitual en {{platform}}.',
+      'Este mensaje funcionó mejor en {{where}}: {{rate}} de interacción, aún por debajo de lo habitual en {{platform}}.',
     bestPlain:
-      'Este mensaje funcionó mejor en {{platform}}: {{rate}} de interacción.',
+      'Este mensaje funcionó mejor en {{where}}: {{rate}} de interacción.',
     bestNoRate_one:
-      'Este mensaje funcionó mejor en {{platform}}: {{formatted}} interacción.',
+      'Este mensaje funcionó mejor en {{where}}: {{formatted}} interacción.',
     bestNoRate_other:
-      'Este mensaje funcionó mejor en {{platform}}: {{formatted}} interacciones.',
+      'Este mensaje funcionó mejor en {{where}}: {{formatted}} interacciones.',
     platformAccount: '{{platform}} ({{account}})',
     addedUp_one: '{{formatted}} publicación sumada',
     addedUp_other: 'Las {{formatted}} publicaciones sumadas',
