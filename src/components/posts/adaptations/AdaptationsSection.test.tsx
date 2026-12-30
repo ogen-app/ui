@@ -90,7 +90,7 @@ const actions = (): MessageActions => ({
   makeOriginal: vi.fn(),
   unlink: vi.fn(),
   busy: false,
-  dialogs: null,
+  dialogs: <></>,
 })
 
 function show(p: Post, a = actions(), more: { onAdapt?: () => void } = {}) {
