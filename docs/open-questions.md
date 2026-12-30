@@ -51,6 +51,7 @@ Answered and owned. Listed so the client's blockers are visible in one place.
 | S3 | **Campaign-scoped assets**, with the workspace bank staying on as workspace-wide knowledge storage (CON-211). | CON-210 | — |
 | B1 | **Session-authenticated email preferences.** CON-155 shipped the suppression engine, but every endpoint it exposes verifies a signature lifted from an email footer, not a session. | CON-155 | `email-preferences` |
 | E1 | **`post.attachments.changed` on `entity:post:<id>`** after every committed attachment write — upload, video finalize, bank attach (the Figma plugin's path), update, reorder, delete — tenant-stamped with no `UserID`, so every member with the post open hears it. The client routes it already (`lib/eventRouting`); until it is published, a file the Figma plugin attaches to an open post appears only on reload or the 10-minute presign refetch. | **CON-345** | — |
+| N8 | **A one-post message row on the board has no account or reach.** `/performers?group=message` sends the post board's `account` and `reach` only for a post row; a message of one post is that post, and the board by message should say what the post board says of it. The client reads both as optional (`MessagePerformerRow`) and names the platform until they arrive. | **CON-658** | — |
 
 ## Closed since the last review
 

@@ -410,6 +410,46 @@ the post in step.
 `lib/adaptTargets`, `lib/adaptDialog`, `usePost.catchUpOnNextSave`;
 `components/ui/line-diff` (moved from the assistant to be shared).
 
+## A message is measured by the server, and only what means the same is added up {#message-analytics}
+
+_(CON-635 backend, CON-641 UI.)_ A message — an original and its
+adaptations — is measured in three places: "Across platforms" on the post
+screen, the Performers card's **Each message**, and a campaign's "Where each
+message worked". All three read CON-635's endpoints
+(`/api/analytics/pieces/:id`, `/performers?group=message`, `/messages`), and
+nothing on the client groups analytics rows or sums them. The server knows
+which posts were members when they were measured; a client grouping by today's
+`piece` would move a post's numbers between messages every time it was linked
+or unlinked.
+
+**Only what means the same on every platform is added up.** Reactions,
+comments, shares, link clicks and the interactions they make are summed. Who
+saw a post is not: LinkedIn counts impressions, Facebook reach and TikTok
+views, and their sum is a number nobody counted. So "Seen by" is a column of
+the side-by-side table, labelled by the metric each platform sent, and never a
+tile. A post waiting for its platform is left out of the sums and the count
+above them ("All 2 posts added up"), and its row is one quiet cell rather than
+four zeros.
+
+**A rate is compared only with its own platform's usual.** An engagement rate
+of 2% is good on one network and poor on another, so the lead sentence, the
+table's last column and every cell of the grid say how far a post was from
+*its* platform's typical post (`against_typical`, and the server's
+`direction` — the 1.2/0.8 thresholds are not mirrored here). The grid never
+shows the rates themselves.
+
+**Each message is a row on the board, not a different board.** The switch is
+`group` in the address, so a link carries it, and the post board's read is off
+while it shows. Ranking by message has no By picker (the server ranks on
+interactions only) and no ticks: "make more like these" is about posts, and the
+board's ticks are dropped when it switches. A message of one post says what the
+post board says of it — account and reach — once the API sends them (CON-658);
+until then it names its platform.
+
+**The grid is a campaign's.** `/messages` refuses a request without a campaign,
+and its columns are the platforms, so the scope bar's platform filter cannot
+reach it; the card says so under it when a filter is on.
+
 ## Personal preferences namespace themselves into the tenant settings table {#user-scoped-settings}
 
 **Decision.** Calendar preferences (first day of week, hidden days, which rows
