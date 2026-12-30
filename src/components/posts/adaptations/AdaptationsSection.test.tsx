@@ -89,6 +89,7 @@ const post = (id: string, piece: PieceSummary | null = PIECE) =>
 const actions = (): MessageActions => ({
   makeOriginal: vi.fn(),
   unlink: vi.fn(),
+  adaptMany: vi.fn(),
   busy: false,
   dialogs: <></>,
 })
