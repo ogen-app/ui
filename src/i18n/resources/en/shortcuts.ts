@@ -73,5 +73,6 @@ export const shortcuts = {
     peek: 'Peek at the original and its adaptations',
     adaptationStep: 'Next or previous post of the same message',
     foldRow: 'Open or close a row’s adaptations',
+    adapt: 'Adapt to other platforms',
   },
 }

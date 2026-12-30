@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import {
   ArrowSquareOutIcon,
   CaretRightIcon,
+  PlusIcon,
   XIcon,
 } from '@phosphor-icons/react'
 import { cn, formatTitle } from '@/lib'
@@ -25,6 +26,7 @@ import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
 import { Button } from '@/components/ui/button'
 import { KeyCap } from '@/components/layout/KeyCap'
 import { useKeyCap } from '@/components/layout/useKeyCap'
+import { AdaptDialog } from '@/components/posts/adaptations/AdaptDialog'
 import type { PieceSummary, Post, PostStatus } from '@/types/posts'
 import { OriginalTag, PlatformMark, PostStatusIcon } from './marks'
 import { ReadinessRing } from './ReadinessRing'
@@ -71,16 +73,31 @@ export function PiecePeek() {
   }, [pathname, close])
   useEffect(() => close, [close])
 
+  // "Adapt to other platforms", from `a` or the peek's row (CON-639): the
+  // calendar's, so it opens with the peek shut as well as over it.
+  const adapting = useCalendarPeekStore((s) => s.adapting)
+  const stopAdapting = useCalendarPeekStore((s) => s.stopAdapting)
+  useEffect(() => stopAdapting, [stopAdapting])
+
   return (
-    <DialogPrimitive.Root
-      open={pieceId !== null}
-      modal={false}
-      onOpenChange={(open) => {
-        if (!open) close()
-      }}
-    >
-      {pieceId !== null && <PeekContent key={pieceId} />}
-    </DialogPrimitive.Root>
+    <>
+      <DialogPrimitive.Root
+        open={pieceId !== null}
+        modal={false}
+        onOpenChange={(open) => {
+          if (!open) close()
+        }}
+      >
+        {pieceId !== null && <PeekContent key={pieceId} />}
+      </DialogPrimitive.Root>
+      {adapting && (
+        <AdaptDialog
+          originalPostId={adapting.originalPostId}
+          campaignId={adapting.campaignId}
+          onClose={stopAdapting}
+        />
+      )}
+    </>
   )
 }
 
@@ -207,9 +224,15 @@ function PeekContent() {
         document.querySelector<HTMLElement>('[data-calendar-grid]'))
     back?.focus()
   }
+  const adapt = useCalendarPeekStore((s) => s.adapt)
+  const adaptOriginal =
+    originalId && campaignId
+      ? () => adapt({ originalPostId: originalId, campaignId })
+      : undefined
   useShortcutHandlers('dialog', {
     'peek.next': () => move(1),
     'peek.previous': () => move(-1),
+    'peek.adapt': () => (adaptOriginal ? adaptOriginal() : false),
   })
 
   return (
@@ -304,22 +327,36 @@ function PeekContent() {
             </Button>
           </div>
         ) : (
-          <ul role="list" onPointerLeave={() => hover(null)}>
-            {rows.map((row) => (
-              <li key={row.id}>
-                <PeekRowLink
-                  row={row}
-                  pictures={pictures}
-                  cover={
-                    coverDrawable(row.cover, failedCovers)
-                      ? row.cover
-                      : undefined
-                  }
-                  onHover={() => hover(row.id)}
-                />
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul role="list" onPointerLeave={() => hover(null)}>
+              {rows.map((row) => (
+                <li key={row.id}>
+                  <PeekRowLink
+                    row={row}
+                    pictures={pictures}
+                    cover={
+                      coverDrawable(row.cover, failedCovers)
+                        ? row.cover
+                        : undefined
+                    }
+                    onHover={() => hover(row.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+            {/* The message gets another post here too (CON-639). */}
+            {adaptOriginal && (
+              <button
+                type="button"
+                onClick={adaptOriginal}
+                className="flex h-10 w-full items-center gap-2 px-4 text-sm text-secondary-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:bg-secondary"
+              >
+                <PlusIcon aria-hidden className="size-3.5" />
+                <span>{t('posts.adaptations.section.adapt')}</span>
+                <KeyCap size="sm">a</KeyCap>
+              </button>
+            )}
+          </>
         )}
       </div>
 

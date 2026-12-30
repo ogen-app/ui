@@ -13,7 +13,10 @@ beforeAll(() => {
 })
 
 afterEach(() => {
-  act(() => useCalendarPeekStore.getState().close())
+  act(() => {
+    useCalendarPeekStore.getState().close()
+    useCalendarPeekStore.getState().stopAdapting()
+  })
 })
 
 /** A message of four, in member order; `x3` is folded out of sight. */
@@ -28,6 +31,7 @@ const MEMBERS = ['li', 'fb', 'x3', 'ig'].map((id): PieceMember => ({
 const inPiece = (id: string): Post =>
   ({
     id,
+    campaign_id: 'c1',
     piece: {
       id: 'pc1',
       original_post_id: 'li',
@@ -39,7 +43,7 @@ const inPiece = (id: string): Post =>
   }) as Post
 const POSTS: Post[] = [
   ...['li', 'fb', 'x3', 'ig'].map(inPiece),
-  { id: 'solo', piece: null } as Post,
+  { id: 'solo', campaign_id: 'c1', piece: null } as Post,
 ]
 /** What the grid draws, in DOM order — not member order. */
 const DRAWN = ['ig', 'solo', 'li', 'fb']
@@ -102,5 +106,22 @@ describe('the calendar keys for a message (CON-637)', () => {
     expect(document.activeElement).toBe(screen.getByTestId('ig'))
     press('p')
     expect(document.activeElement).toBe(screen.getByTestId('fb'))
+  })
+
+  it('adapts the message’s original with a, wherever the cursor is (CON-639)', () => {
+    render(<Grid />)
+    focus('ig')
+    press('a')
+    expect(useCalendarPeekStore.getState().adapting).toEqual({
+      originalPostId: 'li',
+      campaignId: 'c1',
+    })
+    act(() => useCalendarPeekStore.getState().stopAdapting())
+    focus('solo')
+    press('a')
+    expect(useCalendarPeekStore.getState().adapting).toEqual({
+      originalPostId: 'solo',
+      campaignId: 'c1',
+    })
   })
 })
