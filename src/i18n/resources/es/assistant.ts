@@ -2284,6 +2284,7 @@ export const assistant: Translation['assistant'] = {
     chip_other: '{{title}} · {{formatted}} publicaciones',
     platformAccount: '{{platform}} ({{account}})',
     adapt: {
+      title: 'Nuevas adaptaciones',
       meta_one: '{{formatted}} borrador',
       meta_other: '{{formatted}} borradores',
       create_one: 'Crear {{formatted}} borrador',
@@ -2349,6 +2350,7 @@ export const assistant: Translation['assistant'] = {
       },
     },
     carry: {
+      title: 'Trasladar el cambio',
       meta_one: '{{formatted}} publicación',
       meta_other: '{{formatted}} publicaciones',
       wherePost: '{{platform}} · publicación {{n}} de {{total}}',
