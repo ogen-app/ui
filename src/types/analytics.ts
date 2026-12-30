@@ -524,12 +524,16 @@ export type MessagePerformerRow = {
   post_id: string
   campaign_id: string
   title: string
-  /** Our platform ids, of the members counted — narrowed by a platform filter. */
+  /** Our platform ids, each once, of the members counted — narrowed by a platform filter. */
   platforms: string[] | null
   engagements: number
   published_at: string
   best_platform_id: string | null
-  /** A message of one only (CON-658): what the post board says of it. */
+  /**
+   * On a message counted from one post only (CON-658): that post's account
+   * and reach, as the post board gives them. Omitted on a message of more,
+   * and on a lone post with no figures yet.
+   */
   account?: PerformerAccount
   reach?: number
   reach_still_accruing?: boolean
