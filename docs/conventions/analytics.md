@@ -73,3 +73,14 @@ keep it accurate when these rules change.
   tile's sparkline and the chart under it ask it. They used to each hold a
   copy and drifted — per-day bars under a label reading "Cumulative reach",
   above a chart drawing the running total.
+
+- **A message is measured by the server, and only what means the same is
+  added up.** "Across platforms" on the post screen, the Performers card's
+  **Each message** and a campaign's "Where each message worked" read
+  CON-635's endpoints and never group or sum analytics rows themselves.
+  Interactions and their parts are summed; who saw a post (impressions, reach,
+  views) is set side by side and never added; a rate is shown against its own
+  platform's usual, by the server's `direction`. The board's grouping is
+  `group` in the address. See
+  [`technical-decisions.md#message-analytics`](../technical-decisions.md#message-analytics)
+  (CON-641).
