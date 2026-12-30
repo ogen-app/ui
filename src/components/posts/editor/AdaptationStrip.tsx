@@ -85,14 +85,18 @@ export function AdaptationStrip({
     >
       <Readiness piece={piece} />
       <div ref={rowRef} className="relative flex min-w-0 flex-1 items-center">
-        {/* The tabs in full, never seen: what the strip would need. */}
+        {/* The tabs in full, never seen: what the strip would need — each in
+            the same box as a real tab, padding and type, or it would
+            measure narrower than they draw. */}
         <div
           ref={measureRef}
           aria-hidden
           className="invisible absolute left-0 flex items-center gap-0.5 whitespace-nowrap"
         >
           {piece.members.map((member) => (
-            <TabFace key={member.post_id} member={member} piece={piece} />
+            <span key={member.post_id} className={TAB_BOX}>
+              <TabFace member={member} piece={piece} />
+            </span>
           ))}
         </div>
         {folded ? (
@@ -139,6 +143,9 @@ export function AdaptationStrip({
     </nav>
   )
 }
+
+/** A tab's box: what it measures as, folded or not. */
+const TAB_BOX = 'flex h-8 shrink-0 items-center rounded-sm px-2 text-sm'
 
 /** The ring and "3/5", saying "3 of 5 ready" on hover and to a reader. */
 function Readiness({ piece }: { piece: PieceSummary }) {
@@ -189,7 +196,8 @@ function Tab({
           aria-current={current ? 'page' : undefined}
           aria-label={label}
           className={cn(
-            'flex h-8 shrink-0 items-center rounded-sm px-2 text-sm text-foreground outline-none transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+            TAB_BOX,
+            'text-foreground outline-none transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
             current && 'bg-secondary',
           )}
         >

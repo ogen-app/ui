@@ -33,7 +33,7 @@ import type {
   AdaptTarget,
 } from '@/services/api/posts'
 import { ApiError } from '@/services/api/errors'
-import { toast } from '@/stores/toastStore'
+import { SmallHeading } from '@/components/page-primitives/SmallHeading'
 import { AccountAvatar } from '@/components/ui/account-avatar'
 import { Button } from '@/components/ui/button'
 import { ChoiceRow } from '@/components/ui/choice-row'
@@ -95,7 +95,8 @@ export function AdaptDialog({
     piece: original?.piece,
     openPostId,
   }
-  const adapt = useAdaptPosts(scope, originalPostId)
+  const open = useRef(true)
+  const adapt = useAdaptPosts(scope, originalPostId, () => open.current)
 
   // Every connected account on the campaign's platforms, in the campaign's
   // order; a platform with two accounts is two rows.
@@ -166,11 +167,16 @@ export function AdaptDialog({
 
   const [outcomes, setOutcomes] = useState<Record<string, RowOutcome>>({})
   const [problem, setProblem] = useState<string | null>(null)
-  const open = useRef(true)
 
   // What goes next: the ticked rows not made already.
-  const pending = rows.filter(
-    (r) => ticked.has(r.key) && outcomes[r.key]?.state !== 'created',
+  // Memoised: the dry run is keyed on it, through a debounce that would
+  // otherwise take a new array every render and keep re-rendering.
+  const pending = useMemo(
+    () =>
+      rows.filter(
+        (r) => ticked.has(r.key) && outcomes[r.key]?.state !== 'created',
+      ),
+    [rows, ticked, outcomes],
   )
   const retrying = pending.some((r) => outcomes[r.key]?.state === 'failed')
   const full = ticked.size >= MAX_ADAPT_TARGETS
@@ -206,30 +212,14 @@ export function AdaptDialog({
     adapt.mutate(
       { targets: sent, mode: how, schedule: when },
       {
+        // Only while the dialog is open (the hook toasts the counts): a call's
+        // own callbacks don't run once it has closed.
         onSuccess: (result) => {
-          const made = adaptOutcomes(sent, result)
-          const created = Object.values(made).filter(
-            (o) => o.state === 'created',
-          ).length
-          const failed = sent.length - created
-          if (created > 0)
-            toast.success(t('posts.adaptations.dialog.done', counted(created)))
-          if (failed === 0) {
-            if (open.current) close()
-            return
-          }
-          if (!open.current) {
-            toast.error(t('posts.adaptations.errors.adapt'))
-            return
-          }
-          setOutcomes((prev) => ({ ...prev, ...made }))
+          if (result.failed.length === 0) return close()
+          setOutcomes((prev) => ({ ...prev, ...adaptOutcomes(sent, result) }))
         },
         onError: (err) => {
           const failure = refusal(err)
-          if (!open.current) {
-            toast.error(failure.message ?? t('posts.adaptations.errors.adapt'))
-            return
-          }
           if (failure.rows)
             setOutcomes((prev) => ({ ...prev, ...failure.rows }))
           if (failure.message) setProblem(failure.message)
@@ -314,9 +304,7 @@ export function AdaptDialog({
         )}
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium tracking-wide text-tertiary-foreground uppercase">
-            {t('posts.adaptations.dialog.accounts')}
-          </h3>
+          <SmallHeading>{t('posts.adaptations.dialog.accounts')}</SmallHeading>
           {original && campaign && offered.length === 0 ? (
             <p className="text-sm text-secondary-foreground">
               {t('posts.adaptations.dialog.none')}{' '}
@@ -414,9 +402,7 @@ export function AdaptDialog({
         </section>
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium tracking-wide text-tertiary-foreground uppercase">
-            {t('posts.adaptations.dialog.how')}
-          </h3>
+          <SmallHeading>{t('posts.adaptations.dialog.how')}</SmallHeading>
           <div
             role="radiogroup"
             aria-label={t('posts.adaptations.dialog.how')}
@@ -444,9 +430,7 @@ export function AdaptDialog({
         </section>
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium tracking-wide text-tertiary-foreground uppercase">
-            {t('posts.adaptations.dialog.when')}
-          </h3>
+          <SmallHeading>{t('posts.adaptations.dialog.when')}</SmallHeading>
           <div
             role="radiogroup"
             aria-label={t('posts.adaptations.dialog.when')}
