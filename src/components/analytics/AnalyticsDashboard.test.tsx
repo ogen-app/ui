@@ -46,6 +46,14 @@ vi.mock('@/hooks/useAnalyticsPerformers.ts', () => ({
     },
   }),
 }))
+vi.mock('@/hooks/useMessageAnalytics', () => ({
+  useAnalyticsMessagePerformers: (
+    _period: unknown,
+    _platforms: unknown,
+    _campaignId: unknown,
+    enabled: boolean,
+  ) => ({ isEmpty: enabled, platforms: [] }),
+}))
 vi.mock('@/hooks/useAnalyticsLearnings.ts', () => ({
   useAnalyticsLearnings: () => ({ platforms: [] }),
 }))
@@ -62,12 +70,16 @@ vi.mock('@/components/pinterest/PinterestAccountCards', () => ({
   PinterestAccountCards: () => null,
 }))
 
-const page = (campaign: string, search: AnalyticsSearch = {}) => (
+const page = (
+  campaign: string,
+  search: AnalyticsSearch = {},
+  onSearchChange: (next: AnalyticsSearch) => void = () => {},
+) => (
   <AnalyticsDashboard
     title="Analytics"
     campaign={campaign}
     search={search}
-    onSearchChange={() => {}}
+    onSearchChange={onSearchChange}
   />
 )
 const tick = (title: string) =>
@@ -108,5 +120,31 @@ describe('ticked performers', () => {
     rerender(page('A', { window: '7d' }))
     expect(picked()).toEqual(['a2'])
     expect(screen.getByRole('checkbox', { name: /a2/ })).toBeChecked()
+  })
+})
+
+describe('the board by message (CON-641)', () => {
+  it('is the address’s, switched from the card', () => {
+    const onSearchChange = vi.fn()
+    render(page('A', { window: '7d' }, onSearchChange), {
+      wrapper: QueryWrapper,
+    })
+    fireEvent.click(screen.getByRole('radio', { name: 'Each message' }))
+    expect(onSearchChange).toHaveBeenCalledWith({
+      window: '7d',
+      group: 'message',
+    })
+  })
+
+  it('has no ticks, and drops the ones made on the posts', () => {
+    const { rerender } = render(page('A'), { wrapper: QueryWrapper })
+    tick('a1')
+    expect(picked()).toEqual(['a1'])
+
+    rerender(page('A', { group: 'message' }))
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(picked()).toBeUndefined()
+    // The switch stays, so the posts are one click back.
+    expect(screen.getByRole('radio', { name: 'Each post' })).toBeInTheDocument()
   })
 })

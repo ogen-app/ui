@@ -10,6 +10,11 @@ import {
   WorkspacePerformersView,
 } from '@/components/analytics/WorkspacePerformers'
 import {
+  MessagePerformersView,
+  PerformersShow,
+} from '@/components/analytics/MessagePerformers'
+import { useAnalyticsMessagePerformers } from '@/hooks/useMessageAnalytics'
+import {
   DEFAULT_OVERVIEW_WINDOW,
   OVERVIEW_WINDOWS,
   useAnalyticsOverview,
@@ -97,6 +102,11 @@ export function AnalyticsDashboard({
   // than a view of what is already loaded — the server ranks and sends two
   // clamped ends, so re-ranking is a refetch.
   const [by, setBy] = useState<PerformerSort>(DEFAULT_PERFORMER_BASIS)
+  // What a row on the board is, a post or a message (CON-641) — the address's,
+  // so a link to the board by message opens it so.
+  const byMessage = search.group === 'message'
+  const setByMessage = (next: boolean) =>
+    onSearchChange({ ...search, group: next ? 'message' : undefined })
   // The lessons card's own, and deliberately not passed the window: that read
   // is all-time and takes no date range at all.
   const [metric, setMetric] = useState<LearningsMetric>(
@@ -146,12 +156,25 @@ export function AnalyticsDashboard({
   )
 
   const overview = useAnalyticsOverview(period, slugs, campaignId)
-  const performers = useAnalyticsPerformers(period, by, slugs, campaignId)
+  const performers = useAnalyticsPerformers(
+    period,
+    by,
+    slugs,
+    campaignId,
+    !byMessage,
+  )
+  const messagePerformers = useAnalyticsMessagePerformers(
+    period,
+    slugs,
+    campaignId,
+    byMessage,
+  )
 
   // A tick lasts as long as its row is on the board. Another campaign, period,
   // platform or ranking brings other rows, and a tick on a post that isn't
   // among them couldn't be seen or taken off, yet would go with the next turn.
-  const board = performers.isError ? undefined : performers.view
+  // The board by message has no ticks, so it clears them.
+  const board = performers.isError || byMessage ? undefined : performers.view
   const onBoard = new Set(
     [...(board?.best ?? []), ...(board?.worst ?? [])].map((row) => row.id),
   )
@@ -203,6 +226,13 @@ export function AnalyticsDashboard({
   const namesOf = (shown: readonly string[]) =>
     shown.map((slug) => platforms.find((p) => p.id === slug)?.label ?? slug)
 
+  const show = (
+    <PerformersShow
+      value={byMessage ? 'message' : 'post'}
+      onChange={(next) => setByMessage(next === 'message')}
+    />
+  )
+
   /*
     What happened, then which posts did it, then what holds whatever the
     period. The order is the order the questions arrive in: the overview's
@@ -242,14 +272,23 @@ export function AnalyticsDashboard({
             )}
           </GridCell>
           <GridCell span="half">
-            <PerformerSelection.Provider value={performerSelection}>
-              <WorkspacePerformersView
-                result={performers}
-                by={by}
-                onChangeBasis={setBy}
-                narrowedTo={namesOf(performers.platforms)}
+            {byMessage ? (
+              <MessagePerformersView
+                result={messagePerformers}
+                show={show}
+                narrowedTo={namesOf(messagePerformers.platforms)}
               />
-            </PerformerSelection.Provider>
+            ) : (
+              <PerformerSelection.Provider value={performerSelection}>
+                <WorkspacePerformersView
+                  result={performers}
+                  by={by}
+                  onChangeBasis={setBy}
+                  narrowedTo={namesOf(performers.platforms)}
+                  show={show}
+                />
+              </PerformerSelection.Provider>
+            )}
           </GridCell>
           <GridCell span="half">
             <WorkspaceLearningsView
