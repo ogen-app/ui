@@ -702,6 +702,8 @@ export const analytics: UkrainianTranslation['analytics'] = {
     someWorse_other:
       '{{platform}} спрацювала гірше за звичне на {{formatted}} з {{total}}',
     summary: '{{lead}}; {{tail}}',
+    /** The summary as a sentence, so a note can follow it. */
+    line: '{{text}}.',
     notAdapted: 'Не адаптовано для {{platform}}',
     noPlatformFilter: 'Усі платформи, незалежно від вибору вище.',
     nothingTitle: 'За цей період нічого не опубліковано',

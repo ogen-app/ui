@@ -145,7 +145,7 @@ describe('the grid’s summary line', () => {
       { li: cell('above') },
     ])
     expect(gridSummary(t, g, name, 'en')).toBe(
-      'LinkedIn did better than usual on all 3 messages it carried; X did worse on its only one',
+      'LinkedIn did better than usual on all 3 messages it carried; X did worse on its only one.',
     )
   })
 
@@ -156,7 +156,7 @@ describe('the grid’s summary line', () => {
       { li: cell('typical') },
     ])
     expect(gridSummary(t, g, name, 'en')).toBe(
-      'LinkedIn did better than usual on 2 of its 3 messages',
+      'LinkedIn did better than usual on 2 of its 3 messages.',
     )
   })
 
