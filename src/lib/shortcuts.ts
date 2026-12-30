@@ -423,6 +423,24 @@ export const SHORTCUTS: readonly Shortcut[] = [
     label: 'action.adaptationStep',
     hidden: true,
   },
+  // The same on the post screen (CON-639), through the strip's posts. Hidden:
+  // the calendar's row above already says what n and p do.
+  {
+    id: 'adaptations.screenNext',
+    keys: [{ key: 'n' }],
+    scope: 'screen',
+    group: 'adaptations',
+    label: 'action.adaptationStep',
+    hidden: true,
+  },
+  {
+    id: 'adaptations.screenPrevious',
+    keys: [{ key: 'p' }],
+    scope: 'screen',
+    group: 'adaptations',
+    label: 'action.adaptationStep',
+    hidden: true,
+  },
   // The peek's own while it is open: ↑ ↓ move its cursor. Its Esc is the
   // dialog's own, as on every dialog, and it is ahead of the list's Esc,
   // which only clears once the peek is shut.
