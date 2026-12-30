@@ -1,4 +1,5 @@
 import { Link01Icon } from '@hugeicons/core-free-icons'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowSquareOutIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
@@ -30,10 +31,27 @@ import { PostAnalyticsSurface } from './PostPerformance'
  *   error the reader caused.
  */
 export function PostPerformanceSection({
-  result,
-  onAddPostLink,
-  noStats,
-}: {
+  across,
+  ...own
+}: OwnProps & {
+  /**
+   * The message's posts measured together (CON-641). It answers for the other
+   * posts, so it shows whatever this one's own state: between "The post" and
+   * "What happened" once this post is measured, above its note before then.
+   */
+  across?: ReactNode
+}) {
+  if (own.result.state === 'measured' && !own.noStats)
+    return <PostAnalyticsSurface view={own.result.view} across={across} />
+  return (
+    <>
+      {across}
+      <OwnNumbers {...own} />
+    </>
+  )
+}
+
+type OwnProps = {
   result: PostPerformanceResult
   /** Opens the dialog that links a manually-published post. */
   onAddPostLink: () => void
@@ -43,7 +61,10 @@ export function PostPerformanceSection({
    * them, rather than drawing tiles of zeros nobody measured.
    */
   noStats?: { openUrl?: string }
-}) {
+}
+
+/** This post's own answer, numbers or not. */
+function OwnNumbers({ result, onAddPostLink, noStats }: OwnProps) {
   const { t } = useTranslation()
 
   if (noStats && result.state !== 'unpublished' && result.state !== 'loading') {

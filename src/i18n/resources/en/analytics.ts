@@ -618,7 +618,6 @@ export const analytics = {
     },
     /** "LinkedIn · Text post" */
     kind: '{{platform}} · {{type}}',
-    original: 'Original',
     thisPost: 'This post',
     seenBy: {
       impressions_one: 'impression',
