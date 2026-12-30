@@ -26,6 +26,7 @@ import {
   QuestionIcon,
   EnvelopeSimpleIcon,
   WarningCircleIcon,
+  ShareNetworkIcon,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { useTranslation } from 'react-i18next'
@@ -45,6 +46,16 @@ import { useAssetsState } from '@/hooks/useContent'
 import type { AssetsState } from '@/services/api/content'
 import { useAssistantStore } from '@/stores/assistantStore'
 import { useViewContextStore } from '@/stores/viewContextStore'
+import { useQuery } from '@tanstack/react-query'
+import { useCampaign } from '@/hooks/useCampaigns'
+import { postKey } from '@/hooks/usePost'
+import { usePlatformCatalog } from '@/hooks/usePlatforms'
+import { connectedAccounts } from '@/lib/platformDictionary'
+import {
+  adaptationStarters,
+  type AdaptationStarter,
+} from '@/lib/adaptationStarters'
+import { getPost } from '@/services/api/posts'
 import { cn } from '@/lib/styles'
 import { StatusWord } from './blocks'
 import { ChipButton } from '@/components/ui/chip'
@@ -57,6 +68,9 @@ import { ChipButton } from '@/components/ui/chip'
 type Starter = { icon: Icon; key: StarterKey; count?: number }
 
 type StarterKey =
+  | 'adaptAll'
+  | 'everywhere'
+  | 'carryOver'
   | 'contentPlan'
   | 'addPosts'
   | 'improveBrief'
@@ -504,6 +518,63 @@ function starterWords(
   }
 }
 
+const ADAPTATION_ICONS: Record<AdaptationStarter, Icon> = {
+  adaptAll: ShareNetworkIcon,
+  everywhere: ChartBarIcon,
+  carryOver: ArrowsClockwiseIcon,
+}
+
+/**
+ * A post's thread leads with the asks about its message that apply
+ * (CON-642): adapt it to the platforms it isn't on, how it did everywhere,
+ * carry the original's edit over. Off the open post's editor copy and the
+ * campaign, both already loaded on the post screen — its own component, so
+ * no other thread reads them.
+ */
+function AdaptationChips({
+  postId,
+  campaignId,
+  disabled,
+  onPick,
+}: {
+  postId: string
+  campaignId: string
+  disabled: boolean
+  onPick: (text: string) => void
+}) {
+  const { t } = useTranslation()
+  const { data: post } = useQuery({
+    queryKey: postKey(postId),
+    queryFn: () => getPost(postId),
+    enabled: false,
+  })
+  const { data: campaign } = useCampaign(campaignId)
+  const catalog = usePlatformCatalog()
+  const keys = adaptationStarters({
+    post,
+    campaignPlatformIds: (campaign?.target_platforms ?? []).map((p) => p.id),
+    accountsOf: (platformId) => {
+      const view = catalog.view(platformId)
+      return view ? connectedAccounts(view).map((a) => a.id) : []
+    },
+  })
+  return keys.map((key) => {
+    const Icon = ADAPTATION_ICONS[key]
+    const text = t(`assistant.starter.${key}.text`)
+    return (
+      <ChipButton
+        key={key}
+        disabled={disabled}
+        onClick={() => onPick(text)}
+        title={text}
+      >
+        <Icon className="size-3.5 shrink-0 text-tertiary-foreground" />
+        {t(`assistant.starter.${key}.label`)}
+      </ChipButton>
+    )
+  })
+}
+
 const STARTERS: Record<ThreadSubject['kind'], Starter[]> = {
   campaign: CAMPAIGN_STARTERS,
   post: POST_STARTERS,
@@ -578,6 +649,15 @@ export function StarterChips({
         placement === 'body' && 'justify-center',
       )}
     >
+      {/* A post's own starters lead with its message's (CON-642). */}
+      {starters === POST_STARTERS && subject?.kind === 'post' && (
+        <AdaptationChips
+          postId={subject.postId}
+          campaignId={subject.campaignId}
+          disabled={disabled}
+          onPick={onPick}
+        />
+      )}
       {[
         ...leading,
         ...starters.map(({ icon, key, count }) => ({
