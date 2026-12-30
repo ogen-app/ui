@@ -360,6 +360,56 @@ under an earlier detach) and counts as done.
 `hooks/usePostsTableFold.ts`, `lib/bulkPostEdits.ts` (`planUnlink`,
 `unlinkRuns`), `hooks/useBulkPostActions.ts`.
 
+## The post screen moves between a message's posts, and adds to them {#post-screen-adaptations}
+
+**Decision.** A post that is an original or an adaptation opens with a
+strip of its message's posts under the bar (CON-639): one tab each, a
+**link** to that post's own route — not a tab switch — so the browser's Back
+and the "3 of 12" pager keep working, and `n` / `p` step through them.
+Overview's "On N platforms" lists them on every post, with the two ways to
+add one, Adapt and Link; a post in no message reads "On 1 platform", which is
+how those are found before there is a strip. Make this the original and
+Unlink are a section row's ⋮ and the bar's.
+
+**Adapt always starts from the original.** A single pick clones
+`piece.original_post_id` with `link: true` and `title: null` — the server
+keeps the original's title for a linked copy, so only Duplicate without
+linking still adds "(copy)" — and the several-platforms dialog is one
+synchronous `POST /api/posts/:original/adapt` (up to 8 accounts), which the
+server also resolves to the original whichever member it is given. Membership
+is per account, not per platform, so two LinkedIn accounts can each carry an
+adaptation: Adapt's rows and the dialog's are one per connected account
+(`lib/adaptTargets`), the message's own greyed. The spread line under "When"
+is a free dry run of the ticked targets, debounced. A partial run keeps the
+dialog with each row's reason and retries only the failures.
+
+**One refresh for a message change** (`lib/adaptationsCache`): the lists (and
+the calendar's peek under them), and the editor copy `['post', id]` of every
+member before and after the change — but the open post is re-read and only
+its message fields (`piece`, `behind_original`, `original_changed_at`,
+`adapted_from_version_id`) patched in, because a refetch of the editor's key
+would land over an edit not yet saved. A delete reads the deleted post's
+message from the cache first (`messageMatesOf`) so the posts left behind drop
+it from their strips.
+
+**Catching up is a one-off on the autosave.** Carry the change over flushes
+the editor, asks the server for a proposal (nothing saved) and lands it as
+an unsaved edit, like typing. The save that takes it must send
+`caught_up_to_version_id`, but `postToPayload` restates the whole post every
+save, so the field is never on it: `usePost.catchUpOnNextSave` holds the
+version for the next flush of that post only, and a 422
+`version_not_of_original` — the original moved on again — saves the words
+without it. Undo puts the words back and, if the carried text was already
+saved, sends the earlier `adapted_from_version_id` so the post is behind
+again. The notice keeps its own phase so Undo outlives the save that marked
+the post in step.
+
+**Where.** `components/posts/editor/AdaptationStrip`, `AdaptedFrom`,
+`components/posts/adaptations/` (section, menu, dialogs, notice,
+`useMessageActions`), `hooks/useAdaptations`, `lib/adaptationsCache`,
+`lib/adaptTargets`, `lib/adaptDialog`, `usePost.catchUpOnNextSave`;
+`components/ui/line-diff` (moved from the assistant to be shared).
+
 ## Personal preferences namespace themselves into the tenant settings table {#user-scoped-settings}
 
 **Decision.** Calendar preferences (first day of week, hidden days, which rows
