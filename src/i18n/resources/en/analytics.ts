@@ -33,7 +33,7 @@ export const analytics = {
     interactions: {
       label: 'Interactions',
       periodLabel: 'Cumulative interactions',
-      hint: 'Likes, comments, shares and saves together',
+      hint: 'Likes, comments and shares together',
     },
     engagement_rate: {
       label: 'Engagement rate',
@@ -202,6 +202,14 @@ export const analytics = {
   },
 
   performers: {
+    /** The board ranked by message (CON-641): an original and its adaptations as one row. */
+    show: 'Show',
+    eachPost: 'Each post',
+    eachMessage: 'Each message',
+    messageLine_one: '{{formatted}} platform · best on {{platform}}',
+    messageLine_other: '{{formatted}} platforms · best on {{platform}}',
+    messageNote:
+      'A message ranks on its posts added up. Its date is the original’s.',
     title: 'Performers and outliers',
     by: 'By',
     publishedColumn: 'Published',
@@ -567,6 +575,106 @@ export const analytics = {
       "{{count}} posts have gone out, and the platforms haven't reported on them yet. This usually takes a few hours.",
   },
 
+  /**
+   * An original and its adaptations measured together (CON-641). No noun for
+   * the set on screen — "original", "adaptations", "N platforms", "Across
+   * platforms", "Each message". Reach, impressions, views and followers are
+   * never added up; the summed count is always "Interactions".
+   */
+  across: {
+    title: 'Across platforms',
+    qualifier_one: '{{formatted}} post · since it was published',
+    qualifier_other: '{{formatted}} posts · since each was published',
+    /** The lead: the post that did best against its platform's usual. */
+    bestTwice:
+      'This message did best on {{platform}}: {{rate}} engagement, about twice what {{platform}} posts usually get.',
+    bestTimes:
+      'This message did best on {{platform}}: {{rate}} engagement, {{times}}× what {{platform}} posts usually get.',
+    bestTypical:
+      'This message did best on {{platform}}: {{rate}} engagement, about what {{platform}} posts usually get.',
+    bestBelow:
+      'This message did best on {{platform}}: {{rate}} engagement, still below what {{platform}} posts usually get.',
+    bestPlain: 'This message did best on {{platform}}: {{rate}} engagement.',
+    bestNoRate_one:
+      'This message did best on {{platform}}: {{formatted}} interaction.',
+    bestNoRate_other:
+      'This message did best on {{platform}}: {{formatted}} interactions.',
+    /** A second account on a platform, named with it. */
+    platformAccount: '{{platform}} ({{account}})',
+    addedUp_one: '{{formatted}} post added up',
+    addedUp_other: 'All {{formatted}} posts added up',
+    interactionsHint: 'reactions, comments and shares',
+    reactions: 'Reactions',
+    comments: 'Comments',
+    shares: 'Shares',
+    linkClicks: 'Link clicks',
+    sideBySide: 'Side by side, not added up',
+    col: {
+      post: 'Post',
+      seenBy: 'Seen by',
+      interactions: 'Interactions',
+      rate: 'Engagement rate',
+      against: 'Against its usual',
+    },
+    /** "LinkedIn · Text post" */
+    kind: '{{platform}} · {{type}}',
+    original: 'Original',
+    thisPost: 'This post',
+    seenBy: {
+      impressions_one: 'impression',
+      impressions_other: 'impressions',
+      reach_one: 'reach',
+      reach_other: 'reach',
+      views_one: 'view',
+      views_other: 'views',
+    },
+    noRate: 'No reach figure from {{platform}}',
+    waiting: 'Waiting for {{platform}}’s numbers',
+    notTracked: '{{platform}} shares no numbers for this post',
+    tooFew: 'Too few {{platform}} posts to compare with yet',
+    noReach: '{{platform}} reports no reach for this post',
+    /** Spoken after the sign, which colour alone must never carry. */
+    usual: {
+      above: 'above usual',
+      below: 'below usual',
+      typical: 'about usual',
+    },
+    footnote:
+      'Each platform counts who saw a post its own way (impressions, reach, views), so “Seen by” is compared, never added up. Engagement rate is interactions as a share of the reach each platform reports.',
+    notOutYet_one: '{{formatted}} more isn’t out yet.',
+    notOutYet_other: '{{formatted}} more aren’t out yet.',
+    allWaiting:
+      'The other platforms haven’t reported yet. This usually takes a few hours.',
+    failedTitle: 'Couldn’t load the other platforms’ numbers',
+    failedBody: 'Nothing about the posts changed. Try again in a moment.',
+  },
+  /** A campaign's messages against its platforms (CON-641). */
+  grid: {
+    title: 'Where each message worked',
+    subtitle: 'Engagement rate against each platform’s usual.',
+    message: 'Message',
+    allBetter_one: '{{platform}} did better than usual on its only one',
+    allBetter_other:
+      '{{platform}} did better than usual on all {{formatted}} messages it carried',
+    someBetter_one:
+      '{{platform}} did better than usual on {{formatted}} of its {{total}} messages',
+    someBetter_other:
+      '{{platform}} did better than usual on {{formatted}} of its {{total}} messages',
+    allWorse_one: '{{platform}} did worse on its only one',
+    allWorse_other:
+      '{{platform}} did worse than usual on all {{formatted}} messages it carried',
+    someWorse_one:
+      '{{platform}} did worse than usual on {{formatted}} of its {{total}} messages',
+    someWorse_other:
+      '{{platform}} did worse than usual on {{formatted}} of its {{total}} messages',
+    /** The lead and the tail, one line. */
+    summary: '{{lead}}; {{tail}}',
+    notAdapted: 'Not adapted for {{platform}}',
+    noPlatformFilter: 'All platforms, whatever is chosen above.',
+    nothingTitle: 'Nothing published in this period',
+    nothingBody:
+      'Once posts in this campaign go out, each message shows here against each platform’s usual.',
+  },
   /** A post's own numbers, on the post screen. */
   post: {
     identityTitle: 'The post',
