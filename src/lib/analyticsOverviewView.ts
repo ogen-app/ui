@@ -9,6 +9,7 @@ import {
   type Period,
   type Point,
 } from '@/components/analytics/types'
+import { windowPeriod } from '@/components/analytics/format'
 import { checkedAt } from '@/lib/analyticsFreshness'
 import type {
   AnalyticsInsight,
@@ -266,15 +267,16 @@ function readCoverage(
   }
 }
 
-/** The window as the card's own heading reads it — `over last 28 days`. */
-export function readPeriod(t: TFunction, overview: AnalyticsOverview): Period {
-  const { from, to, days } = overview.window
-  return {
-    label: t('analytics.units.lastDays', { count: days }),
-    from,
-    to,
-    days,
-  }
+/**
+ * The window as the card's own heading reads it — `over last 28 days`, or
+ * its dates when it was asked for by date.
+ */
+export function readPeriod(
+  t: TFunction,
+  overview: AnalyticsOverview,
+  dated = false,
+): Period {
+  return windowPeriod(t, overview.window, dated)
 }
 
 /**
@@ -290,12 +292,14 @@ export function readPeriod(t: TFunction, overview: AnalyticsOverview): Period {
 export function buildNowView(
   t: TFunction,
   overview: AnalyticsOverview,
+  /** The window was asked for by date, so it is named by its dates. */
+  dated = false,
 ): NowView {
   const values: Partial<Record<OverviewMetric, number>> = {}
   for (const card of overview.cards) values[card.metric] = card.value
 
   return {
-    period: readPeriod(t, overview),
+    period: readPeriod(t, overview, dated),
     // The day the previous stretch ended, which is the day this one began. The
     // card's legend reads "the stretch to 15 Jul" off it.
     comparedToDate: overview.window.from,

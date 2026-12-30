@@ -146,9 +146,12 @@ export function useAnalyticsOverview(
   // `t` alone, and it is enough: react-i18next rebuilds `t` when the language
   // changes (its snapshot is cached on `lng`), so a switch invalidates this
   // memo and every phrase built below is rebuilt in the new language.
+  // Asked for by date when the answer came with no preset: its heading then
+  // names the dates, not "last N days".
+  const dated = !!query.data && !query.data.preset
   const view = useMemo(
-    () => (overview ? buildNowView(t, overview) : undefined),
-    [overview, t],
+    () => (overview ? buildNowView(t, overview, dated) : undefined),
+    [overview, t, dated],
   )
 
   return {

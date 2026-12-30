@@ -116,7 +116,7 @@ export function MessagePerformersView({
   return (
     <Card
       title={t('analytics.performers.title')}
-      qualifier={windowPhrase(t, data.window)}
+      qualifier={windowPhrase(t, data.window, result.dated)}
     >
       {show}
       {split ? (

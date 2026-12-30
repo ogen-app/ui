@@ -80,6 +80,8 @@ export function useAnalyticsPerformers(
     // The set travels with the answer, so the card can name what it counted.
     queryFn: async () => ({
       platforms: scope,
+      // Travels with the answer, so the heading names what this one covered.
+      dated: !!(period.from && period.to),
       envelope: await fetchPerformers({
         ...period,
         by,
@@ -100,13 +102,14 @@ export function useAnalyticsPerformers(
   const envelope = query.data?.envelope
   const withheld = envelope ? envelopeUnavailable(envelope) : false
   const board = envelope && !withheld ? envelope.data : null
+  const dated = query.data?.dated ?? false
 
   // `t` alone, and it is enough: react-i18next rebuilds `t` when the language
   // changes (its snapshot is cached on `lng`), so a switch invalidates this
   // memo and every phrase built below is rebuilt in the new language.
   const view = useMemo(
-    () => (board ? buildPerformersView(t, board) : undefined),
-    [board, t],
+    () => (board ? buildPerformersView(t, board, dated) : undefined),
+    [board, t, dated],
   )
 
   return {
