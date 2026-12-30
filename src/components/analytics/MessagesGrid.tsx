@@ -57,7 +57,7 @@ export function MessagesGridView({
   const summary = gridSummary(t, data, nameOf, i18n.language)
 
   return (
-    <Card title={title} qualifier={windowPhrase(t, data.window)}>
+    <Card title={title} qualifier={windowPhrase(t, data.window, result.dated)}>
       <p className="text-xs text-secondary-foreground">
         {t('analytics.grid.subtitle')}
       </p>

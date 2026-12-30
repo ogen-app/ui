@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { formatDate, formatNumber } from '@/lib/intl'
+import { formatDate, formatDateRange, formatNumber } from '@/lib/intl'
 import {
   MEASURES,
   type MeasureId,
@@ -80,15 +80,44 @@ export function periodPhrase(t: TFunction, period: Period): string {
     : period.label
 }
 
+/**
+ * The window an answer covers, as a card names it: `last 28 days` for a span
+ * the picker counts back from today, the dates themselves for one the address
+ * asked for by date (`dated`) — March is not "the last 31 days" in December.
+ * The server's dates either way, UTC, as it cut them.
+ */
+export function windowPeriod(
+  t: TFunction,
+  window: { from: string; to: string; days: number },
+  dated = false,
+): Period {
+  const day = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number)
+    return new Date(Date.UTC(y, m - 1, d))
+  }
+  const { from, to, days } = window
+  return {
+    from,
+    to,
+    days,
+    label: dated
+      ? formatDateRange(day(from), day(to), {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          timeZone: 'UTC',
+        })
+      : t('analytics.units.lastDays', { count: days }),
+  }
+}
+
 /** `periodPhrase` for a window as the server resolved it. */
 export function windowPhrase(
   t: TFunction,
   window: { from: string; to: string; days: number },
+  dated = false,
 ): string {
-  return periodPhrase(t, {
-    ...window,
-    label: t('analytics.units.lastDays', { count: window.days }),
-  })
+  return periodPhrase(t, windowPeriod(t, window, dated))
 }
 
 /** `19h` · `3d 10h`. Hours stop being readable somewhere around two days. */
