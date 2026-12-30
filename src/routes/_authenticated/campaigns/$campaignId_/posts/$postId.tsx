@@ -95,6 +95,7 @@ import {
   type DuplicateRow,
 } from '@/components/posts/adaptations/AdaptMenu'
 import { MessageMenuItems } from '@/components/posts/adaptations/MessageMenuItems'
+import { BehindOriginalNotice } from '@/components/posts/adaptations/BehindOriginalNotice'
 import { useMessageActions } from '@/components/posts/adaptations/useMessageActions'
 import { useAutoPublishAllowlist } from '@/hooks/useAutoPublishAllowlist'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
@@ -185,6 +186,7 @@ function PostPage() {
     saveNow,
     draftRef,
     serverWrite,
+    catchUpOnNextSave,
     loading,
     error,
   } = usePost(postId)
@@ -226,6 +228,7 @@ function PostPage() {
       saveNow={saveNow}
       draftRef={draftRef}
       serverWrite={serverWrite}
+      catchUpOnNextSave={catchUpOnNextSave}
       campaignId={campaignId}
     />
   )
@@ -266,6 +269,8 @@ type PostEditorSurfaceProps = {
   draftRef: DraftRef
   /** A server write around the autosave — see `usePost`'s `serverWrite`. */
   serverWrite: ServerWrite
+  /** A carry-over's catch-up on the next save — see `usePost`. */
+  catchUpOnNextSave: (versionId: string | null) => void
   campaignId: string
 }
 
@@ -306,6 +311,7 @@ function PostEditorSurface({
   saveNow,
   draftRef,
   serverWrite,
+  catchUpOnNextSave,
   campaignId,
 }: PostEditorSurfaceProps) {
   // Only the thread-sequence copy reads this today — the rest of this screen
@@ -1696,6 +1702,14 @@ function PostEditorSurface({
                   )}
                 </div>
               )}
+              {/* An adaptation behind its original (CON-639). */}
+              <BehindOriginalNotice
+                post={doc}
+                campaignId={campaignId}
+                changeDoc={changeDoc}
+                saveNow={saveNow}
+                catchUpOnNextSave={catchUpOnNextSave}
+              />
               {/* The writing surface: no header — the title is the post's own —
                   but the cards' border and padding, so its edges line up
                   with the Media and First comment cards under it. */}
