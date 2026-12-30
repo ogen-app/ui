@@ -112,6 +112,11 @@ type Props = {
    */
   language?: string
   campaignLanguage?: string
+  /**
+   * The post's message in the ⋮ menu (CON-639), after the status moves:
+   * adapt, make the original, unlink.
+   */
+  messageItems?: ReactNode
 }
 
 /**
@@ -146,6 +151,7 @@ export function PostBar({
   telegram,
   language,
   campaignLanguage,
+  messageItems,
 }: Props) {
   const { t } = useTranslation()
   // Primary last — `usePostStatusActions` orders `buttons` so the most
@@ -217,6 +223,12 @@ export function PostBar({
                   </DropdownMenuItem>
                 ))}
                 {others.length > 0 && <DropdownMenuSeparator />}
+                {messageItems && (
+                  <>
+                    {messageItems}
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 <DropdownMenuItem onSelect={onDownloadMarkdown}>
                   <DownloadSimpleIcon />
                   <span>{t('posts.editor.downloadMarkdown')}</span>
