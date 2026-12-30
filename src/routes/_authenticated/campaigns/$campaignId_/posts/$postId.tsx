@@ -1978,6 +1978,7 @@ function PostEditorSurface({
                   campaignId={campaignId}
                   actions={message}
                   onAdapt={message.adaptMany}
+                  onLink={message.linkPosts}
                 />
               }
               pinsForLink={
