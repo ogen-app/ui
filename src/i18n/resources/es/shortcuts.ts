@@ -61,5 +61,6 @@ export const shortcuts: Translation['shortcuts'] = {
     peek: 'Ver el original y sus adaptaciones',
     adaptationStep: 'Publicación siguiente o anterior del mismo mensaje',
     foldRow: 'Mostrar u ocultar las adaptaciones de una fila',
+    adapt: 'Adaptar a otras plataformas',
   },
 }
