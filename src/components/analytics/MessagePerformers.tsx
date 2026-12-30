@@ -66,7 +66,14 @@ export function MessagePerformersView({
   const { t } = useTranslation()
   const { data, isPending, isError, isUnavailable, isEmpty } = result
 
-  if (isPending) return <Skeleton className="h-80 w-full" />
+  // The switch stays while the first answer loads, so a reader can go back.
+  if (isPending)
+    return (
+      <Card title={t('analytics.performers.title')}>
+        {show}
+        <Skeleton className="h-64 w-full" />
+      </Card>
+    )
 
   const withdrawn = isUnavailable ? (
     <NotYet title={t('analytics.performers.unavailableTitle')}>
@@ -245,9 +252,7 @@ function MessageRow({
         >
           {row.title}
         </Link>
-        <span className="truncate text-xs text-tertiary-foreground">
-          {line}
-        </span>
+        <span className="truncate text-xs text-foreground">{line}</span>
       </div>
 
       <div className="flex w-24 shrink-0 flex-col items-end gap-1.5 @lg:w-36">
