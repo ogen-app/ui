@@ -18,7 +18,6 @@ const bar = (language?: string, campaignLanguage?: string) => (
     saving={false}
     buttons={[]}
     back={null}
-    duplicate={null}
     publishStatus={null}
     pending={false}
     onBlocked={() => {}}
