@@ -150,6 +150,7 @@ export const assistant: Translation['assistant'] = {
     generated_one: '{{formatted}} generada',
     generated_other: '{{formatted}} generadas',
     failed: 'no se completó',
+    of: '{{done}} de {{total}}',
   },
 
   progress: {
@@ -542,6 +543,26 @@ export const assistant: Translation['assistant'] = {
       running: 'Clonando la publicación',
       done: 'Clonada la publicación',
     },
+    adaptPost: {
+      running: 'Escribiendo las adaptaciones',
+      done: 'Escritas las adaptaciones',
+    },
+    createAdaptations: {
+      running: 'Creando los borradores',
+      done: 'Creados los borradores',
+    },
+    getPieceStats: {
+      running: 'Leyendo las cifras de cada plataforma',
+      done: 'Leídas las cifras de cada plataforma',
+    },
+    carryOverEdits: {
+      running: 'Reescribiendo las líneas cambiadas',
+      done: 'Reescritas las líneas cambiadas',
+    },
+    applyCarryOver: {
+      running: 'Guardando los cambios',
+      done: 'Guardados los cambios',
+    },
     restoreVersion: {
       running: 'Restaurando una versión',
       done: 'Restaurada una versión',
@@ -589,6 +610,18 @@ export const assistant: Translation['assistant'] = {
   },
 
   starter: {
+    adaptAll: {
+      label: 'Adaptar a mis otras plataformas',
+      text: 'Adapta esto a todas mis otras plataformas conectadas',
+    },
+    everywhere: {
+      label: '¿Cómo fue en todas?',
+      text: '¿Cómo le fue a esta publicación en todas las plataformas?',
+    },
+    carryOver: {
+      label: 'Trasladar mi cambio',
+      text: 'Actualiza las adaptaciones con mi último cambio',
+    },
     contentPlan: {
       label: 'Generar un plan de contenido',
       text: 'Genera un plan de contenido para esta campaña.',
@@ -2244,6 +2277,113 @@ export const assistant: Translation['assistant'] = {
       targetPersona: 'Persona objetivo',
       keyMessages: 'Mensajes clave',
       toneGuidelines: 'Tono',
+    },
+  },
+  adaptations: {
+    chip_one: '{{title}} · {{formatted}} publicación',
+    chip_other: '{{title}} · {{formatted}} publicaciones',
+    platformAccount: '{{platform}} ({{account}})',
+    adapt: {
+      meta_one: '{{formatted}} borrador',
+      meta_other: '{{formatted}} borradores',
+      create_one: 'Crear {{formatted}} borrador',
+      create_other: 'Crear {{formatted}} borradores',
+      change: 'Cambiar plataformas',
+      changePrefill: 'Adapta esto a {{platforms}}',
+      row: '{{platform}} · {{type}}',
+      rowParts: '{{platform}} · {{type}} · {{parts}}',
+      thread_one: '{{formatted}} publicación',
+      thread_other: '{{formatted}} publicaciones',
+      slides_one: '{{formatted}} diapositiva',
+      slides_other: '{{formatted}} diapositivas',
+      unscheduled: 'Sin programar',
+      skipped: 'Omitidas: {{list}}. Pide cualquiera por su nombre.',
+      skippedItem: '{{target}} ({{why}})',
+      note: {
+        needs_image: 'Necesita una imagen antes de publicarse',
+        needs_video: 'Necesita un vídeo antes de publicarse',
+        board_required: 'Elige un tablero antes de programarla',
+        caption_limit: 'Ajustada al límite de pie de foto de Telegram',
+      },
+      made_one: 'Se creó {{formatted}} borrador',
+      made_other: 'Se crearon {{formatted}} borradores',
+      calendar: 'Verlos en el calendario',
+    },
+    why: {
+      account_already_in_piece: 'ya adaptada',
+      reconnect: 'hay que volver a conectarla',
+      platform_unavailable: 'no disponible',
+      writer_failed: 'no se pudo escribir',
+      thread_too_long: 'demasiado larga para un hilo',
+      usage_limit_exceeded: 'se alcanzó el límite de gasto en IA',
+      timeout: 'tardó demasiado',
+      source_changed: 'el original cambió mientras tanto',
+      published: 'publicada',
+      scheduled: 'programada para publicarse sola',
+      not_behind: 'ya coincide',
+      removed: 'ya no es una adaptación de esta publicación',
+      edited: 'editada después de la propuesta',
+      internal: 'algo salió mal',
+    },
+    stats: {
+      word: 'En todas las plataformas',
+      title_one: '{{formatted}} publicación',
+      title_other: '{{formatted}} publicaciones',
+      platform: 'Plataforma',
+      rate: 'Tasa de interacción',
+      vsUsual: 'frente a lo habitual',
+      reach: 'No hay una cifra única de alcance: {{list}}.',
+      counts_one: '{{platforms}} cuenta {{metric}}',
+      counts_other: '{{platforms}} cuentan {{metric}}',
+      metric: {
+        impressions: 'impresiones',
+        reach: 'alcance',
+        views: 'visualizaciones',
+      },
+      open: 'Abrir la comparación',
+      waiting: 'Esperando cifras',
+      usual: {
+        above: 'por encima de lo habitual',
+        typical: 'en lo habitual',
+        below: 'por debajo de lo habitual',
+      },
+    },
+    carry: {
+      meta_one: '{{formatted}} publicación',
+      meta_other: '{{formatted}} publicaciones',
+      wherePost: '{{platform}} · publicación {{n}} de {{total}}',
+      wherePosts: '{{platform}} · {{count}} de {{total}} publicaciones',
+      footnote:
+        'Solo se reescriben las líneas cambiadas. El resto del texto de cada publicación se queda igual.',
+      apply_one: 'Aplicar a {{formatted}} publicación',
+      apply_other: 'Aplicar a {{formatted}} publicaciones',
+      review: 'Revisar una a una',
+      kept: {
+        published_one: 'Sin cambios: {{list}} ya está publicada.',
+        published_other: 'Sin cambios: {{list}} ya están publicadas.',
+        scheduled_one:
+          'Sin cambios: {{list}} está programada; desprográmala primero.',
+        scheduled_other:
+          'Sin cambios: {{list}} están programadas; desprográmalas primero.',
+        not_behind_one: 'Sin cambios: {{list}} ya coincide.',
+        not_behind_other: 'Sin cambios: {{list}} ya coinciden.',
+        removed_one:
+          'Sin cambios: {{list}} ya no es una adaptación de esta publicación.',
+        removed_other:
+          'Sin cambios: {{list}} ya no son adaptaciones de esta publicación.',
+        edited_one: 'Sin cambios: {{list}} se editó después de la propuesta.',
+        edited_other:
+          'Sin cambios: {{list}} se editaron después de la propuesta.',
+        failed_one: 'No se pudo reescribir {{list}}.',
+        failed_other: 'No se pudieron reescribir {{list}}.',
+      },
+      updated_one: 'Se actualizó {{formatted}} publicación',
+      updated_other: 'Se actualizaron {{formatted}} publicaciones',
+      versionSaved: 'Versión {{number}} guardada',
+    },
+    limit: {
+      writing:
+        'Tu espacio de trabajo ha llegado a su límite de gasto en IA, así que el asistente no puede escribir estas publicaciones.',
     },
   },
 }

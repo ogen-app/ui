@@ -3,6 +3,15 @@ import { apiJson } from './http'
 import { errorMessage } from './errors'
 import { parseGrounding } from './grounding'
 import { isRecord } from './json'
+import {
+  adaptationsNotMade,
+  adaptationsResults,
+  adaptedPost,
+  cardAdaptation,
+  cardCarry,
+  cardSkip,
+  streamedAdaptation,
+} from './assistantAdaptations'
 import { parseAssetsState } from './content'
 import { analyticsResults, trailSteps } from './assistantAnalytics'
 import { workspaceResults } from './assistantWorkspace'
@@ -29,6 +38,7 @@ import type {
   AssetsAsk,
   AssetsBankState,
   AssetsResults,
+  AdaptationsResults,
   AnalyticsResults,
   WorkspaceResults,
   IdeasResults,
@@ -172,6 +182,8 @@ export type AssistantTurnResult = {
   versionNote?: string
   /** A clone the post pack created (CON-59). */
   clonePostId?: string
+  /** A post and its adaptations: drafts made, stats, a carry-over (CON-642). */
+  adaptations?: AdaptationsResults
   /** What the turn changed, for the client to refresh. */
   touched: Touched[]
   /** The turn ran but could not be stored, so it won't survive a reload. */
@@ -273,6 +285,12 @@ export type AssistantStreamEvent =
     }
   /** Namespaced sub-flow progress, annotating the running tool step. */
   | { type: 'progress'; step: string }
+  /**
+   * How far the running step is through what it set out to do (CON-642):
+   * the adaptations written while an adapt offer is drafted, then the drafts
+   * created once it is confirmed.
+   */
+  | { type: 'step_count'; done: number; total: number }
 
 /** The scope segment the history route takes. */
 export function threadScope(subject: ThreadSubject): string {
@@ -473,6 +491,7 @@ function turnResult(parsed: Record<string, unknown>): AssistantTurnResult {
     const clone = record(post.cloneResult)
     result.clonePostId = optStr(clone?.newPostId)
     result.postLines = lineRuns(post.lines)
+    result.adaptations = adaptationsResults(post)
   }
 
   result.touched = touched(parsed.touched)
@@ -514,8 +533,12 @@ function turnResult(parsed: Record<string, unknown>): AssistantTurnResult {
 export function offerOutcome(raw: unknown): OfferOutcome | undefined {
   const r = record(raw)
   if (!r) return undefined
-  const notMade = Array.isArray(r.notMade)
-    ? r.notMade
+  const out = record(r.result)
+  // Beside the result, or inside it, where a pack's result embeds it
+  // (`assistantkit.Partial`), as the counts below are read.
+  const notMadeRaw = Array.isArray(r.notMade) ? r.notMade : out?.notMade
+  const listed = Array.isArray(notMadeRaw)
+    ? notMadeRaw
         .filter(isRecord)
         .map((n) => ({
           id: str(n.id),
@@ -525,7 +548,7 @@ export function offerOutcome(raw: unknown): OfferOutcome | undefined {
         }))
         .filter((n) => n.id || n.title)
     : []
-  const out = record(r.result)
+  const notMade = adaptationsNotMade(out, listed) ?? listed
   const tagged =
     r.status === 'ok' && typeof out?.tagged === 'number'
       ? {
@@ -596,7 +619,7 @@ export function offerOutcome(raw: unknown): OfferOutcome | undefined {
     made,
     total,
     notMade,
-    retryProposalId: optStr(r.retryProposalId),
+    retryProposalId: optStr(r.retryProposalId) ?? optStr(out?.retryProposalId),
     tagged,
     replaced,
     later,
@@ -1209,6 +1232,8 @@ function proposalDetails(raw: Record<string, unknown> | null) {
   const widen = record(raw.widen)
   const details: ProposalDetails = {
     verb: optStr(raw.verb),
+    action: optStr(raw.action),
+    count: typeof raw.count === 'number' ? raw.count : undefined,
     meta: optStr(raw.meta),
     rows: (Array.isArray(raw.rows) ? raw.rows : [])
       .filter(isRecord)
@@ -1218,6 +1243,9 @@ function proposalDetails(raw: Record<string, unknown> | null) {
         note: optStr(r.note),
         start: optStr(r.start),
         end: optStr(r.end),
+        adaptation: cardAdaptation(r.adaptation),
+        carry: cardCarry(r.carry),
+        skip: cardSkip(r.skip),
       }))
       .filter((r) => r.kind && (r.value || r.start || r.end)),
     sources: (Array.isArray(raw.sources) ? raw.sources : [])
@@ -1868,6 +1896,34 @@ async function streamTurn(
           onEvent({ type: 'clone_complete', newPostId: parsed.newPostId })
         }
         return
+      // A post and its adaptations (CON-636/642). The `_complete` events
+      // repeat what `complete` carries, so they are left to it.
+      case 'adapt_plan_started':
+      case 'adapt_started':
+        if (num(parsed.total) > 0)
+          onEvent({ type: 'step_count', done: 0, total: num(parsed.total) })
+        return
+      case 'adapt_draft_written':
+        if (num(parsed.total) > 0)
+          onEvent({
+            type: 'step_count',
+            done: num(parsed.done),
+            total: num(parsed.total),
+          })
+        return
+      // A draft the confirmed offer created: on the open calendar at once.
+      case 'adapt_draft_created': {
+        const created = isRecord(parsed.post) ? adaptedPost(parsed.post) : null
+        if (created)
+          onEvent({ type: 'post_generated', post: streamedAdaptation(created) })
+        if (num(parsed.total) > 0)
+          onEvent({
+            type: 'step_count',
+            done: num(parsed.done),
+            total: num(parsed.total),
+          })
+        return
+      }
       case 'error':
         onEvent({
           type: 'error',
