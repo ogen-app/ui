@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { Post } from '@/types/posts'
 import { BehindOriginalNotice } from './BehindOriginalNotice'
@@ -78,18 +79,21 @@ function show(post: Post) {
   const saveNow = vi.fn(async () => true)
   const onBusy = vi.fn()
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  // Under StrictMode, as the app mounts: effects run twice on mount.
   const ui = (p: Post) => (
-    <QueryClientProvider client={qc}>
-      <BehindOriginalNotice
-        post={p}
-        campaignId="c1"
-        changeDoc={changeDoc}
-        saveNow={saveNow}
-        catchUpOnNextSave={catchUp}
-        catchUpQueued={() => queued.current}
-        onBusy={onBusy}
-      />
-    </QueryClientProvider>
+    <StrictMode>
+      <QueryClientProvider client={qc}>
+        <BehindOriginalNotice
+          post={p}
+          campaignId="c1"
+          changeDoc={changeDoc}
+          saveNow={saveNow}
+          catchUpOnNextSave={catchUp}
+          catchUpQueued={() => queued.current}
+          onBusy={onBusy}
+        />
+      </QueryClientProvider>
+    </StrictMode>
   )
   const view = render(ui(post))
   return {
