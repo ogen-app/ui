@@ -34,11 +34,19 @@ type CalendarPeekState = {
    * ladder, so the two count the same lines.
    */
   heldFold: string | null
+  /**
+   * The original "Adapt to other platforms" is open on (CON-639) — from `a`
+   * on a post or the peek's row — and its campaign, which the workspace
+   * calendar has no other way to name.
+   */
+  adapting: { originalPostId: string; campaignId: string } | null
   open: (pieceId: string, fromPostId: string, fromRow: boolean) => void
   close: () => void
   hover: (postId: string | null) => void
   setDragging: (dragging: boolean) => void
   holdFold: (postId: string | null) => void
+  adapt: (target: { originalPostId: string; campaignId: string }) => void
+  stopAdapting: () => void
 }
 
 export const useCalendarPeekStore = create<CalendarPeekState>((set) => ({
@@ -49,6 +57,7 @@ export const useCalendarPeekStore = create<CalendarPeekState>((set) => ({
   dragging: false,
   opener: null,
   heldFold: null,
+  adapting: null,
   open: (pieceId, fromPostId, fromRow) =>
     set({
       pieceId,
@@ -71,6 +80,8 @@ export const useCalendarPeekStore = create<CalendarPeekState>((set) => ({
   hover: (hoveredPostId) => set({ hoveredPostId }),
   setDragging: (dragging) => set({ dragging }),
   holdFold: (heldFold) => set({ heldFold }),
+  adapt: (adapting) => set({ adapting }),
+  stopAdapting: () => set({ adapting: null }),
 }))
 
 /** Whether the peek's cursor is on `postId`, for the week to grey it. */

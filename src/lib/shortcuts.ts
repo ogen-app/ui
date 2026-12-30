@@ -71,7 +71,8 @@ export type ShortcutLabel =
       | 'ends'
       | 'peek'
       | 'adaptationStep'
-      | 'foldRow'}`
+      | 'foldRow'
+      | 'adapt'}`
 
 export type Shortcut = KeyRule & {
   id: string
@@ -421,6 +422,24 @@ export const SHORTCUTS: readonly Shortcut[] = [
     scope: 'list',
     group: 'adaptations',
     label: 'action.adaptationStep',
+    hidden: true,
+  },
+  // "Adapt to other platforms" for the message of the post under the cursor,
+  // and in the peek (CON-639).
+  {
+    id: 'adaptations.adapt',
+    keys: [{ key: 'a' }],
+    scope: 'list',
+    group: 'adaptations',
+    label: 'action.adapt',
+  },
+  {
+    id: 'peek.adapt',
+    keys: [{ key: 'a' }],
+    scope: 'dialog',
+    group: 'adaptations',
+    label: 'action.adapt',
+    dialog: true,
     hidden: true,
   },
   // The same on the post screen (CON-639), through the strip's posts. Hidden:

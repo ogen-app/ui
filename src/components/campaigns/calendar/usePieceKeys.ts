@@ -22,12 +22,15 @@ export const CALENDAR_GRID = {
  * - **`n` / `p`** go to the next and previous post of the same message drawn
  *   on screen, in member order, and stop at the ends. A post folded out of
  *   sight ("N more on this day") is not on screen, so it is passed over.
+ * - **`a`** opens "Adapt to other platforms" for its message's original, or
+ *   for the post itself when it is in none (CON-639).
  */
 export function usePieceKeys(
   posts: readonly Post[],
   grid: RefObject<HTMLElement | null>,
 ): NonNullable<ListKeysOptions['rowActions']> {
   const open = useCalendarPeekStore((s) => s.open)
+  const adapt = useCalendarPeekStore((s) => s.adapt)
   return useMemo(() => {
     const byId = new Map(posts.map((p) => [p.id, p]))
     const step = (row: HTMLElement, by: 1 | -1): HTMLElement | false => {
@@ -51,6 +54,14 @@ export function usePieceKeys(
       },
       'adaptations.next': (row) => step(row, 1),
       'adaptations.previous': (row) => step(row, -1),
+      'adaptations.adapt': (row) => {
+        const post = byId.get(row.dataset.postRow ?? '')
+        if (!post) return false
+        adapt({
+          originalPostId: post.piece?.original_post_id ?? post.id,
+          campaignId: post.campaign_id,
+        })
+      },
     }
-  }, [posts, grid, open])
+  }, [posts, grid, open, adapt])
 }
