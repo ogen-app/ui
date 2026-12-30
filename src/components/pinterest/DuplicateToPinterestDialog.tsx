@@ -40,6 +40,8 @@ export function DuplicateToPinterestDialog({
   running,
   onRun,
   onClose,
+  adapt = false,
+  initialAccountId,
 }: {
   source: Post
   /** The source's network, for the line naming it. */
@@ -51,10 +53,16 @@ export function DuplicateToPinterestDialog({
   running: boolean
   onRun: (accountId: string, postType: string) => void
   onClose: () => void
+  /** Opened from Adapt (CON-639): the pin becomes an adaptation. */
+  adapt?: boolean
+  /** The account Adapt's row named, when it named one. */
+  initialAccountId?: string
 }) {
   const { t } = useTranslation()
   const accounts = connectedAccounts(view)
-  const [accountId, setAccountId] = useState(accounts[0]?.id ?? '')
+  const [accountId, setAccountId] = useState(
+    initialAccountId ?? accounts[0]?.id ?? '',
+  )
   const account = accounts.find((a) => a.id === accountId) ?? null
   const boards = usePinterestBoards(accountId || undefined).data?.boards
 
@@ -134,7 +142,11 @@ export function DuplicateToPinterestDialog({
     <ModalContainer
       isOpen
       onClose={onClose}
-      title={t('pinterest.duplicate.title')}
+      title={t(
+        adapt
+          ? 'posts.adaptations.adapt.toPinterest'
+          : 'pinterest.duplicate.title',
+      )}
       size="default"
     >
       <div className="flex flex-col gap-5 text-sm">

@@ -66,7 +66,8 @@ import {
   SEQUENCE_SLUG,
   THREAD_BREAKS_RULE,
 } from '@/lib/threadSequence'
-import { getPostTypeLabel } from '@/lib/platformDictionary'
+import { connectedAccounts, getPostTypeLabel } from '@/lib/platformDictionary'
+import { adaptTargets } from '@/lib/adaptTargets'
 import { canBeAutomatic, type UnfitReason } from '@/lib/postTypeAuto'
 import type { PostCheck } from '@/lib/postValidation'
 import { useCampaign } from '@/hooks/useCampaigns'
@@ -88,6 +89,11 @@ import { useDuplicatePost } from '@/hooks/usePosts'
 import { AdaptationStrip } from '@/components/posts/editor/AdaptationStrip'
 import { AdaptedFrom } from '@/components/posts/editor/AdaptedFrom'
 import { AdaptationsSection } from '@/components/posts/adaptations/AdaptationsSection'
+import {
+  AdaptMenu,
+  type AdaptRow,
+  type DuplicateRow,
+} from '@/components/posts/adaptations/AdaptMenu'
 import { MessageMenuItems } from '@/components/posts/adaptations/MessageMenuItems'
 import { useMessageActions } from '@/components/posts/adaptations/useMessageActions'
 import { useAutoPublishAllowlist } from '@/hooks/useAutoPublishAllowlist'
@@ -411,6 +417,9 @@ function PostEditorSurface({
   const [keptShapes, setKeptShapes] = useState(() => readKeptShapes(doc.id))
   const [pinDuplicate, setPinDuplicate] = useState<{
     platformId: string
+    /** Opened from Adapt: the pin is an adaptation, on this account. */
+    link?: boolean
+    accountId?: string
   } | null>(null)
 
   // The first comment (CON-361), measured against the effective type's limit.
@@ -748,10 +757,11 @@ function PostEditorSurface({
   // Where the copy can go: this platform, then the campaign's others — each
   // either as it is, or split into a thread when it takes one and the body is
   // too long for a single post there (CON-558).
-  const duplicateAction = useMemo(() => {
-    if (doc.status !== 'published') return null
+  // Where a copy of this post can go, per platform: own first, then the
+  // campaign's, split into a thread where it would land too long (CON-558).
+  const copyTargets = useMemo(() => {
     const entry = (id: string) => campaignTargets?.find((tp) => tp.id === id)
-    const targets = duplicateTargets({
+    return duplicateTargets({
       sourcePlatformId: doc.platform_id,
       sourceIsThread: doc.platform_post_type === SEQUENCE_SLUG,
       campaignPlatformIds: campaignTargets?.map((tp) => tp.id) ?? [],
@@ -763,58 +773,115 @@ function PostEditorSurface({
       singleLimit: (id) =>
         contentLimitFor(platformRow(id)?.text_constraints, ''),
     })
-    // Another chat of the same Telegram workspace is a target of its own: the
-    // copy keeps the platform and goes out through that account.
+  }, [
+    doc.platform_id,
+    doc.platform_post_type,
+    campaignTargets,
+    media.publishedLength,
+    platformRow,
+  ])
+
+  // "Duplicate without linking" (CON-639): today's copy, on a published post
+  // only, an unrelated draft. Another chat of the same Telegram workspace is a
+  // target of its own: the copy keeps the platform and goes out through it.
+  const duplicateRows = useMemo<DuplicateRow[] | undefined>(() => {
+    if (doc.status !== 'published') return undefined
     const chats = isTelegram
       ? account.accounts.filter((a) => a.id !== doc.social_account_id)
       : []
-    return {
-      running: duplicating,
-      targets: [
-        ...targets.map((target) => {
-          const platform = platformInfo(target.platformId)?.name ?? ''
-          return {
-            key: target.platformId,
-            label: t(
-              target.splits
-                ? 'posts.duplicate.asThread'
-                : 'posts.duplicate.asIs',
-              { platform },
-            ),
-            // A pin from another network says first what the copy changes
-            // and which account it goes out from (CON-591).
-            run:
-              platformInfo(target.platformId)?.zernioId === PINTEREST &&
-              target.platformId !== doc.platform_id
-                ? () => setPinDuplicate({ platformId: target.platformId })
-                : () => runDuplicate(doc, target),
-          }
-        }),
-        ...chats.map((a) => ({
-          key: `chat-${a.id}`,
-          label: t('telegram.duplicateChat', { chat: chatName(a) }),
-          run: () =>
-            runDuplicate(doc, {
-              platformId: doc.platform_id,
-              postType: '',
-              splits: false,
-              accountId: a.id,
-            }),
-        })),
-      ],
-    }
+    return [
+      ...copyTargets.map((target) => {
+        const platform = platformInfo(target.platformId)?.name ?? ''
+        return {
+          key: target.platformId,
+          label: t(
+            target.splits ? 'posts.duplicate.asThread' : 'posts.duplicate.asIs',
+            { platform },
+          ),
+          // A pin from another network says first what the copy changes
+          // and which account it goes out from (CON-591).
+          run:
+            platformInfo(target.platformId)?.zernioId === PINTEREST &&
+            target.platformId !== doc.platform_id
+              ? () => setPinDuplicate({ platformId: target.platformId })
+              : () => runDuplicate(doc, target),
+        }
+      }),
+      ...chats.map((a) => ({
+        key: `chat-${a.id}`,
+        label: t('telegram.duplicateChat', { chat: chatName(a) }),
+        run: () =>
+          runDuplicate(doc, {
+            platformId: doc.platform_id,
+            postType: '',
+            splits: false,
+            accountId: a.id,
+          }),
+      })),
+    ]
   }, [
     isTelegram,
     account.accounts,
     doc,
-    campaignTargets,
-    media.publishedLength,
-    platformRow,
+    copyTargets,
     platformInfo,
     runDuplicate,
-    duplicating,
     t,
   ])
+
+  // Adapt (CON-639): one row per account the message could have a post on,
+  // on any status; a pick makes an adaptation of the original there.
+  const adaptRows = useMemo<AdaptRow[]>(
+    () =>
+      adaptTargets({
+        targets: copyTargets,
+        accountsOf: (id) => {
+          const view = catalogViews.find((v) => v.platform.id === id)
+          return view ? connectedAccounts(view) : []
+        },
+        piece: doc.piece,
+        self: {
+          platformId: doc.platform_id,
+          accountId: doc.social_account_id,
+        },
+      }).map((target) => {
+        const info = platformInfo(target.platformId)
+        const platform = info?.name ?? ''
+        return {
+          key: `${target.platformId}:${target.accountId ?? ''}`,
+          label: target.accountName
+            ? t('calendar.adaptations.platformAccount', {
+                platform,
+                account: target.accountName,
+              })
+            : platform,
+          detail:
+            target.postType === SEQUENCE_SLUG
+              ? getPostTypeLabel(info, SEQUENCE_SLUG)
+              : undefined,
+          already: target.already,
+          run:
+            info?.zernioId === PINTEREST &&
+            target.platformId !== doc.platform_id
+              ? () =>
+                  setPinDuplicate({
+                    platformId: target.platformId,
+                    accountId: target.accountId,
+                    link: true,
+                  })
+              : () => runDuplicate(doc, target, { link: true }),
+        }
+      }),
+    [copyTargets, catalogViews, doc, platformInfo, runDuplicate, t],
+  )
+  const adaptMenu = (variant: 'bar' | 'strip') => (
+    <AdaptMenu
+      rows={adaptRows}
+      unlinked={duplicateRows}
+      running={duplicating}
+      variant={variant}
+    />
+  )
 
   // What this post did, once it is out there. The facts come off the document
   // because the wire carries none of them — the snapshot knows figures, not
@@ -1513,7 +1580,7 @@ function PostEditorSurface({
             saving={saving}
             buttons={buttons}
             back={back}
-            duplicate={duplicateAction}
+            adapt={doc.status === 'published' ? adaptMenu('bar') : undefined}
             publishStatus={publishStatus}
             // A translation lands the post as it was when it started, so a
             // status changed meanwhile would be put back: wait for it.
@@ -1536,7 +1603,13 @@ function PostEditorSurface({
           />
           {/* An original or an adaptation: its posts, one tab each
               (CON-639). Outside the scroll, so it stays with the bar. */}
-          {doc.piece && <AdaptationStrip post={doc} campaignId={campaignId} />}
+          {doc.piece && (
+            <AdaptationStrip
+              post={doc}
+              campaignId={campaignId}
+              adapt={adaptMenu('strip')}
+            />
+          )}
           <ScrollArea
             className="min-h-0 flex-1"
             type="scroll"
@@ -2119,15 +2192,21 @@ function PostEditorSurface({
               view={pinView}
               campaign={pinCampaign}
               running={duplicating}
+              adapt={pinDuplicate.link}
+              initialAccountId={pinDuplicate.accountId}
               onClose={() => setPinDuplicate(null)}
               onRun={(accountId, postType) => {
                 setPinDuplicate(null)
-                runDuplicate(doc, {
-                  platformId: pinView.platform.id,
-                  postType,
-                  splits: false,
-                  accountId,
-                })
+                runDuplicate(
+                  doc,
+                  {
+                    platformId: pinView.platform.id,
+                    postType,
+                    splits: false,
+                    accountId,
+                  },
+                  { link: !!pinDuplicate.link },
+                )
               }}
             />
           ) : null
