@@ -1217,6 +1217,7 @@ export const posts: Translation['posts'] = {
         usage_limit_exceeded: 'Límite de gasto en IA alcanzado',
         writer_failed: 'No se pudo escribir esta',
         timeout: 'Tardó demasiado',
+        thread_too_long: 'Demasiado larga para un hilo',
         internal: 'Algo salió mal',
         account_unavailable: 'Vuelve a conectar esta cuenta primero',
         invalid_platform: 'No disponible para esta campaña',
