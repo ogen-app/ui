@@ -54,8 +54,15 @@ function states<T>(query: {
 /** A read that answered 404: the set is gone, not failing. */
 const isGone = (err: unknown) => err instanceof ApiError && err.status === 404
 
+/**
+ * Every message's figures: what a change to any message makes stale — a new
+ * original moves the Original tag, a link or unlink changes who is counted —
+ * and new numbers from the sweep too.
+ */
+export const PIECE_ANALYTICS_KEY = ['analytics', 'piece'] as const
+
 export const pieceAnalyticsKey = (pieceId: string) =>
-  ['analytics', 'piece', pieceId] as const
+  [...PIECE_ANALYTICS_KEY, pieceId] as const
 
 /**
  * The open post's message measured across its platforms. Enabled only where
@@ -145,7 +152,10 @@ export function useAnalyticsMessages(
     enabled: !!campaignId,
     staleTime: 5 * 60_000,
     retry: 2,
-    placeholderData: keepPreviousData,
+    // The last answer stays up over another period, never over another
+    // campaign: its links would open that campaign's posts under this one.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[3] === campaignId ? previous : undefined,
   })
   return states(query)
 }
