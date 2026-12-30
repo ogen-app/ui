@@ -176,9 +176,9 @@ function MessageList({
 
 /**
  * A message: its platforms, where it did best, its posts' interactions added
- * up and the original's date. A message of one post is that post, and says
- * what the post board says of it — its account and its reach — where the
- * server sends them (CON-658).
+ * up and the original's date. A message counted from one post is that post,
+ * and says what the post board says of it — its account and its reach — which
+ * the server sends on exactly those rows (CON-658).
  */
 function MessageRow({
   row,
@@ -189,12 +189,13 @@ function MessageRow({
 }) {
   const { t } = useTranslation()
   const catalog = usePlatformCatalog()
-  // One id per post counted, so a platform with two of the message's
-  // accounts is in it twice: the marks show both, the count says platforms.
+  // Each platform once. So one platform is not one post — two LinkedIn
+  // accounts are one — and what says a row is one post is the server's
+  // `account`, sent only on a message counted from one (CON-658). A lone post
+  // it has no figures for comes without one, and names its platform.
   const platforms = row.platforms ?? []
-  const distinct = new Set(platforms).size
   const nameOf = (id: string) => catalog.resolve(id)?.name ?? id
-  const single = platforms.length <= 1
+  const single = !!row.account || row.piece_id === null
   const only = platforms[0]
 
   const accountName =
@@ -214,16 +215,16 @@ function MessageRow({
     ? [accountName ?? (only && nameOf(only)), reach].filter(Boolean).join(' · ')
     : row.best_platform_id
       ? t('analytics.performers.messageLine', {
-          ...counted(distinct),
+          ...counted(platforms.length),
           platform: nameOf(row.best_platform_id),
         })
-      : formatList([...new Set(platforms)].map(nameOf))
+      : formatList(platforms.map(nameOf))
 
   return (
     <li className="flex items-start gap-3 border-b border-border py-2.5 last:border-0">
       {/* Where the post board has a picture, so the titles line up. */}
       <span className="flex size-10 shrink-0 items-center justify-center">
-        {single && row.account ? (
+        {row.account ? (
           <AccountAvatar
             src={row.account.avatar_url || undefined}
             name={accountName || ''}
@@ -231,10 +232,7 @@ function MessageRow({
           />
         ) : (
           <PlatformStack
-            members={platforms.map((id, i) => ({
-              post_id: `${i}`,
-              platform_id: id,
-            }))}
+            members={platforms.map((id) => ({ post_id: id, platform_id: id }))}
           />
         )}
       </span>

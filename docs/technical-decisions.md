@@ -442,9 +442,11 @@ shows the rates themselves.
 `group` in the address, so a link carries it, and the post board's read is off
 while it shows. Ranking by message has no By picker (the server ranks on
 interactions only) and no ticks: "make more like these" is about posts, and the
-board's ticks are dropped when it switches. A message of one post says what the
-post board says of it — account and reach — once the API sends them (CON-658);
-until then it names its platform.
+board's ticks are dropped when it switches. A message counted from one post
+says what the post board says of it — account and reach — which the server
+sends on exactly those rows (CON-658). That, not the platforms' count, is what
+makes a row one post: `platforms` lists each platform once, so a message on two
+LinkedIn accounts is "1 platform".
 
 **The grid is a campaign's.** `/messages` refuses a request without a campaign,
 and its columns are the platforms, so the scope bar's platform filter cannot
