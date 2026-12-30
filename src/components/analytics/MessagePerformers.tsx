@@ -14,7 +14,7 @@ import type {
   MessagePerformersBoard,
 } from '@/types/analytics'
 import { RankBar } from './charts'
-import { formatCount, periodPhrase } from './format'
+import { formatCount, windowPhrase } from './format'
 import { Basis, NotYet } from './shell'
 
 export type PerformersGroup = 'post' | 'message'
@@ -105,17 +105,11 @@ export function MessagePerformersView({
   // The post board's rule: two ends only once there are four rows to split.
   const split = worst.length > 0 && best.length + worst.length >= 4
   const leader = best[0]?.engagements ?? 0
-  const { from, to, days } = data.window
 
   return (
     <Card
       title={t('analytics.performers.title')}
-      qualifier={periodPhrase(t, {
-        label: t('analytics.units.lastDays', { count: days }),
-        from,
-        to,
-        days,
-      })}
+      qualifier={windowPhrase(t, data.window)}
     >
       {show}
       {split ? (

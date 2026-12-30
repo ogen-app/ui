@@ -145,6 +145,7 @@ export function gridSummary(
   }
   const lead = say(most('above'), 'above')
   const tail = say(most('below'), 'below')
-  if (lead && tail) return t('analytics.grid.summary', { lead, tail })
-  return lead ?? tail
+  const text =
+    lead && tail ? t('analytics.grid.summary', { lead, tail }) : (lead ?? tail)
+  return text && t('analytics.grid.line', { text })
 }

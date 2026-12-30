@@ -13,7 +13,11 @@ import {
   MessagePerformersView,
   PerformersShow,
 } from '@/components/analytics/MessagePerformers'
-import { useAnalyticsMessagePerformers } from '@/hooks/useMessageAnalytics'
+import { MessagesGridView } from '@/components/analytics/MessagesGrid'
+import {
+  useAnalyticsMessagePerformers,
+  useAnalyticsMessages,
+} from '@/hooks/useMessageAnalytics'
 import {
   DEFAULT_OVERVIEW_WINDOW,
   OVERVIEW_WINDOWS,
@@ -62,7 +66,8 @@ import { searchPlatforms, type AnalyticsSearch } from '@/lib/analyticsSearch'
  * **One full-width card, then two halves** (`PageGrid`): what happened is the
  * page's headline and gets the row; the board and the lessons are the two
  * follow-ups and sit side by side under it, stacking on a narrow page in that
- * order.
+ * order. A campaign's adds a full-width row under them: its messages against
+ * its platforms (CON-641), which only a campaign has.
  *
  * The period and the platforms are the address (CON-463), so the assistant can
  * set them and a link carries them; the page owns the address and hands it
@@ -219,6 +224,8 @@ export function AnalyticsDashboard({
   )
 
   const learnings = useAnalyticsLearnings(metric, slugs)
+  // A campaign's messages against its platforms (CON-641); off without one.
+  const messages = useAnalyticsMessages(period, campaignId)
 
   // Each card names the platforms *its* answer counted, not the selection: a
   // card holds its last answer while the next is in flight, and the three
@@ -299,6 +306,15 @@ export function AnalyticsDashboard({
               campaignNarrowed={Boolean(campaignId)}
             />
           </GridCell>
+          {campaignId && (
+            <GridCell span="full">
+              <MessagesGridView
+                result={messages}
+                campaignId={campaignId}
+                platformsNarrowed={slugs.length > 0}
+              />
+            </GridCell>
+          )}
           {/* An account's own Pinterest numbers, with the add-on (CON-591). */}
           {/* The period asked for when the address names one, else the one
               the overview resolved — never the server's own default. */}
