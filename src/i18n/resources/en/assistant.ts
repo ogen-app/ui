@@ -2525,6 +2525,7 @@ export const assistant = {
     /** A second account on one platform, named with it. */
     platformAccount: '{{platform}} ({{account}})',
     adapt: {
+      title: 'New adaptations',
       meta_one: '{{formatted}} draft',
       meta_other: '{{formatted}} drafts',
       create_one: 'Create {{formatted}} draft',
@@ -2595,6 +2596,7 @@ export const assistant = {
       },
     },
     carry: {
+      title: 'Carry the change over',
       meta_one: '{{formatted}} post',
       meta_other: '{{formatted}} posts',
       /** "X · post 2 of 4": one of a thread's posts changed. */

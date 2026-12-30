@@ -196,6 +196,8 @@ function show(proposal: AssistantProposal) {
 describe('the adapt offer (CON-642)', () => {
   it('lists each draft it would create, then what it left out and why', () => {
     show(ADAPT)
+    // The headline is ours, the server's summary saying the count twice.
+    expect(screen.getByText('New adaptations')).toBeTruthy()
     expect(screen.getByText('3 drafts')).toBeTruthy()
     const rows = screen.getAllByRole('listitem')
     expect(within(rows[0]).getByText('Threads · Thread · 3 posts')).toBeTruthy()
@@ -243,6 +245,7 @@ describe('the adapt offer (CON-642)', () => {
 describe('the carry-over offer (CON-642)', () => {
   it('shows each adaptation’s lines, where they fall, and what it left alone', () => {
     show(CARRY)
+    expect(screen.getByText('Carry the change over')).toBeTruthy()
     expect(screen.getByText('2 posts')).toBeTruthy()
     expect(
       screen.getByRole('link', { name: 'X (Twitter) · post 2 of 4' }),
