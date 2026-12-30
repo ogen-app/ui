@@ -53,6 +53,7 @@ vi.mock('@/hooks/useMessageAnalytics', () => ({
     _campaignId: unknown,
     enabled: boolean,
   ) => ({ isEmpty: enabled, platforms: [] }),
+  useAnalyticsMessages: () => ({ isPending: true }),
 }))
 vi.mock('@/hooks/useAnalyticsLearnings.ts', () => ({
   useAnalyticsLearnings: () => ({ platforms: [] }),
