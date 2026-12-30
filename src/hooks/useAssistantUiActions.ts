@@ -93,6 +93,9 @@ export function useAssistantUiActions() {
               to: destination.to,
               params: destination.params,
             } as never).pathname
+            const samePage =
+              router.state.location.pathname.replace(/\/$/, '') ===
+              landing.replace(/\/$/, '')
             await go(
               destination.to,
               destination.params,
@@ -100,6 +103,9 @@ export function useAssistantUiActions() {
                 {
                   ...offeredPeriod(action.window),
                   campaignId: searchCampaign(action),
+                  // The board's "each message" is the page's, not the
+                  // window's: kept on the dashboard it is set on (CON-641).
+                  group: samePage ? here.group : undefined,
                 },
                 // A preset other than the one shown is a different period,
                 // even over the same dates: "last 7 days" moves, a range
@@ -107,8 +113,7 @@ export function useAssistantUiActions() {
                 same &&
                   (!action.window.preset ||
                     action.window.preset === here.window) &&
-                  router.state.location.pathname.replace(/\/$/, '') ===
-                    landing.replace(/\/$/, '')
+                  samePage
                   ? { window: here.window, from: here.from, to: here.to }
                   : undefined,
               ),
