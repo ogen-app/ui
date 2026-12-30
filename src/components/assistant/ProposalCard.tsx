@@ -11,6 +11,12 @@ import { useAssistantStore } from '@/stores/assistantStore'
 import { AssetTypeBadge } from './AssetTypeBadge'
 import { TrailRows } from './AnalyticsResults'
 import { useLapsed } from './useLapsed'
+import { AdaptationsActions, AdaptationsDetails } from './AdaptationOffers'
+import {
+  isAdaptationsOffer,
+  offerMeta,
+  offerVerb,
+} from '@/lib/adaptationOffers'
 import {
   PendingBox,
   ResolvedLine,
@@ -76,7 +82,15 @@ export function ProposalCard({
   const confirm = useAssistantStore((s) => s.confirmProposal)
   const dismiss = useAssistantStore((s) => s.dismissProposal)
   const send = useAssistantStore((s) => s.send)
+  const askFor = useAssistantStore((s) => s.askFor)
+  const subject = useAssistantStore((s) => s.threads[threadId]?.subject)
   const { summary, card } = proposal
+  // A post and its adaptations (CON-642): drawn from the rows' facts, the
+  // count and the confirm worded here. A card with no facts keeps its prose.
+  const adaptations =
+    isAdaptationsOffer(card) &&
+    !!card?.rows.some((row) => row.adaptation || row.carry)
+  const meta = card?.meta || (card && offerMeta(t, card))
   // An offer lapses at its expiry while the card is open (CON-482), rather
   // than keeping CONFIRM until a click finds it gone.
   const lapsed = useLapsed(
@@ -143,13 +157,16 @@ export function ProposalCard({
       </StatusWord>
       <h3 className="text-base/6 font-medium text-foreground">
         {summary}
-        {card?.meta && (
+        {meta && (
           <span className="ml-2 text-sm font-normal text-secondary-foreground">
-            {card.meta}
+            {meta}
           </span>
         )}
       </h3>
-      {card && !choice && (
+      {card && !choice && adaptations && (
+        <AdaptationsDetails card={card} subject={subject} />
+      )}
+      {card && !choice && !adaptations && (
         <Details
           t={t}
           card={card}
@@ -230,8 +247,18 @@ export function ProposalCard({
             disabled={disabled}
             onClick={() => void confirm(threadId, proposal.id)}
           >
-            {card?.verb || t('assistant.proposal.confirm')}
+            {(card && offerVerb(t, card)) ||
+              card?.verb ||
+              t('assistant.proposal.confirm')}
           </Button>
+          {card && adaptations && (
+            <AdaptationsActions
+              card={card}
+              subject={subject}
+              disabled={disabled}
+              onPrefill={(text) => askFor(threadId, text)}
+            />
+          )}
           <TextAction
             disabled={disabled}
             onClick={() => void dismiss(threadId, proposal.id)}
