@@ -1,0 +1,339 @@
+import { useTranslation } from 'react-i18next'
+import { Link } from '@tanstack/react-router'
+import { cn } from '@/lib'
+import { counted, formatNumber } from '@/lib/intl'
+import { usePieceAnalytics } from '@/hooks/useMessageAnalytics'
+import { usePlatformCatalog } from '@/hooks/usePlatforms'
+import { postTypeLabel } from '@/components/campaigns/calendar/pieceCopy'
+import { OriginalTag } from '@/components/campaigns/calendar/marks'
+import { AccountAvatar } from '@/components/ui/account-avatar'
+import { Card } from '@/components/ui/card'
+import type { PieceStatsPost } from '@/types/analytics'
+import type { Post } from '@/types/posts'
+import { AgainstUsual } from './AgainstUsual'
+import { formatPercent } from './format'
+import { gapReason, leadSentence } from './messageCopy'
+import { Basis, FigureGrid, FigureTile, NotYet } from './shell'
+
+/** Where CON-642's "Open the comparison" lands. */
+export const ACROSS_PLATFORMS_ANCHOR = 'across-platforms'
+
+/**
+ * "Across platforms" (CON-641): the open post's message measured together,
+ * above the post's own "What happened". Where it did best, the counts that
+ * mean the same everywhere added up — reactions, comments, shares, link
+ * clicks, interactions — and each platform's posts side by side, because who
+ * saw a post is counted differently everywhere and is never added up.
+ *
+ * Shown only while another post of the message has gone out: with this one
+ * the only post published, it would repeat "What happened".
+ */
+export function AcrossPlatformsCard({
+  post,
+  campaignId,
+}: {
+  post: Post
+  campaignId: string
+}) {
+  const { t, i18n } = useTranslation()
+  const locale = i18n.language
+  const catalog = usePlatformCatalog()
+  const piece = post.piece
+  const published = (piece?.members ?? []).filter(
+    (m) => m.status === 'published',
+  )
+  const shows = published.some((m) => m.post_id !== post.id)
+  const read = usePieceAnalytics(piece, shows)
+
+  if (!shows || !piece) return null
+  // Nothing to say yet, or nothing measured: the post's own section explains
+  // its state, and a set gone meanwhile is simply no longer one.
+  if (read.isPending || read.isUnavailable || read.isEmpty || read.gone)
+    return null
+
+  const title = t('analytics.across.title')
+  if (read.isError || !read.data)
+    return (
+      <Card id={ACROSS_PLATFORMS_ANCHOR} title={title}>
+        <NotYet title={t('analytics.across.failedTitle')}>
+          {t('analytics.across.failedBody')}
+        </NotYet>
+      </Card>
+    )
+
+  const stats = read.data
+  const posts = stats.posts ?? []
+  const qualifier = t(
+    'analytics.across.qualifier',
+    counted(posts.length, locale),
+  )
+  if (posts.every((p) => p.metrics_state === 'awaiting_platform'))
+    return (
+      <Card id={ACROSS_PLATFORMS_ANCHOR} title={title} qualifier={qualifier}>
+        <p className="text-sm">{t('analytics.across.allWaiting')}</p>
+      </Card>
+    )
+
+  // A platform carrying two of the message's accounts names each by account.
+  const shared = (p: PieceStatsPost) =>
+    posts.some(
+      (o) =>
+        o.platform_id === p.platform_id &&
+        o.social_account_id !== p.social_account_id,
+    )
+  const platformOf = (p: PieceStatsPost) =>
+    catalog.resolve(p.platform_id)?.name ?? t('posts.noPlatform')
+  const accountOf = (p: PieceStatsPost) => {
+    const account = catalog.account(p.social_account_id)
+    return account ? account.display_name || account.username : undefined
+  }
+  const named = (p: PieceStatsPost) => {
+    const account = shared(p) ? accountOf(p) : undefined
+    return account
+      ? t('analytics.across.platformAccount', {
+          platform: platformOf(p),
+          account,
+        })
+      : platformOf(p)
+  }
+
+  const best = posts.find((p) => p.post_id === stats.best_post_id)
+  const lead = best ? leadSentence(t, best, named(best), locale) : null
+  const ready = posts.filter((p) => p.metrics_state === 'ready').length
+  const unpublished = piece.members.length - published.length
+  const { totals } = stats
+
+  return (
+    <Card id={ACROSS_PLATFORMS_ANCHOR} title={title} qualifier={qualifier}>
+      <div className="flex flex-col gap-5">
+        {lead && <p className="text-sm text-foreground">{lead}</p>}
+
+        <section className="flex flex-col gap-2">
+          <h3 className="text-xs font-medium text-secondary-foreground">
+            {t('analytics.across.addedUp', counted(ready, locale))}
+          </h3>
+          <FigureGrid min="7rem">
+            <Figure
+              label={t('analytics.measures.interactions.label')}
+              value={totals.engagements}
+              note={t('analytics.across.interactionsHint')}
+            />
+            <Figure
+              label={t('analytics.across.reactions')}
+              value={totals.reactions}
+            />
+            <Figure
+              label={t('analytics.across.comments')}
+              value={totals.comments}
+            />
+            <Figure
+              label={t('analytics.across.shares')}
+              value={totals.shares}
+            />
+            <Figure
+              label={t('analytics.across.linkClicks')}
+              value={totals.link_clicks}
+            />
+          </FigureGrid>
+        </section>
+
+        <section className="flex flex-col gap-2">
+          <h3 className="text-xs font-medium text-secondary-foreground">
+            {t('analytics.across.sideBySide')}
+          </h3>
+          {/* Wide tables scroll inside the card; the page never does. */}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[34rem] border-collapse text-sm">
+              <caption className="sr-only">{title}</caption>
+              <thead>
+                <tr className="border-b border-border text-left text-xs text-secondary-foreground">
+                  <th scope="col" className="py-2 pr-3 font-normal">
+                    {t('analytics.across.col.post')}
+                  </th>
+                  <th scope="col" className="py-2 pr-3 text-right font-normal">
+                    {t('analytics.across.col.seenBy')}
+                  </th>
+                  <th scope="col" className="py-2 pr-3 text-right font-normal">
+                    {t('analytics.across.col.interactions')}
+                  </th>
+                  <th scope="col" className="py-2 pr-3 text-right font-normal">
+                    {t('analytics.across.col.rate')}
+                  </th>
+                  <th scope="col" className="py-2 text-right font-normal">
+                    {t('analytics.across.col.against')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {posts.map((p) => (
+                  <Row
+                    key={p.post_id}
+                    row={p}
+                    name={named(p)}
+                    platform={platformOf(p)}
+                    accountName={accountOf(p)}
+                    type={postTypeLabel(t, catalog.resolve(p.platform_id), {
+                      platform_post_type:
+                        piece.members.find((m) => m.post_id === p.post_id)
+                          ?.post_type ?? '',
+                      thread_segments: [],
+                    })}
+                    current={p.post_id === post.id}
+                    campaignId={campaignId}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <Basis>
+          {t('analytics.across.footnote')}
+          {unpublished > 0 &&
+            ` ${t('analytics.across.notOutYet', counted(unpublished, locale))}`}
+        </Basis>
+      </div>
+    </Card>
+  )
+}
+
+/** One summed count. A zero is "0": a total is never hidden. */
+function Figure({
+  label,
+  value,
+  note,
+}: {
+  label: string
+  value: number
+  note?: string
+}) {
+  const { i18n } = useTranslation()
+  return (
+    <FigureTile>
+      <span className="text-xs text-secondary-foreground">{label}</span>
+      <span className="font-display text-2xl leading-none font-medium tabular-nums">
+        {formatNumber(value, {}, i18n.language)}
+      </span>
+      {note && <span className="text-xs text-tertiary-foreground">{note}</span>}
+    </FigureTile>
+  )
+}
+
+/** One published post of the message, its own figures beside the others'. */
+function Row({
+  row,
+  name,
+  platform,
+  accountName,
+  type,
+  current,
+  campaignId,
+}: {
+  row: PieceStatsPost
+  /** The platform, with its account where the message has two there. */
+  name: string
+  platform: string
+  accountName?: string
+  type: string
+  current: boolean
+  campaignId: string
+}) {
+  const { t, i18n } = useTranslation()
+  const catalog = usePlatformCatalog()
+  const account = catalog.account(row.social_account_id)
+  const label = (
+    <span className="flex min-w-0 items-center gap-2">
+      <AccountAvatar
+        src={account?.avatar_url}
+        name={accountName ?? platform}
+        platform={catalog.resolve(row.platform_id)}
+        size="sm"
+      />
+      <span className="truncate">
+        {t('analytics.across.kind', { platform: name, type })}
+      </span>
+      {row.is_original && <OriginalTag />}
+      {current && (
+        <span className="shrink-0 bg-tertiary px-1 text-xs leading-4 text-secondary-foreground">
+          {t('analytics.across.thisPost')}
+        </span>
+      )}
+    </span>
+  )
+  const figures =
+    row.metrics_state === 'ready' ? (
+      <>
+        <td className="py-2.5 pr-3 text-right tabular-nums">
+          {row.seen_by ? (
+            <>
+              {formatNumber(row.seen_by.value, {}, i18n.language)}{' '}
+              <span className="text-tertiary-foreground">
+                {t(
+                  `analytics.across.seenBy.${row.seen_by.metric}`,
+                  counted(row.seen_by.value, i18n.language),
+                )}
+              </span>
+            </>
+          ) : (
+            <span className="text-tertiary-foreground">—</span>
+          )}
+        </td>
+        <td className="py-2.5 pr-3 text-right tabular-nums">
+          {row.engagements === null
+            ? '—'
+            : formatNumber(row.engagements, {}, i18n.language)}
+        </td>
+        <td className="py-2.5 pr-3 text-right tabular-nums">
+          {row.engagement_rate === null ? (
+            <span
+              title={t('analytics.across.noRate', { platform })}
+              className="text-tertiary-foreground"
+            >
+              —
+            </span>
+          ) : (
+            formatPercent(t, row.engagement_rate)
+          )}
+        </td>
+        <td className="py-2.5 text-right">
+          <AgainstUsual
+            multiple={row.against_typical}
+            direction={row.direction}
+            reason={gapReason(t, row, platform)}
+          />
+        </td>
+      </>
+    ) : (
+      // Waiting or untracked: one quiet line, never a row of zeros.
+      <td
+        colSpan={4}
+        className="py-2.5 text-right text-xs text-tertiary-foreground"
+      >
+        {gapReason(t, row, platform)}
+      </td>
+    )
+  return (
+    <tr className="border-b border-border last:border-0">
+      <th
+        scope="row"
+        className={cn(
+          'py-2.5 pr-3 text-left font-normal',
+          current && 'font-medium',
+        )}
+      >
+        {current ? (
+          label
+        ) : (
+          <Link
+            to="/campaigns/$campaignId/posts/$postId"
+            params={{ campaignId, postId: row.post_id }}
+            className="hover:underline"
+          >
+            {label}
+          </Link>
+        )}
+      </th>
+      {figures}
+    </tr>
+  )
+}

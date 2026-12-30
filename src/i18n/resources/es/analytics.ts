@@ -566,7 +566,6 @@ export const analytics: Translation['analytics'] = {
       against: 'Frente a lo habitual',
     },
     kind: '{{platform}} · {{type}}',
-    original: 'Original',
     thisPost: 'Esta publicación',
     seenBy: {
       impressions_one: 'impresión',
