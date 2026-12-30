@@ -193,6 +193,7 @@ export const assistant = {
     generated_one: '{{formatted}} generated',
     generated_other: '{{formatted}} generated',
     failed: 'didn’t go through',
+    of: '{{done}} of {{total}}',
   },
 
   /** A sub-flow's stage that has just finished, beside its step. */
@@ -595,6 +596,26 @@ export const assistant = {
       running: 'Cloning the post',
       done: 'Cloned the post',
     },
+    adaptPost: {
+      running: 'Writing the adaptations',
+      done: 'Wrote the adaptations',
+    },
+    createAdaptations: {
+      running: 'Creating the drafts',
+      done: 'Created the drafts',
+    },
+    getPieceStats: {
+      running: 'Reading every platform’s numbers',
+      done: 'Read every platform’s numbers',
+    },
+    carryOverEdits: {
+      running: 'Rewriting the changed lines',
+      done: 'Rewrote the changed lines',
+    },
+    applyCarryOver: {
+      running: 'Saving the changes',
+      done: 'Saved the changes',
+    },
     restoreVersion: {
       running: 'Restoring a version',
       done: 'Restored a version',
@@ -652,6 +673,18 @@ export const assistant = {
    * the user edits: it is written as the user would say it.
    */
   starter: {
+    adaptAll: {
+      label: 'Adapt to my other platforms',
+      text: 'Adapt this to all my other connected platforms',
+    },
+    everywhere: {
+      label: 'How did it do everywhere?',
+      text: 'How did this post do everywhere?',
+    },
+    carryOver: {
+      label: 'Carry my edit over',
+      text: 'Update the adaptations to match my latest edit',
+    },
     contentPlan: {
       label: 'Generate a content plan',
       text: 'Generate a content plan for this campaign.',
@@ -2479,6 +2512,126 @@ export const assistant = {
       targetPersona: 'Target persona',
       keyMessages: 'Key messages',
       toneGuidelines: 'Tone',
+    },
+  },
+  /**
+   * The post assistant on a post and its adaptations (CON-642): the adapt
+   * offer, "how did it do everywhere", a carry-over. No noun for the whole —
+   * the original, its adaptations, N posts.
+   */
+  adaptations: {
+    chip_one: '{{title}} · {{formatted}} post',
+    chip_other: '{{title}} · {{formatted}} posts',
+    /** A second account on one platform, named with it. */
+    platformAccount: '{{platform}} ({{account}})',
+    adapt: {
+      meta_one: '{{formatted}} draft',
+      meta_other: '{{formatted}} drafts',
+      create_one: 'Create {{formatted}} draft',
+      create_other: 'Create {{formatted}} drafts',
+      change: 'Change platforms',
+      changePrefill: 'Adapt this to {{platforms}}',
+      /** "Threads · Thread" */
+      row: '{{platform}} · {{type}}',
+      /** "Threads · Thread · 3 posts" */
+      rowParts: '{{platform}} · {{type}} · {{parts}}',
+      thread_one: '{{formatted}} post',
+      thread_other: '{{formatted}} posts',
+      slides_one: '{{formatted}} slide',
+      slides_other: '{{formatted}} slides',
+      unscheduled: 'Not scheduled',
+      skipped: 'Skipped: {{list}}. Ask for any of them by name.',
+      /** "Marta's LinkedIn (already adapted)" */
+      skippedItem: '{{target}} ({{why}})',
+      note: {
+        needs_image: 'Needs an image before it can go out',
+        needs_video: 'Needs a video before it can go out',
+        board_required: 'Pick a board before scheduling it',
+        caption_limit: 'Kept within Telegram’s caption length',
+      },
+      made_one: 'Made {{formatted}} draft',
+      made_other: 'Made {{formatted}} drafts',
+      calendar: 'See them on the calendar',
+    },
+    /** Why a target was left out or not made, by the server's code. */
+    why: {
+      account_already_in_piece: 'already adapted',
+      reconnect: 'needs reconnecting',
+      platform_unavailable: 'not available',
+      writer_failed: 'couldn’t be written',
+      thread_too_long: 'too long for a thread',
+      usage_limit_exceeded: 'AI spending limit reached',
+      timeout: 'took too long',
+      source_changed: 'the original changed meanwhile',
+      published: 'published',
+      scheduled: 'set to auto-publish',
+      not_behind: 'already matches',
+      removed: 'no longer an adaptation of this post',
+      edited: 'edited since the offer',
+      internal: 'something went wrong',
+    },
+    stats: {
+      word: 'Across platforms',
+      title_one: '{{formatted}} post',
+      title_other: '{{formatted}} posts',
+      platform: 'Platform',
+      rate: 'Engagement rate',
+      vsUsual: 'vs usual',
+      /** "No single reach figure: LinkedIn and X count impressions, …" */
+      reach: 'No single reach figure: {{list}}.',
+      counts_one: '{{platforms}} counts {{metric}}',
+      counts_other: '{{platforms}} count {{metric}}',
+      metric: {
+        impressions: 'impressions',
+        reach: 'reach',
+        views: 'views',
+      },
+      open: 'Open the comparison',
+      waiting: 'Waiting for numbers',
+      usual: {
+        above: 'above usual',
+        typical: 'about usual',
+        below: 'below usual',
+      },
+    },
+    carry: {
+      meta_one: '{{formatted}} post',
+      meta_other: '{{formatted}} posts',
+      /** "X · post 2 of 4": one of a thread's posts changed. */
+      wherePost: '{{platform}} · post {{n}} of {{total}}',
+      /** "X · 2 of 4 posts": several did. */
+      wherePosts: '{{platform}} · {{count}} of {{total}} posts',
+      footnote:
+        'Only the changed lines are rewritten. Each post’s own wording elsewhere stays.',
+      apply_one: 'Apply to {{formatted}} post',
+      apply_other: 'Apply to {{formatted}} posts',
+      review: 'Review each',
+      /** "Not changed: LinkedIn (Marta Diaz) is published." */
+      kept: {
+        published_one: 'Not changed: {{list}} is published.',
+        published_other: 'Not changed: {{list}} are published.',
+        scheduled_one:
+          'Not changed: {{list}} is set to auto-publish; unschedule it first.',
+        scheduled_other:
+          'Not changed: {{list}} are set to auto-publish; unschedule them first.',
+        not_behind_one: 'Not changed: {{list}} already matches.',
+        not_behind_other: 'Not changed: {{list}} already match.',
+        removed_one:
+          'Not changed: {{list}} is no longer an adaptation of this post.',
+        removed_other:
+          'Not changed: {{list}} are no longer adaptations of this post.',
+        edited_one: 'Not changed: {{list}} was edited since the offer.',
+        edited_other: 'Not changed: {{list}} were edited since the offer.',
+        failed_one: 'Couldn’t rewrite {{list}}.',
+        failed_other: 'Couldn’t rewrite {{list}}.',
+      },
+      updated_one: 'Updated {{formatted}} post',
+      updated_other: 'Updated {{formatted}} posts',
+      versionSaved: 'Version {{number}} saved',
+    },
+    limit: {
+      writing:
+        'Your workspace has reached its AI spending limit, so the assistant can’t write these posts.',
     },
   },
 }

@@ -14,12 +14,18 @@ import type {
   AssistantThread,
   StepDetail,
 } from '@/types/assistant'
-import { counted, formatList } from '@/lib/intl'
+import { counted, formatList, formatNumber } from '@/lib/intl'
 
 type ToolInput = Record<string, unknown> | undefined
 
 /** Tools with a catalogue entry under `assistant.tool`. */
 const SIMPLE_TOOLS = new Set([
+  // A post and its adaptations (CON-642).
+  'adaptPost',
+  'createAdaptations',
+  'getPieceStats',
+  'carryOverEdits',
+  'applyCarryOver',
   'listAssets',
   'getCurrentContent',
   'runContentPlan',
@@ -282,6 +288,11 @@ export function stepDetail(
   step: AssistantStep,
 ): string | undefined {
   if (step.failed) return t('assistant.step.failed')
+  if (step.count)
+    return t('assistant.step.of', {
+      done: formatNumber(step.count.done),
+      total: formatNumber(step.count.total),
+    })
   if (step.generated && step.planned)
     return t('assistant.step.done', counted(step.generated))
   if (step.generated)
