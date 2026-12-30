@@ -15,6 +15,17 @@ export function isAdaptationsOffer(card: ProposalDetails | undefined): boolean {
   return card?.action === ADAPT || card?.action === CARRY_OVER
 }
 
+/**
+ * "New adaptations", "Carry the change over": the offer's headline, ours
+ * rather than the server's summary, which says the count the meta says and
+ * stays English in another language.
+ */
+export function offerTitle(t: TFunction, card: ProposalDetails): string | null {
+  if (card.action === ADAPT) return t('assistant.adaptations.adapt.title')
+  if (card.action === CARRY_OVER) return t('assistant.adaptations.carry.title')
+  return null
+}
+
 /** "3 drafts", "2 posts", after the headline. */
 export function offerMeta(t: TFunction, card: ProposalDetails): string | null {
   if (!card.count) return null

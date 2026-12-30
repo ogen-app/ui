@@ -2727,6 +2727,7 @@ export const assistant: UkrainianTranslation['assistant'] = {
     chip_other: '{{title}} · {{formatted}} допису',
     platformAccount: '{{platform}} ({{account}})',
     adapt: {
+      title: 'Нові адаптації',
       meta_one: '{{formatted}} чернетка',
       meta_few: '{{formatted}} чернетки',
       meta_many: '{{formatted}} чернеток',
@@ -2806,6 +2807,7 @@ export const assistant: UkrainianTranslation['assistant'] = {
       },
     },
     carry: {
+      title: 'Перенести зміну',
       meta_one: 'Дописів: {{formatted}}',
       meta_few: '{{formatted}} дописи',
       meta_many: '{{formatted}} дописів',
