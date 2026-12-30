@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { t } from '@/test/i18n'
-import { drawnSeries, formatAxisValue } from './format'
+import { drawnSeries, formatAxisValue, windowPhrase } from './format'
 import { MEASURES, type Point } from './types'
 
 /**
@@ -73,5 +73,21 @@ describe('formatAxisValue', () => {
 
   it('reads a count as the tile does', () => {
     expect(formatAxisValue(t, 'reach', 15_000, 7_500)).toBe('15K')
+  })
+})
+
+describe('windowPhrase', () => {
+  const march = { from: '2026-03-01', to: '2026-03-31', days: 31 }
+
+  it('counts a span back from today', () => {
+    expect(windowPhrase(t, march)).toBe('over last 31 days')
+  })
+
+  it('names a window asked for by date by its dates', () => {
+    // March, opened in December, is not "the last 31 days".
+    expect(windowPhrase(t, march, true)).toBe('over Mar 1\u2009–\u200931, 2026')
+    expect(
+      windowPhrase(t, { from: '2026-03-04', to: '2026-03-04', days: 1 }, true),
+    ).toBe('Mar 4, 2026')
   })
 })

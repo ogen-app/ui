@@ -33,7 +33,14 @@ export type EnvelopeResult<T> = {
   isError: boolean
   isUnavailable: boolean
   isEmpty: boolean
+  /**
+   * The answer on screen was asked for by date, so its heading names the
+   * dates rather than "last N days". The answer's, not the picker's.
+   */
+  dated?: boolean
 }
+
+const asked = (period: AnalyticsWindowQuery) => !!(period.from && period.to)
 
 function states<T>(query: {
   data?: InsightEnvelope<T>
@@ -115,6 +122,7 @@ export function useAnalyticsMessagePerformers(
     queryKey: analyticsMessagePerformersKey(period, scope, campaignId),
     queryFn: async () => ({
       platforms: scope,
+      dated: asked(period),
       envelope: await fetchMessagePerformers({
         ...period,
         platforms: scope,
@@ -129,6 +137,7 @@ export function useAnalyticsMessagePerformers(
   return {
     ...states({ ...query, data: query.data?.envelope }),
     platforms: query.data?.platforms ?? scope,
+    dated: query.data?.dated ?? false,
   }
 }
 
@@ -148,7 +157,10 @@ export function useAnalyticsMessages(
 ): EnvelopeResult<MessagesGrid> {
   const query = useQuery({
     queryKey: analyticsMessagesKey(period, campaignId ?? ''),
-    queryFn: () => fetchMessagesGrid({ ...period, campaignId: campaignId! }),
+    queryFn: async () => ({
+      dated: asked(period),
+      envelope: await fetchMessagesGrid({ ...period, campaignId: campaignId! }),
+    }),
     enabled: !!campaignId,
     staleTime: 5 * 60_000,
     retry: 2,
@@ -157,5 +169,8 @@ export function useAnalyticsMessages(
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[3] === campaignId ? previous : undefined,
   })
-  return states(query)
+  return {
+    ...states({ ...query, data: query.data?.envelope }),
+    dated: query.data?.dated ?? false,
+  }
 }
