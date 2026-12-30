@@ -1,9 +1,12 @@
 import { apiJson } from './http'
 import {
   demoLearnings,
+  demoMessagePerformers,
+  demoMessagesGrid,
   demoMode,
   demoOverview,
   demoPerformers,
+  demoPieceStats,
 } from './analytics.demo'
 import type {
   AnalyticsLearnings,
@@ -11,10 +14,14 @@ import type {
   InsightEnvelope,
   LearningsMetric,
   LearningsSection,
+  MessagePerformersBoard,
+  MessagesGrid,
   PerformerSort,
   PerformersBoard,
+  PieceStats,
   PinterestAccountInsights,
 } from '@/types/analytics'
+import type { PieceSummary } from '@/types/posts'
 
 const BASE = '/api/analytics'
 
@@ -202,6 +209,73 @@ export async function fetchPerformers(
   appendCampaign(params, query)
   return apiJson<InsightEnvelope<PerformersBoard>>(
     `${BASE}/performers${search(params)}`,
+    'Unable to fetch analytics',
+  )
+}
+
+/* ------------------------------------------------- a message (CON-635) -- */
+
+/**
+ * A message's published posts measured together (`GET /api/analytics/pieces
+ * /:id`): each side by side, and the counts that mean the same everywhere added
+ * up. Addressed by the set's id — the open post's `piece.id`; a set gone since
+ * is a 404 `piece_not_found`. The summary travels whole so the demo can answer
+ * for the posts the screen actually holds.
+ */
+export async function fetchPieceStats(
+  piece: PieceSummary,
+): Promise<InsightEnvelope<PieceStats>> {
+  if (demo()) return demoPieceStats(piece)
+  return apiJson<InsightEnvelope<PieceStats>>(
+    `${BASE}/pieces/${encodeURIComponent(piece.id)}`,
+    'Unable to fetch analytics',
+  )
+}
+
+export type MessagePerformersQuery = AnalyticsWindowQuery &
+  AnalyticsPlatformQuery &
+  AnalyticsCampaignQuery & {
+    /** Rows *per list*, not in total. Clamped to 20. */
+    limit?: number
+  }
+
+/**
+ * The performers board by message (`group=message`): an original and its
+ * adaptations as one row, ranked on their interactions added up — `by` means
+ * nothing here, so none is sent. A platform filter keeps a message that has a
+ * post there and counts only those posts.
+ */
+export async function fetchMessagePerformers(
+  query: MessagePerformersQuery = {},
+): Promise<InsightEnvelope<MessagePerformersBoard>> {
+  if (demo()) return demoMessagePerformers(query)
+  const params = windowParams(query)
+  params.set('group', 'message')
+  if (query.limit !== undefined) params.set('limit', String(query.limit))
+  appendPlatforms(params, query)
+  appendCampaign(params, query)
+  return apiJson<InsightEnvelope<MessagePerformersBoard>>(
+    `${BASE}/performers${search(params)}`,
+    'Unable to fetch analytics',
+  )
+}
+
+export type MessagesGridQuery = AnalyticsWindowQuery & { campaignId: string }
+
+/**
+ * A campaign's messages against its platforms (`GET /api/analytics/messages`):
+ * each post's engagement rate against its platform's usual. The campaign is
+ * required; the platform filter doesn't apply — the columns are the
+ * platforms.
+ */
+export async function fetchMessagesGrid(
+  query: MessagesGridQuery,
+): Promise<InsightEnvelope<MessagesGrid>> {
+  if (demo()) return demoMessagesGrid(query)
+  const params = windowParams(query)
+  params.set('campaign_id', query.campaignId)
+  return apiJson<InsightEnvelope<MessagesGrid>>(
+    `${BASE}/messages${search(params)}`,
     'Unable to fetch analytics',
   )
 }

@@ -6,12 +6,19 @@ import type {
   InsightEnvelope,
   LearningsMetric,
   LearningsPattern,
+  MessagePerformerRow,
+  MessagePerformersBoard,
+  MessagesGrid,
+  MessagesGridCell,
+  MetricsState,
   OverviewCard,
   OverviewMetric,
   OverviewSeries,
   PerformerRow,
   PerformerSort,
   PerformersBoard,
+  PieceStats,
+  PieceStatsPost,
   PostAnalyticsAnswer,
   PostAnalyticsSnapshot,
   PostStats,
@@ -24,8 +31,11 @@ import type {
   AnalyticsPlatformQuery,
   AnalyticsWindowQuery,
   LearningsQuery,
+  MessagePerformersQuery,
+  MessagesGridQuery,
   PerformersQuery,
 } from './analytics'
+import type { PieceSummary } from '@/types/posts'
 
 /**
  * A workspace's worth of simulated analytics, for looking at the dashboard
@@ -1170,4 +1180,244 @@ function spread(
     hour: i + 1,
     value,
   }))
+}
+
+/* ----------------------------------------------------- a message (CON-635) -- */
+
+/** The server's thresholds, for the demo's own answers only. */
+function directionOf(multiple: number): 'above' | 'typical' | 'below' {
+  return multiple >= 1.2 ? 'above' : multiple <= 0.8 ? 'below' : 'typical'
+}
+
+const SEEN_BY = ['impressions', 'reach', 'views'] as const
+
+/**
+ * `GET /api/analytics/pieces/:id`, for the posts the screen holds: the set's
+ * published members, each with figures drawn from its own id so it reads the
+ * same every time, the last of four or more still waiting for its platform.
+ */
+export function demoPieceStats(
+  piece: PieceSummary,
+): Promise<InsightEnvelope<PieceStats>> {
+  return envelopeFor(() => {
+    const published = piece.members.filter((m) => m.status === 'published')
+    if (published.length === 0) return null
+    const posts = published.map((m, i): PieceStatsPost => {
+      const waiting = published.length >= 4 && i === published.length - 1
+      const state: MetricsState = waiting ? 'awaiting_platform' : 'ready'
+      const r = rng(m.post_id)
+      const seen = Math.round(4000 + r() * 18_000)
+      const reactions = Math.round(seen * (0.008 + r() * 0.03))
+      const comments = Math.round(reactions * (0.05 + r() * 0.1))
+      const shares = Math.round(reactions * (0.06 + r() * 0.12))
+      const multiple = Math.round((0.6 + r() * 1.5) * 100) / 100
+      const engagements = reactions + comments + shares
+      const ready = state === 'ready'
+      return {
+        post_id: m.post_id,
+        platform_id: m.platform_id,
+        social_account_id: m.social_account_id,
+        is_original: m.post_id === piece.original_post_id,
+        published_at: m.scheduled_at ?? new Date().toISOString(),
+        seen_by: ready
+          ? { metric: SEEN_BY[i % SEEN_BY.length], value: seen }
+          : null,
+        reactions: ready ? reactions : null,
+        comments: ready ? comments : null,
+        shares: ready ? shares : null,
+        link_clicks: ready ? Math.round(engagements * 0.2) : null,
+        engagements: ready ? engagements : null,
+        engagement_rate: ready ? engagements / seen : null,
+        against_typical: ready ? multiple : null,
+        direction: ready ? directionOf(multiple) : null,
+        baseline: null,
+        metrics_state: state,
+      }
+    })
+    const ready = posts.filter((p) => p.metrics_state === 'ready')
+    const total = (pick: (p: PieceStatsPost) => number | null) =>
+      ready.reduce((sum, p) => sum + (pick(p) ?? 0), 0)
+    const best = [...ready].sort(
+      (a, b) => (b.against_typical ?? 0) - (a.against_typical ?? 0),
+    )[0]
+    return {
+      piece_id: piece.id,
+      posts,
+      totals: {
+        reactions: total((p) => p.reactions),
+        comments: total((p) => p.comments),
+        shares: total((p) => p.shares),
+        link_clicks: total((p) => p.link_clicks),
+        engagements: total((p) => p.engagements),
+      },
+      best_post_id: best?.post_id ?? null,
+      updated_at: new Date().toISOString(),
+    }
+  })
+}
+
+/** The simulated workspace's messages: an original and where it went. */
+const MESSAGES: {
+  title: string
+  platforms: string[]
+  engagements: number
+  best: string
+}[] = [
+  {
+    title: 'Why we stopped writing briefs',
+    platforms: ['linkedin', 'facebook', 'threads', 'x', 'instagram'],
+    engagements: 1833,
+    best: 'linkedin',
+  },
+  {
+    title: 'Spring launch teaser',
+    platforms: ['instagram', 'tiktok'],
+    engagements: 1240,
+    best: 'tiktok',
+  },
+  {
+    title: 'Customer story: Oakline',
+    platforms: ['linkedin'],
+    engagements: 960,
+    best: 'linkedin',
+  },
+  {
+    title: 'Behind the scenes: our planning wall',
+    platforms: ['instagram'],
+    engagements: 610,
+    best: 'instagram',
+  },
+  {
+    title: 'Office hours: ask us anything',
+    platforms: ['linkedin'],
+    engagements: 402,
+    best: 'linkedin',
+  },
+  {
+    title: 'Five planning mistakes we made',
+    platforms: ['linkedin', 'facebook', 'threads'],
+    engagements: 388,
+    best: 'linkedin',
+  },
+]
+
+/** `group=message`: the messages, added up, narrowed as the server narrows. */
+export function demoMessagePerformers(
+  query: MessagePerformersQuery,
+  now: Date = new Date(),
+): Promise<InsightEnvelope<MessagePerformersBoard>> {
+  return envelopeFor(() => {
+    const narrowed = query.platforms?.length ? query.platforms : null
+    const end = endOfWindow(now)
+    const rows = MESSAGES.flatMap((m, i): MessagePerformerRow[] => {
+      const counted = narrowed
+        ? m.platforms.filter((p) => narrowed.includes(p))
+        : m.platforms
+      if (counted.length === 0) return []
+      const share = counted.length / m.platforms.length
+      return [
+        {
+          piece_id: m.platforms.length > 1 ? `demo-piece-${i}` : null,
+          post_id: `demo-message-${i}`,
+          campaign_id: query.campaignId ?? 'demo-campaign',
+          title: m.title,
+          platforms: counted,
+          engagements: Math.round(m.engagements * share),
+          published_at: new Date(end - (i + 1) * DAY_MS).toISOString(),
+          best_platform_id: counted.includes(m.best) ? m.best : counted[0],
+          ...(counted.length === 1 && {
+            account: { display_name: 'Northwind' },
+            reach: Math.round(m.engagements * 14),
+            reach_still_accruing: false,
+          }),
+        },
+      ]
+    }).sort((a, b) => b.engagements - a.engagements)
+    if (rows.length === 0) return null
+    const limit = query.limit ?? 5
+    const best = rows.slice(0, limit)
+    const worst = rows.slice(best.length).reverse().slice(0, limit)
+    const days = resolveDays(query)
+    return {
+      window: {
+        from: isoDay(end - (days - 1) * DAY_MS),
+        to: isoDay(end),
+        days,
+      },
+      updated_at: now.toISOString(),
+      by: 'interactions',
+      group: 'message',
+      total_posts: rows.reduce((n, r) => n + (r.platforms?.length ?? 0), 0),
+      total_messages: rows.length,
+      best,
+      worst,
+    }
+  })
+}
+
+/** `GET /api/analytics/messages`: the messages against their platforms. */
+export function demoMessagesGrid(
+  query: MessagesGridQuery,
+  now: Date = new Date(),
+): Promise<InsightEnvelope<MessagesGrid>> {
+  return envelopeFor(() => {
+    const end = endOfWindow(now)
+    const platforms = [
+      'linkedin',
+      'facebook',
+      'threads',
+      'x',
+      'instagram',
+      'tiktok',
+    ]
+    const days = resolveDays(query)
+    return {
+      window: {
+        from: isoDay(end - (days - 1) * DAY_MS),
+        to: isoDay(end),
+        days,
+      },
+      updated_at: now.toISOString(),
+      platforms,
+      rows: MESSAGES.slice(0, 4).map((m, i) => {
+        const r = rng(`grid-${i}`)
+        return {
+          piece_id: m.platforms.length > 1 ? `demo-piece-${i}` : null,
+          post_id: `demo-message-${i}`,
+          title: m.title,
+          published_at: new Date(end - (i + 1) * DAY_MS).toISOString(),
+          cells: Object.fromEntries(
+            platforms.map((p, j): [string, MessagesGridCell | null] => {
+              if (!m.platforms.includes(p)) return [p, null]
+              // The last post of the first message is still waiting.
+              if (i === 0 && j === 4)
+                return [
+                  p,
+                  {
+                    post_id: `demo-message-${i}-${p}`,
+                    against_typical: null,
+                    direction: null,
+                    baseline: null,
+                    engagement_rate: null,
+                    metrics_state: 'awaiting_platform',
+                  },
+                ]
+              const multiple = Math.round((0.6 + r() * 1.4) * 100) / 100
+              return [
+                p,
+                {
+                  post_id: `demo-message-${i}-${p}`,
+                  against_typical: multiple,
+                  direction: directionOf(multiple),
+                  baseline: null,
+                  engagement_rate: 0.01 + r() * 0.04,
+                  metrics_state: 'ready',
+                },
+              ]
+            }),
+          ),
+        }
+      }),
+    }
+  })
 }
