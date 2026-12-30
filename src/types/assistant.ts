@@ -1,7 +1,11 @@
 import type { GoalCadence } from '@/lib/postGoal'
 import type { ViewContext } from '@/lib/viewContext'
 import type { AppliedUIAction } from '@/lib/assistantUiActions'
-import type { AnalyticsOverview, PerformersBoard } from '@/types/analytics'
+import type {
+  AnalyticsOverview,
+  PerformersBoard,
+  PieceStats,
+} from '@/types/analytics'
 import type { AssetsState } from '@/services/api/content'
 import type { SeriesRhythm } from './series'
 
@@ -261,6 +265,13 @@ export type ProposalOutcome = {
 
 export type ProposalDetails = {
   verb?: string
+  /**
+   * What the offer does, where the client words its button itself
+   * (CON-642): `adapt` — "Create N drafts"; `carry_over` — "Apply to N
+   * posts". `count` is the N.
+   */
+  action?: string
+  count?: number
   /** Follows the headline: "from this brochure", "from 4 assets". */
   meta?: string
   rows: ProposalRow[]
@@ -278,11 +289,72 @@ export type ProposalDetails = {
  * `grounding` row sits in the amber slot.
  */
 export type ProposalRow = {
-  kind: 'destination' | 'type' | 'dates' | 'grounding' | 'tags' | string
+  kind:
+    | 'destination'
+    | 'type'
+    | 'dates'
+    | 'grounding'
+    | 'tags'
+    | 'adaptation'
+    | 'carry'
+    | 'kept'
+    | string
   value: string
   note?: string
   start?: string
   end?: string
+  /** An `adaptation` row's facts: one draft the offer would create. */
+  adaptation?: CardAdaptation
+  /** A `carry` row's facts: one adaptation's changed lines. */
+  carry?: CardCarry
+  /** A `kept` row's facts: a target left out, and why, by code. */
+  skip?: CardSkip
+}
+
+/**
+ * One draft an adapt offer would create (CON-636/642), worded on the client
+ * from its facts. `platformId` is our sqid; `parts` is a thread's posts or a
+ * carousel's slides, 0 for a single post; `scheduledAt` is empty when the
+ * draft would go unscheduled; `note` names what it needs before it can go
+ * out (`needs_image`, `needs_video`, `board_required`, `caption_limit`).
+ */
+export type CardAdaptation = {
+  platformId: string
+  socialAccountId: string
+  accountName: string
+  postType: string
+  parts: number
+  scheduledAt: string
+  preview: string
+  note: string
+}
+
+/**
+ * One adaptation a carry-over would rewrite: its changed lines, and which of
+ * a thread's posts they fall in (1-based `changedPosts` of `threadPosts`;
+ * `threadPosts` is 0 for a single post).
+ */
+export type CardCarry = {
+  postId: string
+  platformId: string
+  socialAccountId: string
+  accountName: string
+  threadPosts: number
+  changedPosts: number[]
+  lines: LineRun[]
+}
+
+/**
+ * A target an offer leaves out, by `code`: adapt's skips
+ * (`account_already_in_piece`, `reconnect`, `platform_unavailable`) and the
+ * targets whose writing failed (`writer_failed`, …); carry-over's skips
+ * (`published`, `scheduled`, `not_behind`, `removed`, `edited`) and failures.
+ */
+export type CardSkip = {
+  code: string
+  platformId?: string
+  socialAccountId?: string
+  postId?: string
 }
 
 /**
@@ -1614,6 +1686,11 @@ export type AssistantStep = {
   generated?: number
   /** Posts it means to write, when it says (CON-481's draftIdeas). */
   planned?: number
+  /**
+   * How far through it is, when it counts (CON-642): adaptations written,
+   * then drafts created — "2 of 4".
+   */
+  count?: { done: number; total: number }
   /** The tool refused the call or hit a conflict (`tool_result.ok: false`). */
   failed?: boolean
   /**
@@ -1723,6 +1800,8 @@ export type AssistantTurn = {
    * omits it — so the jump can target the clone's editor.
    */
   clone?: { postId: string; campaignId: string }
+  /** The post pack's results for a post and its adaptations (CON-642). */
+  adaptations?: AdaptationsResults
   steps?: AssistantStep[]
   /** Monotonic (`performance.now`) marks — timeline durations only. */
   startedAt?: number
@@ -1950,4 +2029,57 @@ export type OfferNotMade = {
   /** The platform an idea's post was for, by id (CON-482). */
   platform?: string
   reason: string
+  /**
+   * Why, by code, where the client words it itself (CON-642's adaptations
+   * and carry-over): `reason` is then the server's prose, unused.
+   */
+  code?: string
+}
+
+/**
+ * The post pack's results for a post and its adaptations (CON-636/642):
+ * the drafts an adapt offer created, how the post did on every platform, and
+ * the adaptations a carry-over saved. Each is absent when the turn ran none.
+ */
+export type AdaptationsResults = {
+  made?: AdaptationsMade
+  stats?: PieceStatsAnswer
+  carried?: CarriedOver
+}
+
+/** A draft an adapt offer created. `platformId` is our sqid. */
+export type AdaptedPost = {
+  postId: string
+  campaignId: string
+  title: string
+  platformId: string
+  socialAccountId: string
+  postType: string
+  status: string
+  scheduledAt: string | null
+}
+
+export type AdaptationsMade = {
+  posts: AdaptedPost[]
+  /** The targets that couldn't be created, by code. */
+  failed: { platformId: string; socialAccountId: string; code: string }[]
+}
+
+/**
+ * "How did this post do everywhere?": CON-635's `/pieces` read, without its
+ * envelope. `data` is absent with a `reason` (`no_data`, `not_configured`)
+ * when there is nothing to draw; `pieceId` is null for a post in no message,
+ * whose read is that one post. `notOut` is what hasn't gone out yet.
+ */
+export type PieceStatsAnswer = {
+  pieceId: string | null
+  data?: PieceStats
+  reason?: string
+  notOut: { postId: string; platformId: string; status: string }[]
+}
+
+/** What a carry-over saved, and what it left alone and why, by code. */
+export type CarriedOver = {
+  saved: { postId: string; versionNumber: number }[]
+  skipped: { postId: string; reason: string }[]
 }
