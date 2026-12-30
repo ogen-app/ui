@@ -1,0 +1,260 @@
+import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
+import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
+import { formatDate } from '@/lib/intl'
+import { isSubmitted } from '@/lib/postStatusMachine'
+import { refreshAdaptations } from '@/lib/adaptationsCache'
+import {
+  NOT_BEHIND,
+  useCarryOver,
+  useKeepAsIs,
+  useOriginalDiff,
+} from '@/hooks/useAdaptations'
+import { usePlatformCatalog } from '@/hooks/usePlatforms'
+import { NOT_IN_PIECE, postErrorCode } from '@/services/api/posts'
+import { toast } from '@/stores/toastStore'
+import { Button } from '@/components/ui/button'
+import { LineDiff } from '@/components/ui/line-diff'
+import type { Post } from '@/types/posts'
+
+/** Where the notice is: behind, just carried over, or carried and undone. */
+type Phase = 'behind' | 'carried' | 'undone'
+
+/**
+ * Above an adaptation whose original changed since it was made (CON-639):
+ * carry the change over — the assistant rewrites what changed, and it lands
+ * as an unsaved edit like typing, with Undo — see what changed, or keep it as
+ * it is. A scheduled adaptation is locked, so it can only look. Never on a
+ * published post: the server says it is never behind.
+ *
+ * The notice keeps its own phase: once carried over it stays to offer Undo,
+ * though the save that takes the text marks the post in step.
+ */
+export function BehindOriginalNotice({
+  post,
+  campaignId,
+  changeDoc,
+  saveNow,
+  catchUpOnNextSave,
+}: {
+  post: Post
+  campaignId: string
+  changeDoc: (fn: (p: Post) => void) => void
+  saveNow: () => Promise<boolean>
+  catchUpOnNextSave: (versionId: string | null) => void
+}) {
+  const { t, i18n } = useTranslation()
+  const qc = useQueryClient()
+  const catalog = usePlatformCatalog()
+  const diffId = useId()
+  const scope = { campaignId, piece: post.piece, openPostId: post.id }
+  const carry = useCarryOver(post.id)
+  const keep = useKeepAsIs(scope, post.id)
+  const [phase, setPhase] = useState<Phase>('behind')
+  const [gone, setGone] = useState(false)
+  const [showing, setShowing] = useState(false)
+  // What carrying over replaced, for Undo.
+  const [before, setBefore] = useState<{
+    content: string
+    adaptedFrom: string | null
+  } | null>(null)
+  const diff = useOriginalDiff(post.id, showing)
+
+  if (gone) return null
+  if (phase === 'behind' && !post.behind_original) return null
+
+  const refresh = () =>
+    void refreshAdaptations(qc, {
+      campaignId,
+      memberIds: [post.id],
+      openPostId: post.id,
+    })
+
+  const original = post.piece?.members.find(
+    (m) => m.post_id === post.piece?.original_post_id,
+  )
+  const platform = original
+    ? (catalog.resolve(original.platform_id)?.name ?? '')
+    : ''
+  const changed = post.original_changed_at
+    ? formatDate(
+        post.original_changed_at,
+        { day: 'numeric', month: 'short' },
+        i18n.language,
+      )
+    : null
+  const locked = isSubmitted(post.status)
+
+  const carryOver = async () => {
+    // What the author typed goes first, or the proposal would be built on —
+    // and land over — words the server never had.
+    if (!(await saveNow())) return
+    let proposal
+    try {
+      proposal = await carry.mutateAsync()
+    } catch (err) {
+      const code = postErrorCode(err)
+      if (code === 'usage_limit_exceeded')
+        toast.error(t('posts.adaptations.errors.limitCarry'))
+      else if (code === 'published') {
+        toast.error(t('posts.adaptations.behind.wentOut'))
+        setGone(true)
+      } else if (code === NOT_BEHIND || code === NOT_IN_PIECE) setGone(true)
+      else if (code !== 'scheduled')
+        toast.error(t('posts.adaptations.errors.carry'))
+      refresh()
+      return
+    }
+    let held = ''
+    changeDoc((d) => {
+      held = d.content
+      d.content = proposal.content
+    })
+    setBefore({
+      content: held,
+      adaptedFrom: post.adapted_from_version_id ?? null,
+    })
+    catchUpOnNextSave(proposal.to_version_id)
+    setPhase('carried')
+  }
+
+  const undo = () => {
+    if (!before) return
+    changeDoc((d) => {
+      d.content = before.content
+    })
+    // The carried text already saved marked the post in step: the save that
+    // puts the old words back says it is behind again. Not saved yet, the
+    // catch-up is simply dropped.
+    catchUpOnNextSave(post.behind_original ? null : before.adaptedFrom)
+    setPhase('undone')
+  }
+
+  const keepAsIs = () =>
+    keep.mutate(undefined, {
+      onSuccess: () => setGone(true),
+      onError: (err) => {
+        const code = postErrorCode(err)
+        if (
+          code === NOT_BEHIND ||
+          code === 'published' ||
+          code === NOT_IN_PIECE
+        )
+          setGone(true)
+      },
+    })
+
+  const showChanges = (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      aria-expanded={showing}
+      aria-controls={diffId}
+      onClick={() => setShowing((v) => !v)}
+    >
+      {showing
+        ? t('posts.adaptations.behind.hide')
+        : t('posts.adaptations.behind.show')}
+    </Button>
+  )
+
+  return (
+    <div
+      role="status"
+      className="flex flex-col gap-3 rounded-md border border-border bg-primary px-5 py-4"
+    >
+      {phase === 'carried' ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <ArrowsClockwiseIcon
+            aria-hidden
+            className="size-5 shrink-0 text-positive"
+          />
+          <p className="text-sm text-foreground">
+            {t('posts.adaptations.behind.carried')}
+          </p>
+          <Button type="button" variant="ghost" size="sm" onClick={undo}>
+            {t('posts.adaptations.behind.undo')}
+          </Button>
+        </div>
+      ) : (
+        <div className="flex items-start gap-3">
+          <ArrowsClockwiseIcon
+            aria-hidden
+            className="mt-0.5 size-5 shrink-0 text-warning"
+          />
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className="flex flex-col gap-0.5">
+              <p className="text-sm font-medium text-foreground">
+                {t('posts.adaptations.behind.title')}
+              </p>
+              <p className="text-sm text-foreground">
+                {locked
+                  ? t('posts.adaptations.behind.scheduled')
+                  : changed
+                    ? t('posts.adaptations.behind.body', {
+                        platform,
+                        date: changed,
+                      })
+                    : null}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {!locked && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void carryOver()}
+                  loading={carry.isPending}
+                  disabled={keep.isPending}
+                >
+                  {carry.isPending
+                    ? t('posts.adaptations.behind.carrying')
+                    : t('posts.adaptations.behind.carry')}
+                </Button>
+              )}
+              {showChanges}
+              {!locked && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={keepAsIs}
+                  loading={keep.isPending}
+                  disabled={carry.isPending}
+                >
+                  {t('posts.adaptations.behind.keep')}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {showing && (
+        <div id={diffId} className="flex flex-col gap-1">
+          <p className="text-xs font-medium text-tertiary-foreground">
+            {t('posts.adaptations.behind.diffTitle')}
+          </p>
+          {diff.isError ? (
+            <div className="flex items-center gap-3">
+              <p className="text-sm text-foreground">
+                {t('posts.adaptations.behind.diffFailed')}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void diff.refetch()}
+              >
+                {t('posts.adaptations.behind.retry')}
+              </Button>
+            </div>
+          ) : diff.data ? (
+            <LineDiff runs={diff.data} />
+          ) : null}
+        </div>
+      )}
+    </div>
+  )
+}

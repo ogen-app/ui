@@ -42,7 +42,7 @@ import {
 } from './FindingsBlock'
 import { useIsIgnored } from './useIsIgnored'
 import { ProposalCard } from './ProposalCard'
-import { LineDiff } from './LineDiff'
+import { LineDiff } from '@/components/ui/line-diff'
 import { UndoAction, UndoNote, type ResultUndo } from './ResultCard'
 
 /**
