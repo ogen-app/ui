@@ -204,6 +204,7 @@ export function BehindOriginalNotice({
               {!locked && (
                 <Button
                   type="button"
+                  variant="defaultInverted"
                   size="sm"
                   onClick={() => void carryOver()}
                   loading={carry.isPending}
