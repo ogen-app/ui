@@ -5,6 +5,7 @@ import { ASSET_LIST_KEY, ASSETS_KEY, assetKey } from '@/hooks/useContent'
 import { BRAND_KEY } from '@/hooks/useBrand'
 import { DISTILLS_KEY } from '@/hooks/useBrandDistill'
 import { SERIES_KEY } from '@/hooks/useSeries'
+import { PIECE_ANALYTICS_KEY } from '@/hooks/useMessageAnalytics'
 import { AUTO_PUBLISH_ALLOWLIST_KEY } from '@/hooks/useAutoPublishAllowlist'
 import {
   CAMPAIGN_SUMMARIES_KEY,
@@ -56,6 +57,9 @@ export async function refreshTouched(
         )
         invalidate(CAMPAIGN_SUMMARIES_KEY)
         invalidate(WORKSPACE_POSTS_KEY)
+        // A message's figures name its original and count its members: an
+        // adapt or a carry-over changes both (CON-642).
+        invalidate(PIECE_ANALYTICS_KEY)
         break
       case 'campaign':
         // The campaign's posts and phases nest under its key.

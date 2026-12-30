@@ -388,6 +388,46 @@ describe('assistantStore', () => {
     expect(live).toMatchObject({ ended: true, next: undefined })
   })
 
+  it('counts a step’s adaptations as they are written (CON-642)', async () => {
+    const id = useAssistantStore
+      .getState()
+      .openThread({ kind: 'post', postId: 'li', campaignId: 'c1' }, '', '')
+    let seen: unknown
+    stream.events = [
+      { type: 'tool_call', name: 'adaptPost', ref: 'r1' },
+      { type: 'step_count', done: 2, total: 4 },
+    ]
+    const off = useAssistantStore.subscribe((s) => {
+      const turns = s.threads[id]?.turns ?? []
+      seen =
+        turns[turns.length - 1]?.steps?.find((x) => x.tool === 'adaptPost')
+          ?.count ?? seen
+    })
+    await useAssistantStore.getState().send(id, 'Adapt this everywhere')
+    off()
+    expect(seen).toEqual({ done: 2, total: 4 })
+  })
+
+  it('says the AI spending limit in its own words, not the cap’s arithmetic (CON-642)', async () => {
+    const id = useAssistantStore
+      .getState()
+      .openThread({ kind: 'post', postId: 'li', campaignId: 'c1' }, '', '')
+    stream.events = [
+      {
+        type: 'error',
+        message: 'usage_limit_exceeded: monthly cap 5000000 micros',
+        status: 402,
+        reason: 'usage_limit_exceeded',
+      },
+    ]
+    await useAssistantStore.getState().send(id, 'Adapt this everywhere')
+    expect(lastTurn(id)).toMatchObject({
+      failed: true,
+      content:
+        'Your workspace has reached its AI spending limit, so the assistant can’t write these posts.',
+    })
+  })
+
   it('keeps a refusal’s code on the turn, for its card (CON-481)', async () => {
     const id = useAssistantStore
       .getState()
