@@ -72,13 +72,15 @@ export function BehindOriginalNotice({
 
   // A proposal that answers after the author left this post lands nowhere:
   // the editor's handles are already another post's.
+  // Set again on every setup: StrictMode runs cleanup and setup once more on
+  // mount, and a flag only ever cleared would drop every proposal.
   const alive = useRef(true)
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    alive.current = true
+    return () => {
       alive.current = false
-    },
-    [],
-  )
+    }
+  }, [])
   const busy = carry.isPending
   useEffect(() => {
     onBusy?.(busy)
