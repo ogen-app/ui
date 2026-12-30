@@ -48,10 +48,18 @@ import {
  * it replaced gave every measure a card, a switch and a chart of its own, which
  * made a post six screens long and its comparisons six scrolls apart.
  */
-export function PostAnalyticsSurface({ view }: { view: PostPerformanceView }) {
+export function PostAnalyticsSurface({
+  view,
+  across,
+}: {
+  view: PostPerformanceView
+  /** The message across its platforms (CON-641), above this post's own. */
+  across?: ReactNode
+}) {
   return (
     <div className="flex flex-col gap-3">
       <PostIdentityCard post={view.post} />
+      {across}
       <PostWhatHappened view={view} />
     </div>
   )
