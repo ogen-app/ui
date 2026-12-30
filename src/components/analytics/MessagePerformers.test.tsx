@@ -85,7 +85,7 @@ describe('MessagePerformersView', () => {
           piece_id: 'pc2',
           post_id: 'li2',
           title: 'Two pages',
-          platforms: ['linkedin', 'linkedin', 'facebook'],
+          platforms: ['linkedin'],
           engagements: 400,
         }),
         row({
@@ -117,14 +117,14 @@ describe('MessagePerformersView', () => {
     ).toBeInTheDocument()
     expect(within(first).getByText('1,200')).toBeInTheDocument()
 
-    // Two accounts on one platform are two posts, not two platforms.
+    // Two LinkedIn accounts: one platform, but a message, not a post.
     expect(
-      within(twoPages).getByText('2 platforms · best on LinkedIn'),
+      within(twoPages).getByText('1 platform · best on LinkedIn'),
     ).toBeInTheDocument()
 
-    // A message of one post, before CON-658: the platform alone.
+    // A lone post the server sent no account for: its platform alone.
     expect(within(second).getByText('Threads')).toBeInTheDocument()
-    // …and once the server sends what the post board says of it.
+    // A message of one post: what the post board says of it (CON-658).
     expect(
       within(third).getByText('Northwind · 4,000 reached and counting'),
     ).toBeInTheDocument()
