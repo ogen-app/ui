@@ -71,6 +71,8 @@ describe('refreshAdaptations', () => {
 
     const keys = spy.mock.calls.map(([f]) => f?.queryKey)
     expect(keys).toContainEqual(campaignPostsKey('c1'))
+    // A message's figures name its original and count its members (CON-641).
+    expect(keys).toContainEqual(['analytics', 'piece'])
     expect(keys).toContainEqual(postKey('li'))
     expect(keys).toContainEqual(postKey('ig'))
     expect(keys).not.toContainEqual(postKey('x'))
