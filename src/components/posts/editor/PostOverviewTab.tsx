@@ -34,6 +34,8 @@ type Props = Parameters<typeof PublishingSettings>[0] & {
   onAskAssistant?: (instruction: string) => void
   /** A pin's other pins of the same page, under Health (CON-591). */
   pinsForLink?: ReactNode
+  /** "On N platforms", under Publishing (CON-639). */
+  adaptations?: ReactNode
 }
 
 /**
@@ -50,6 +52,8 @@ type Props = Parameters<typeof PublishingSettings>[0] & {
  *   - **Publishing** — where, when and how. The fields that can stop it going
  *     out, which is why this tab carries the warning mark and why a blocked
  *     Schedule flashes this list.
+ *   - **On N platforms** — the post's original and adaptations, and the ways
+ *     to add one.
  *   - **Health** — the requirements' verdict and the first few that fail.
  *   - **Quality** — the score and its suggestions, or the offer to take one.
  *   - **Notes** — the first few, quoted; left out while there are none.
@@ -67,6 +71,7 @@ export function PostOverviewTab({
   onOpenTab,
   onAskAssistant,
   pinsForLink,
+  adaptations,
   ...publishing
 }: Props) {
   const { t } = useTranslation()
@@ -80,6 +85,8 @@ export function PostOverviewTab({
         <SideSection title={t('posts.editor.overview.publishing')} first>
           <PublishingSettings {...publishing} />
         </SideSection>
+
+        {adaptations}
 
         {telegram && (
           <SideSection title={t('telegram.options.heading')}>
