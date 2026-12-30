@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
@@ -37,12 +37,21 @@ export function BehindOriginalNotice({
   changeDoc,
   saveNow,
   catchUpOnNextSave,
+  catchUpQueued,
+  onBusy,
 }: {
   post: Post
   campaignId: string
   changeDoc: (fn: (p: Post) => void) => void
   saveNow: () => Promise<boolean>
   catchUpOnNextSave: (versionId: string | null) => void
+  /** Whether the carried text's catch-up is still waiting for its save. */
+  catchUpQueued: () => boolean
+  /**
+   * A carry-over is out: the editor holds still, or the proposal would land
+   * over words typed while it was being written.
+   */
+  onBusy?: (busy: boolean) => void
 }) {
   const { t, i18n } = useTranslation()
   const qc = useQueryClient()
@@ -60,6 +69,21 @@ export function BehindOriginalNotice({
     adaptedFrom: string | null
   } | null>(null)
   const diff = useOriginalDiff(post.id, showing)
+
+  // A proposal that answers after the author left this post lands nowhere:
+  // the editor's handles are already another post's.
+  const alive = useRef(true)
+  useEffect(
+    () => () => {
+      alive.current = false
+    },
+    [],
+  )
+  const busy = carry.isPending
+  useEffect(() => {
+    onBusy?.(busy)
+  }, [busy, onBusy])
+  useEffect(() => () => onBusy?.(false), [onBusy])
 
   if (gone) return null
   if (phase === 'behind' && !post.behind_original) return null
@@ -94,6 +118,7 @@ export function BehindOriginalNotice({
     try {
       proposal = await carry.mutateAsync()
     } catch (err) {
+      if (!alive.current) return
       const code = postErrorCode(err)
       if (code === 'usage_limit_exceeded')
         toast.error(t('posts.adaptations.errors.limitCarry'))
@@ -106,6 +131,7 @@ export function BehindOriginalNotice({
       refresh()
       return
     }
+    if (!alive.current) return
     let held = ''
     changeDoc((d) => {
       held = d.content
@@ -124,10 +150,10 @@ export function BehindOriginalNotice({
     changeDoc((d) => {
       d.content = before.content
     })
-    // The carried text already saved marked the post in step: the save that
-    // puts the old words back says it is behind again. Not saved yet, the
-    // catch-up is simply dropped.
-    catchUpOnNextSave(post.behind_original ? null : before.adaptedFrom)
+    // Not sent yet, the catch-up is simply dropped. Sent — saved, or a save
+    // still out that may yet mark the post in step — the save that puts the
+    // old words back says it is behind again.
+    catchUpOnNextSave(catchUpQueued() ? null : before.adaptedFrom)
     setPhase('undone')
   }
 

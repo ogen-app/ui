@@ -12,6 +12,7 @@ import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { usePublishingAccount } from '@/hooks/usePublishingAccount'
 import { ApiError } from '@/services/api/errors'
 import { postErrorCode, type PieceSuggestionReason } from '@/services/api/posts'
+import { SmallHeading } from '@/components/page-primitives/SmallHeading'
 import { AccountAvatar } from '@/components/ui/account-avatar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -247,9 +248,9 @@ function openingLine(post: Post): string {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col">
-      <h3 className="border-b border-border pb-2 text-xs font-medium tracking-wide text-tertiary-foreground uppercase">
+      <SmallHeading className="border-b border-border pb-2">
         {title}
-      </h3>
+      </SmallHeading>
       <ul
         role="group"
         aria-label={title}

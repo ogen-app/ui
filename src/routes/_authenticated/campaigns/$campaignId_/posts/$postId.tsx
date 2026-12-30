@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
 import { outsideCampaign, takesType } from '@/lib/campaignTarget'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -73,6 +74,7 @@ import type { PostCheck } from '@/lib/postValidation'
 import { useCampaign } from '@/hooks/useCampaigns'
 import { useTitleDraft } from '@/hooks/useTitleDraft'
 import {
+  postKey,
   usePost,
   type DraftRef,
   type ServerWrite,
@@ -110,7 +112,7 @@ import {
   type PostStatusBlocker,
   type PublishMethod,
 } from '@/lib/postStatusMachine'
-import type { CancelTarget } from '@/services/api/posts'
+import { getPost, type CancelTarget } from '@/services/api/posts'
 import type { PostNote } from '@/services/api/postNotes'
 import type { Post, PostStatus } from '@/types/posts'
 import {
@@ -187,6 +189,7 @@ function PostPage() {
     draftRef,
     serverWrite,
     catchUpOnNextSave,
+    catchUpQueued,
     loading,
     error,
   } = usePost(postId)
@@ -229,6 +232,7 @@ function PostPage() {
       draftRef={draftRef}
       serverWrite={serverWrite}
       catchUpOnNextSave={catchUpOnNextSave}
+      catchUpQueued={catchUpQueued}
       campaignId={campaignId}
     />
   )
@@ -271,6 +275,7 @@ type PostEditorSurfaceProps = {
   serverWrite: ServerWrite
   /** A carry-over's catch-up on the next save — see `usePost`. */
   catchUpOnNextSave: (versionId: string | null) => void
+  catchUpQueued: () => boolean
   campaignId: string
 }
 
@@ -312,6 +317,7 @@ function PostEditorSurface({
   draftRef,
   serverWrite,
   catchUpOnNextSave,
+  catchUpQueued,
   campaignId,
 }: PostEditorSurfaceProps) {
   // Only the thread-sequence copy reads this today — the rest of this screen
@@ -421,6 +427,8 @@ function PostEditorSurface({
   const [linkFocus, setLinkFocus] = useState(0)
   const [preparingCopy, setPreparingCopy] = useState(false)
   const [keptShapes, setKeptShapes] = useState(() => readKeptShapes(doc.id))
+  // A carry-over is out (CON-639): the title and body hold still.
+  const [carrying, setCarrying] = useState(false)
   const [pinDuplicate, setPinDuplicate] = useState<{
     platformId: string
     /** Opened from Adapt: the pin is an adaptation, on this account. */
@@ -765,27 +773,50 @@ function PostEditorSurface({
   // too long for a single post there (CON-558).
   // Where a copy of this post can go, per platform: own first, then the
   // campaign's, split into a thread where it would land too long (CON-558).
-  const copyTargets = useMemo(() => {
-    const entry = (id: string) => campaignTargets?.find((tp) => tp.id === id)
-    return duplicateTargets({
-      sourcePlatformId: doc.platform_id,
-      sourceIsThread: doc.platform_post_type === SEQUENCE_SLUG,
-      campaignPlatformIds: campaignTargets?.map((tp) => tp.id) ?? [],
-      length: media.publishedLength,
-      takesThread: (id) =>
-        !!platformRow(id)?.supported_post_types.includes(SEQUENCE_SLUG) &&
-        // An empty selection is "no restriction" (`lib/campaignTarget`).
-        takesType(entry(id)?.post_types, SEQUENCE_SLUG),
-      singleLimit: (id) =>
-        contentLimitFor(platformRow(id)?.text_constraints, ''),
-    })
-  }, [
-    doc.platform_id,
-    doc.platform_post_type,
-    campaignTargets,
-    media.publishedLength,
-    platformRow,
-  ])
+  const targetsFrom = useCallback(
+    (
+      source: Pick<Post, 'platform_id' | 'platform_post_type'>,
+      length: number,
+    ) => {
+      const entry = (id: string) => campaignTargets?.find((tp) => tp.id === id)
+      return duplicateTargets({
+        sourcePlatformId: source.platform_id,
+        sourceIsThread: source.platform_post_type === SEQUENCE_SLUG,
+        campaignPlatformIds: campaignTargets?.map((tp) => tp.id) ?? [],
+        length,
+        takesThread: (id) =>
+          !!platformRow(id)?.supported_post_types.includes(SEQUENCE_SLUG) &&
+          // An empty selection is "no restriction" (`lib/campaignTarget`).
+          takesType(entry(id)?.post_types, SEQUENCE_SLUG),
+        singleLimit: (id) =>
+          contentLimitFor(platformRow(id)?.text_constraints, ''),
+      })
+    },
+    [campaignTargets, platformRow],
+  )
+  const copyTargets = useMemo(
+    () => targetsFrom(doc, media.publishedLength),
+    [targetsFrom, doc, media.publishedLength],
+  )
+
+  // Adapt copies the message's original, so what each copy becomes is
+  // measured on the original — a long original split into a thread on X
+  // even where this adaptation was shortened (CON-639).
+  const originalId = doc.piece?.original_post_id
+  const elsewhere = !!originalId && originalId !== doc.id
+  const original = useQuery({
+    queryKey: postKey(originalId ?? ''),
+    queryFn: () => getPost(originalId!),
+    enabled: elsewhere,
+    staleTime: 30_000,
+  }).data
+  const adaptSourceTargets = useMemo(
+    () =>
+      elsewhere && original
+        ? targetsFrom(original, charCount(original.content))
+        : copyTargets,
+    [elsewhere, original, targetsFrom, copyTargets],
+  )
 
   // "Duplicate without linking" (CON-639): today's copy, on a published post
   // only, an unrelated draft. Another chat of the same Telegram workspace is a
@@ -840,7 +871,7 @@ function PostEditorSurface({
   const adaptRows = useMemo<AdaptRow[]>(
     () =>
       adaptTargets({
-        targets: copyTargets,
+        targets: adaptSourceTargets,
         accountsOf: (id) => {
           const view = catalogViews.find((v) => v.platform.id === id)
           return view ? connectedAccounts(view) : []
@@ -878,7 +909,7 @@ function PostEditorSurface({
               : () => runDuplicate(doc, target, { link: true }),
         }
       }),
-    [copyTargets, catalogViews, doc, platformInfo, runDuplicate, t],
+    [adaptSourceTargets, catalogViews, doc, platformInfo, runDuplicate, t],
   )
   const adaptMenu = (variant: 'bar' | 'strip') => (
     <AdaptMenu
@@ -1709,6 +1740,8 @@ function PostEditorSurface({
                 changeDoc={changeDoc}
                 saveNow={saveNow}
                 catchUpOnNextSave={catchUpOnNextSave}
+                catchUpQueued={catchUpQueued}
+                onBusy={setCarrying}
               />
               {/* The writing surface: no header — the title is the post's own —
                   but the cards' border and padding, so its edges line up
@@ -1748,7 +1781,9 @@ function PostEditorSurface({
                               ? undefined
                               : t('posts.editor.titlePlaceholder')
                           }
-                          readOnly={locked || splitter.busy || pending}
+                          readOnly={
+                            locked || splitter.busy || pending || carrying
+                          }
                           rows={1}
                           className="relative block resize-none overflow-hidden bg-transparent border-0 outline-none w-full text-4xl font-bold tracking-tight placeholder:text-tertiary-foreground"
                         />
@@ -1832,7 +1867,8 @@ function PostEditorSurface({
                     }
                     // Held still while a status move is out, too: words typed
                     // under it land on a post that may already be locked.
-                    readOnly={(locked || pending) && !liveEditing}
+                    // And while a carry-over is being written (CON-639).
+                    readOnly={(locked || pending || carrying) && !liveEditing}
                     flushRef={liveFlush}
                     draftRef={liveEditing ? undefined : draftRef}
                     telegram={isTelegram}
