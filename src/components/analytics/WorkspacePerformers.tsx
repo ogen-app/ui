@@ -16,7 +16,7 @@ import {
 } from '@/lib/analyticsPerformersView'
 import type { AnalyticsPerformersResult } from '@/hooks/useAnalyticsPerformers'
 import type { PerformerSort } from '@/types/analytics'
-import { createContext, useContext } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/styles'
 
@@ -45,6 +45,7 @@ export function WorkspacePerformersView({
   by,
   onChangeBasis,
   narrowedTo = [],
+  show,
 }: {
   result: AnalyticsPerformersResult
   by: PerformerSort
@@ -54,6 +55,8 @@ export function WorkspacePerformersView({
    * them — so an empty board says which platforms had nothing to rank.
    */
   narrowedTo?: readonly string[]
+  /** The Each post | Each message switch (CON-641), kept in every state. */
+  show?: ReactNode
 }) {
   const { t } = useTranslation()
   const { view, isPending, isError, isUnavailable, isEmpty } = result
@@ -64,7 +67,12 @@ export function WorkspacePerformersView({
 
   if (isUnavailable) {
     return (
-      <Shell by={by} onChangeBasis={onChangeBasis} withPicker={false}>
+      <Shell
+        by={by}
+        onChangeBasis={onChangeBasis}
+        withPicker={false}
+        show={show}
+      >
         <NotYet title={t('analytics.performers.unavailableTitle')}>
           {t('analytics.performers.unavailableBody')}
         </NotYet>
@@ -77,7 +85,12 @@ export function WorkspacePerformersView({
   // tells a workspace that simply hasn't published that something is broken.
   if (isEmpty) {
     return (
-      <Shell by={by} onChangeBasis={onChangeBasis} withPicker={false}>
+      <Shell
+        by={by}
+        onChangeBasis={onChangeBasis}
+        withPicker={false}
+        show={show}
+      >
         {narrowedTo.length > 0 ? (
           <NotYet
             title={t('analytics.performers.emptyNarrowedTitle', {
@@ -97,7 +110,12 @@ export function WorkspacePerformersView({
 
   if (isError || !view) {
     return (
-      <Shell by={by} onChangeBasis={onChangeBasis} withPicker={false}>
+      <Shell
+        by={by}
+        onChangeBasis={onChangeBasis}
+        withPicker={false}
+        show={show}
+      >
         <NotYet title={t('analytics.performers.errorTitle')}>
           {t('analytics.performers.errorBody')}
         </NotYet>
@@ -105,7 +123,7 @@ export function WorkspacePerformersView({
     )
   }
 
-  return <Board view={view} by={by} onChangeBasis={onChangeBasis} />
+  return <Board view={view} by={by} onChangeBasis={onChangeBasis} show={show} />
 }
 
 /**
@@ -119,13 +137,15 @@ function Shell({
   onChangeBasis,
   withPicker,
   qualifier,
+  show,
   children,
 }: {
   by: PerformerSort
   onChangeBasis: (by: PerformerSort) => void
   withPicker: boolean
   qualifier?: string
-  children: React.ReactNode
+  show?: ReactNode
+  children: ReactNode
 }) {
   const { t } = useTranslation()
   return (
@@ -146,6 +166,7 @@ function Shell({
           : undefined
       }
     >
+      {show}
       {children}
     </Card>
   )
@@ -155,10 +176,12 @@ function Board({
   view,
   by,
   onChangeBasis,
+  show,
 }: {
   view: PerformersBoardView
   by: PerformerSort
   onChangeBasis: (by: PerformerSort) => void
+  show?: ReactNode
 }) {
   const { t } = useTranslation()
   /*
@@ -180,6 +203,7 @@ function Board({
       onChangeBasis={onChangeBasis}
       withPicker
       qualifier={periodPhrase(t, view.period)}
+      show={show}
     >
       {split ? (
         <>
