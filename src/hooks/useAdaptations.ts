@@ -156,10 +156,17 @@ export function useLinkPosts(scope: AdaptationScope, postId: string) {
 
 /**
  * Adapts the message's original to several accounts in one request. The
- * dialog reads the outcome — what was made, what failed and why — so the
- * success toast is its call too.
+ * dialog shows what failed and why, row by row, while it is open; the counts
+ * are toasted here, because the dialog may close while the request runs and
+ * a call's own callbacks don't outlive the dialog that made it. `isOpen`
+ * says whether the dialog is still there to show a failure.
  */
-export function useAdaptPosts(scope: AdaptationScope, originalId: string) {
+export function useAdaptPosts(
+  scope: AdaptationScope,
+  originalId: string,
+  isOpen: () => boolean,
+) {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   const refresh = useRefresh(scope)
   return useMutation({
@@ -170,10 +177,24 @@ export function useAdaptPosts(scope: AdaptationScope, originalId: string) {
       schedule: AdaptSchedule
     }) => adaptPost(originalId, body),
     onSuccess: (result) => {
-      if (result.posts.length === 0) return
-      void refresh([originalId, ...result.posts.map((p) => p.id)])
-      // The drafts carry the original's idea links.
-      void qc.invalidateQueries({ queryKey: ['ideas'] })
+      if (result.posts.length > 0) {
+        toast.success(
+          t('posts.adaptations.dialog.done', counted(result.posts.length)),
+        )
+        void refresh([originalId, ...result.posts.map((p) => p.id)])
+        // The drafts carry the original's idea links.
+        void qc.invalidateQueries({ queryKey: ['ideas'] })
+      }
+      if (result.failed.length > 0 && !isOpen())
+        toast.error(t('posts.adaptations.errors.adapt'))
+    },
+    onError: (err) => {
+      if (isOpen()) return
+      toast.error(
+        postErrorCode(err) === 'usage_limit_exceeded'
+          ? t('posts.adaptations.errors.limitAdapt')
+          : t('posts.adaptations.errors.adapt'),
+      )
     },
   })
 }
