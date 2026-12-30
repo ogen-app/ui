@@ -418,7 +418,9 @@ keep it accurate when these rules change.
   colours (a fall amber, the rest muted, never colour alone), a line on
   who counts reach how (it is never added up), and "Open the comparison",
   which lands on the post screen's Across platforms card by its hash. What
-  a confirmed run left undone is worded from its code (`OfferNotMade.code`):
-  a carry-over's raw error reads as `internal` until CON-667. On a post of
+  a confirmed run left undone is worded from its code (`OfferNotMade.code`),
+  a skip's or a failure's (CON-667), and a reason that isn't one reads as
+  `internal`, never as what it said. A card made afresh after a stale
+  re-check keeps the `kept` rows still true. On a post of
   a message the chip names it ("… · 5 posts", no ×), and the post's
   starters lead with the asks that apply.

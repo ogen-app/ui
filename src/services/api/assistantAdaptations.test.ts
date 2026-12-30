@@ -192,24 +192,41 @@ describe('what a confirmed run left undone', () => {
     expect(outcome).toMatchObject({ made: 1, total: 2 })
   })
 
-  it('never shows a carry-over’s raw error: skips by their code, the rest as internal', () => {
+  it('words a carry-over’s skips and failures from their codes (CON-667)', () => {
     const outcome = offerOutcome({
       status: 'ok',
       result: {
         saved: [],
         skipped: [{ postId: 'li2', reason: 'published' }],
+        failed: [{ postId: 'x1', code: 'writer_failed' }],
         made: 0,
         total: 2,
         notMade: [
-          { id: 'li2', reason: 'it’s published' },
-          { id: 'x1', reason: 'pq: deadlock detected (SQLSTATE 40P01)' },
+          { id: 'li2', reason: 'published' },
+          { id: 'x1', reason: 'writer_failed' },
         ],
       },
     })
     expect(outcome?.notMade.map((n) => n.code)).toEqual([
       'published',
-      'internal',
+      'writer_failed',
     ])
+  })
+
+  it('never shows a reason that isn’t a code, from a server before CON-667', () => {
+    const outcome = offerOutcome({
+      status: 'ok',
+      result: {
+        saved: [],
+        skipped: [],
+        made: 0,
+        total: 1,
+        notMade: [
+          { id: 'x1', reason: 'pq: deadlock detected (SQLSTATE 40P01)' },
+        ],
+      },
+    })
+    expect(outcome?.notMade[0].code).toBe('internal')
   })
 
   it('leaves another pack’s reasons as its prose', () => {
