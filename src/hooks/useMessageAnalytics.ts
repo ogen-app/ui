@@ -1,0 +1,151 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import {
+  envelopeUnavailable,
+  fetchMessagePerformers,
+  fetchMessagesGrid,
+  fetchPieceStats,
+  type AnalyticsWindowQuery,
+} from '@/services/api/analytics'
+import { ApiError } from '@/services/api/errors'
+import { canonicalPlatforms, platformsKey } from '@/lib/analyticsPlatformScope'
+import type {
+  InsightEnvelope,
+  MessagePerformersBoard,
+  MessagesGrid,
+  PieceStats,
+} from '@/types/analytics'
+import type { PieceSummary } from '@/types/posts'
+import { ANALYTICS_PERFORMERS_KEY } from './useAnalyticsPerformers'
+import { periodKey } from './useAnalyticsOverview'
+
+/**
+ * Analytics for a message — an original and its adaptations — rather than one
+ * post (CON-641, on CON-635's three reads). The grouping and the sums are the
+ * server's: nothing here adds up or groups an analytics row.
+ *
+ * The four states are the dashboard's, decided the same way: what the server
+ * withheld is `isEmpty` (`no_data`) or `isUnavailable` (anything else), never
+ * an error to retry.
+ */
+export type EnvelopeResult<T> = {
+  data?: T
+  isPending: boolean
+  isError: boolean
+  isUnavailable: boolean
+  isEmpty: boolean
+}
+
+function states<T>(query: {
+  data?: InsightEnvelope<T>
+  isPending: boolean
+  isError: boolean
+}): EnvelopeResult<T> {
+  const envelope = query.data
+  const withheld = envelope ? envelopeUnavailable(envelope) : false
+  return {
+    data: envelope && !withheld ? (envelope.data ?? undefined) : undefined,
+    isPending: query.isPending,
+    isError: query.isError,
+    isUnavailable: withheld && envelope?.reason !== 'no_data',
+    isEmpty: withheld && envelope?.reason === 'no_data',
+  }
+}
+
+/** A read that answered 404: the set is gone, not failing. */
+const isGone = (err: unknown) => err instanceof ApiError && err.status === 404
+
+export const pieceAnalyticsKey = (pieceId: string) =>
+  ['analytics', 'piece', pieceId] as const
+
+/**
+ * The open post's message measured across its platforms. Enabled only where
+ * the card shows; a set unlinked meanwhile (404 `piece_not_found`) is `gone`,
+ * which the card treats as nothing to show.
+ */
+export function usePieceAnalytics(
+  piece: PieceSummary | null | undefined,
+  enabled: boolean,
+): EnvelopeResult<PieceStats> & { gone: boolean } {
+  const query = useQuery({
+    queryKey: pieceAnalyticsKey(piece?.id ?? ''),
+    queryFn: () => fetchPieceStats(piece!),
+    enabled: enabled && !!piece,
+    staleTime: 5 * 60_000,
+    retry: (count, err) => !isGone(err) && count < 2,
+  })
+  const gone = query.isError && isGone(query.error)
+  return { ...states(query), isError: query.isError && !gone, gone }
+}
+
+/**
+ * The performers board by message (`group=message`). `group` is in the key
+ * beside the post board's own, so the two answers never stand in for each
+ * other; `by` is not, since a message ranks on interactions only.
+ */
+export function analyticsMessagePerformersKey(
+  period: AnalyticsWindowQuery,
+  platforms: readonly string[] = [],
+  campaignId = '',
+) {
+  return [
+    ...ANALYTICS_PERFORMERS_KEY,
+    periodKey(period),
+    'message',
+    platformsKey(platforms),
+    campaignId,
+  ] as const
+}
+
+export function useAnalyticsMessagePerformers(
+  period: AnalyticsWindowQuery,
+  /** Zernio slugs to narrow to; empty for every platform. */
+  platforms: readonly string[],
+  campaignId: string | undefined,
+  enabled: boolean,
+): EnvelopeResult<MessagePerformersBoard> & { platforms: readonly string[] } {
+  const scope = canonicalPlatforms(platforms)
+  const query = useQuery({
+    queryKey: analyticsMessagePerformersKey(period, scope, campaignId),
+    queryFn: async () => ({
+      platforms: scope,
+      envelope: await fetchMessagePerformers({
+        ...period,
+        platforms: scope,
+        campaignId,
+      }),
+    }),
+    enabled,
+    staleTime: 5 * 60_000,
+    retry: 2,
+    placeholderData: keepPreviousData,
+  })
+  return {
+    ...states({ ...query, data: query.data?.envelope }),
+    platforms: query.data?.platforms ?? scope,
+  }
+}
+
+export const analyticsMessagesKey = (
+  period: AnalyticsWindowQuery,
+  campaignId: string,
+) => ['analytics', 'messages', periodKey(period), campaignId] as const
+
+/**
+ * A campaign's messages against its platforms. Only a campaign has one: off
+ * without a campaign. The platform filter doesn't reach it — the columns are
+ * the platforms.
+ */
+export function useAnalyticsMessages(
+  period: AnalyticsWindowQuery,
+  campaignId: string | undefined,
+): EnvelopeResult<MessagesGrid> {
+  const query = useQuery({
+    queryKey: analyticsMessagesKey(period, campaignId ?? ''),
+    queryFn: () => fetchMessagesGrid({ ...period, campaignId: campaignId! }),
+    enabled: !!campaignId,
+    staleTime: 5 * 60_000,
+    retry: 2,
+    placeholderData: keepPreviousData,
+  })
+  return states(query)
+}

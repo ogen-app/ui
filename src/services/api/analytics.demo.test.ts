@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { t } from '@/test/i18n'
+import type { PieceSummary } from '@/types/posts'
 import {
   demoLearnings,
+  demoMessagePerformers,
+  demoMessagesGrid,
   demoMode,
   demoOverview,
   demoPerformers,
+  demoPieceStats,
   setDemoMode,
 } from './analytics.demo'
 import { fetchAnalyticsOverview } from './analytics'
@@ -321,5 +325,47 @@ describe('the two ways of having nothing to show', () => {
     // workspace waiting on its first post — so the demo has to produce both.
     expect(envelope.available).toBe(false)
     expect(envelope.reason).not.toBe('no_data')
+  })
+})
+
+describe('the message reads (CON-641)', () => {
+  const piece = {
+    id: 'pc1',
+    original_post_id: 'li',
+    is_original: true,
+    size: 3,
+    ready: 2,
+    members: ['li', 'fb', 'x'].map((id, i) => ({
+      post_id: id,
+      platform_id: id,
+      social_account_id: '',
+      post_type: 'text-post',
+      status: i < 2 ? 'published' : 'draft',
+      scheduled_at: null,
+    })),
+  } as PieceSummary
+
+  it('answers all three, and adds up only what the set measured', async () => {
+    setDemoMode('demo')
+    const stats = await demoPieceStats(piece)
+    expect(stats.data?.posts?.map((p) => p.post_id)).toEqual(['li', 'fb'])
+    expect(stats.data?.totals.engagements).toBe(
+      stats.data!.posts!.reduce((n, p) => n + (p.engagements ?? 0), 0),
+    )
+    const board = await demoMessagePerformers({ platforms: ['threads'] }, NOW)
+    expect(
+      board.data?.best?.every((r) => r.platforms?.includes('threads')),
+    ).toBe(true)
+    const grid = await demoMessagesGrid({ campaignId: 'c1' }, NOW)
+    expect(Object.keys(grid.data!.rows![0].cells)).toEqual(grid.data!.platforms)
+  })
+
+  it('has nothing to show the way the server has nothing', async () => {
+    setDemoMode('empty')
+    expect((await demoPieceStats(piece)).reason).toBe('no_data')
+    setDemoMode('unavailable')
+    expect((await demoMessagesGrid({ campaignId: 'c1' }, NOW)).available).toBe(
+      false,
+    )
   })
 })
