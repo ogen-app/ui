@@ -10,6 +10,7 @@ import { turnFixes } from '@/lib/assistantFindings'
 import { ThinkingTimeline } from './ThinkingTimeline'
 import { hasResultCard, ResultCard } from './ResultCard'
 import { OfferOutcome } from './OfferOutcome'
+import { AdaptationsResults } from './AdaptationsResults'
 import { SourcesCard, StateCitation } from './CampaignStateLines'
 import { ProposalCard } from './ProposalCard'
 import { UiActionRows } from './UiActionRows'
@@ -323,6 +324,12 @@ export function AssistantReply({
       {/* A clone the turn created — an opt-in jump to the new post's editor
           (CON-59). The source thread stays put; the user chooses to switch. */}
       {settled && turn.clone && <CloneCard clone={turn.clone} />}
+
+      {/* A post and its adaptations (CON-642): the drafts made, the posts a
+          carry-over updated, how the post did on every platform. */}
+      {settled && turn.adaptations && (
+        <AdaptationsResults results={turn.adaptations} subject={subject} />
+      )}
 
       {/* What the turn did to its subject, once it's settled. */}
       {settled && (footer || turn.saveVersion) && (

@@ -1,5 +1,6 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { cn } from '@/lib'
 import { counted, formatNumber } from '@/lib/intl'
 import { usePieceAnalytics } from '@/hooks/useMessageAnalytics'
@@ -44,6 +45,18 @@ export function AcrossPlatformsCard({
   )
   const shows = published.some((m) => m.post_id !== post.id)
   const read = usePieceAnalytics(piece, shows)
+  // "Open the comparison" from the assistant (CON-642) lands here by the
+  // address's hash: the card loads after the screen, so it scrolls itself
+  // into view once it has something to show — and again when the link is
+  // followed with the screen already open.
+  const { hash } = useLocation()
+  const drawn = !!read.data || read.isError
+  useEffect(() => {
+    if (hash === ACROSS_PLATFORMS_ANCHOR && drawn)
+      document
+        .getElementById(ACROSS_PLATFORMS_ANCHOR)
+        ?.scrollIntoView({ block: 'start' })
+  }, [hash, drawn])
 
   if (!shows || !piece) return null
   // Nothing to say yet, or nothing measured: the post's own section explains
