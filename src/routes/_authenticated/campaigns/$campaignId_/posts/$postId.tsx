@@ -85,6 +85,8 @@ import { usePostMedia } from '@/hooks/usePostMedia'
 import { usePostNotes } from '@/hooks/usePostNotes'
 import { usePostStatusActions } from '@/hooks/usePostStatusActions'
 import { useDuplicatePost } from '@/hooks/usePosts'
+import { AdaptationStrip } from '@/components/posts/editor/AdaptationStrip'
+import { AdaptedFrom } from '@/components/posts/editor/AdaptedFrom'
 import { useAutoPublishAllowlist } from '@/hooks/useAutoPublishAllowlist'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { usePublishingAccount } from '@/hooks/usePublishingAccount'
@@ -1517,6 +1519,9 @@ function PostEditorSurface({
             language={doc.language}
             campaignLanguage={campaignQuery.data?.language}
           />
+          {/* An original or an adaptation: its posts, one tab each
+              (CON-639). Outside the scroll, so it stays with the bar. */}
+          {doc.piece && <AdaptationStrip post={doc} campaignId={campaignId} />}
           <ScrollArea
             className="min-h-0 flex-1"
             type="scroll"
@@ -1664,6 +1669,7 @@ function PostEditorSurface({
                       title={titleDraft}
                       limit={media.maxTitleChars}
                     />
+                    <AdaptedFrom post={doc} campaignId={campaignId} />
                     {isTelegram && (
                       <p className="mt-1 text-xs text-tertiary-foreground">
                         {t('telegram.editor.titleHint')}
