@@ -110,6 +110,27 @@ describe('the grid and the board by message', () => {
     expect(result.current.isPending).toBe(true)
   })
 
+  it('says whether the answer was asked for by date', async () => {
+    api.fetchMessagesGrid.mockResolvedValue({
+      available: true,
+      data: { platforms: [], rows: [] },
+    })
+    const range = renderHook(
+      () =>
+        useAnalyticsMessages({ from: '2026-03-01', to: '2026-03-31' }, 'cD'),
+      { wrapper },
+    )
+    await waitFor(() => expect(range.result.current.data).toBeDefined())
+    expect(range.result.current.dated).toBe(true)
+
+    const span = renderHook(
+      () => useAnalyticsMessages({ window: '28d' }, 'cD'),
+      { wrapper },
+    )
+    await waitFor(() => expect(span.result.current.data).toBeDefined())
+    expect(span.result.current.dated).toBe(false)
+  })
+
   it('keeps the two boards apart in the cache', () => {
     const byPost = analyticsPerformersKey({ window: '28d' }, 'interactions')
     const byMessage = analyticsMessagePerformersKey({ window: '28d' })

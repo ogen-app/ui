@@ -4,7 +4,11 @@ import type {
   PacePlacement,
   Period,
 } from '@/components/analytics/types'
-import { formatCount, formatPercent } from '@/components/analytics/format'
+import {
+  formatCount,
+  formatPercent,
+  windowPeriod,
+} from '@/components/analytics/format'
 import { checkedAt } from '@/lib/analyticsFreshness'
 import { formatDate, formatNumber } from '@/lib/intl'
 import type {
@@ -266,19 +270,19 @@ function readInsight(insight: AnalyticsInsight): Insight {
 }
 
 /** The window as the card's heading reads it — `over last 28 days`. */
-function readPeriod(t: TFunction, board: PerformersBoard): Period {
-  const { from, to, days } = board.window
-  return {
-    label: t('analytics.units.lastDays', { count: days }),
-    from,
-    to,
-    days,
-  }
+function readPeriod(
+  t: TFunction,
+  board: PerformersBoard,
+  dated: boolean,
+): Period {
+  return windowPeriod(t, board.window, dated)
 }
 
 export function buildPerformersView(
   t: TFunction,
   board: PerformersBoard,
+  /** The window was asked for by date, so it is named by its dates. */
+  dated = false,
 ): PerformersBoardView {
   const by = PERFORMER_BASES.includes(board.by)
     ? board.by
@@ -287,7 +291,7 @@ export function buildPerformersView(
   const worst = (board.worst ?? []).map((row) => readRow(t, row, by))
 
   return {
-    period: readPeriod(t, board),
+    period: readPeriod(t, board, dated),
     by,
     totalPosts: board.total_posts,
     best,
