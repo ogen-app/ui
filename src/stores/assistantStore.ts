@@ -733,6 +733,20 @@ export const useAssistantStore = create<AssistantState>()(
               })
               break
 
+            // "Writing the adaptations · 2 of 4" (CON-642).
+            case 'step_count':
+              patchLastTurn(threadId, (t) => {
+                const steps = (t.steps ?? []).slice()
+                const idx = lastOpenToolIndex(steps)
+                if (idx < 0) return t
+                steps[idx] = {
+                  ...steps[idx],
+                  count: { done: event.done, total: event.total },
+                }
+                return { ...t, steps }
+              })
+              break
+
             case 'clone_complete':
               // The clone shares the source's campaign; pair the event's new
               // post id with the subject's campaign id so the reply can jump
@@ -822,7 +836,12 @@ export const useAssistantStore = create<AssistantState>()(
               sawErrorEvent = true
               patchLastTurn(threadId, (t) => ({
                 ...t,
-                content: event.message,
+                // The AI spending limit, reached as the turn started
+                // (CON-636): its own sentence, never the cap's arithmetic.
+                content:
+                  event.reason === 'usage_limit_exceeded'
+                    ? i18next.t('assistant.adaptations.limit.writing')
+                    : event.message,
                 failed: true,
                 steps: closeSteps(t.steps ?? [], now),
                 endedAt: now,
@@ -1503,9 +1522,11 @@ function turnFields(
   | 'answered'
   | 'resolved'
   | 'campaignState'
+  | 'adaptations'
 > {
   return {
     proposals: result.proposals.length > 0 ? result.proposals : undefined,
+    adaptations: result.adaptations,
     assets: result.assets,
     foundation: result.foundation,
     findings: result.findings,

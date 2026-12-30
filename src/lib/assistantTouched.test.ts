@@ -21,6 +21,7 @@ function setup() {
     ['brand'],
     ['series'],
     ['brandDistills', 'list'],
+    ['analytics', 'piece', 'pc1'],
   ]
   for (const key of keys) qc.setQueryData(key, {})
   const stale = () =>
@@ -46,6 +47,8 @@ describe('refreshTouched', () => {
         ['campaigns', 'c2', 'posts'],
         ['campaigns', 'summaries'],
         ['posts'],
+        // A message's figures (CON-642).
+        ['analytics', 'piece', 'pc1'],
       ]
         .map((k) => JSON.stringify(k))
         .sort(),
