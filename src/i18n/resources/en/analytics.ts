@@ -668,6 +668,8 @@ export const analytics = {
       '{{platform}} did worse than usual on {{formatted}} of its {{total}} messages',
     /** The lead and the tail, one line. */
     summary: '{{lead}}; {{tail}}',
+    /** The summary as a sentence, so a note can follow it. */
+    line: '{{text}}.',
     notAdapted: 'Not adapted for {{platform}}',
     noPlatformFilter: 'All platforms, whatever is chosen above.',
     nothingTitle: 'Nothing published in this period',

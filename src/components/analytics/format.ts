@@ -80,6 +80,17 @@ export function periodPhrase(t: TFunction, period: Period): string {
     : period.label
 }
 
+/** `periodPhrase` for a window as the server resolved it. */
+export function windowPhrase(
+  t: TFunction,
+  window: { from: string; to: string; days: number },
+): string {
+  return periodPhrase(t, {
+    ...window,
+    label: t('analytics.units.lastDays', { count: window.days }),
+  })
+}
+
 /** `19h` · `3d 10h`. Hours stop being readable somewhere around two days. */
 export function formatHours(t: TFunction, hours: number): string {
   const h = Math.round(hours)
