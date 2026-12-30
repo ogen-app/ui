@@ -23,6 +23,7 @@ import { UndoAction, UndoNote, type ResultUndo } from './ResultCard'
 import { useLapsed } from './useLapsed'
 import { useFreshScore } from '@/stores/freshScoreStore'
 import { periodName } from '@/lib/goalPeriod'
+import { why } from '@/lib/adaptationOffers'
 import { SmallHeading } from '@/components/page-primitives/SmallHeading'
 
 /** Rows the not-done list shows before it sums up the rest. */
@@ -497,6 +498,8 @@ function NotMadeRows({ t, items }: { t: TFunction; items: OfferNotMade[] }) {
   const { resolve } = usePlatformCatalog()
   const rows: { key: string; title: string; reason: string; n: number }[] = []
   for (const item of items) {
+    // A post and its adaptations (CON-642): the why is a code, worded here.
+    const reason = item.code ? why(t, item.code) : item.reason
     if (item.title) {
       // "LinkedIn · the writer timed out" (CON-482): the platform is its own
       // field now, no longer folded into the title.
@@ -506,11 +509,11 @@ function NotMadeRows({ t, items }: { t: TFunction; items: OfferNotMade[] }) {
       rows.push({
         key: `${item.id || item.title}:${item.platform ?? ''}`,
         title: item.title,
-        reason: [platform, item.reason].filter(Boolean).join(' · '),
+        reason: [platform, reason].filter(Boolean).join(' · '),
         n: 1,
       })
     } else {
-      unnamed.set(item.reason, (unnamed.get(item.reason) ?? 0) + 1)
+      unnamed.set(reason, (unnamed.get(reason) ?? 0) + 1)
     }
   }
   for (const [reason, n] of unnamed) {

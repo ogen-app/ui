@@ -12,9 +12,11 @@ import { PostPerformanceSection } from './PostPerformanceSection'
  * up and what it only sets side by side, and where it sits.
  */
 
+const location = vi.hoisted(() => ({ hash: '' }))
 vi.mock('@tanstack/react-router', async () => {
   const { forwardRef } = await import('react')
   return {
+    useLocation: () => location,
     Link: forwardRef<
       HTMLAnchorElement,
       { children: ReactNode; to: string; params: { postId: string } }
@@ -276,6 +278,24 @@ describe('AcrossPlatformsCard', () => {
       const { container } = show({ [state]: true, data: undefined })
       expect(container).toBeEmptyDOMElement()
     }
+  })
+})
+
+describe('Open the comparison (CON-642)', () => {
+  it('scrolls the card into view once it has numbers, when the address points at it', () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    location.hash = 'across-platforms'
+    show()
+    expect(scroll).toHaveBeenCalledWith({ block: 'start' })
+    location.hash = ''
+  })
+
+  it('stays where it is otherwise', () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    show()
+    expect(scroll).not.toHaveBeenCalled()
   })
 })
 

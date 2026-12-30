@@ -96,6 +96,22 @@ describe('OfferOutcome (CON-482)', () => {
     expect(confirm).toHaveBeenCalledWith('campaign:c1', 'pr9')
   })
 
+  it('words a miss the server sends as a code: an adaptation that wasn’t made (CON-642)', async () => {
+    await show({
+      reoffered: false,
+      made: 2,
+      total: 3,
+      notMade: [
+        { id: 'account:x-nw', title: 'X', reason: 'timeout', code: 'timeout' },
+        { id: 'x1', reason: 'internal', code: 'internal' },
+      ],
+    })
+    expect(screen.getByText('2 of 3 made')).toBeTruthy()
+    expect(screen.getByText('took too long')).toBeTruthy()
+    // An unknown or raw reason is never shown as it came.
+    expect(screen.getByText('something went wrong')).toBeTruthy()
+  })
+
   it('asks again once the retry offer has lapsed', async () => {
     await show(partial, { proposal: { ...retry, status: 'expired' } })
     expect(screen.queryByText('Retry 3')).toBeNull()
