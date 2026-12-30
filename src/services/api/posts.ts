@@ -160,8 +160,17 @@ export type AdaptMode = 'rewrite' | 'copy'
 /** When the drafts go out, relative to the original. */
 export type AdaptSchedule = 'spread' | 'same_time' | 'unscheduled'
 
-/** A target the request couldn't make, by why. */
-export type AdaptFailure = { target: AdaptTarget; code: string }
+/**
+ * A target the request couldn't make, by why. A `thread_too_long` also says
+ * how many posts the thread would have and may have, as clone's 422 does
+ * (CON-657).
+ */
+export type AdaptFailure = {
+  target: AdaptTarget
+  code: string
+  posts?: number
+  max_posts?: number
+}
 
 /** A draft as a dry run proposes it. */
 export type AdaptDraft = {

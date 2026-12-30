@@ -10,6 +10,7 @@ import {
 import { StrictMode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { Post } from '@/types/posts'
+import { ApiError } from '@/services/api/errors'
 import { BehindOriginalNotice } from './BehindOriginalNotice'
 
 /**
@@ -27,6 +28,8 @@ vi.mock('@/services/api/posts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/api/posts')>()),
   ...api,
 }))
+const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }))
+vi.mock('@/stores/toastStore', () => ({ toast: toasts }))
 vi.mock('@/hooks/usePlatforms', () => ({
   usePlatformCatalog: () => ({
     resolve: (id: string) =>
@@ -249,5 +252,19 @@ describe('the behind-the-original notice (CON-639)', () => {
       ).toBeNull(),
     )
     expect(api.keepAsIs).toHaveBeenCalledWith('x')
+  })
+
+  it('drops itself, unworded, when keep finds it in step already (CON-657)', async () => {
+    api.keepAsIs.mockRejectedValueOnce(
+      new ApiError(409, 'not behind', 'not_behind'),
+    )
+    show(adaptation())
+    fireEvent.click(screen.getByRole('button', { name: 'Keep as it is' }))
+    await waitFor(() =>
+      expect(
+        screen.queryByText('The original changed after this was adapted'),
+      ).toBeNull(),
+    )
+    expect(toasts.error).not.toHaveBeenCalled()
   })
 })
