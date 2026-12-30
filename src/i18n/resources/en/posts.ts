@@ -1474,7 +1474,6 @@ export const posts = {
         usage_limit_exceeded: 'AI spending limit reached',
         writer_failed: 'Couldn’t write this one',
         timeout: 'Took too long',
-        thread_too_long: 'Too long for one thread',
         internal: 'Something went wrong',
         account_unavailable: 'Reconnect this account first',
         invalid_platform: 'Not available for this campaign',

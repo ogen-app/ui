@@ -1309,7 +1309,6 @@ export const posts: UkrainianTranslation['posts'] = {
         usage_limit_exceeded: 'Досягнуто ліміту витрат на ШІ',
         writer_failed: 'Не вдалося написати цей',
         timeout: 'Тривало задовго',
-        thread_too_long: 'Задовго для одного треду',
         internal: 'Щось пішло не так',
         account_unavailable: 'Спершу перепідключіть цей акаунт',
         invalid_platform: 'Недоступно для цієї кампанії',

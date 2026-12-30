@@ -71,13 +71,17 @@ export function splitOffer(input: SplitOfferInput): SplitOffer | null {
  */
 const DEFAULT_MAX_POSTS = 25
 
+/** A `thread_too_long`'s `max_posts`, or the default where it is missing. */
+export function threadCap(max: unknown): number {
+  return typeof max === 'number' && max > 0 ? max : DEFAULT_MAX_POSTS
+}
+
 /** The cap a `thread_too_long` refusal named, or `null` for any other error. */
 export function refusedThreadCap(error: unknown): number | null {
   if (!(error instanceof ApiError) || error.code !== 'thread_too_long') {
     return null
   }
-  const max = error.body?.max_posts
-  return typeof max === 'number' && max > 0 ? max : DEFAULT_MAX_POSTS
+  return threadCap(error.body?.max_posts)
 }
 
 /** One platform a post can be duplicated onto, and how. */

@@ -32,7 +32,8 @@ export function spreadRange(
 
 /** What a run made of one row. */
 export type RowOutcome =
-  { state: 'created'; postId: string } | { state: 'failed'; code: string }
+  | { state: 'created'; postId: string }
+  | { state: 'failed'; code: string; maxPosts?: number }
 
 /**
  * Each sent target's outcome, by key: the posts made are matched to their
@@ -45,7 +46,11 @@ export function adaptOutcomes(
 ): Record<string, RowOutcome> {
   const out: Record<string, RowOutcome> = {}
   for (const f of result.failed)
-    out[targetKey(f.target)] = { state: 'failed', code: f.code }
+    out[targetKey(f.target)] = {
+      state: 'failed',
+      code: f.code,
+      ...(f.max_posts && { maxPosts: f.max_posts }),
+    }
   const made = [...result.posts]
   for (const target of sent) {
     const key = targetKey(target)

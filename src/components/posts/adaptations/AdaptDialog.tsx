@@ -5,12 +5,12 @@ import { Link } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib'
-import { counted } from '@/lib/intl'
+import { counted, formatNumber } from '@/lib/intl'
 import { takesType } from '@/lib/campaignTarget'
 import { contentLimitFor } from '@/lib/platformLimits'
 import { connectedAccounts, getPostTypeLabel } from '@/lib/platformDictionary'
 import { charCount } from '@/lib/socialText'
-import { duplicateTargets } from '@/lib/threadSplit'
+import { duplicateTargets, threadCap } from '@/lib/threadSplit'
 import { SEQUENCE_SLUG } from '@/lib/threadSequence'
 import { adaptTargets } from '@/lib/adaptTargets'
 import {
@@ -322,7 +322,7 @@ export function AdaptDialog({
                 const reason = row.already
                   ? t('posts.adaptations.adapt.already')
                   : outcome?.state === 'failed'
-                    ? failedReason(t, outcome.code)
+                    ? failedReason(t, outcome)
                     : capped
                       ? t('posts.adaptations.dialog.max')
                       : undefined
@@ -496,7 +496,10 @@ export function AdaptDialog({
 }
 
 /** Why a row wasn't made, in words; never the raw code. */
-function failedReason(t: TFunction, code: string): string {
+function failedReason(
+  t: TFunction,
+  { code, maxPosts }: { code: string; maxPosts?: number },
+): string {
   switch (code) {
     case 'account_already_in_piece':
     case 'usage_limit_exceeded':
@@ -505,8 +508,12 @@ function failedReason(t: TFunction, code: string): string {
     case 'account_unavailable':
     case 'invalid_platform':
     case 'invalid_post_type':
-    case 'thread_too_long':
       return t(`posts.adaptations.dialog.failed.${code}`)
+    // Duplicate's wording, with the cap the server named (CON-657).
+    case 'thread_too_long':
+      return t('posts.duplicate.tooLong', {
+        max: formatNumber(threadCap(maxPosts)),
+      })
     default:
       return t('posts.adaptations.dialog.failed.internal')
   }
