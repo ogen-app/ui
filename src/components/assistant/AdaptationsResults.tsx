@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import {
@@ -9,15 +8,16 @@ import {
 } from '@phosphor-icons/react'
 import { ACROSS_PLATFORMS_ANCHOR } from '@/components/analytics/AcrossPlatformsCard'
 import { formatPercent } from '@/components/analytics/format'
-import { signedPercent } from '@/components/analytics/messageCopy'
+import { gapReason, signedPercent } from '@/components/analytics/messageCopy'
 import { PlatformMark } from '@/components/campaigns/calendar/marks'
 import { formatAnchor } from '@/components/campaigns/calendar/date'
-import { postKey } from '@/hooks/usePost'
 import { usePlatformCatalog, type PlatformCatalog } from '@/hooks/usePlatforms'
 import { cn } from '@/lib/styles'
 import { counted, formatDate, formatList } from '@/lib/intl'
 import { getPostTypeLabel } from '@/lib/platformDictionary'
+import { postStatusLabel } from '@/lib/postStatusLabel'
 import type { PieceStatsPost } from '@/types/analytics'
+import type { PostStatus } from '@/types/posts'
 import type {
   AdaptationsResults as Results,
   AdaptedPost,
@@ -25,8 +25,8 @@ import type {
   PieceStatsAnswer,
   ThreadSubject,
 } from '@/types/assistant'
-import type { Post } from '@/types/posts'
 import { ResultBlock, ResultRow, TEXT_ACTION_CLASS } from './blocks'
+import { useMessageMembers } from './useMessageMembers'
 
 /**
  * The post pack's results on a post and its adaptations (CON-642): the
@@ -171,16 +171,6 @@ function CarriedCard({
   )
 }
 
-/** The open post's message, by post, from the editor's copy. */
-function useMessageMembers(subject: ThreadSubject | undefined) {
-  const qc = useQueryClient()
-  const post =
-    subject?.kind === 'post'
-      ? qc.getQueryData<Post>(postKey(subject.postId))
-      : undefined
-  return new Map((post?.piece?.members ?? []).map((m) => [m.post_id, m]))
-}
-
 const ARROW = {
   above: ArrowUpRightIcon,
   typical: ArrowRightIcon,
@@ -210,6 +200,18 @@ function StatsBlock({
   const named = platformNamer(t, catalog, posts)
   const word = t('assistant.adaptations.stats.word')
   const reach = reachLine(t, catalog, posts)
+  // The card it opens is drawn only while another post of the message is
+  // out (CON-641), so the link is offered on the same terms.
+  const comparable =
+    !!stats.pieceId &&
+    subject?.kind === 'post' &&
+    posts.some((p) => p.post_id !== subject.postId)
+  const notOut = stats.notOut.map((n) =>
+    t('assistant.adaptations.stats.notOutItem', {
+      platform: catalog.resolve(n.platformId)?.name ?? t('posts.noPlatform'),
+      status: postStatusLabel(t, n.status as PostStatus),
+    }),
+  )
   return (
     <ResultBlock
       status={word}
@@ -259,19 +261,33 @@ function StatsBlock({
                   colSpan={2}
                   className="py-2.5 text-right text-xs text-tertiary-foreground"
                 >
-                  {t('assistant.adaptations.stats.waiting')}
+                  {gapReason(
+                    t,
+                    post,
+                    catalog.resolve(post.platform_id)?.name ??
+                      t('posts.noPlatform'),
+                  )}
                 </td>
               )}
             </tr>
           ))}
         </tbody>
       </table>
+      {notOut.length > 0 && (
+        <ResultRow>
+          <p className="text-xs text-foreground">
+            {t('assistant.adaptations.stats.notOut', {
+              list: formatList(notOut),
+            })}
+          </p>
+        </ResultRow>
+      )}
       {reach && (
         <ResultRow>
           <p className="text-xs text-secondary-foreground">{reach}</p>
         </ResultRow>
       )}
-      {stats.pieceId && subject?.kind === 'post' && (
+      {comparable && subject?.kind === 'post' && (
         <ResultRow>
           <Link
             to="/campaigns/$campaignId/posts/$postId"
