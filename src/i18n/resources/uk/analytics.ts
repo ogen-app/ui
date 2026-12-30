@@ -671,7 +671,8 @@ export const analytics: UkrainianTranslation['analytics'] = {
     title: 'Де яке повідомлення спрацювало',
     subtitle: 'Залученість порівняно зі звичною для кожної платформи.',
     message: 'Повідомлення',
-    allBetter_one: '{{platform}} спрацювала краще за звичне на єдиному',
+    allBetter_one:
+      '{{platform}} спрацювала краще за звичне на всіх своїх повідомленнях ({{formatted}})',
     allBetter_few:
       '{{platform}} спрацювала краще за звичне на всіх {{formatted}} повідомленнях',
     allBetter_many:
@@ -686,7 +687,8 @@ export const analytics: UkrainianTranslation['analytics'] = {
       '{{platform}} спрацювала краще за звичне на {{formatted}} з {{total}}',
     someBetter_other:
       '{{platform}} спрацювала краще за звичне на {{formatted}} з {{total}}',
-    allWorse_one: '{{platform}} спрацювала гірше на єдиному',
+    allWorse_one:
+      '{{platform}} спрацювала гірше за звичне на всіх своїх повідомленнях ({{formatted}})',
     allWorse_few:
       '{{platform}} спрацювала гірше за звичне на всіх {{formatted}} повідомленнях',
     allWorse_many:
