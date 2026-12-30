@@ -119,3 +119,33 @@ describe('drafts from ideas (CON-481)', () => {
     expect(stepDetail(t, running)).toBe('2 done')
   })
 })
+
+describe('a post and its adaptations (CON-642)', () => {
+  it('labels the five tools, and counts the adaptations as they come', () => {
+    expect(stepLabel(t, step({ tool: 'adaptPost', endedAt: null }))).toBe(
+      'Writing the adaptations',
+    )
+    expect(stepLabel(t, step({ tool: 'createAdaptations' }))).toBe(
+      'Created the drafts',
+    )
+    expect(stepLabel(t, step({ tool: 'getPieceStats', endedAt: null }))).toBe(
+      'Reading every platform’s numbers',
+    )
+    expect(stepLabel(t, step({ tool: 'carryOverEdits' }))).toBe(
+      'Rewrote the changed lines',
+    )
+    expect(stepLabel(t, step({ tool: 'applyCarryOver', endedAt: null }))).toBe(
+      'Saving the changes',
+    )
+    expect(
+      stepDetail(
+        t,
+        step({
+          tool: 'adaptPost',
+          endedAt: null,
+          count: { done: 2, total: 4 },
+        }),
+      ),
+    ).toBe('2 of 4')
+  })
+})
