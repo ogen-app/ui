@@ -154,11 +154,11 @@ export function cardSkip(raw: unknown): CardSkip | undefined {
 
 /**
  * What a confirmed adapt or carry-over left undone, with the why by code so
- * the client words it (CON-642). Adapt's `notMade` carries the failure code
- * as its reason and the platform by name; carry-over's carries English, and
- * a failed save's raw error, until CON-667 — so its skips take their code
- * from `skipped`, and anything else reads as `internal` rather than showing
- * the error text. Null for any other pack's result, which keeps its prose.
+ * the client words it (CON-642). Each `notMade` carries its code as its
+ * reason — a skip's or a failure's (CON-667) — and adapt's names its target
+ * by platform. A reason that isn't a code, from a server before CON-667,
+ * reads as `internal` rather than showing what it said. Null for any other
+ * pack's result, which keeps its prose.
  */
 export function adaptationsNotMade(
   out: Record<string, unknown> | null,
@@ -174,23 +174,17 @@ export function adaptationsNotMade(
       reason: n.reason,
       code: n.reason,
     }))
-  if (Array.isArray(out.saved) && Array.isArray(out.skipped)) {
-    const skipped = new Map(
-      out.skipped
-        .filter(isRecord)
-        .map((s) => [str(s.postId), str(s.reason)] as const),
-    )
+  if (Array.isArray(out.saved) && Array.isArray(out.skipped))
     return notMade.map((n) => ({
       id: n.id,
       title: n.title,
       reason: n.reason,
-      code: skipped.get(n.id) || (CODE.test(n.reason) ? n.reason : 'internal'),
+      code: CODE.test(n.reason) ? n.reason : 'internal',
     }))
-  }
   return null
 }
 
-/** A reason that is already a code (CON-667's), not prose or an error. */
+/** A reason that is a code, not prose or an error. */
 const CODE = /^[a-z]+(_[a-z]+)*$/
 
 function lineRun(raw: Record<string, unknown>): LineRun | null {
