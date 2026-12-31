@@ -5,8 +5,11 @@ import { toLocalParts } from './postSchedule.ts'
 import {
   describeResult,
   handsOverOriginal,
+  moveToDraftBy,
   planClearDate,
   planDelete,
+  planMoveToDraft,
+  planSchedule,
   planSetDate,
   planSetTime,
   planUnlink,
@@ -232,5 +235,80 @@ describe('Unlink (CON-640)', () => {
     expect(handsOverOriginal([a0])).toBe(true)
     expect(handsOverOriginal([a0, a1, a2])).toBe(false)
     expect(handsOverOriginal([a1, plain])).toBe(false)
+  })
+})
+
+describe('planSchedule (CON-673)', () => {
+  const date = '2027-01-10T09:00:00Z'
+
+  it('schedules a ready post and a draft, each at its own date', () => {
+    const plan = planSchedule([
+      post('ready', 'ready_for_publish', date),
+      post('draft', 'draft', date),
+    ])
+    expect(plan.posts.map((p) => p.id)).toEqual(['ready', 'draft'])
+    expect(plan.skipped).toEqual([])
+  })
+
+  it('leaves alone, and counts, what it cannot schedule', () => {
+    const plan = planSchedule([
+      post('undated', 'draft', null),
+      post('planned', 'planned', date),
+      post('scheduled', 'scheduled', date),
+      post('manual', 'scheduled_for_manual_publishing', date),
+      post('published', 'published', date),
+      post('failed', 'failed', date),
+      post('missed', 'not_published', date),
+    ])
+    expect(plan.posts).toEqual([])
+    expect(plan.skipped).toEqual([
+      { reason: 'undated', count: 1 },
+      { reason: 'planned', count: 1 },
+      { reason: 'scheduled', count: 2 },
+      { reason: 'published', count: 1 },
+      { reason: 'unpublished', count: 2 },
+    ])
+  })
+})
+
+describe('planMoveToDraft (CON-673)', () => {
+  const date = '2027-01-10T09:00:00Z'
+
+  it('moves every status with an edge into draft', () => {
+    const statuses: PostStatus[] = [
+      'ready_for_publish',
+      'scheduled',
+      'scheduled_for_manual_publishing',
+      'failed',
+      'not_published',
+    ]
+    const plan = planMoveToDraft(statuses.map((s) => post(s, s, date)))
+    expect(plan.posts.map((p) => p.status)).toEqual(statuses)
+    expect(plan.skipped).toEqual([])
+  })
+
+  it('leaves drafts, planned and published posts alone', () => {
+    const plan = planMoveToDraft([
+      post('d1', 'draft', null),
+      post('d2', 'draft', date),
+      post('pl', 'planned', null),
+      post('pub', 'published', date),
+    ])
+    expect(plan.posts).toEqual([])
+    expect(plan.skipped).toEqual([
+      { reason: 'draft', count: 2 },
+      { reason: 'planned', count: 1 },
+      { reason: 'published', count: 1 },
+    ])
+  })
+
+  it('cancels a scheduled post and PUTs the rest', () => {
+    expect(moveToDraftBy(post('s', 'scheduled', date))).toBe('cancel')
+    expect(
+      moveToDraftBy(post('m', 'scheduled_for_manual_publishing', date)),
+    ).toBe('transition')
+    expect(moveToDraftBy(post('r', 'ready_for_publish', date))).toBe(
+      'transition',
+    )
   })
 })

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { PostSelectionLine } from '@/components/campaigns/BulkActionsBar'
+import { PostsListSelectionBar } from '@/components/campaigns/BulkActionsBar'
 import { PostsEmptyState } from '@/components/campaigns/PostsEmptyState'
 import { PostsTable } from '@/components/tables/postsTable'
 import { PostsListFrame } from '@/components/campaigns/postsList/PostsListFrame'
@@ -112,8 +112,14 @@ function CampaignListView() {
   // claims about how many posts there are, and a paused read is not an answer.
   const isLoading = awaiting(postsQuery)
   // `mutateAsync` is stable, so the columns aren't rebuilt on every render.
-  const { applyPlan, deletePosts, unlinkPosts, busy, deletePost } =
-    useBulkPostActions(campaignId, setSelectedIds)
+  const {
+    schedulePosts,
+    moveToDraft,
+    deletePosts,
+    unlinkPosts,
+    busy,
+    deletePost,
+  } = useBulkPostActions(campaignId, setSelectedIds)
   // The single-row delete: fire-and-forget on purpose, and caught because the
   // mutation rethrows after its own error toast.
   const handleDelete = useCallback(
@@ -241,51 +247,38 @@ function CampaignListView() {
           POST is the header's. */}
       {(filtered || (allPosts.data?.length ?? 0) > 0) && (
         <div className="shrink-0 pt-3 pb-2">
-          {/* While posts are ticked the line is the selection and what can
-              be done to it, as on Ideas and Assets: in the filter's place,
-              so the table never moves, and never floating over its foot. */}
-          {selectedPosts.length > 0 ? (
-            <PostSelectionLine
-              posts={selectedPosts}
-              allMatching={filtered && selectedPosts.length === rows.length}
-              onClear={clearSelection}
-              onApply={applyPlan}
-              onDelete={deletePosts}
-              onUnlink={unlinkPosts}
-              busy={busy}
-            />
-          ) : (
-            <PostsFilterBar
-              campaignId={campaignId}
-              filter={filter}
-              onChange={onFilterChange}
-              total={rows.length}
-              totalUnfiltered={totalUnfiltered}
-              showCount={filtered && !isLoading}
-              originals={foldLine.originals}
-              rows={foldLine.rows}
-              end={
-                <div className="flex items-center gap-4">
-                  <PostsGroupMenu
-                    grouping={grouping}
-                    onChange={onGroupingChange}
-                    scoped
-                  />
-                  {foldLine.offered && (
-                    <PostsFoldSwitch folding={folding} onChange={setFolding} />
-                  )}
-                  {!filtered && foldLine.rows !== undefined && (
-                    <PostsFoldCount posts={rows.length} rows={foldLine.rows} />
-                  )}
-                </div>
-              }
-              setByAssistant={
-                !!assistantFilter &&
-                assistantFilter.screen === 'campaign.list' &&
-                sameFilter(assistantFilter.filter, question)
-              }
-            />
-          )}
+          {/* The filter line stays while posts are ticked: the selection
+              floats under the table instead (6.1-C, CON-673). */}
+          <PostsFilterBar
+            campaignId={campaignId}
+            filter={filter}
+            onChange={onFilterChange}
+            total={rows.length}
+            totalUnfiltered={totalUnfiltered}
+            showCount={filtered && !isLoading}
+            originals={foldLine.originals}
+            rows={foldLine.rows}
+            end={
+              <div className="flex items-center gap-4">
+                <PostsGroupMenu
+                  grouping={grouping}
+                  onChange={onGroupingChange}
+                  scoped
+                />
+                {foldLine.offered && (
+                  <PostsFoldSwitch folding={folding} onChange={setFolding} />
+                )}
+                {!filtered && foldLine.rows !== undefined && (
+                  <PostsFoldCount posts={rows.length} rows={foldLine.rows} />
+                )}
+              </div>
+            }
+            setByAssistant={
+              !!assistantFilter &&
+              assistantFilter.screen === 'campaign.list' &&
+              sameFilter(assistantFilter.filter, question)
+            }
+          />
         </div>
       )}
       {/* Gate on the query, not on `!posts`: the backend answers a campaign
@@ -334,6 +327,16 @@ function CampaignListView() {
               foldScope={question}
             />
           </div>
+        )}
+        {selectedPosts.length > 0 && (
+          <PostsListSelectionBar
+            posts={selectedPosts}
+            onSchedule={schedulePosts}
+            onMoveToDraft={moveToDraft}
+            onDelete={deletePosts}
+            onUnlink={unlinkPosts}
+            busy={busy}
+          />
         )}
       </div>
     </PostsListFrame>

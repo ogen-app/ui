@@ -28,6 +28,8 @@ export const postsTable = {
   /** Who the post goes out as, badged with its network (CON-550). */
   columnAccount: 'Account',
   columnFormat: 'Format',
+  /** A post with no platform or no type yet, and a folded row whose posts differ. */
+  noFormat: '—',
   /** Only on the workspace's list, where the rows come from every campaign. */
   columnCampaign: 'Campaign',
   columnSeries: 'Series',
@@ -196,7 +198,6 @@ export const postsTable = {
     originalOn_one: 'Original · on {{formatted}} platform',
     originalOn_other: 'Original · on {{formatted}} platforms',
     adaptedFrom: 'Adapted from the {{platform}} original',
-    formatsMixed: 'Several formats',
     /** The folded row's warning mark: it opens the row. */
     warnings_one: '{{formatted}} post here has warnings',
     warnings_other: '{{formatted}} posts here have warnings',

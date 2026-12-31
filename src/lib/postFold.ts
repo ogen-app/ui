@@ -109,13 +109,13 @@ export function statusCounts<S extends string>(
 }
 
 /**
- * The format the members share, `null` when none has one, and `'mixed'` when
- * they differ.
+ * The post type the members share (CON-673), as `typeOf` words it — `null`
+ * when they differ, or when none has one yet.
  */
-export function sharedFormat(
+export function sharedType(
   members: readonly Post[],
-): string | null | 'mixed' {
-  const formats = new Set(members.map((m) => m.content_format ?? null))
-  if (formats.size > 1) return 'mixed'
-  return [...formats][0] ?? null
+  typeOf: (post: Post) => string | null,
+): string | null {
+  const types = new Set(members.map(typeOf))
+  return types.size === 1 ? [...types][0] : null
 }

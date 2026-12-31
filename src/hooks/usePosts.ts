@@ -8,6 +8,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  cancelPost,
   clonePost,
   createPost,
   deletePost,
@@ -17,6 +18,7 @@ import {
   shiftPiece,
   listCampaignPosts,
   listPosts,
+  schedulePost,
   updatePost,
 } from '@/services/api/posts'
 import {
@@ -540,6 +542,33 @@ export function useDetachPost() {
           return
         throw err
       }),
+  })
+}
+
+/**
+ * Schedules a post at the date it already holds, promoting a draft on the way
+ * — the posts list's bulk Schedule (CON-673). The answer is not painted here:
+ * the sweep refreshes the lists once every post has one.
+ */
+export function useSchedulePost() {
+  const { t } = useTranslation()
+  return useMutation({
+    meta: { errorTitle: t('campaigns.bulk.scheduleFailed') },
+    mutationFn: ({ id, scheduledAt }: { id: string; scheduledAt: string }) =>
+      schedulePost(id, scheduledAt, { allowPromote: true }),
+  })
+}
+
+/**
+ * Pulls a scheduled post back to draft through the cancel endpoint — the
+ * posts list's bulk Move to draft (CON-673). The post stays `scheduled` until
+ * the worker confirms; the sweep refreshes the lists after.
+ */
+export function useCancelToDraft() {
+  const { t } = useTranslation()
+  return useMutation({
+    meta: { errorTitle: t('campaigns.bulk.moveToDraftFailed') },
+    mutationFn: (id: string) => cancelPost(id, 'draft'),
   })
 }
 

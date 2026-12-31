@@ -3,7 +3,11 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { i18next, loadLocaleResources } from '@/i18n'
 import { renderWithProviders } from '@/test/renderWithProviders'
 import type { Post } from '@/types/posts'
-import { CalendarSelectionBar, PostSelectionLine } from './BulkActionsBar'
+import {
+  CalendarSelectionBar,
+  PostSelectionLine,
+  PostsListSelectionBar,
+} from './BulkActionsBar'
 
 const posts = [{ id: 'p1' }, { id: 'p2' }] as Post[]
 
@@ -14,9 +18,16 @@ const handlers = {
   onUnlink: async () => 0,
 }
 
+const CALENDAR = ['date', 'time', 'unschedule', 'unlink', 'delete'] as const
+
 function show(allMatching = false) {
   return renderWithProviders(
-    <PostSelectionLine posts={posts} allMatching={allMatching} {...handlers} />,
+    <PostSelectionLine
+      posts={posts}
+      allMatching={allMatching}
+      actions={CALENDAR}
+      {...handlers}
+    />,
   )
 }
 
@@ -47,6 +58,7 @@ describe('the posts selection line (CON-482)', () => {
     await renderWithProviders(
       <PostSelectionLine
         posts={[...posts, { id: 'p3', piece: {} } as Post]}
+        actions={CALENDAR}
         {...handlers}
       />,
     )
@@ -63,6 +75,37 @@ describe('the posts selection line (CON-482)', () => {
       <CalendarSelectionBar posts={posts} {...handlers} />,
     )
     expect(screen.getByText('2 selected').closest('.absolute')).toBeTruthy()
+  })
+})
+
+describe('the posts list’s bar (CON-673)', () => {
+  const listHandlers = {
+    onSchedule: async () => 0,
+    onMoveToDraft: async () => 0,
+    onDelete: async () => 0,
+    onUnlink: async () => 0,
+  }
+
+  it('floats with the count and four plain text actions, as 6.1-C draws it', async () => {
+    await renderWithProviders(
+      <PostsListSelectionBar
+        posts={[...posts, { id: 'p3', piece: {} } as Post]}
+        {...listHandlers}
+      />,
+    )
+    expect(screen.getByText('3 selected').closest('.absolute')).toBeTruthy()
+    const names = screen.getAllByRole('button').map((b) => b.textContent)
+    expect(names).toEqual(['Schedule', 'Move to draft', 'Unlink', 'Delete'])
+    for (const button of screen.getAllByRole('button'))
+      expect(button.querySelector('svg')).toBeNull()
+  })
+
+  it('has no Clear: Esc clears', async () => {
+    await renderWithProviders(
+      <PostsListSelectionBar posts={posts} {...listHandlers} />,
+    )
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Change date' })).toBeNull()
   })
 })
 

@@ -15,6 +15,13 @@ const detaches = vi.hoisted(() => ({
   settle: new Map<string, (ok: boolean) => void>(),
   workspaces: [] as (string | undefined)[],
 }))
+/** What the status moves sent (CON-673); a post named in `refuse` fails. */
+const moves = vi.hoisted(() => ({
+  scheduled: [] as { id: string; scheduledAt: string }[],
+  cancelled: [] as string[],
+  updated: [] as { id: string; status: string }[],
+  refuse: new Set<string>(),
+}))
 const workspace = vi.hoisted(() => ({ id: 'ws-a' }))
 vi.mock('@/lib/activeWorkspace', () => ({
   getActiveWorkspaceId: () => workspace.id,
@@ -27,7 +34,31 @@ vi.mock('@/hooks/usePosts', () => ({
     // What TanStack reports: the latest call only — false once it is done.
     isPending: false,
   }),
-  useUpdatePost: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdatePost: () => ({
+    mutateAsync: async ({
+      id,
+      payload,
+    }: {
+      id: string
+      payload: { status: string }
+    }) => {
+      moves.updated.push({ id, status: payload.status })
+      if (moves.refuse.has(id)) throw new Error('refused')
+    },
+    isPending: false,
+  }),
+  useSchedulePost: () => ({
+    mutateAsync: async (args: { id: string; scheduledAt: string }) => {
+      moves.scheduled.push(args)
+      if (moves.refuse.has(args.id)) throw new Error('refused')
+    },
+  }),
+  useCancelToDraft: () => ({
+    mutateAsync: async (id: string) => {
+      moves.cancelled.push(id)
+      if (moves.refuse.has(id)) throw new Error('refused')
+    },
+  }),
   useDetachPost: () => ({
     mutateAsync: ({ id, workspaceId }: { id: string; workspaceId?: string }) =>
       new Promise<void>((resolve, reject) => {
@@ -105,5 +136,53 @@ describe('Unlink’s sweep (CON-640)', () => {
       expect(await sweep).toBe(1)
     })
     expect(result.current.busy).toBe(false)
+  })
+})
+
+describe('the status moves (CON-673)', () => {
+  function render() {
+    const client = new QueryClient()
+    return renderHook(() => useBulkPostActions('c1', () => {}), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    }).result
+  }
+  const at = '2027-01-10T09:00:00Z'
+
+  it('schedules each post at its own date, and counts the refusals', async () => {
+    moves.refuse = new Set(['p2'])
+    const result = render()
+    let failed = -1
+    await act(async () => {
+      failed = await result.current.schedulePosts([
+        { id: 'p1', status: 'draft', scheduled_at: at } as Post,
+        {
+          id: 'p2',
+          status: 'ready_for_publish',
+          scheduled_at: '2027-01-11T10:00:00Z',
+        } as Post,
+      ])
+    })
+    expect(moves.scheduled).toEqual([
+      { id: 'p1', scheduledAt: at },
+      { id: 'p2', scheduledAt: '2027-01-11T10:00:00Z' },
+    ])
+    expect(failed).toBe(1)
+  })
+
+  it('cancels a scheduled post to draft and PUTs the rest', async () => {
+    moves.refuse = new Set()
+    const result = render()
+    let failed = -1
+    await act(async () => {
+      failed = await result.current.moveToDraft([
+        { id: 's1', status: 'scheduled', scheduled_at: at } as Post,
+        { id: 'r1', status: 'ready_for_publish', scheduled_at: at } as Post,
+      ])
+    })
+    expect(moves.cancelled).toEqual(['s1'])
+    expect(moves.updated).toEqual([{ id: 'r1', status: 'draft' }])
+    expect(failed).toBe(0)
   })
 })

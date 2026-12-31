@@ -184,7 +184,9 @@ rewrite.
   plus `fold`, so every column sorts and groups it by its original. Selection,
   the header box and the assistant keep counting posts; folding is a per-user
   setting stored like the sort. Unlink detaches one post at a time within a
-  message (`unlinkRuns`). See `docs/technical-decisions.md#posts-list-folding`.
+  message (`unlinkRuns`). The Format column is the post type, always shown,
+  "—" on a folded row whose posts differ, and the folded row's platforms are
+  avatar-sized discs (CON-673). See `docs/technical-decisions.md#posts-list-folding`.
 
 - **The campaign Overview is its time cards, with one list beside them.** The
   wide column holds the progress card from planning to closing — the stage

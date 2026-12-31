@@ -11,9 +11,11 @@ import { TextButton } from '@/components/ui/text-button'
  * time: the way out (`clear`), the named step that widens a ticked page to
  * every match (`widen`), or how many are ticked out of sight (`note`).
  *
- * Every list that ticks draws this — Ideas, Assets, a campaign's posts, the
- * facts ledger — and none floats a bar over its foot: the head is where the
- * selection is counted, and it stays in reach however far the list scrolls.
+ * Every list that ticks draws this — Ideas, Assets, the facts ledger — in its
+ * head: the head is where the selection is counted, and it stays in reach
+ * however far the list scrolls. The calendar floats it, having no head; a
+ * campaign's posts list floats a bar of its own, as its mockup draws it
+ * (`PostsListSelectionBar`, CON-673).
  */
 export function SelectionLine({
   status,

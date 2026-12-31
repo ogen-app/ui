@@ -12,24 +12,42 @@ import {
   handsOverOriginal,
   planClearDate,
   planDelete,
+  planMoveToDraft,
+  planSchedule,
   planSetDate,
   planSetTime,
   planUnlink,
   type BulkPlan,
+  type StatusPlan,
 } from '@/lib/bulkPostEdits'
 import { counted } from '@/lib/intl'
 import { getLocalTimezoneLabel } from '@/lib/postSchedule'
 import type { Post } from '@/types/posts'
 
-/** What a selection can be put through. */
-export type BulkAction = 'date' | 'time' | 'unschedule' | 'unlink' | 'delete'
+/**
+ * What a selection can be put through. The calendar's bar offers the date
+ * edits, the posts list's the status moves (CON-673); both Unlink and Delete.
+ */
+export type BulkAction =
+  | 'date'
+  | 'time'
+  | 'unschedule'
+  | 'schedule'
+  | 'moveToDraft'
+  | 'unlink'
+  | 'delete'
 
 type Props = {
   /** `null` closes the dialog. */
   action: BulkAction | null
   posts: Post[]
   onClose: () => void
-  onApply: (plan: BulkPlan) => void
+  /** The date edits' — required where `date`, `time` or `unschedule` is offered. */
+  onApply?: (plan: BulkPlan) => void
+  /** Required where `schedule` is offered. */
+  onSchedule?: (posts: Post[]) => void
+  /** Required where `moveToDraft` is offered. */
+  onMoveToDraft?: (posts: Post[]) => void
   onDelete: (posts: Post[]) => void
   onUnlink: (posts: Post[]) => void
   busy?: boolean
@@ -57,9 +75,36 @@ function planSummary(
             ? 'campaigns.bulk.dialog.noneMoved'
             : 'campaigns.bulk.dialog.noneUnscheduled',
         )
-  if (plan.skipped.length === 0) return head
-  const reasons = describeSkipped(t, plan.skipped)
+  return withSkipped(t, head, plan.skipped)
+}
+
+/** The head, then the posts left alone, by why. */
+function withSkipped(
+  t: TFunction,
+  head: string,
+  skipped: BulkPlan['skipped'],
+): string {
+  if (skipped.length === 0) return head
+  const reasons = describeSkipped(t, skipped)
   return `${head} ${t('campaigns.bulk.dialog.leftAlone', { reasons })}`
+}
+
+/** A status move's summary (CON-673): how many it moves, then what it leaves. */
+function statusSummary(
+  t: TFunction,
+  plan: StatusPlan,
+  verb: 'scheduled' | 'movedToDraft',
+): string {
+  const n = plan.posts.length
+  const head =
+    n > 0
+      ? t(`campaigns.bulk.dialog.${verb}`, counted(n))
+      : t(
+          verb === 'scheduled'
+            ? 'campaigns.bulk.dialog.noneScheduled'
+            : 'campaigns.bulk.dialog.noneMovedToDraft',
+        )
+  return withSkipped(t, head, plan.skipped)
 }
 
 export function BulkActionDialog({
@@ -67,6 +112,8 @@ export function BulkActionDialog({
   posts,
   onClose,
   onApply,
+  onSchedule,
+  onMoveToDraft,
   onDelete,
   onUnlink,
   busy,
@@ -85,7 +132,7 @@ export function BulkActionDialog({
   }
 
   const apply = (plan: BulkPlan) => {
-    onApply(plan)
+    onApply?.(plan)
     close()
   }
 
@@ -168,6 +215,48 @@ export function BulkActionDialog({
           </>
         )
       }
+      case 'schedule': {
+        const plan = planSchedule(posts)
+        return (
+          <>
+            <p className="text-sm text-secondary-foreground">
+              {t('campaigns.bulk.dialog.schedule.body')}
+            </p>
+            <Summary text={statusSummary(t, plan, 'scheduled')} />
+            <Actions
+              confirmLabel={t('campaigns.bulk.schedule')}
+              disabled={plan.posts.length === 0}
+              busy={busy}
+              onCancel={close}
+              onConfirm={() => {
+                onSchedule?.(plan.posts)
+                close()
+              }}
+            />
+          </>
+        )
+      }
+      case 'moveToDraft': {
+        const plan = planMoveToDraft(posts)
+        return (
+          <>
+            <p className="text-sm text-secondary-foreground">
+              {t('campaigns.bulk.dialog.moveToDraft.body')}
+            </p>
+            <Summary text={statusSummary(t, plan, 'movedToDraft')} />
+            <Actions
+              confirmLabel={t('campaigns.bulk.moveToDraft')}
+              disabled={plan.posts.length === 0}
+              busy={busy}
+              onCancel={close}
+              onConfirm={() => {
+                onMoveToDraft?.(plan.posts)
+                close()
+              }}
+            />
+          </>
+        )
+      }
       case 'unlink': {
         const { linked, notLinked, original } = planUnlink(posts)
         return (
@@ -246,7 +335,10 @@ export function BulkActionDialog({
               'campaigns.bulk.dialog.unlink.title',
               counted(planUnlink(posts).linked.length),
             )
-          : t(`campaigns.bulk.dialog.${action}.title`)
+          : action === 'schedule' || action === 'moveToDraft'
+            ? // The selection, counted: the summary says how many it moves.
+              t(`campaigns.bulk.dialog.${action}.title`, counted(posts.length))
+            : t(`campaigns.bulk.dialog.${action}.title`)
       }
       size="small"
       closeOnBackdropClick={!busy}
