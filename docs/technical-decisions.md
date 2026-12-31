@@ -317,17 +317,24 @@ the ordinary PUT, like any post; only once that save has succeeded does the
 calendar ask whether its dated adaptations should move by the same calendar
 days — counted in the viewer's zone and sent with it as `tz`, so a drop across
 a clock change is still a day and each keeps its wall-clock time. A bar when
-every one can move, a dialog listing who moves and who stays when some can't
-(published and auto-publish keep their dates: the single post's date rule,
-which the server's shift applies too), an info toast and nothing to ask when
-none can. "Move" is one `POST /api/pieces/:id/shift` leaving the original out,
+every one can move — Esc is "only this post" and Enter "move them", ahead of
+the list's own Esc and Enter — and a dialog listing who moves and who stays
+when some can't (published and auto-publish keep their dates: the single
+post's date rule, which the server's shift applies too); an info toast and
+nothing to ask when none can. The dialog's sentence names each post that
+stays and why — "Facebook is already published and Threads is scheduled, so
+those two stay where they are; unschedule Threads to move it" — from two
+whole catalogue entries, a lead and a stays sentence, never from fragments
+(CON-672). "Move" is one `POST /api/pieces/:id/shift` leaving the original out,
 not optimistic, and the toast is worded from the server's `moved` / `skipped`
 rather than the prediction. The question never times out — ignoring it already
 means "keep them where they are" — and a new drag or leaving the calendar drops
 it; paging keeps it. Adaptations, a stand-in carrier and a post from Not
 scheduled never ask. The dashed "Would land here" lines are lane entries like
 any line, so the ladder budgets them, and they stay until the moved rows have
-arrived so nothing flickers.
+arrived so nothing flickers. A month cell fits its posts in the room its
+lines leave, so a line is never dropped: a cell too busy for its posts draws
+their density and the lines after it (CON-672).
 
 **Where.** `components/campaigns/calendar/calendarFold.ts`, `PostCard`,
 `SlimLine`, `FoldedLine`, `MessageFooter`, `PostHoverCard`, `PiecePeek`,

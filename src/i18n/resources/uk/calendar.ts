@@ -168,6 +168,10 @@ export const calendar: UkrainianTranslation['calendar'] = {
     earlier_few: 'на {{formatted}} дні раніше',
     earlier_many: 'на {{formatted}} днів раніше',
     earlier_other: 'на {{formatted}} дня раніше',
+    /** Exactly one — no number (CON-672); `_one` also covers 21, 31… in uk. */
+    ask_single: 'Перенесено на {{day}}. Перенести і адаптацію {{by}}?',
+    laterSingle: 'на день пізніше',
+    earlierSingle: 'на день раніше',
     keepsTime: 'Час кожної не зміниться.',
     previewHint: 'Пунктиром показано, куди вони потраплять.',
     onlyThis: 'Лише цей допис',
@@ -178,17 +182,47 @@ export const calendar: UkrainianTranslation['calendar'] = {
     wouldLand: 'Опиниться тут',
     dialog: {
       title: 'Перенести й адаптації?',
-      body_one:
-        'Ви перенесли оригінал для {{platform}} на {{day}}. {{formatted}} з його адаптацій не можна перенести, вона лишається на місці.',
-      body_few:
-        'Ви перенесли оригінал для {{platform}} на {{day}}. {{formatted}} з його адаптацій не можна перенести, вони лишаються на місці.',
-      body_many:
-        'Ви перенесли оригінал для {{platform}} на {{day}}. {{formatted}} з його адаптацій не можна перенести, вони лишаються на місці.',
-      body_other:
-        'Ви перенесли оригінал для {{platform}} на {{day}}. {{formatted}} з його адаптацій не можна перенести, вони лишаються на місці.',
+      leadFailed:
+        'Оригінал для {{platform}} не вдалося опублікувати {{from}}, і ви перенесли його на {{day}}.',
+      lead: 'Ви перенесли оригінал для {{platform}} з {{from}} на {{day}}.',
+      staysPublished_one:
+        '{{published}} вже опубліковано, тому цей допис лишається на місці.',
+      staysPublished_few:
+        '{{published}} вже опубліковано, тому ці {{those}} дописи лишаються на місці.',
+      staysPublished_many:
+        '{{published}} вже опубліковано, тому ці {{those}} дописів лишаються на місці.',
+      staysPublished_other:
+        '{{published}} вже опубліковано, тому ці {{those}} дописи лишаються на місці.',
+      staysScheduled_one:
+        '{{scheduled}} заплановано, тому цей допис лишається на місці; скасуйте планування, щоб його перенести.',
+      staysScheduled_few:
+        '{{scheduled}} заплановано, тому ці {{those}} дописи лишаються на місці; скасуйте планування, щоб їх перенести.',
+      staysScheduled_many:
+        '{{scheduled}} заплановано, тому ці {{those}} дописів лишаються на місці; скасуйте планування, щоб їх перенести.',
+      staysScheduled_other:
+        '{{scheduled}} заплановано, тому ці {{those}} дописи лишаються на місці; скасуйте планування, щоб їх перенести.',
+      staysMixed_one:
+        '{{publishedClause}}, а {{scheduledClause}}, тому ці {{those}} дописи лишаються на місці; {{unschedule}}.',
+      staysMixed_few:
+        '{{publishedClause}}, а {{scheduledClause}}, тому ці {{those}} дописи лишаються на місці; {{unschedule}}.',
+      staysMixed_many:
+        '{{publishedClause}}, а {{scheduledClause}}, тому ці {{those}} дописів лишаються на місці; {{unschedule}}.',
+      staysMixed_other:
+        '{{publishedClause}}, а {{scheduledClause}}, тому ці {{those}} дописи лишаються на місці; {{unschedule}}.',
+      publishedClause_one: '{{names}} вже опубліковано',
+      publishedClause_few: '{{names}} вже опубліковано',
+      publishedClause_many: '{{names}} вже опубліковано',
+      publishedClause_other: '{{names}} вже опубліковано',
+      scheduledClause_one: '{{names}} заплановано',
+      scheduledClause_few: '{{names}} заплановано',
+      scheduledClause_many: '{{names}} заплановано',
+      scheduledClause_other: '{{names}} заплановано',
+      unschedule_one: 'скасуйте планування для {{names}}, щоб його перенести',
+      unschedule_few: 'скасуйте їх планування, щоб їх перенести',
+      unschedule_many: 'скасуйте їх планування, щоб їх перенести',
+      unschedule_other: 'скасуйте їх планування, щоб їх перенести',
+      two: 'два',
       stays: 'Лишається',
-      autoPublishNote:
-        'Дописи з автопублікацією зберігають свій час, доки ви не скасуєте планування.',
       onlyOriginal: 'Лише оригінал',
       move_one: 'Перенести {{formatted}} адаптацію',
       move_few: 'Перенести {{formatted}} адаптації',

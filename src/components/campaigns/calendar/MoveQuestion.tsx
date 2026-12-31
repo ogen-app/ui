@@ -1,10 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { ArrowRightIcon, LockIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib'
 import { ZIndex } from '@/config/zIndex'
-import { counted } from '@/lib/intl'
+import { counted, formatList, formatNumber } from '@/lib/intl'
 import { viewerTimeZone } from '@/lib/assetFilter'
 import { describeShift, type MoveQuestion } from '@/lib/pieceMove'
 import { postStatusLabel } from '@/lib/postStatusLabel'
@@ -18,8 +18,13 @@ import { ModalContainer } from '@/components/ui/modal'
 import { KeyCap } from '@/components/layout/KeyCap'
 import { useKeyCap } from '@/components/layout/useKeyCap'
 import type { PieceMember } from '@/types/posts'
+import type { PlatformCatalog } from '@/hooks/usePlatforms'
 import { PlatformMark, PostStatusIcon } from './marks'
-import { formatPieceDay, formatPieceWhen } from './pieceCopy'
+import {
+  formatPieceDay,
+  formatPieceDayAfter,
+  formatPieceWhen,
+} from './pieceCopy'
 
 /**
  * The calendar's question after an original moved (CON-638): whether its
@@ -41,11 +46,36 @@ export function MoveQuestionSlot() {
   )
 }
 
-/** "a day later", "3 days earlier". */
+/**
+ * "a day later", "3 days earlier". Exactly one day says no number in every
+ * language — Ukrainian's `_one` also covers 21 and 31, which keep theirs.
+ */
 function offset(t: TFunction, days: number) {
+  if (days === 1) return t('calendar.move.laterSingle')
+  if (days === -1) return t('calendar.move.earlierSingle')
   return days > 0
     ? t('calendar.move.later', counted(days))
     : t('calendar.move.earlier', counted(-days))
+}
+
+/**
+ * A dated adaptation's name, as its row and the dialog's sentence say it:
+ * the platform, with the account where two rows share one.
+ */
+function memberName(
+  t: TFunction,
+  catalog: PlatformCatalog,
+  member: PieceMember,
+  showAccount: boolean,
+): string {
+  const platform =
+    catalog.resolve(member.platform_id)?.name ?? t('posts.noPlatform')
+  const account = showAccount
+    ? catalog.account(member.social_account_id)?.display_name
+    : undefined
+  return account
+    ? t('calendar.adaptations.platformAccount', { platform, account })
+    : platform
 }
 
 /**
@@ -88,12 +118,23 @@ function MoveBar({ question }: { question: MoveQuestion }) {
   const dismiss = useCalendarMoveStore((s) => s.dismiss)
   const { move, moving } = useMoveAdaptations(question)
   const count = question.plan.moves.length
-  // Only when the grid draws at least one — a busy month cell shows its
-  // density instead (review on #375).
+  // Whenever the grid draws one: every landing day on screen has its line,
+  // a busy month cell included (CON-672).
   const previewed = useCalendarMoveStore((s) => s.drawn > 0)
-  // Esc means "only this post", before the list's Esc clears the ticks.
+  const day = formatPieceDay(question.day.toISOString(), i18n.language)
+  const by = offset(t, question.days)
+  const bar = useRef<HTMLDivElement>(null)
+  // Esc means "only this post" and Enter "move them", before the list's Esc
+  // clears the ticks and its Enter opens a card. Enter on one of the bar's
+  // own buttons is that button's.
   useShortcutHandlers('dialog', {
     'move.dismiss': moving ? undefined : dismiss,
+    'move.confirm': moving
+      ? undefined
+      : () => {
+          if (bar.current?.contains(document.activeElement)) return false
+          void move()
+        },
   })
   return (
     <div
@@ -101,6 +142,7 @@ function MoveBar({ question }: { question: MoveQuestion }) {
       style={{ zIndex: ZIndex.pageActionBar }}
     >
       <div
+        ref={bar}
         className={cn(
           'pointer-events-auto flex min-h-12 items-center gap-6 bg-primary px-4 py-2 shadow-lg',
           'motion-safe:animate-in motion-safe:fade-in-0',
@@ -110,11 +152,9 @@ function MoveBar({ question }: { question: MoveQuestion }) {
             pointer left it. */}
         <div role="status" aria-live="polite" className="flex flex-col">
           <span className="text-sm font-medium text-foreground">
-            {t('calendar.move.ask', {
-              ...counted(count),
-              day: formatPieceDay(question.day.toISOString(), i18n.language),
-              by: offset(t, question.days),
-            })}
+            {count === 1
+              ? t('calendar.move.ask_single', { day, by })
+              : t('calendar.move.ask', { ...counted(count), day, by })}
           </span>
           <span className="text-xs text-tertiary-foreground">
             {t('calendar.move.keepsTime')}
@@ -138,6 +178,7 @@ function MoveBar({ question }: { question: MoveQuestion }) {
             loading={moving}
           >
             {t('calendar.move.moveAll', counted(count))}
+            <KeyCap size="sm">{cap('Enter')}</KeyCap>
           </Button>
         </div>
       </div>
@@ -159,7 +200,8 @@ function MoveDialog({ question }: { question: MoveQuestion }) {
   for (const m of rows) {
     onPlatform.set(m.platform_id, (onPlatform.get(m.platform_id) ?? 0) + 1)
   }
-  const original = catalog.resolve(question.original.platform_id)
+  const showAccount = (m: PieceMember) =>
+    (onPlatform.get(m.platform_id) ?? 0) > 1
   return (
     <ModalContainer
       isOpen
@@ -169,11 +211,7 @@ function MoveDialog({ question }: { question: MoveQuestion }) {
     >
       <div className="flex flex-col gap-4">
         <p className="text-sm text-secondary-foreground">
-          {t('calendar.move.dialog.body', {
-            ...counted(stays.length),
-            platform: original?.name ?? t('posts.noPlatform'),
-            day: formatPieceDay(question.day.toISOString(), i18n.language),
-          })}
+          {moveSentence(t, i18n.language, catalog, question, showAccount)}
         </p>
         <ul className="flex flex-col border-t border-border">
           {rows.map((member) => (
@@ -182,15 +220,10 @@ function MoveDialog({ question }: { question: MoveQuestion }) {
               member={member}
               days={question.days}
               stays={stays.includes(member)}
-              showAccount={(onPlatform.get(member.platform_id) ?? 0) > 1}
+              showAccount={showAccount(member)}
             />
           ))}
         </ul>
-        {stays.some((m) => m.status === 'scheduled') && (
-          <p className="text-xs text-tertiary-foreground">
-            {t('calendar.move.dialog.autoPublishNote')}
-          </p>
-        )}
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={dismiss} disabled={moving}>
             {t('calendar.move.dialog.onlyOriginal')}
@@ -224,14 +257,7 @@ function MoveRow({
 }) {
   const { t, i18n } = useTranslation()
   const catalog = usePlatformCatalog()
-  const platform =
-    catalog.resolve(member.platform_id)?.name ?? t('posts.noPlatform')
-  const account = showAccount
-    ? catalog.account(member.social_account_id)?.display_name
-    : undefined
-  const name = account
-    ? t('calendar.adaptations.platformAccount', { platform, account })
-    : platform
+  const name = memberName(t, catalog, member, showAccount)
   const when = formatPieceWhen(member.scheduled_at!, i18n.language)
   const status = postStatusLabel(t, member.status)
   const outcome = stays ? t('calendar.move.dialog.stays') : offset(t, days)
@@ -254,7 +280,16 @@ function MoveRow({
           <span className="text-xs text-tertiary-foreground">{when}</span>
         </span>
         <span className="flex w-36 shrink-0 items-center gap-1.5 text-sm text-foreground">
-          <PostStatusIcon status={member.status} className="size-3.5" />
+          {/* Manual publish is the mockup's orange clock here only; the
+              cards keep the app's status colour (CON-672). */}
+          <PostStatusIcon
+            status={member.status}
+            className={cn(
+              'size-3.5',
+              member.status === 'scheduled_for_manual_publishing' &&
+                'text-warning',
+            )}
+          />
           {status}
         </span>
         <span
@@ -273,4 +308,77 @@ function MoveRow({
       </span>
     </li>
   )
+}
+
+/**
+ * The dialog's sentence (CON-672): the original's move, said from where it
+ * was, then each post that stays, by name and by why — "Facebook is already
+ * published and Threads is scheduled, so those two stay where they are;
+ * unschedule Threads to move it." Two whole sentences, each one catalogue
+ * entry, so no language has to build one from fragments.
+ */
+function moveSentence(
+  t: TFunction,
+  locale: string,
+  catalog: PlatformCatalog,
+  question: MoveQuestion,
+  showAccount: (member: PieceMember) => boolean,
+): string {
+  const lead = t(
+    question.fromStatus === 'failed'
+      ? 'calendar.move.dialog.leadFailed'
+      : 'calendar.move.dialog.lead',
+    {
+      platform:
+        catalog.resolve(question.original.platform_id)?.name ??
+        t('posts.noPlatform'),
+      from: formatPieceDay(question.from.toISOString(), locale),
+      day: formatPieceDayAfter(question.day, question.from, locale),
+    },
+  )
+  const names = (members: PieceMember[]) =>
+    formatList(
+      members.map((m) => memberName(t, catalog, m, showAccount(m))),
+      'conjunction',
+      locale,
+    )
+  const { stays } = question.plan
+  const published = stays.filter((m) => m.status === 'published')
+  const scheduled = stays.filter((m) => m.status !== 'published')
+  const those =
+    stays.length === 2
+      ? t('calendar.move.dialog.two')
+      : formatNumber(stays.length, {}, locale)
+  let rest: string
+  if (scheduled.length === 0) {
+    rest = t('calendar.move.dialog.staysPublished', {
+      count: published.length,
+      published: names(published),
+      those,
+    })
+  } else if (published.length === 0) {
+    rest = t('calendar.move.dialog.staysScheduled', {
+      count: scheduled.length,
+      scheduled: names(scheduled),
+      those,
+    })
+  } else {
+    rest = t('calendar.move.dialog.staysMixed', {
+      count: stays.length,
+      those,
+      publishedClause: t('calendar.move.dialog.publishedClause', {
+        count: published.length,
+        names: names(published),
+      }),
+      scheduledClause: t('calendar.move.dialog.scheduledClause', {
+        count: scheduled.length,
+        names: names(scheduled),
+      }),
+      unschedule: t('calendar.move.dialog.unschedule', {
+        count: scheduled.length,
+        names: names(scheduled),
+      }),
+    })
+  }
+  return `${lead} ${rest}`
 }

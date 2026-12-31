@@ -261,6 +261,10 @@ export const calendar = {
     later_other: '{{formatted}} days later',
     earlier_one: 'a day earlier',
     earlier_other: '{{formatted}} days earlier',
+    /** Exactly one — no number (CON-672); `_one` also covers 21, 31… in uk. */
+    ask_single: 'Moved to {{day}}. Move its adaptation {{by}} too?',
+    laterSingle: 'a day later',
+    earlierSingle: 'a day earlier',
     keepsTime: 'Each keeps its time.',
     previewHint: 'The dashed lines show where they’d land.',
     onlyThis: 'Only this post',
@@ -270,13 +274,36 @@ export const calendar = {
     wouldLand: 'Would land here',
     dialog: {
       title: 'Move the adaptations too?',
-      body_one:
-        'You moved the {{platform}} original to {{day}}. {{formatted}} of its adaptations can’t move and stays where it is.',
-      body_other:
-        'You moved the {{platform}} original to {{day}}. {{formatted}} of its adaptations can’t move and stay where they are.',
+      /** The sentence's lead: the original's move, said from where it was. */
+      leadFailed:
+        'The {{platform}} original failed on {{from}} and you moved it to {{day}}.',
+      lead: 'You moved the {{platform}} original from {{from}} to {{day}}.',
+      /**
+       * Who stays, named (CON-672). `{{published}}`, `{{scheduled}}` and
+       * `{{names}}` are platforms joined as the language joins a list;
+       * `{{those}}` is `two` for 2 and the number above it.
+       */
+      staysPublished_one:
+        '{{published}} is already published, so it stays where it is.',
+      staysPublished_other:
+        '{{published}} are already published, so those {{those}} stay where they are.',
+      staysScheduled_one:
+        '{{scheduled}} is scheduled, so it stays where it is; unschedule it to move it.',
+      staysScheduled_other:
+        '{{scheduled}} are scheduled, so those {{those}} stay where they are; unschedule them to move them.',
+      /** Counted on everything that stays, which is two or more. */
+      staysMixed_one:
+        '{{publishedClause}} and {{scheduledClause}}, so those {{those}} stay where they are; {{unschedule}}.',
+      staysMixed_other:
+        '{{publishedClause}} and {{scheduledClause}}, so those {{those}} stay where they are; {{unschedule}}.',
+      publishedClause_one: '{{names}} is already published',
+      publishedClause_other: '{{names}} are already published',
+      scheduledClause_one: '{{names}} is scheduled',
+      scheduledClause_other: '{{names}} are scheduled',
+      unschedule_one: 'unschedule {{names}} to move it',
+      unschedule_other: 'unschedule them to move them',
+      two: 'two',
       stays: 'Stays',
-      autoPublishNote:
-        'Auto-publish posts keep their time until you unschedule them.',
       onlyOriginal: 'Only the original',
       move_one: 'Move {{formatted}} adaptation',
       move_other: 'Move {{formatted}} adaptations',

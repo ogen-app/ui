@@ -4,6 +4,7 @@ import {
   foldDays,
   foldedShown,
   laneFacts,
+  previewRoom,
   previewsByDay,
   withPreviews,
   type LaneItem,
@@ -268,6 +269,12 @@ describe('landing previews', () => {
     expect(
       lane.map((e) => (e.kind === 'preview' ? e.at.getHours() : e.post.id)),
     ).toEqual([9, 'x', 10])
+  })
+
+  it('takes a month line each off a month cell, and nothing without one', () => {
+    // CON-672: the posts are fitted in what is left, so no preview is dropped.
+    expect(previewRoom(0)).toBe(0)
+    expect(previewRoom(2)).toBe(2 * (24 + 2))
   })
 
   it('costs a line on the ladder', () => {

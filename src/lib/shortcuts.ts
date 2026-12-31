@@ -480,6 +480,17 @@ export const SHORTCUTS: readonly Shortcut[] = [
     dialog: true,
     hidden: true,
   },
+  // …and Enter means "move them too" (CON-672), ahead of the list's Enter,
+  // which opens the card under the cursor.
+  {
+    id: 'move.confirm',
+    keys: [{ key: 'Enter' }],
+    scope: 'dialog',
+    group: 'adaptations',
+    label: 'action.open',
+    dialog: true,
+    hidden: true,
+  },
   // The peek's own while it is open (CON-671): ↑ ↓ move its cursor, one
   // row in the sheet; Esc shuts it, ahead of the list's Esc, which only
   // clears once the peek is shut. The sheet lists all three.

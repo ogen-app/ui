@@ -141,6 +141,10 @@ export const calendar: Translation['calendar'] = {
     later_other: '{{formatted}} días después',
     earlier_one: 'un día antes',
     earlier_other: '{{formatted}} días antes',
+    /** Exactly one — no number (CON-672); `_one` also covers 21, 31… in uk. */
+    ask_single: 'Movida al {{day}}. ¿Mover también su adaptación {{by}}?',
+    laterSingle: 'un día después',
+    earlierSingle: 'un día antes',
     keepsTime: 'Cada una conserva su hora.',
     previewHint: 'Las líneas discontinuas muestran dónde quedarían.',
     onlyThis: 'Solo esta publicación',
@@ -149,13 +153,29 @@ export const calendar: Translation['calendar'] = {
     wouldLand: 'Quedaría aquí',
     dialog: {
       title: '¿Mover también las adaptaciones?',
-      body_one:
-        'Moviste el original de {{platform}} al {{day}}. {{formatted}} de sus adaptaciones no se puede mover y se queda donde está.',
-      body_other:
-        'Moviste el original de {{platform}} al {{day}}. {{formatted}} de sus adaptaciones no se pueden mover y se quedan donde están.',
+      leadFailed:
+        'El original de {{platform}} falló el {{from}} y lo moviste al {{day}}.',
+      lead: 'Moviste el original de {{platform}} del {{from}} al {{day}}.',
+      staysPublished_one:
+        '{{published}} ya está publicada, así que se queda donde está.',
+      staysPublished_other:
+        '{{published}} ya están publicadas, así que esas {{those}} se quedan donde están.',
+      staysScheduled_one:
+        '{{scheduled}} está programada, así que se queda donde está; desprográmala para moverla.',
+      staysScheduled_other:
+        '{{scheduled}} están programadas, así que esas {{those}} se quedan donde están; desprográmalas para moverlas.',
+      staysMixed_one:
+        '{{publishedClause}} y {{scheduledClause}}, así que esas {{those}} se quedan donde están; {{unschedule}}.',
+      staysMixed_other:
+        '{{publishedClause}} y {{scheduledClause}}, así que esas {{those}} se quedan donde están; {{unschedule}}.',
+      publishedClause_one: '{{names}} ya está publicada',
+      publishedClause_other: '{{names}} ya están publicadas',
+      scheduledClause_one: '{{names}} está programada',
+      scheduledClause_other: '{{names}} están programadas',
+      unschedule_one: 'desprograma {{names}} para moverla',
+      unschedule_other: 'desprográmalas para moverlas',
+      two: 'dos',
       stays: 'Se queda',
-      autoPublishNote:
-        'Las publicaciones automáticas conservan su hora hasta que las desprogrames.',
       onlyOriginal: 'Solo el original',
       move_one: 'Mover {{formatted}} adaptación',
       move_other: 'Mover {{formatted}} adaptaciones',
