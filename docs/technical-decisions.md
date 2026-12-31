@@ -335,8 +335,9 @@ any line, so the ladder budgets them, and they stay until the moved rows have
 arrived so nothing flickers. A month cell fits its posts in the room its
 lines leave: a cell too busy for its posts draws their density and the lines
 after it (CON-672), and lines that would still run past the cell end in one
-dashed "+3 more would land here" (`foldPreviews`), so no line sits in the
-next week's row.
+dashed "+3 more would land here" (`foldPreviews`, after the density's height
+for the rows its marks wrap to, `densityHeight`), so no line sits in the next
+week's row. That line is always drawn, so a landing day is never unmarked.
 
 **Where.** `components/campaigns/calendar/calendarFold.ts`, `PostCard`,
 `SlimLine`, `FoldedLine`, `MessageFooter`, `PostHoverCard`, `PiecePeek`,

@@ -17,7 +17,7 @@ import {
   foldDays,
   foldPreviews,
   laneFacts,
-  MONTH_DENSITY,
+  densityHeight,
   previewRoom,
   previewsByDay,
   withPreviews,
@@ -61,6 +61,8 @@ type MonthlyCalendarProps = {
  * busy day shows cards for one frame before becoming a density.
  */
 const ASSUMED_LANE_HEIGHT = 104
+/** The same for its width: a 7-day month on a normal window. */
+const ASSUMED_LANE_WIDTH = 132
 
 /** Whole days strictly before today — today itself still accepts posts. */
 function isPastDay(day: Date): boolean {
@@ -96,6 +98,8 @@ function MonthlyCalendarComponent({
   /** Cell whose empty space the pointer is on — see the cell's onMouseOver. */
   const [hoverKey, setHoverKey] = useState<string | null>(null)
   const [laneHeight, setLaneHeight] = useState(ASSUMED_LANE_HEIGHT)
+  // The lane's width too, for how many rows a density's marks wrap to.
+  const [laneWidth, setLaneWidth] = useState(ASSUMED_LANE_WIDTH)
   const { t, i18n } = useTranslation()
   // What the campaign targets, so a post left outside it is marked
   // (CON-483); none on the workspace grid.
@@ -166,6 +170,7 @@ function MonthlyCalendarComponent({
     if (!lane) return
     const observer = new ResizeObserver(([entry]) => {
       setLaneHeight(entry.contentRect.height)
+      setLaneWidth(entry.contentRect.width)
     })
     observer.observe(lane)
     laneObserver.current = observer
@@ -241,7 +246,15 @@ function MonthlyCalendarComponent({
           ? foldPreviews(cellPreviews, laneHeight + CARD_GAP)
           : fit
             ? { shown: cellPreviews, more: 0 }
-            : foldPreviews(cellPreviews, laneHeight - MONTH_DENSITY)
+            : foldPreviews(
+                cellPreviews,
+                laneHeight -
+                  densityHeight(
+                    new Set(posts.map((item) => item.post.platform_id || ''))
+                      .size,
+                    laneWidth,
+                  ),
+              )
       out.set(key, {
         items: withPreviews(posts, shown),
         previews: shown,
@@ -259,6 +272,7 @@ function MonthlyCalendarComponent({
     resolvePlatform,
     failedCovers,
     laneHeight,
+    laneWidth,
     fields,
   ])
   // The dashed lines on screen: the previews drawn, and each "+N" line.
