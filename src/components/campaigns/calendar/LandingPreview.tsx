@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib'
+import { counted } from '@/lib/intl'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import type { PieceMember } from '@/types/posts'
 import { PlatformMark } from './marks'
@@ -49,6 +50,25 @@ export function LandingPreview({
           {t('calendar.move.wouldLand')}
         </span>
       )}
+    </div>
+  )
+}
+
+/**
+ * The landing previews a month cell has no room for, as one dashed line in
+ * their place: "+3 more would land here" (review on #381). Decorative, as
+ * the previews are.
+ */
+export function LandingMore({ count }: { count: number }) {
+  const { t } = useTranslation()
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none flex h-6 w-full shrink-0 items-center border border-dashed border-quaternary-foreground px-2 text-xs text-tertiary-foreground"
+    >
+      <span className="min-w-0 truncate">
+        {t('calendar.move.moreWouldLand', counted(count))}
+      </span>
     </div>
   )
 }

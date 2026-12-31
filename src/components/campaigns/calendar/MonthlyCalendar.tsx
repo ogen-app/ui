@@ -15,21 +15,23 @@ import { PostCard } from './PostCard'
 import { SlimLine } from './SlimLine'
 import {
   foldDays,
+  foldPreviews,
   laneFacts,
+  MONTH_DENSITY,
   previewRoom,
   previewsByDay,
   withPreviews,
   type LaneEntry,
   type PreviewItem,
 } from './calendarFold'
-import { LandingPreview } from './LandingPreview'
+import { LandingMore, LandingPreview } from './LandingPreview'
 import { landing } from '@/lib/pieceMove'
 import { useCalendarMoveStore } from '@/stores/calendarMoveStore'
 import { AddPostButton } from './AddPostButton'
 import { withCampaignRow } from './cardFields'
 import { isDateLocked } from './LockMark'
 import { isNotGrounded } from '@/lib/grounding'
-import { fitMonthCell } from './cardRungs'
+import { CARD_GAP, fitMonthCell } from './cardRungs'
 import { formatDate } from '@/lib/intl'
 import {
   isSameDay,
@@ -189,6 +191,7 @@ function MonthlyCalendarComponent({
       {
         items: LaneEntry[]
         previews: PreviewItem[]
+        more: number
         fit: ReturnType<typeof fitMonthCell>
       }
     >()
@@ -229,9 +232,20 @@ function MonthlyCalendarComponent({
         laneHeight - previewRoom(cellPreviews.length),
         fields,
       )
+      // The previews stay inside their day: on a cell with no posts, or
+      // after a density, as many as there is room for and a "+N" line for
+      // the rest (review on #381). A cell whose posts fit beside them all
+      // draws them all.
+      const { shown, more } =
+        posts.length === 0
+          ? foldPreviews(cellPreviews, laneHeight + CARD_GAP)
+          : fit
+            ? { shown: cellPreviews, more: 0 }
+            : foldPreviews(cellPreviews, laneHeight - MONTH_DENSITY)
       out.set(key, {
-        items: withPreviews(posts, cellPreviews),
-        previews: cellPreviews,
+        items: withPreviews(posts, shown),
+        previews: shown,
+        more,
         fit,
       })
     }
@@ -247,10 +261,11 @@ function MonthlyCalendarComponent({
     laneHeight,
     fields,
   ])
-  // Every preview on screen is drawn, a busy cell's after its density.
+  // The dashed lines on screen: the previews drawn, and each "+N" line.
   const drawn = useMemo(() => {
     let sum = 0
-    for (const cell of cells.values()) sum += cell.previews.length
+    for (const cell of cells.values())
+      sum += cell.previews.length + (cell.more > 0 ? 1 : 0)
     return sum
   }, [cells])
   useEffect(() => setDrawn(drawn), [drawn, setDrawn])
@@ -282,7 +297,12 @@ function MonthlyCalendarComponent({
             {week.map((day, dayIndex) => {
               const key = day.toDateString()
               const outside = !isSameMonth(day, anchor)
-              const { items, previews: cellPreviews, fit } = cells.get(key)!
+              const {
+                items,
+                previews: cellPreviews,
+                more,
+                fit,
+              } = cells.get(key)!
 
               // A day that had to give up its pictures draws the same cards
               // with the field off, so nothing below has to know why.
@@ -403,39 +423,43 @@ function MonthlyCalendarComponent({
                             view="month"
                           />
                         ))}
+                        {more > 0 && <LandingMore count={more} />}
                       </>
                     ) : (
-                      items.map((item) =>
-                        item.kind === 'preview' ? (
-                          <LandingPreview
-                            key={`preview-${item.member.post_id}`}
-                            member={item.member}
-                            at={item.at}
-                            view="month"
-                          />
-                        ) : item.kind === 'line' ? (
-                          <SlimLine
-                            key={item.post.id}
-                            post={item.post}
-                            view="month"
-                            targets={targets}
-                          />
-                        ) : (
-                          <PostCard
-                            key={item.post.id}
-                            post={item.post}
-                            rung={fit.rung}
-                            fields={cellFields}
-                            targets={targets}
-                            band="compact"
-                            piece={
-                              item.carrier
-                                ? { standIn: item.standIn }
-                                : undefined
-                            }
-                          />
-                        ),
-                      )
+                      <>
+                        {items.map((item) =>
+                          item.kind === 'preview' ? (
+                            <LandingPreview
+                              key={`preview-${item.member.post_id}`}
+                              member={item.member}
+                              at={item.at}
+                              view="month"
+                            />
+                          ) : item.kind === 'line' ? (
+                            <SlimLine
+                              key={item.post.id}
+                              post={item.post}
+                              view="month"
+                              targets={targets}
+                            />
+                          ) : (
+                            <PostCard
+                              key={item.post.id}
+                              post={item.post}
+                              rung={fit.rung}
+                              fields={cellFields}
+                              targets={targets}
+                              band="compact"
+                              piece={
+                                item.carrier
+                                  ? { standIn: item.standIn }
+                                  : undefined
+                              }
+                            />
+                          ),
+                        )}
+                        {more > 0 && <LandingMore count={more} />}
+                      </>
                     )}
                   </div>
                 </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { ArrowRightIcon, LockIcon } from '@phosphor-icons/react'
@@ -79,6 +79,20 @@ function memberName(
 }
 
 /**
+ * Whether focus is on the calendar itself, where Enter can answer the bar: a
+ * card or line (a list row), the grid, or nothing — and not inside a dialog,
+ * which the peek is.
+ */
+function onTheCalendar(focused: Element | null): boolean {
+  if (!focused || focused === document.body) return true
+  if (focused.closest('[role="dialog"]')) return false
+  return (
+    focused.matches('[data-calendar-grid]') ||
+    focused.closest('[data-list-row]') !== null
+  )
+}
+
+/**
  * Moves the adaptations through the server's shift and says what it did,
  * from its answer rather than the prediction. The question stays open — and
  * the landing lines with it — until the moved rows have arrived.
@@ -123,16 +137,17 @@ function MoveBar({ question }: { question: MoveQuestion }) {
   const previewed = useCalendarMoveStore((s) => s.drawn > 0)
   const day = formatPieceDay(question.day.toISOString(), i18n.language)
   const by = offset(t, question.days)
-  const bar = useRef<HTMLDivElement>(null)
   // Esc means "only this post" and Enter "move them", before the list's Esc
-  // clears the ticks and its Enter opens a card. Enter on one of the bar's
-  // own buttons is that button's.
+  // clears the ticks and its Enter opens a card. Enter is the bar's only on
+  // the calendar itself — a card or line, the grid, or nothing focused — and
+  // stays with whatever else has focus: one of the bar's own buttons, the
+  // peek's rows, any other control (review on #381).
   useShortcutHandlers('dialog', {
     'move.dismiss': moving ? undefined : dismiss,
     'move.confirm': moving
       ? undefined
       : () => {
-          if (bar.current?.contains(document.activeElement)) return false
+          if (!onTheCalendar(document.activeElement)) return false
           void move()
         },
   })
@@ -142,7 +157,6 @@ function MoveBar({ question }: { question: MoveQuestion }) {
       style={{ zIndex: ZIndex.pageActionBar }}
     >
       <div
-        ref={bar}
         className={cn(
           'pointer-events-auto flex min-h-12 items-center gap-6 bg-primary px-4 py-2 shadow-lg',
           'motion-safe:animate-in motion-safe:fade-in-0',
@@ -350,18 +364,30 @@ function moveSentence(
       ? t('calendar.move.dialog.two')
       : formatNumber(stays.length, {}, locale)
   let rest: string
+  // Exactly one has its own sentence in every language: Ukrainian's `_one`
+  // also serves 21 and 31, which keep their number (review on #381).
   if (scheduled.length === 0) {
-    rest = t('calendar.move.dialog.staysPublished', {
-      count: published.length,
-      published: names(published),
-      those,
-    })
+    rest =
+      published.length === 1
+        ? t('calendar.move.dialog.staysPublishedSingle', {
+            published: names(published),
+          })
+        : t('calendar.move.dialog.staysPublished', {
+            count: published.length,
+            published: names(published),
+            those,
+          })
   } else if (published.length === 0) {
-    rest = t('calendar.move.dialog.staysScheduled', {
-      count: scheduled.length,
-      scheduled: names(scheduled),
-      those,
-    })
+    rest =
+      scheduled.length === 1
+        ? t('calendar.move.dialog.staysScheduledSingle', {
+            scheduled: names(scheduled),
+          })
+        : t('calendar.move.dialog.staysScheduled', {
+            count: scheduled.length,
+            scheduled: names(scheduled),
+            those,
+          })
   } else {
     rest = t('calendar.move.dialog.staysMixed', {
       count: stays.length,
@@ -374,10 +400,15 @@ function moveSentence(
         count: scheduled.length,
         names: names(scheduled),
       }),
-      unschedule: t('calendar.move.dialog.unschedule', {
-        count: scheduled.length,
-        names: names(scheduled),
-      }),
+      unschedule:
+        scheduled.length === 1
+          ? t('calendar.move.dialog.unscheduleSingle', {
+              names: names(scheduled),
+            })
+          : t('calendar.move.dialog.unschedule', {
+              count: scheduled.length,
+              names: names(scheduled),
+            }),
     })
   }
   return `${lead} ${rest}`

@@ -180,13 +180,17 @@ export const calendar: UkrainianTranslation['calendar'] = {
     moveAll_many: 'Перенести всі {{formatted}}',
     moveAll_other: 'Перенести всі {{formatted}}',
     wouldLand: 'Опиниться тут',
+    moreWouldLand_one: 'Ще {{formatted}} опиниться тут',
+    moreWouldLand_few: 'Ще {{formatted}} опиняться тут',
+    moreWouldLand_many: 'Ще {{formatted}} опиняться тут',
+    moreWouldLand_other: 'Ще {{formatted}} опиняться тут',
     dialog: {
       title: 'Перенести й адаптації?',
       leadFailed:
         'Оригінал для {{platform}} не вдалося опублікувати {{from}}, і ви перенесли його на {{day}}.',
       lead: 'Ви перенесли оригінал для {{platform}} з {{from}} на {{day}}.',
       staysPublished_one:
-        '{{published}} вже опубліковано, тому цей допис лишається на місці.',
+        '{{published}} вже опубліковано, тому ці {{those}} допис лишаються на місці.',
       staysPublished_few:
         '{{published}} вже опубліковано, тому ці {{those}} дописи лишаються на місці.',
       staysPublished_many:
@@ -194,7 +198,7 @@ export const calendar: UkrainianTranslation['calendar'] = {
       staysPublished_other:
         '{{published}} вже опубліковано, тому ці {{those}} дописи лишаються на місці.',
       staysScheduled_one:
-        '{{scheduled}} заплановано, тому цей допис лишається на місці; скасуйте планування, щоб його перенести.',
+        '{{scheduled}} заплановано, тому ці {{those}} допис лишаються на місці; скасуйте їх планування, щоб їх перенести.',
       staysScheduled_few:
         '{{scheduled}} заплановано, тому ці {{those}} дописи лишаються на місці; скасуйте планування, щоб їх перенести.',
       staysScheduled_many:
@@ -202,7 +206,7 @@ export const calendar: UkrainianTranslation['calendar'] = {
       staysScheduled_other:
         '{{scheduled}} заплановано, тому ці {{those}} дописи лишаються на місці; скасуйте планування, щоб їх перенести.',
       staysMixed_one:
-        '{{publishedClause}}, а {{scheduledClause}}, тому ці {{those}} дописи лишаються на місці; {{unschedule}}.',
+        '{{publishedClause}}, а {{scheduledClause}}, тому ці {{those}} допис лишаються на місці; {{unschedule}}.',
       staysMixed_few:
         '{{publishedClause}}, а {{scheduledClause}}, тому ці {{those}} дописи лишаються на місці; {{unschedule}}.',
       staysMixed_many:
@@ -217,10 +221,15 @@ export const calendar: UkrainianTranslation['calendar'] = {
       scheduledClause_few: '{{names}} заплановано',
       scheduledClause_many: '{{names}} заплановано',
       scheduledClause_other: '{{names}} заплановано',
-      unschedule_one: 'скасуйте планування для {{names}}, щоб його перенести',
+      unschedule_one: 'скасуйте їх планування, щоб їх перенести',
       unschedule_few: 'скасуйте їх планування, щоб їх перенести',
       unschedule_many: 'скасуйте їх планування, щоб їх перенести',
       unschedule_other: 'скасуйте їх планування, щоб їх перенести',
+      staysPublishedSingle:
+        '{{published}} вже опубліковано, тому цей допис лишається на місці.',
+      staysScheduledSingle:
+        '{{scheduled}} заплановано, тому цей допис лишається на місці; скасуйте планування, щоб його перенести.',
+      unscheduleSingle: 'скасуйте планування для {{names}}, щоб його перенести',
       two: 'два',
       stays: 'Лишається',
       onlyOriginal: 'Лише оригінал',

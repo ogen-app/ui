@@ -4,6 +4,8 @@ import {
   foldDays,
   foldedShown,
   laneFacts,
+  foldPreviews,
+  MONTH_DENSITY,
   previewRoom,
   previewsByDay,
   withPreviews,
@@ -275,6 +277,38 @@ describe('landing previews', () => {
     // CON-672: the posts are fitted in what is left, so no preview is dropped.
     expect(previewRoom(0)).toBe(0)
     expect(previewRoom(2)).toBe(2 * (24 + 2))
+  })
+
+  describe('in a month cell with no room for them all (review on #381)', () => {
+    const previews = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        kind: 'preview' as const,
+        member: members([{ id: `m${i}`, when: at(WED, 9 + i) }])[0],
+        at: new Date(at(WED, 9 + i)),
+      }))
+
+    it('draws them all when they fit', () => {
+      const all = previews(3)
+      expect(foldPreviews(all, 104 + 2)).toEqual({ shown: all, more: 0 })
+    })
+
+    it('folds the rest into one line, inside the cell', () => {
+      // An empty 104px day holds four lines: three, and "+2".
+      const { shown, more } = foldPreviews(previews(5), 104 + 2)
+      expect(shown).toHaveLength(3)
+      expect(more).toBe(2)
+      expect(previewRoom(shown.length + 1)).toBeLessThanOrEqual(104 + 2)
+    })
+
+    it('keeps the "+N" line after a density, however tight', () => {
+      expect(foldPreviews(previews(3), 104 - MONTH_DENSITY)).toMatchObject({
+        more: 2,
+      })
+      expect(foldPreviews(previews(3), 10)).toMatchObject({
+        shown: [],
+        more: 3,
+      })
+    })
   })
 
   it('costs a line on the ladder', () => {

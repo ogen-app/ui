@@ -333,8 +333,10 @@ it; paging keeps it. Adaptations, a stand-in carrier and a post from Not
 scheduled never ask. The dashed "Would land here" lines are lane entries like
 any line, so the ladder budgets them, and they stay until the moved rows have
 arrived so nothing flickers. A month cell fits its posts in the room its
-lines leave, so a line is never dropped: a cell too busy for its posts draws
-their density and the lines after it (CON-672).
+lines leave: a cell too busy for its posts draws their density and the lines
+after it (CON-672), and lines that would still run past the cell end in one
+dashed "+3 more would land here" (`foldPreviews`), so no line sits in the
+next week's row.
 
 **Where.** `components/campaigns/calendar/calendarFold.ts`, `PostCard`,
 `SlimLine`, `FoldedLine`, `MessageFooter`, `PostHoverCard`, `PiecePeek`,

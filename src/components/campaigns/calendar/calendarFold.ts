@@ -221,11 +221,38 @@ export function previewsByDay(
 /**
  * What a month cell's landing previews take off its lane (CON-672): a month
  * line each, with the gap before it. A month cell fits its posts in what is
- * left, so a preview is never what gives way — when the posts don't fit, the
- * cell draws their density and the previews after it.
+ * left, so a preview is not what gives way first — when the posts don't fit,
+ * the cell draws their density and the previews after it.
  */
 export function previewRoom(previews: number): number {
   return previews * (MONTH_LINE + CARD_GAP)
+}
+
+/**
+ * The height `MonthDensity` is budgeted at: two rows of platform marks
+ * (`p-1`, 16px rows, `gap-y-1`) — pessimistic, as the ladder is, so the lines
+ * after it stay in the cell when its marks wrap.
+ */
+export const MONTH_DENSITY = 44
+
+/**
+ * The landing previews a month cell has room for, in `room` pixels (each a
+ * month line with the gap before it): all of them, or as many as fit less
+ * one, and `more` for the rest — drawn as one "+3 more would land here"
+ * line, so the previews stay inside their day rather than running into the
+ * next week's row (review on #381). That line is always drawn, however
+ * little room there is.
+ */
+export function foldPreviews(
+  previews: PreviewItem[],
+  room: number,
+): { shown: PreviewItem[]; more: number } {
+  const lines = Math.max(1, Math.floor(room / (MONTH_LINE + CARD_GAP)))
+  if (previews.length <= lines) return { shown: previews, more: 0 }
+  return {
+    shown: previews.slice(0, lines - 1),
+    more: previews.length - (lines - 1),
+  }
 }
 
 /** A lane with its previews in time order; a post comes before a preview at the same time. */

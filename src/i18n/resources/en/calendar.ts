@@ -272,6 +272,9 @@ export const calendar = {
     moveAll_other: 'Move all {{formatted}}',
     /** A dashed line where an adaptation would land. */
     wouldLand: 'Would land here',
+    /** The previews a month cell has no room for, as one line. */
+    moreWouldLand_one: '+{{formatted}} more would land here',
+    moreWouldLand_other: '+{{formatted}} more would land here',
     dialog: {
       title: 'Move the adaptations too?',
       /** The sentence's lead: the original's move, said from where it was. */
@@ -302,6 +305,12 @@ export const calendar = {
       scheduledClause_other: '{{names}} are scheduled',
       unschedule_one: 'unschedule {{names}} to move it',
       unschedule_other: 'unschedule them to move them',
+      /** Exactly one stays: its own sentence, never `_one` (which uk shares with 21). */
+      staysPublishedSingle:
+        '{{published}} is already published, so it stays where it is.',
+      staysScheduledSingle:
+        '{{scheduled}} is scheduled, so it stays where it is; unschedule it to move it.',
+      unscheduleSingle: 'unschedule {{names}} to move it',
       two: 'two',
       stays: 'Stays',
       onlyOriginal: 'Only the original',
