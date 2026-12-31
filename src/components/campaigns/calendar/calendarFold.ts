@@ -228,12 +228,20 @@ export function previewRoom(previews: number): number {
   return previews * (MONTH_LINE + CARD_GAP)
 }
 
+/** One platform's mark in `MonthDensity` — glyph, count and the gap after it, rounded up. */
+const DENSITY_MARK = 44
+
 /**
- * The height `MonthDensity` is budgeted at: two rows of platform marks
- * (`p-1`, 16px rows, `gap-y-1`) — pessimistic, as the ladder is, so the lines
- * after it stay in the cell when its marks wrap.
+ * The height `MonthDensity` takes in a lane `width` wide, drawing `groups`
+ * platform marks: `p-1` round 16px rows, `gap-y-1` between them, as many rows
+ * as the marks wrap to. Rounded up, as the ladder is, so the landing lines
+ * after it stay in the cell when its marks wrap (review on #381).
  */
-export const MONTH_DENSITY = 44
+export function densityHeight(groups: number, width: number): number {
+  const perRow = Math.max(1, Math.floor((width - 8 + 8) / DENSITY_MARK))
+  const rows = Math.max(1, Math.ceil(groups / perRow))
+  return 8 + rows * 16 + (rows - 1) * 4
+}
 
 /**
  * The landing previews a month cell has room for, in `room` pixels (each a

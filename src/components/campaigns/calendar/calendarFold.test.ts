@@ -5,7 +5,7 @@ import {
   foldedShown,
   laneFacts,
   foldPreviews,
-  MONTH_DENSITY,
+  densityHeight,
   previewRoom,
   previewsByDay,
   withPreviews,
@@ -300,8 +300,19 @@ describe('landing previews', () => {
       expect(previewRoom(shown.length + 1)).toBeLessThanOrEqual(104 + 2)
     })
 
+    it('budgets a density at the rows its marks wrap to', () => {
+      // Three marks to a 132px row: one row, then two, then three.
+      expect(densityHeight(3, 132)).toBe(24)
+      expect(densityHeight(4, 132)).toBe(44)
+      expect(densityHeight(7, 132)).toBe(64)
+      // A narrow lane wraps sooner.
+      expect(densityHeight(3, 80)).toBe(64)
+    })
+
     it('keeps the "+N" line after a density, however tight', () => {
-      expect(foldPreviews(previews(3), 104 - MONTH_DENSITY)).toMatchObject({
+      expect(
+        foldPreviews(previews(3), 104 - densityHeight(4, 132)),
+      ).toMatchObject({
         more: 2,
       })
       expect(foldPreviews(previews(3), 10)).toMatchObject({
