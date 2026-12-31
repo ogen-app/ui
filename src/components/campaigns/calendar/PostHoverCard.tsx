@@ -52,6 +52,17 @@ export function PostHoverCard({
   const trigger = useRef<HTMLAnchorElement>(null)
   const member = !!post.piece
 
+  // A drag hides the card and leaves nothing open behind it: the press that
+  // starts a drag also focuses the link, and that focus's timer must not
+  // show the card once the drag is over (review on #380).
+  const show = (next: boolean) =>
+    setOpen(next && !useCalendarPeekStore.getState().dragging)
+  const [wasDragging, setWasDragging] = useState(dragging)
+  if (dragging !== wasDragging) {
+    setWasDragging(dragging)
+    if (dragging) setOpen(false)
+  }
+
   // Radix opens on the link's own focus. Where the calendar ticks, the list
   // cursor lands on the row around the link (`TickRow`) instead, so the
   // card is told that row's focus too, after the same delay.
@@ -61,7 +72,9 @@ export function PostHoverCard({
     if (!member || !row || row === link) return
     let timer = 0
     const onFocus = () => {
-      timer = window.setTimeout(() => setOpen(true), OPEN_DELAY)
+      timer = window.setTimeout(() => {
+        if (!useCalendarPeekStore.getState().dragging) setOpen(true)
+      }, OPEN_DELAY)
     }
     const onBlur = () => {
       window.clearTimeout(timer)
@@ -80,7 +93,7 @@ export function PostHoverCard({
   return (
     <HoverCard
       open={open && !dragging}
-      onOpenChange={setOpen}
+      onOpenChange={show}
       openDelay={OPEN_DELAY}
     >
       <HoverCardTrigger asChild ref={trigger}>

@@ -372,6 +372,39 @@ describe('the hover card', () => {
     expect(screen.queryByText('3 of 5 ready')).toBeNull()
   })
 
+  it('shows nothing once a drag that began on the link is over', () => {
+    const [, , , x] = message()
+    render(
+      <PostHoverCard post={x}>
+        <a href="#x">X line</a>
+      </PostHoverCard>,
+    )
+    vi.useFakeTimers()
+    // The press focuses the link; the drag starts before the card would.
+    act(() => screen.getByText('X line').focus())
+    act(() => vi.advanceTimersByTime(100))
+    act(() => useCalendarPeekStore.getState().setDragging(true))
+    act(() => vi.advanceTimersByTime(400))
+    act(() => useCalendarPeekStore.getState().setDragging(false))
+    act(() => vi.advanceTimersByTime(100))
+    vi.useRealTimers()
+    expect(screen.queryByText('3 of 5 ready')).toBeNull()
+  })
+
+  it('drops a card already open when a drag starts', () => {
+    const [, , , x] = message()
+    render(
+      <PostHoverCard post={x}>
+        <a href="#x">X line</a>
+      </PostHoverCard>,
+    )
+    hover(screen.getByText('X line'))
+    expect(screen.getByText('3 of 5 ready')).toBeInTheDocument()
+    act(() => useCalendarPeekStore.getState().setDragging(true))
+    act(() => useCalendarPeekStore.getState().setDragging(false))
+    expect(screen.queryByText('3 of 5 ready')).toBeNull()
+  })
+
   it('stays shut on focus during a drag', () => {
     const [, , , x] = message()
     act(() => useCalendarPeekStore.getState().setDragging(true))
