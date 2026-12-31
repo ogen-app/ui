@@ -26,7 +26,7 @@ import {
   teaser,
 } from '../calendar-adaptations/-fixtures'
 
-type State = 'bar' | 'dialog' | 'month' | 'uk'
+type State = 'bar' | 'dialog' | 'month' | 'fold' | 'uk'
 
 function seededClient() {
   const qc = new QueryClient({
@@ -96,6 +96,21 @@ function scenario(state: State) {
       ...singles,
     ])
   }
+  if (state === 'fold') {
+    // Every adaptation on Wednesday: back a day, all four land on the busy
+    // Tuesday, more than the cell has room for after its density.
+    const before = briefsAs({
+      ...DRAFTS,
+      fb: { status: 'draft', when: at(16, '09:30') },
+      ig: { status: 'draft', when: at(16, '18:00') },
+    })
+    return drop(before, new Date(2026, 11, 15, 9), new Date(2026, 11, 14, 9), [
+      ...teaser,
+      ...singles,
+      ...habits,
+      ...busy,
+    ])
+  }
   const before = briefsAs(DRAFTS)
   if (state === 'month') {
     // Back a day: Threads and X would land on Tuesday, the busy day.
@@ -143,14 +158,18 @@ function Body({ state }: { state: State }) {
     [],
   )
   const grid = useRef<HTMLDivElement>(null)
-  const Calendar = state === 'month' ? MonthlyCalendar : WeeklyCalendar
+  const Calendar =
+    state === 'month' || state === 'fold' ? MonthlyCalendar : WeeklyCalendar
   if (!ready) return null
   return (
     <div className="min-h-screen bg-secondary p-8">
       <div
         data-shot="frame"
         className="relative flex overflow-hidden border border-border bg-primary"
-        style={{ height: state === 'month' ? 760 : 620, width: 1180 }}
+        style={{
+          height: state === 'month' || state === 'fold' ? 760 : 620,
+          width: 1180,
+        }}
       >
         <div ref={grid} className="flex min-h-0 min-w-0 flex-1 flex-col px-3 pt-3">
           <CalendarSelectionContext.Provider value={selection}>
