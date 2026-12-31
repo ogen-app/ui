@@ -6,6 +6,7 @@ import type {
   PieceMember,
   PieceSummary,
   Post,
+  PostStatus,
   ShiftResult,
   ShiftSkipReason,
 } from '@/types/posts'
@@ -65,6 +66,10 @@ export type MoveQuestion = {
   pieceId: string
   /** The original as it was dropped — its campaign, platform and title. */
   original: Post
+  /** Where it was before the drop — the dialog says where it came from. */
+  from: Date
+  /** Its status before the drop: a failed original is said to have failed. */
+  fromStatus: PostStatus
   /** The day it was dropped on. */
   day: Date
   /** Calendar days it moved by, in the viewer's zone; never 0. */
@@ -89,7 +94,15 @@ export function moveQuestionFor(
   if (days === 0) return null
   const plan = planMove(piece, post.id)
   if (plan.moves.length === 0 && plan.stays.length === 0) return null
-  return { pieceId: piece.id, original: post, day: to, days, plan }
+  return {
+    pieceId: piece.id,
+    original: post,
+    from,
+    fromStatus: post.status,
+    day: to,
+    days,
+    plan,
+  }
 }
 
 /** The server's skip reasons in the bulk edits' words (`describeSkipped`). */

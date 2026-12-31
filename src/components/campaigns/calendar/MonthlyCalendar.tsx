@@ -16,9 +16,11 @@ import { SlimLine } from './SlimLine'
 import {
   foldDays,
   laneFacts,
+  previewRoom,
   previewsByDay,
   withPreviews,
   type LaneEntry,
+  type PreviewItem,
 } from './calendarFold'
 import { LandingPreview } from './LandingPreview'
 import { landing } from '@/lib/pieceMove'
@@ -176,22 +178,29 @@ function MonthlyCalendarComponent({
 
   /**
    * Each cell's items — its posts and the open move question's previews — and
-   * what fits in it, worked out once per render rather than inside the JSX, so
-   * the previews a fitting cell draws can be counted for the bar (CON-638).
+   * what fits in it, worked out once per render rather than inside the JSX.
+   * The posts are fitted in the room the previews leave, so a preview is
+   * never dropped and never pushes a cell that fitted into its density; a
+   * cell with none is fitted exactly as it was (CON-672).
    */
   const cells = useMemo(() => {
     const out = new Map<
       string,
-      { items: LaneEntry[]; fit: ReturnType<typeof fitMonthCell> }
+      {
+        items: LaneEntry[]
+        previews: PreviewItem[]
+        fit: ReturnType<typeof fitMonthCell>
+      }
     >()
     for (const day of weeks.flat()) {
       const key = day.toDateString()
-      const items = withPreviews(itemsByDay.get(key) ?? [], previews?.get(key))
+      const posts = itemsByDay.get(key) ?? []
+      const cellPreviews = previews?.get(key) ?? []
       // The same facts the week column feeds the ladder — a card's
       // height depends on what the post has, not only on how many of
       // them there are. Resolved from one platform-list read rather
       // than a hook per row.
-      const facts = laneFacts(items, (post) => ({
+      const facts = laneFacts(posts, (post) => ({
         hasTime: Boolean(post.scheduled_at ?? post.published_at),
         hasFlag:
           isDateLocked(post.status) ||
@@ -215,8 +224,16 @@ function MonthlyCalendarComponent({
       // pictures — draw the summary. A cell cannot scroll the way a
       // week column can, so this is where the two views' answers to a
       // full lane part company.
-      const fit = fitMonthCell(facts, laneHeight, fields)
-      out.set(key, { items, fit })
+      const fit = fitMonthCell(
+        facts,
+        laneHeight - previewRoom(cellPreviews.length),
+        fields,
+      )
+      out.set(key, {
+        items: withPreviews(posts, cellPreviews),
+        previews: cellPreviews,
+        fit,
+      })
     }
     return out
   }, [
@@ -230,13 +247,10 @@ function MonthlyCalendarComponent({
     laneHeight,
     fields,
   ])
-  // A busy cell draws its density, not its previews, so the bar's hint
-  // counts only what a fitting cell draws.
+  // Every preview on screen is drawn, a busy cell's after its density.
   const drawn = useMemo(() => {
     let sum = 0
-    for (const { items, fit } of cells.values()) {
-      if (fit) sum += items.filter((i) => i.kind === 'preview').length
-    }
+    for (const cell of cells.values()) sum += cell.previews.length
     return sum
   }, [cells])
   useEffect(() => setDrawn(drawn), [drawn, setDrawn])
@@ -268,7 +282,7 @@ function MonthlyCalendarComponent({
             {week.map((day, dayIndex) => {
               const key = day.toDateString()
               const outside = !isSameMonth(day, anchor)
-              const { items, fit } = cells.get(key)!
+              const { items, previews: cellPreviews, fit } = cells.get(key)!
 
               // A day that had to give up its pictures draws the same cards
               // with the field off, so nothing below has to know why.
@@ -370,15 +384,26 @@ function MonthlyCalendarComponent({
                     className="flex flex-1 min-h-0 flex-col gap-0.5"
                   >
                     {fit === null ? (
-                      // Every post of the day, lines included: the density
-                      // counts posts, not messages — and not previews.
-                      <MonthDensity
-                        campaignId={campaignId}
-                        day={day}
-                        posts={items.flatMap((item) =>
-                          item.kind === 'preview' ? [] : [item.post],
-                        )}
-                      />
+                      <>
+                        {/* Every post of the day, lines included: the
+                            density counts posts, not messages — and not
+                            previews, which follow it. */}
+                        <MonthDensity
+                          campaignId={campaignId}
+                          day={day}
+                          posts={items.flatMap((item) =>
+                            item.kind === 'preview' ? [] : [item.post],
+                          )}
+                        />
+                        {cellPreviews.map((item) => (
+                          <LandingPreview
+                            key={`preview-${item.member.post_id}`}
+                            member={item.member}
+                            at={item.at}
+                            view="month"
+                          />
+                        ))}
+                      </>
                     ) : (
                       items.map((item) =>
                         item.kind === 'preview' ? (

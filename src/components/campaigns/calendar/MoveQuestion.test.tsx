@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { i18next, loadLocaleResources } from '@/i18n'
 import { moveQuestionFor } from '@/lib/pieceMove'
 import { registerOpenPostEdit } from '@/lib/openPostEdits'
 import { postKey } from '@/hooks/usePost'
@@ -52,11 +53,19 @@ const member = (id: string, status: PostStatus, day = 16): PieceMember => ({
 })
 
 /** LinkedIn dragged from Tue 15 to `to`, its adaptations as given. */
-function ask(adaptations: PieceMember[], to = new Date(2026, 11, 16, 9)) {
+function ask(
+  adaptations: PieceMember[],
+  to = new Date(2026, 11, 16, 9),
+  {
+    from = new Date(2026, 11, 15, 9),
+    status = 'ready_for_publish' as PostStatus,
+  } = {},
+) {
   const original = {
     id: 'li',
     campaign_id: 'c1',
     platform_id: 'li',
+    status,
     piece: {
       id: 'pc1',
       original_post_id: 'li',
@@ -66,7 +75,7 @@ function ask(adaptations: PieceMember[], to = new Date(2026, 11, 16, 9)) {
       members: [member('li', 'ready_for_publish', 15), ...adaptations],
     },
   } as Post
-  const question = moveQuestionFor(original, new Date(2026, 11, 15, 9), to)!
+  const question = moveQuestionFor(original, from, to)!
   act(() => useCalendarMoveStore.getState().ask(question))
 }
 
@@ -96,7 +105,7 @@ describe('the move bar', () => {
       screen.getByText(/Each keeps its time\. The dashed lines show/),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Move all 2' }),
+      screen.getByRole('button', { name: /^Move all 2/ }),
     ).toBeInTheDocument()
   })
 
@@ -115,7 +124,7 @@ describe('the move bar', () => {
       screen.getByText(/Move its adaptation 3 days earlier too\?$/),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Move it too' }),
+      screen.getByRole('button', { name: /^Move it too/ }),
     ).toBeInTheDocument()
   })
 
@@ -127,6 +136,54 @@ describe('the move bar', () => {
     expect(shiftPiece).not.toHaveBeenCalled()
   })
 
+  it('says one day without a number', () => {
+    setup()
+    ask([member('x', 'draft')])
+    expect(
+      screen.getByText(/^Moved to .+\. Move its adaptation a day later too\?$/),
+    ).toBeInTheDocument()
+  })
+
+  it('answers yes on Enter, once, even from a card on the calendar (CON-672)', async () => {
+    shiftPiece.mockResolvedValue({ moved: ['x'], skipped: [] })
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <QueryClientProvider client={qc}>
+        <a href="#card" data-list-row="">
+          card
+        </a>
+        <MoveQuestionSlot />
+      </QueryClientProvider>,
+    )
+    ask([member('x', 'draft')])
+    const move = screen.getByRole('button', { name: /^Move it too/ })
+    // Enter's cap, which reads ↵ once CON-671 draws Enter as a symbol.
+    expect(move.querySelector('kbd')).toBeInTheDocument()
+    const card = screen.getByText('card')
+    card.focus()
+    const enter = fireEvent.keyDown(card, { key: 'Enter' })
+    // Taken by the bar, so the card's link does not open.
+    expect(enter).toBe(false)
+    await waitFor(() =>
+      expect(useCalendarMoveStore.getState().question).toBeNull(),
+    )
+    expect(shiftPiece).toHaveBeenCalledTimes(1)
+    // With the bar gone Enter is the card's again.
+    expect(fireEvent.keyDown(card, { key: 'Enter' })).toBe(true)
+    expect(shiftPiece).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves Enter on its own buttons to them', () => {
+    setup()
+    ask([member('x', 'draft')])
+    const only = screen.getByRole('button', { name: /^Only this post/ })
+    only.focus()
+    expect(fireEvent.keyDown(only, { key: 'Enter' })).toBe(true)
+    expect(shiftPiece).not.toHaveBeenCalled()
+  })
+
   it('moves the rest in one request, and words the toast from the answer', async () => {
     shiftPiece.mockResolvedValue({
       moved: ['fb'],
@@ -134,7 +191,7 @@ describe('the move bar', () => {
     })
     setup()
     ask([member('fb', 'draft'), member('x', 'draft')])
-    fireEvent.click(screen.getByRole('button', { name: 'Move all 2' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Move all 2/ }))
     await waitFor(() =>
       expect(useCalendarMoveStore.getState().question).toBeNull(),
     )
@@ -155,7 +212,7 @@ describe('a move under way', () => {
     shiftPiece.mockReturnValue(new Promise((resolve) => (answer = resolve)))
     setup()
     ask([member('x', 'draft')])
-    fireEvent.click(screen.getByRole('button', { name: 'Move it too' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Move it too/ }))
     ask([member('fb', 'draft'), member('x', 'draft')])
     const next = useCalendarMoveStore.getState().question
     await act(async () => answer({ moved: ['x'], skipped: [] }))
@@ -171,7 +228,7 @@ describe('an open editor', () => {
     const unregister = registerOpenPostEdit('x', carry)
     setup()
     ask([member('x', 'draft')])
-    fireEvent.click(screen.getByRole('button', { name: 'Move it too' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Move it too/ }))
     await waitFor(() => expect(carry).toHaveBeenCalled())
     const old = new Date(2026, 11, 16, 10)
     const moved = new Date(2026, 11, 17, 10)
@@ -201,7 +258,7 @@ describe('an open editor', () => {
       </QueryClientProvider>,
     )
     ask([member('x', 'draft')])
-    fireEvent.click(screen.getByRole('button', { name: 'Move it too' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Move it too/ }))
     await waitFor(() =>
       expect(qc.getQueryData<Post>(postKey('x'))?.scheduled_at).toBe(
         new Date(2026, 11, 17, 10).toISOString(),
@@ -211,36 +268,114 @@ describe('an open editor', () => {
 })
 
 describe('the move dialog', () => {
-  it('lists who moves and who stays, and starts on the move', () => {
+  const FRI = new Date(2026, 11, 11, 9)
+  const MON = new Date(2026, 11, 14, 9)
+  const sentence = () =>
+    screen
+      .getByRole('dialog', { name: 'Move the adaptations too?' })
+      .querySelector('p')!.textContent
+
+  it('names each post that stays, as the mockup does (3.1-C)', () => {
     setup()
-    ask([
-      member('fb', 'published', 11),
-      member('th', 'scheduled', 12),
-      member('x', 'draft', 14),
-    ])
-    const dialog = screen.getByRole('dialog', {
-      name: 'Move the adaptations too?',
-    })
-    expect(dialog).toHaveTextContent('You moved the LinkedIn original to')
-    expect(dialog).toHaveTextContent(
-      '2 of its adaptations can’t move and stay where they are.',
+    ask(
+      [
+        member('fb', 'published', 11),
+        member('th', 'scheduled', 12),
+        member('x', 'draft', 13),
+        member('ig', 'scheduled_for_manual_publishing', 13),
+      ],
+      MON,
+      { from: FRI, status: 'failed' },
     )
-    expect(dialog).toHaveTextContent(
-      'Auto-publish posts keep their time until you unschedule them.',
+    expect(sentence()).toBe(
+      'The LinkedIn original failed on Fri, Dec 11 and you moved it to Mon, 14. ' +
+        'Facebook is already published and Threads is scheduled, so those two stay where they are; unschedule Threads to move it.',
     )
+    // No second note under the rows.
+    expect(screen.queryByText(/Auto-publish posts keep/)).toBeNull()
     expect(
       screen.getByText(/^Facebook, .+, Published, Stays$/),
     ).toBeInTheDocument()
-    expect(screen.getByText(/^X, .+, Draft, a day later$/)).toBeInTheDocument()
+    expect(screen.getByText(/^X, .+, Draft, 3 days later$/)).toBeInTheDocument()
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Move 1 adaptation' }),
+      screen.getByRole('button', { name: 'Move 2 adaptations' }),
     )
   })
 
-  it('leaves out the Auto-publish note when nothing staying is scheduled', () => {
+  it('draws Manual publish with an orange clock in its row', () => {
+    setup()
+    ask([
+      member('fb', 'published', 11),
+      member('ig', 'scheduled_for_manual_publishing'),
+    ])
+    const row = screen.getByText(/^Instagram, /).parentElement!
+    expect(row.querySelector('svg.text-warning')).not.toBeNull()
+    const fb = screen.getByText(/^Facebook, /).parentElement!
+    expect(fb.querySelector('svg.text-warning')).toBeNull()
+  })
+
+  it('says where an original that had not failed came from', () => {
     setup()
     ask([member('fb', 'published', 11), member('x', 'draft')])
-    expect(screen.queryByText(/Auto-publish posts keep/)).toBeNull()
+    expect(sentence()).toMatch(
+      /^You moved the LinkedIn original from Tue, Dec 15 to Wed, 16\. Facebook is already published, so it stays where it is\.$/,
+    )
+  })
+
+  it('keeps the month when the original moved into another one', () => {
+    setup()
+    ask(
+      [member('fb', 'published', 11), member('x', 'draft')],
+      new Date(2027, 0, 4, 9),
+    )
+    expect(sentence()).toContain('from Tue, Dec 15 to Mon, Jan 4.')
+  })
+
+  it('names several published posts', () => {
+    setup()
+    ask([
+      member('fb', 'published', 11),
+      member('th', 'published', 12),
+      member('ig', 'published', 12),
+      member('x', 'draft'),
+    ])
+    expect(sentence()).toContain(
+      'Facebook, Threads, and Instagram are already published, so those 3 stay where they are.',
+    )
+  })
+
+  it('names one scheduled post, and how to move it', () => {
+    setup()
+    ask([member('th', 'scheduled', 12), member('x', 'draft')])
+    expect(sentence()).toContain(
+      'Threads is scheduled, so it stays where it is; unschedule it to move it.',
+    )
+  })
+
+  it('names several scheduled posts', () => {
+    setup()
+    ask([
+      member('th', 'scheduled', 12),
+      member('fb', 'scheduled', 12),
+      member('x', 'draft'),
+    ])
+    expect(sentence()).toContain(
+      'Threads and Facebook are scheduled, so those two stay where they are; unschedule them to move them.',
+    )
+  })
+
+  it('names several of each when both stay', () => {
+    setup()
+    ask([
+      member('fb', 'published', 11),
+      member('ig', 'published', 11),
+      member('th', 'scheduled', 12),
+      member('li2', 'scheduled', 12),
+      member('x', 'draft'),
+    ])
+    expect(sentence()).toContain(
+      'Facebook and Instagram are already published and Threads and li2 are scheduled, so those 4 stay where they are; unschedule them to move them.',
+    )
   })
 
   it('means only the original on its secondary button', () => {
@@ -249,5 +384,28 @@ describe('the move dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Only the original' }))
     expect(useCalendarMoveStore.getState().question).toBeNull()
     expect(shiftPiece).not.toHaveBeenCalled()
+  })
+})
+
+describe('in Ukrainian', () => {
+  afterAll(async () => {
+    await i18next.changeLanguage('en')
+  })
+
+  it('drops the number for exactly one, and keeps it for 21 (CON-672)', async () => {
+    await loadLocaleResources('uk')
+    await i18next.changeLanguage('uk')
+    setup()
+    ask([member('x', 'draft')])
+    expect(
+      screen.getByText(
+        /^Перенесено на .+\. Перенести і адаптацію на день пізніше\?$/,
+      ),
+    ).toBeInTheDocument()
+    act(() => useCalendarMoveStore.getState().dismiss())
+    ask([member('x', 'draft')], new Date(2027, 0, 5, 9))
+    expect(
+      screen.getByText(/Перенести і адаптацію на 21 день пізніше\?$/),
+    ).toBeInTheDocument()
   })
 })

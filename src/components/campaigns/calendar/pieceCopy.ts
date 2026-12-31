@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { counted, formatDate, formatNumber } from '@/lib/intl'
+import { counted, formatDate, formatDateParts, formatNumber } from '@/lib/intl'
 import { getPostTypeLabel, type PlatformInfo } from '@/lib/platformDictionary'
 import { typeLabelWithPosts } from '@/lib/threadSequence'
 import type { PieceSummary, Post } from '@/types/posts'
@@ -46,11 +46,39 @@ export function readinessLong(
 
 /** A post's day as the back row and the hover card say it: "Tue 15 Dec". */
 export function formatPieceDay(at: string, locale?: string): string | null {
-  return formatDate(
-    at,
-    { weekday: 'short', day: 'numeric', month: 'short' },
-    locale,
-  )
+  return formatDate(at, PIECE_DAY, locale)
+}
+
+const PIECE_DAY = {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+} as const satisfies Intl.DateTimeFormatOptions
+
+/**
+ * The day a post was moved to, said after the day it came from (CON-672):
+ * "Mon 14" after "Fri 11 Dec" — the month left out when it is the same, as
+ * the move dialog's sentence says it, and the whole day otherwise. The month
+ * is taken out of the language's own format, with the separator beside it,
+ * so the weekday and the day keep their order.
+ */
+export function formatPieceDayAfter(
+  at: Date,
+  from: Date,
+  locale?: string,
+): string {
+  const parts = formatDateParts(at, PIECE_DAY, locale)
+  const sameMonth =
+    at.getFullYear() === from.getFullYear() && at.getMonth() === from.getMonth()
+  const month = parts.findIndex((p) => p.type === 'month')
+  if (!sameMonth || month < 0) return parts.map((p) => p.value).join('')
+  // The separator after the month, or before it when the month comes last.
+  const separator = parts[month + 1]?.type === 'literal' ? month + 1 : month - 1
+  return parts
+    .filter((_, i) => i !== month && i !== separator)
+    .map((p) => p.value)
+    .join('')
+    .trim()
 }
 
 /** The same with its time: "Tue 15 Dec, 09:00". */

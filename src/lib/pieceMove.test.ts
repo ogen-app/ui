@@ -154,8 +154,18 @@ describe('moveQuestionFor', () => {
     }) as Post
 
   it('asks after an original moves from one day to another', () => {
-    const q = moveQuestionFor(original(), TUE, WED)
-    expect(q).toMatchObject({ pieceId: 'pc1', days: 1 })
+    const q = moveQuestionFor(
+      { ...original(), status: 'failed' } as Post,
+      TUE,
+      WED,
+    )
+    // Where it came from and how it stood, for the dialog's sentence.
+    expect(q).toMatchObject({
+      pieceId: 'pc1',
+      days: 1,
+      from: TUE,
+      fromStatus: 'failed',
+    })
     expect(q?.plan.moves.map((m) => m.post_id)).toEqual(['x'])
   })
 

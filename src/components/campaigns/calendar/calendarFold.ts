@@ -22,7 +22,12 @@
 
 import type { PieceMember, Post } from '@/types/posts'
 import { comparePostOrder } from '@/lib/postOrder'
-import type { CardFacts, LaneFacts } from './cardRungs'
+import {
+  CARD_GAP,
+  MONTH_LINE,
+  type CardFacts,
+  type LaneFacts,
+} from './cardRungs'
 
 export type CalendarView = 'week' | 'month'
 
@@ -211,6 +216,16 @@ export function previewsByDay(
     else out.set(key, [item])
   }
   return out
+}
+
+/**
+ * What a month cell's landing previews take off its lane (CON-672): a month
+ * line each, with the gap before it. A month cell fits its posts in what is
+ * left, so a preview is never what gives way — when the posts don't fit, the
+ * cell draws their density and the previews after it.
+ */
+export function previewRoom(previews: number): number {
+  return previews * (MONTH_LINE + CARD_GAP)
 }
 
 /** A lane with its previews in time order; a post comes before a preview at the same time. */

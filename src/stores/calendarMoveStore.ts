@@ -17,9 +17,10 @@ type CalendarMoveState = {
   /** The shift is under way; the previews stay until its rows arrive. */
   moving: boolean
   /**
-   * How many landing previews the grid on screen actually draws — a busy
-   * month cell shows its density instead — so the bar only points at dashed
-   * lines that are there.
+   * How many landing previews the grid on screen draws — one for every
+   * movable adaptation whose landing day is on screen, a busy month cell's
+   * after its density (CON-672) — so the bar only points at dashed lines
+   * that are there.
    */
   drawn: number
   ask: (question: MoveQuestion) => void
