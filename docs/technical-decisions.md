@@ -383,6 +383,26 @@ their original" is `postsTableFold.<userId>` in `/api/settings`, `"off"` or
 the unfiltered read has a post in a message; the Adaptations filter clause
 rides the address like every other clause.
 
+**What a folded row shows comes from 6.1-A, not the PRD** (CON-673). The
+Format column is on by default and shows the post **type** in the platform's
+words (`getPostTypeLabel`: "Text post", "Thread", "Carousel"), not the
+editorial `content_format`, and the `content-formats` flag no longer gates
+it. A folded row shows the type its loaded posts share, or "—" when they
+differ (`sharedType`). Its Account cell is the platform stack at row size —
+brand-coloured discs as big as the account avatars beside them — while the
+calendar's cards keep the 14px marks (`PlatformStack` `size`).
+
+**The posts list's selection floats, and moves status rather than dates**
+(CON-673, 6.1-C). The filter line stays while posts are ticked; the bar
+floats under the table's foot on its left edge — "2 selected", a rule, then
+Schedule, Move to draft, Unlink and Delete, plain text, no Clear (Esc clears).
+Schedule sends each post to `POST /schedule` at its own date with
+`allow_promote`, so a draft is promoted on the way; Move to draft takes each
+post along the status machine's edge — `cancel` from `scheduled`, a status
+PUT from the rest. `planSchedule` and `planMoveToDraft` count what each leaves
+alone, and the toast counts only what succeeded. The calendar's bar keeps the
+date edits, which `PostSelectionLine` takes from its caller.
+
 **Unlink is serial within a message.** `POST /api/posts/:id/piece/detach`
 hands an original's role to the earliest remaining post and dissolves a
 message left with one post, so two detaches of one message at once race.
@@ -394,7 +414,9 @@ under an earlier detach) and counts as done.
 **Where.** `lib/postFold.ts`, `components/tables/bodyItems.ts`,
 `VirtualTable`, `components/tables/postsTable/` (`foldCells`, `foldText`),
 `hooks/usePostsTableFold.ts`, `lib/bulkPostEdits.ts` (`planUnlink`,
-`unlinkRuns`), `hooks/useBulkPostActions.ts`.
+`unlinkRuns`, `planSchedule`, `planMoveToDraft`),
+`hooks/useBulkPostActions.ts`, `components/campaigns/BulkActionsBar.tsx`
+(`PostsListSelectionBar`), `components/campaigns/calendar/PlatformStack.tsx`.
 
 ## The post screen moves between a message's posts, and adds to them {#post-screen-adaptations}
 

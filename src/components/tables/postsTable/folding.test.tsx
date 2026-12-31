@@ -61,7 +61,11 @@ vi.mock('@/hooks/usePlatforms', () => ({
         ...PLATFORMS[id],
         icon: () => null,
         color: 'currentColor',
-        postTypes: [],
+        postTypes: [
+          { slug: 'text-post', label: 'Text post' },
+          { slug: 'thread', label: 'Thread' },
+          { slug: 'carousel', label: 'Carousel' },
+        ],
       },
   }),
 }))
@@ -223,6 +227,42 @@ describe('a folded row (CON-640)', () => {
     expect(
       screen.getByRole('link', { name: `Threads, adaptation of “${TITLE}”` }),
     ).toBeInTheDocument()
+  })
+})
+
+describe('the Format column (CON-673)', () => {
+  /** 6.1-A's message: two text posts, two threads and a carousel. */
+  const typed = () =>
+    message().map((p) => ({
+      ...p,
+      platform_post_type:
+        p.id === 'th' || p.id === 'x'
+          ? 'thread'
+          : p.id === 'ig'
+            ? 'carousel'
+            : 'text-post',
+    }))
+
+  it('shows each post’s type, and a dash on a folded row whose posts differ', () => {
+    show(typed())
+    expect(screen.getByText('Format')).toBeInTheDocument()
+    expect(screen.getByText('—')).toBeInTheDocument()
+    fireEvent.click(caret())
+    expect(
+      screen
+        .getAllByText(/^(Text post|Thread|Carousel)$/)
+        .map((el) => el.textContent),
+    ).toEqual(['Text post', 'Text post', 'Thread', 'Thread', 'Carousel'])
+  })
+
+  it('names the type a folded row’s posts share', () => {
+    show(message())
+    expect(screen.getByText('Text post')).toBeInTheDocument()
+  })
+
+  it('shows a dash for a post with no type yet', () => {
+    show([{ ...post('p1', 'draft'), platform_post_type: '' }])
+    expect(screen.getByText('—')).toBeInTheDocument()
   })
 })
 

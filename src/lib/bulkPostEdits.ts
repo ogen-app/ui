@@ -23,7 +23,8 @@ export type BulkPlan = {
 }
 
 /** Why a post was left alone: worded by `campaigns.bulk.skipped`. */
-export type SkipReason = 'scheduled' | 'published' | 'undated'
+export type SkipReason =
+  'scheduled' | 'published' | 'undated' | 'draft' | 'planned' | 'unpublished'
 
 function sameMoment(a: string | null, b: string | null): boolean {
   if (!a || !b) return !a && !b
@@ -97,6 +98,88 @@ export function planSetTime(posts: Post[], timeStr: string): BulkPlan {
 export function planClearDate(posts: Post[]): BulkPlan {
   return plan(posts, () => null)
 }
+
+/**
+ * A status move over a selection (CON-673): the posts it applies to, as they
+ * are, and the ones it leaves alone, by why.
+ */
+export type StatusPlan = {
+  posts: Post[]
+  skipped: BulkPlan['skipped']
+}
+
+function statusPlan(
+  posts: readonly Post[],
+  skipReason: (post: Post) => SkipReason | undefined,
+): StatusPlan {
+  const out: Post[] = []
+  const reasons = new Map<SkipReason, number>()
+  for (const post of posts) {
+    const reason = skipReason(post)
+    if (reason) reasons.set(reason, (reasons.get(reason) ?? 0) + 1)
+    else out.push(post)
+  }
+  return {
+    posts: out,
+    skipped: [...reasons].map(([reason, count]) => ({ count, reason })),
+  }
+}
+
+/**
+ * Schedule each selected post at its own date: a ready post, or a draft the
+ * server promotes on the way (`allow_promote`, as the post's own Schedule).
+ * A post with no date, a planned one, one already scheduled or published, and
+ * one that failed or never went out — which goes back to draft first, the
+ * schedule endpoint taking only a draft or a ready post — are left alone.
+ */
+export function planSchedule(posts: readonly Post[]): StatusPlan {
+  return statusPlan(posts, (post) => {
+    switch (post.status) {
+      case 'draft':
+      case 'ready_for_publish':
+        return post.scheduled_at ? undefined : 'undated'
+      case 'planned':
+        return 'planned'
+      case 'scheduled':
+      case 'scheduled_for_manual_publishing':
+        return 'scheduled'
+      case 'published':
+        return 'published'
+      case 'failed':
+      case 'not_published':
+        return 'unpublished'
+    }
+  })
+}
+
+/**
+ * Move each selected post to draft along the status machine's own edge — a
+ * status PUT from every status that has one, the cancel endpoint from
+ * `scheduled` (`moveToDraftBy`). Drafts, planned and published posts are left
+ * alone.
+ */
+export function planMoveToDraft(posts: readonly Post[]): StatusPlan {
+  return statusPlan(posts, (post) => {
+    switch (post.status) {
+      case 'draft':
+        return 'draft'
+      case 'planned':
+        return 'planned'
+      case 'published':
+        return 'published'
+      default:
+        return undefined
+    }
+  })
+}
+
+/**
+ * How a post reaches draft: `scheduled` has a Zernio job to cancel first, so
+ * it goes through the cancel endpoint; every other status `planMoveToDraft`
+ * lets through holds nothing outside Ogen and takes a plain status PUT.
+ */
+export const moveToDraftBy = (post: Post): 'cancel' | 'transition' =>
+  post.status === 'scheduled' ? 'cancel' : 'transition'
 
 /** Which of the selected posts may actually be deleted. */
 export function planDelete(posts: Post[]): {

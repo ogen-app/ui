@@ -34,6 +34,9 @@ import { TextCell } from '../TableCells'
 /** The disc behind a stack's marks: the row's fill, hovered or not. */
 const ROW_SURFACE = 'bg-table-row group-hover:bg-table-row-hover'
 
+/** The same surface as the ring round a row-sized stack's discs. */
+const ROW_RING = 'ring-table-row group-hover:ring-table-row-hover'
+
 /**
  * A folded row's title: the caret that opens it, the lead's title as the
  * link to the lead (Enter opens it too), how many posts it holds, and the
@@ -205,13 +208,14 @@ export const MemberTitle = memo(function MemberTitle({
 
 /**
  * Where a message's posts go out, as the folded row's account cell — every
- * post of it, the ones the filter leaves out too.
+ * post of it, the ones the filter leaves out too — in discs level with the
+ * account avatars in the rows under it (6.1-A, CON-673).
  */
 export function FoldPlatforms({ fold }: { fold: Fold }) {
   const members = fold.lead.piece?.members ?? []
   return (
     <div className="flex h-[34px] items-center border-b-2 border-background px-3">
-      <PlatformStack members={members} surface={ROW_SURFACE} />
+      <PlatformStack members={members} size="row" surface={ROW_RING} />
     </div>
   )
 }

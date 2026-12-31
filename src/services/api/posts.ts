@@ -523,17 +523,24 @@ export type ScheduleResult = {
  * status-PUT path, the server validates `scheduled_at` here (required, in
  * the future) and routes auto- vs manual-publish via the allowlist — the
  * returned post carries the routed status.
+ *
+ * `allowPromote` lets a `draft` through too: the server runs the pre-publish
+ * checks and promotes it on the way, answering 422 when they fail.
  */
 export function schedulePost(
   id: string,
   scheduledAt: string,
+  { allowPromote = false }: { allowPromote?: boolean } = {},
 ): Promise<ScheduleResult> {
   return apiJson<ScheduleResult>(
     `${BASE}/${id}/schedule`,
     'Unable to schedule post',
     {
       method: 'POST',
-      body: { scheduled_at: scheduledAt },
+      body: {
+        scheduled_at: scheduledAt,
+        ...(allowPromote && { allow_promote: true }),
+      },
     },
   )
 }

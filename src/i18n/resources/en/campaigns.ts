@@ -88,6 +88,15 @@ export const campaigns = {
     unschedule: 'Unschedule',
     delete: 'Delete',
     clear: 'Clear',
+    /** The posts list's status moves (CON-673). */
+    schedule: 'Schedule',
+    moveToDraft: 'Move to draft',
+    scheduleFailed: "Couldn't schedule the post",
+    moveToDraftFailed: "Couldn't move the post to draft",
+    scheduled_one: '{{formatted}} post scheduled',
+    scheduled_other: '{{formatted}} posts scheduled',
+    movedToDraft_one: '{{formatted}} post moved to draft',
+    movedToDraft_other: '{{formatted}} posts moved to draft',
     /** Takes ticked posts out of their message (CON-640). */
     unlink: 'Unlink',
     unlinkFailed: "Couldn't unlink the post",
@@ -105,6 +114,12 @@ export const campaigns = {
       published_other: '{{formatted}} already published',
       undated_one: '{{formatted}} has no date yet',
       undated_other: '{{formatted}} have no date yet',
+      draft_one: '{{formatted}} is already a draft',
+      draft_other: '{{formatted}} are already drafts',
+      planned_one: '{{formatted}} is only planned',
+      planned_other: '{{formatted}} are only planned',
+      unpublished_one: '{{formatted}} has to go back to draft first',
+      unpublished_other: '{{formatted}} have to go back to draft first',
     },
     /** What each action says before it does it. */
     dialog: {
@@ -129,6 +144,16 @@ export const campaigns = {
         body_one: 'It stays as a post on its own; nothing in it changes.',
         body_other: 'Each stays as a post on its own; nothing in them changes.',
       },
+      schedule: {
+        title_one: 'Schedule this post?',
+        title_other: 'Schedule {{formatted}} posts?',
+        body: 'Each goes out at its own date and time.',
+      },
+      moveToDraft: {
+        title_one: 'Move this post to draft?',
+        title_other: 'Move {{formatted}} posts to draft?',
+        body: 'Scheduled posts are unscheduled first.',
+      },
       delete: {
         title: 'Delete posts',
         body: 'These posts are permanently deleted from Ogen. This cannot be undone.',
@@ -140,6 +165,12 @@ export const campaigns = {
       unscheduled_one: '{{formatted}} post will be unscheduled.',
       unscheduled_other: '{{formatted}} posts will be unscheduled.',
       noneUnscheduled: 'No posts will be unscheduled.',
+      scheduled_one: '{{formatted}} post will be scheduled.',
+      scheduled_other: '{{formatted}} posts will be scheduled.',
+      noneScheduled: 'No posts will be scheduled.',
+      movedToDraft_one: '{{formatted}} post will move to draft.',
+      movedToDraft_other: '{{formatted}} posts will move to draft.',
+      noneMovedToDraft: 'No posts will move to draft.',
       deleted_one: '{{formatted}} post will be deleted.',
       deleted_other: '{{formatted}} posts will be deleted.',
       unlinked_one: '{{formatted}} post will be unlinked.',

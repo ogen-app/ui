@@ -4,7 +4,7 @@ import {
   foldPosts,
   isLone,
   rowWeight,
-  sharedFormat,
+  sharedType,
   statusCounts,
 } from './postFold'
 
@@ -96,10 +96,14 @@ describe('what a folded row sums up', () => {
     ])
   })
 
-  it('names the shared format, none, or several', () => {
-    const p = (content_format: string | null) => ({ content_format }) as Post
-    expect(sharedFormat([p('listicle'), p('listicle')])).toBe('listicle')
-    expect(sharedFormat([p(null), p(null)])).toBeNull()
-    expect(sharedFormat([p('listicle'), p(null)])).toBe('mixed')
+  it('names the type the posts share, and nothing when they differ (CON-673)', () => {
+    const p = (platform_post_type: string) => ({ platform_post_type }) as Post
+    const typeOf = (post: Post) => post.platform_post_type || null
+    expect(sharedType([p('text-post'), p('text-post')], typeOf)).toBe(
+      'text-post',
+    )
+    expect(sharedType([p('text-post'), p('thread')], typeOf)).toBeNull()
+    expect(sharedType([p(''), p('')], typeOf)).toBeNull()
+    expect(sharedType([p('text-post'), p('')], typeOf)).toBeNull()
   })
 })

@@ -17,7 +17,8 @@ import { LIST_OPEN } from '@/hooks/useListKeys'
 import { formatTitle } from '@/lib'
 import { formatDate as formatLocaleDate } from '@/lib/intl'
 import { postStatusLabel } from '@/lib/postStatusLabel'
-import { contentFormat, contentFormatLabel } from '@/lib/contentFormats'
+import { getPostTypeLabel } from '@/lib/platformDictionary'
+import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { useFeatureFlag } from '@/config/featureFlags'
 import { SeriesMark } from '@/components/series/SeriesMark'
 import { LanguageTag } from '@/components/language/LanguageTag'
@@ -30,7 +31,7 @@ import {
   foldPosts,
   isLone,
   rowWeight,
-  sharedFormat,
+  sharedType,
   type Fold,
   type PostRow as FoldedRow,
 } from '@/lib/postFold'
@@ -268,7 +269,24 @@ function PostsTableComponent({
   )
   const { t, i18n } = useTranslation()
   const locale = i18n.language
-  const formats = useFeatureFlag('content-formats')
+  // A post's type in the platform's words (6.1-A, CON-673): "Text post",
+  // "Thread" — `null` with no platform or no type yet, or until the platforms
+  // are read, so a slug never shows in its place.
+  const catalog = usePlatformCatalog()
+  const typeOf = useCallback(
+    (post: Post): string | null => {
+      if (!post.platform_id || !post.platform_post_type) return null
+      const info = catalog.resolve(post.platform_id)
+      return info ? getPostTypeLabel(info, post.platform_post_type) : null
+    },
+    [catalog],
+  )
+  // A folded row's: the type its posts share, or nothing when they differ.
+  const typeCell = useCallback(
+    (row: PostRow) =>
+      row.fold ? sharedType(row.fold.members, typeOf) : typeOf(row),
+    [typeOf],
+  )
   const warningsOf = usePostWarnings(campaignId)
   // The language a row is tagged against: its own campaign's where the row
   // carries it, else the list's campaign — read once, from the cache.
@@ -505,32 +523,24 @@ function PostsTableComponent({
       },
       {
         id: 'format',
-        // Unset sorts last in both directions, for the reason the date column
-        // gives — "no format" is not the first format alphabetically.
-        accessorFn: (row) =>
-          contentFormat(row.content_format)
-            ? contentFormatLabel(t, row.content_format)
-            : undefined,
+        // The post type, sorted by its label. None sorts last in both
+        // directions, for the reason the date column gives.
+        accessorFn: (row) => typeCell(row) ?? undefined,
         sortUndefined: 'last',
         header: t('postsTable.columnFormat'),
         size: 140,
         minSize: 110,
         cell: (_value, row) => {
-          // A folded row's posts share theirs, or say they don't.
-          const format = row.fold
-            ? sharedFormat(row.fold.members)
-            : row.content_format
-          return format !== 'mixed' && contentFormat(format) ? (
+          const type = typeCell(row)
+          return (
             <div className="h-[34px] border-b-2 border-background px-3 leading-8">
-              <TextCell value={contentFormatLabel(t, format)} />
-            </div>
-          ) : (
-            <div className="h-[34px] border-b-2 border-background px-3 leading-8">
-              <span className="table-text text-tertiary-foreground">
-                {format === 'mixed'
-                  ? t('postsTable.fold.formatsMixed')
-                  : t('formats.none')}
-              </span>
+              {type ? (
+                <TextCell value={type} />
+              ) : (
+                <span className="table-text text-tertiary-foreground">
+                  {t('postsTable.noFormat')}
+                </span>
+              )}
             </div>
           )
         },
@@ -623,6 +633,7 @@ function PostsTableComponent({
       visibleSelected,
       expanded,
       toggleOpen,
+      typeCell,
       locale,
       listCampaignLanguage,
       t,
@@ -642,7 +653,7 @@ function PostsTableComponent({
       'status',
       'warnings',
       'platform',
-      ...(formats ? ['format'] : []),
+      'format',
       // Only where some post was made for a series (CON-496): a column empty
       // on every row is noise on a campaign that runs none.
       ...(withSeries ? ['series'] : []),
@@ -650,7 +661,7 @@ function PostsTableComponent({
       'relative_time',
       'actions',
     ],
-    [selectable, formats, campaignId, withSeries],
+    [selectable, campaignId, withSeries],
   )
 
   const ticked = selectedIds?.size ?? 0

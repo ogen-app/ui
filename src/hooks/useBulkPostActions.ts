@@ -7,13 +7,15 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import {
   refreshAfterDelete,
+  useCancelToDraft,
   useDeletePost,
   useDetachPost,
+  useSchedulePost,
   useUpdatePost,
 } from '@/hooks/usePosts'
 import { postKey } from '@/hooks/usePost'
 import { getActiveWorkspaceId } from '@/lib/activeWorkspace'
-import { unlinkRuns, type BulkPlan } from '@/lib/bulkPostEdits'
+import { moveToDraftBy, unlinkRuns, type BulkPlan } from '@/lib/bulkPostEdits'
 import { memberIdsOf, messageMatesOf } from '@/lib/adaptationsCache'
 import { invalidateCampaignPosts } from '@/lib/postCache'
 import { postToPayload } from '@/services/api/posts'
@@ -23,7 +25,7 @@ import type { Post } from '@/types/posts'
  * What `BulkActionsBar` runs over a selection of a campaign's posts, on the
  * posts list and the calendar alike (CON-472).
  *
- * Both actions resolve with the number of requests that failed, so the bar
+ * Every action resolves with the number of requests that failed, so the bar
  * can report what actually happened instead of announcing success the moment
  * the requests leave. Each failure also raises its own error toast through
  * the mutation's `meta`. Only the posts that were deleted leave the selection:
@@ -41,6 +43,8 @@ export function useBulkPostActions(
     partOfSweep: true,
   })
   const { mutateAsync: detach } = useDetachPost()
+  const { mutateAsync: schedule } = useSchedulePost()
+  const { mutateAsync: cancelToDraft } = useCancelToDraft()
   const { mutateAsync: updatePost, isPending: applying } = useUpdatePost(
     campaignId,
     { partOfSweep: true },
@@ -129,10 +133,60 @@ export function useBulkPostActions(
     [detach, sweep, qc, campaignId],
   )
 
+  // The lists, and the editor's copy of each post — a status move changes
+  // what the editor offers, and an open one would write the old status back.
+  const refreshPosts = useCallback(
+    (targets: readonly Post[]) => {
+      invalidateCampaignPosts(qc, campaignId)
+      for (const post of targets)
+        void qc.invalidateQueries({ queryKey: postKey(post.id), exact: true })
+    },
+    [qc, campaignId],
+  )
+
+  // Schedule (CON-673): each post at the date it holds, a draft promoted on
+  // the way. A refusal — the pre-publish checks' 422, a date gone by — is
+  // that post's alone.
+  const schedulePosts = useCallback(
+    (targets: Post[]) =>
+      sweep(async () => {
+        const results = await Promise.allSettled(
+          targets.map((post) =>
+            schedule({ id: post.id, scheduledAt: post.scheduled_at! }),
+          ),
+        )
+        refreshPosts(targets)
+        return results.filter((r) => r.status === 'rejected').length
+      }),
+    [schedule, sweep, refreshPosts],
+  )
+
+  // Move to draft (CON-673), along each post's own edge (`moveToDraftBy`).
+  const moveToDraft = useCallback(
+    (targets: Post[]) =>
+      sweep(async () => {
+        const results = await Promise.allSettled(
+          targets.map((post) =>
+            moveToDraftBy(post) === 'cancel'
+              ? cancelToDraft(post.id)
+              : updatePost({
+                  id: post.id,
+                  payload: { ...postToPayload(post), status: 'draft' },
+                }),
+          ),
+        )
+        refreshPosts(targets)
+        return results.filter((r) => r.status === 'rejected').length
+      }),
+    [cancelToDraft, updatePost, sweep, refreshPosts],
+  )
+
   // A delete sweep in flight must hold the bar just like an update sweep, or
   // a second action can race the first.
   return {
     applyPlan,
+    schedulePosts,
+    moveToDraft,
     deletePosts,
     unlinkPosts,
     busy: sweeps > 0 || applying || deleting,
