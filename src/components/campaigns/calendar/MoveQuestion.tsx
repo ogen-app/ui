@@ -141,15 +141,17 @@ function MoveBar({ question }: { question: MoveQuestion }) {
   // clears the ticks and its Enter opens a card. Enter is the bar's only on
   // the calendar itself — a card or line, the grid, or nothing focused — and
   // stays with whatever else has focus: one of the bar's own buttons, the
-  // peek's rows, any other control (review on #381).
+  // peek's rows, any other control (review on #381). While the shift runs it
+  // is still the bar's, and does nothing: a second Enter must not open the
+  // card under the cursor before the bar has closed.
   useShortcutHandlers('dialog', {
     'move.dismiss': moving ? undefined : dismiss,
-    'move.confirm': moving
-      ? undefined
-      : () => {
-          if (!onTheCalendar(document.activeElement)) return false
-          void move()
-        },
+    'move.confirm': () => {
+      if (!onTheCalendar(document.activeElement)) return false
+      // The store's flag, set as the move starts: a second press can come
+      // before the bar has re-rendered with the mutation pending.
+      if (!useCalendarMoveStore.getState().moving) void move()
+    },
   })
   return (
     <div

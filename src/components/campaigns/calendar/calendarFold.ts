@@ -233,13 +233,29 @@ const DENSITY_MARK = 44
 
 /**
  * The height `MonthDensity` takes in a lane `width` wide, drawing `groups`
- * platform marks: `p-1` round 16px rows, `gap-y-1` between them, as many rows
- * as the marks wrap to. Rounded up, as the ladder is, so the landing lines
- * after it stay in the cell when its marks wrap (review on #381).
+ * platform marks and, when `ticked`, its "✓ 2 ticked" chip — two marks wide,
+ * and never split: `p-1` round 16px rows, `gap-y-1` between them, as many
+ * rows as the marks wrap to. Rounded up, as the ladder is, so the landing
+ * lines after it stay in the cell when its marks wrap (review on #381).
  */
-export function densityHeight(groups: number, width: number): number {
+export function densityHeight(
+  groups: number,
+  width: number,
+  ticked = false,
+): number {
   const perRow = Math.max(1, Math.floor((width - 8 + 8) / DENSITY_MARK))
-  const rows = Math.max(1, Math.ceil(groups / perRow))
+  let rows = 1
+  let left = perRow
+  const place = (slots: number) => {
+    const wide = Math.min(slots, perRow)
+    if (wide > left) {
+      rows += 1
+      left = perRow
+    }
+    left -= wide
+  }
+  for (let i = 0; i < groups; i++) place(1)
+  if (ticked) place(2)
   return 8 + rows * 16 + (rows - 1) * 4
 }
 

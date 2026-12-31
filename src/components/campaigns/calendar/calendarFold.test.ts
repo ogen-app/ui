@@ -309,6 +309,13 @@ describe('landing previews', () => {
       expect(densityHeight(3, 80)).toBe(64)
     })
 
+    it('counts the "ticked" chip, which never splits across rows', () => {
+      // Two marks fill two of a row's three slots; the chip needs two more.
+      expect(densityHeight(2, 132, true)).toBe(44)
+      expect(densityHeight(1, 132, true)).toBe(24)
+      expect(densityHeight(0, 132, true)).toBe(24)
+    })
+
     it('keeps the "+N" line after a density, however tight', () => {
       expect(
         foldPreviews(previews(3), 104 - densityHeight(4, 132)),

@@ -41,6 +41,7 @@ import {
   weekdayShortLabel,
 } from './date'
 import { cn } from '@/lib'
+import { useCalendarSelection } from './calendarSelection'
 
 type MonthlyCalendarProps = {
   /**
@@ -143,6 +144,8 @@ function MonthlyCalendarComponent({
     () => foldDays(posts, weeks.flat(), 'month'),
     [posts, weeks],
   )
+  // What is ticked, for a density's "✓ 2 ticked" chip (CON-486).
+  const ticked = useCalendarSelection()?.ticked
   // Where the open move question's adaptations would land (CON-638).
   const question = useCalendarMoveStore((s) => s.question)
   const setDrawn = useCalendarMoveStore((s) => s.setDrawn)
@@ -253,6 +256,7 @@ function MonthlyCalendarComponent({
                     new Set(posts.map((item) => item.post.platform_id || ''))
                       .size,
                     laneWidth,
+                    posts.some((item) => ticked?.has(item.post.id) ?? false),
                   ),
               )
       out.set(key, {
@@ -273,6 +277,7 @@ function MonthlyCalendarComponent({
     failedCovers,
     laneHeight,
     laneWidth,
+    ticked,
     fields,
   ])
   // The dashed lines on screen: the previews drawn, and each "+N" line.

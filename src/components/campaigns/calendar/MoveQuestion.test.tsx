@@ -174,6 +174,31 @@ describe('the move bar', () => {
     expect(shiftPiece).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps Enter while the move runs, so a second one opens no card', async () => {
+    // Review on #381: the shift is slow; the bar is still open.
+    shiftPiece.mockReturnValue(new Promise(() => {}))
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <QueryClientProvider client={qc}>
+        <a href="#card" data-list-row="">
+          card
+        </a>
+        <MoveQuestionSlot />
+      </QueryClientProvider>,
+    )
+    ask([member('x', 'draft')])
+    const card = screen.getByText('card')
+    card.focus()
+    expect(fireEvent.keyDown(card, { key: 'Enter' })).toBe(false)
+    expect(fireEvent.keyDown(card, { key: 'Enter' })).toBe(false)
+    await waitFor(() => expect(shiftPiece).toHaveBeenCalledTimes(1))
+    // A third, once the bar shows the move under way, is still the bar's.
+    expect(fireEvent.keyDown(card, { key: 'Enter' })).toBe(false)
+    expect(shiftPiece).toHaveBeenCalledTimes(1)
+  })
+
   it('leaves Enter in the peek to the peek, and on any other control', () => {
     // Review on #381: the peek can be open over the calendar with the bar.
     const qc = new QueryClient({
