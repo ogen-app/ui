@@ -88,6 +88,10 @@ export const campaigns: Translation['campaigns'] = {
     moveToDraft: 'Pasar a borrador',
     scheduleFailed: 'No se pudo programar la publicación',
     moveToDraftFailed: 'No se pudo pasar la publicación a borrador',
+    moveToDraftUnconfirmed:
+      'El publicador aún no ha confirmado la cancelación. Vuelve a revisar la publicación en un momento.',
+    moveToDraftRaced:
+      'Pasó a «{{status}}» antes de que se aplicara la cancelación.',
     scheduled_one: '{{formatted}} publicación programada',
     scheduled_other: '{{formatted}} publicaciones programadas',
     movedToDraft_one: '{{formatted}} publicación pasada a borrador',

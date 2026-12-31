@@ -111,6 +111,10 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
     moveToDraft: 'Перенести в чернетки',
     scheduleFailed: 'Не вдалося запланувати допис',
     moveToDraftFailed: 'Не вдалося перенести допис у чернетки',
+    moveToDraftUnconfirmed:
+      'Видавець ще не підтвердив скасування. Перевірте допис трохи згодом.',
+    moveToDraftRaced:
+      'Допис отримав статус «{{status}}» раніше, ніж скасування набуло чинності.',
     scheduled_one: 'Заплановано {{formatted}} допис',
     scheduled_few: 'Заплановано {{formatted}} дописи',
     scheduled_many: 'Заплановано {{formatted}} дописів',
@@ -187,14 +191,14 @@ export const campaigns: UkrainianTranslation['campaigns'] = {
           'Кожен лишиться окремим дописом; у них нічого не зміниться.',
       },
       schedule: {
-        title_one: 'Запланувати цей допис?',
+        title_one: 'Запланувати {{formatted}} допис?',
         title_few: 'Запланувати {{formatted}} дописи?',
         title_many: 'Запланувати {{formatted}} дописів?',
         title_other: 'Запланувати {{formatted}} допису?',
         body: 'Кожен вийде у свої дату й час.',
       },
       moveToDraft: {
-        title_one: 'Перенести цей допис у чернетки?',
+        title_one: 'Перенести {{formatted}} допис у чернетки?',
         title_few: 'Перенести {{formatted}} дописи в чернетки?',
         title_many: 'Перенести {{formatted}} дописів у чернетки?',
         title_other: 'Перенести {{formatted}} допису в чернетки?',

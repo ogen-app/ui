@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -54,21 +54,46 @@ const PLATFORMS: Record<string, { name: string }> = {
   x: { name: 'X' },
   ig: { name: 'Instagram' },
 }
-vi.mock('@/hooks/usePlatforms', () => ({
-  usePlatformCatalog: () => ({
-    resolve: (id: string) =>
-      PLATFORMS[id] && {
-        ...PLATFORMS[id],
-        icon: () => null,
-        color: 'currentColor',
-        postTypes: [
-          { slug: 'text-post', label: 'Text post' },
-          { slug: 'thread', label: 'Thread' },
-          { slug: 'carousel', label: 'Carousel' },
-        ],
-      },
-  }),
+/** Whether the platforms have been read: a test flips it to load them late. */
+const catalogLoad = vi.hoisted(() => ({
+  loaded: true,
+  listeners: new Set<() => void>(),
+  set(loaded: boolean) {
+    this.loaded = loaded
+    for (const listener of this.listeners) listener()
+  },
 }))
+vi.mock('@/hooks/usePlatforms', async () => {
+  const { useMemo, useSyncExternalStore } = await import('react')
+  return {
+    usePlatformCatalog: () => {
+      const loaded = useSyncExternalStore(
+        (listener) => {
+          catalogLoad.listeners.add(listener)
+          return () => catalogLoad.listeners.delete(listener)
+        },
+        () => catalogLoad.loaded,
+      )
+      return useMemo(
+        () => ({
+          resolve: (id: string) =>
+            loaded &&
+            PLATFORMS[id] && {
+              ...PLATFORMS[id],
+              icon: () => null,
+              color: 'currentColor',
+              postTypes: [
+                { slug: 'text-post', label: 'Text post' },
+                { slug: 'thread', label: 'Thread' },
+                { slug: 'carousel', label: 'Carousel' },
+              ],
+            },
+        }),
+        [loaded],
+      )
+    },
+  }
+})
 vi.mock('@/hooks/usePublishingAccount', () => ({
   usePublishingAccount: () => ({
     ambiguous: false,
@@ -263,6 +288,32 @@ describe('the Format column (CON-673)', () => {
   it('shows a dash for a post with no type yet', () => {
     show([{ ...post('p1', 'draft'), platform_post_type: '' }])
     expect(screen.getByText('—')).toBeInTheDocument()
+  })
+})
+
+describe('the Format column’s order (CON-673)', () => {
+  afterEach(() => catalogLoad.set(true))
+
+  it('sorts by the labels once the platforms arrive after the posts', () => {
+    catalogLoad.set(false)
+    const typed = (id: string, type: string) => ({
+      ...post(id, 'draft'),
+      platform_post_type: type,
+    })
+    show(
+      [typed('a', 'thread'), typed('b', 'text-post'), typed('c', 'carousel')],
+      {
+        folding: false,
+        sorting: [{ id: 'format', desc: false }],
+        onSortingChange: () => {},
+      },
+    )
+    act(() => catalogLoad.set(true))
+    expect(
+      screen
+        .getAllByText(/^(Text post|Thread|Carousel)$/)
+        .map((el) => el.textContent),
+    ).toEqual(['Carousel', 'Text post', 'Thread'])
   })
 })
 

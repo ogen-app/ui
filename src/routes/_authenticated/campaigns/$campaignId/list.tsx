@@ -13,6 +13,7 @@ import { usePostsTableSort } from '@/hooks/usePostsTableSort'
 import { usePostsFoldLine, usePostsTableFold } from '@/hooks/usePostsTableFold'
 import { useRememberPostsPlace } from '@/hooks/usePostsPlace'
 import type { Post } from '@/types/posts'
+import { cn } from '@/lib'
 import { awaiting } from '@/lib/fetched'
 import { counted } from '@/lib/intl'
 import {
@@ -287,7 +288,16 @@ function CampaignListView() {
           claim we don't get to make until we've asked. The table renders on
           one path either way; `loading` draws its own rows. A filter nothing
           matches is not an empty campaign. */}
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        className={cn(
+          'relative flex min-h-0 flex-1 flex-col',
+          // While the selection bar shows, the strip under the table is the
+          // bar's — its 48px and the 16px it stands off the edge — so the
+          // table's viewport ends above it and no row is ever under it, as
+          // under the calendar's bar.
+          selectedPosts.length > 0 && 'pb-16',
+        )}
+      >
         {postsQuery.isError && posts === undefined ? (
           // A read that never answered is not "nothing matches".
           <p className="px-6 py-8 text-sm text-tertiary-foreground">
