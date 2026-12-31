@@ -72,6 +72,26 @@ describe('ShortcutsSheet', () => {
     expect(screen.getByLabelText('g, then h')).toBeInTheDocument()
   })
 
+  it('lists the peek’s keys under Original and adaptations (CON-671)', () => {
+    open('/campaigns/c1/calendar')
+    const group = screen.getByRole('heading', {
+      name: 'Original and adaptations',
+    }).parentElement!.parentElement!
+    expect(group).toHaveTextContent('Move through the peek')
+    expect(group).toHaveTextContent('Close the peek')
+    expect(screen.getByLabelText('↑ or ↓')).toBeInTheDocument()
+    expect(screen.getAllByLabelText('Esc').length).toBeGreaterThan(0)
+    // The other dialogs' keys stay theirs: the move question's Esc, `?`.
+    expect(group).not.toHaveTextContent('Clear the selection')
+  })
+
+  it('draws Enter as ↵ and Esc as Esc, the foot included', () => {
+    open('/ideas')
+    expect(screen.getByLabelText('↵')).toBeInTheDocument()
+    expect(screen.queryByText('Enter')).toBeNull()
+    expect(screen.getByText(/to close/).textContent).toContain('Esc')
+  })
+
   it('marks the groups the page under it has keys for', () => {
     open('/ideas', true)
     // Lists only: the page under the sheet has a list and nothing else.
@@ -122,6 +142,7 @@ describe('ShortcutsSheet', () => {
         'Next row',
         'Strategy',
         'to close',
+        'the peek',
       ])
         expect(text).not.toContain(english)
     })

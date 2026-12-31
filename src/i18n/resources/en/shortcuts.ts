@@ -11,7 +11,7 @@ export const shortcuts = {
   goHint: 'Press g, then the letter.',
   thisCampaign: 'this campaign’s',
   onThisPage: 'On this page',
-  foot: '<k1>?</k1> or <k2>esc</k2> to close',
+  foot: '<k1>?</k1> or <k2>Esc</k2> to close',
   /** Single-key shortcuts switched off in the Profile (WCAG 2.1.4). */
   singleKeysOff:
     'Single-key shortcuts are off. Turn them back on in your profile.',
@@ -23,10 +23,9 @@ export const shortcuts = {
   withShift: 'Shift {{key}}',
   /** The menu's edge, which toggles it: its title names the key. */
   menuEdge: 'Toggle the menu ({{key}})',
-  /** Key caps that are words. Arrows and ⇧ are drawn as symbols. */
+  /** Key caps that are words. Arrows, ↵ and ⇧ are drawn as symbols. */
   key: {
-    Enter: 'Enter',
-    Escape: 'esc',
+    Escape: 'Esc',
     Home: 'Home',
     End: 'End',
     /** The space bar, which the table writes as `' '`. */
@@ -74,5 +73,7 @@ export const shortcuts = {
     adaptationStep: 'Next or previous post of the same message',
     foldRow: 'Open or close a row’s adaptations',
     adapt: 'Adapt to other platforms',
+    peekMove: 'Move through the peek',
+    peekClose: 'Close the peek',
   },
 }

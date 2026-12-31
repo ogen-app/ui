@@ -233,6 +233,7 @@ function PeekContent() {
     'peek.next': () => move(1),
     'peek.previous': () => move(-1),
     'peek.adapt': () => (adaptOriginal ? adaptOriginal() : false),
+    'peek.close': dismiss,
   })
 
   return (
@@ -240,8 +241,9 @@ function PeekContent() {
       ref={content}
       aria-modal="false"
       aria-describedby={undefined}
-      // Esc is the dialog's own, as on every dialog — ahead of the list's,
-      // which would clear the ticks — and gives focus back.
+      // Esc is the table's `peek.close`, and Radix hears it first: the same
+      // `dismiss`, ahead of the list's Esc, which would clear the ticks. The
+      // `preventDefault` is what keeps the table from running it again.
       onEscapeKeyDown={(e) => {
         e.preventDefault()
         dismiss()
@@ -362,10 +364,7 @@ function PeekContent() {
 
       <div className="flex h-11 shrink-0 items-center gap-4 border-t border-border px-4 text-xs text-tertiary-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="flex gap-0.5">
-            <KeyCap size="sm">{cap('ArrowUp')}</KeyCap>
-            <KeyCap size="sm">{cap('ArrowDown')}</KeyCap>
-          </span>
+          <KeyCap size="sm">{`${cap('ArrowUp')}${cap('ArrowDown')}`}</KeyCap>
           {t('calendar.adaptations.peek.move')}
         </span>
         <span className="flex items-center gap-1.5">

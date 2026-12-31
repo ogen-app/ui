@@ -73,10 +73,17 @@ describe('the table', () => {
   })
 
   it('never lets one scope claim a key twice', () => {
+    // A dialog's keys are its own, named by the id's first part (`peek.`,
+    // `move.`): only an open dialog registers them, so the peek's Esc and
+    // the move question's are two claims, not one key meaning two things.
+    const owner = (entry: (typeof SHORTCUTS)[number]) =>
+      entry.scope === 'dialog'
+        ? `dialog:${entry.id.split('.')[0]}`
+        : entry.scope
     const seen = new Set<string>()
     for (const entry of SHORTCUTS)
       for (const combo of entry.keys) {
-        const claim = `${entry.scope} ${combo.shift ? '⇧' : ''}${combo.key}`
+        const claim = `${owner(entry)} ${combo.shift ? '⇧' : ''}${combo.key}`
         expect(seen.has(claim), claim).toBe(false)
         seen.add(claim)
       }
@@ -133,6 +140,7 @@ describe('rowKeys', () => {
     expect(keys('step.previous')).toEqual(['ArrowLeft', 'ArrowRight'])
     expect(keys('list.first')).toEqual(['Home', 'End'])
     expect(keys('list.next')).toEqual(['j', 'ArrowDown'])
+    expect(keys('peek.previous')).toEqual(['ArrowUp', 'ArrowDown'])
   })
 
   it('never shows the sheet’s own `?` twice', () => {

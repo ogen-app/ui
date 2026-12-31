@@ -1,13 +1,17 @@
 import { useTranslation } from 'react-i18next'
 
-/** Keys drawn as symbols rather than words. */
+/**
+ * Keys drawn as symbols rather than words, the same in every language: the
+ * arrows, and Enter as ↵ (CON-671), so the sheet and every hint agree.
+ */
 const SYMBOL: Record<string, string> = {
   ArrowUp: '↑',
   ArrowDown: '↓',
   ArrowLeft: '←',
   ArrowRight: '→',
+  Enter: '↵',
 }
-const WORD_KEYS = ['Enter', 'Escape', 'Home', 'End'] as const
+const WORD_KEYS = ['Escape', 'Home', 'End'] as const
 
 /**
  * How a key's cap reads: a symbol, a word in the language, or the key. The
