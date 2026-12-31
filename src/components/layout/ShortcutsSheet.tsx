@@ -186,6 +186,7 @@ function GoRow({
  */
 export function ShortcutsSheet() {
   const { t } = useTranslation()
+  const cap = useKeyCap()
   const open = useShortcutsStore((s) => s.open)
   const setOpen = useShortcutsStore((s) => s.setOpen)
   const registrations = useShortcutsStore((s) => s.registrations)
@@ -204,9 +205,11 @@ export function ShortcutsSheet() {
       .flatMap((r) => r.ids.map((id) => shortcut(id)?.group)),
   )
 
+  // A dialog's keys only where the table flags them for the sheet (`inSheet`).
   const rowsOf = (group: ShortcutGroup) =>
     SHORTCUTS.filter(
-      (s) => s.group === group && s.scope !== 'dialog' && !s.hidden,
+      (s) =>
+        s.group === group && (s.scope !== 'dialog' || s.inSheet) && !s.hidden,
     ).map((entry) => (
       <Row
         key={entry.id}
@@ -251,7 +254,10 @@ export function ShortcutsSheet() {
       <p className="mt-6 flex items-center gap-1.5 text-sm text-secondary-foreground">
         <Trans
           i18nKey="shortcuts.foot"
-          components={{ k1: <KeyCap>?</KeyCap>, k2: <KeyCap>esc</KeyCap> }}
+          components={{
+            k1: <KeyCap>?</KeyCap>,
+            k2: <KeyCap>{cap('Escape')}</KeyCap>,
+          }}
         />
       </p>
     </ModalContainer>

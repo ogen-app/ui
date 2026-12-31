@@ -1,7 +1,8 @@
-import { screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/test/renderWithProviders'
 import { useJustWrittenStore } from '@/stores/justWrittenStore'
+import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
 import type { Post } from '@/types/posts'
 import { NotScheduledPanel } from './NotScheduledPanel'
 
@@ -142,5 +143,35 @@ describe('the Not scheduled panel (CON-485)', () => {
     useJustWrittenStore.setState({ ids: new Set(['Moving']) })
     await renderWithProviders(<NotScheduledPanel campaignId="c1" />)
     expect(useJustWrittenStore.getState().ids.has('Moving')).toBe(true)
+  })
+
+  it('peeks at a card’s message on Space, and gives the card focus back (CON-671)', async () => {
+    data.posts = [
+      post('Member', {
+        piece: {
+          id: 'pc1',
+          original_post_id: 'li',
+          is_original: false,
+          size: 5,
+          ready: 3,
+          members: [],
+        },
+      }),
+      post('Loner'),
+    ]
+    await renderWithProviders(<NotScheduledPanel campaignId="c1" />)
+    const [member, loner] = screen.getAllByRole('link')
+    act(() => loner.focus())
+    fireEvent.keyDown(loner, { key: ' ' })
+    expect(useCalendarPeekStore.getState().pieceId).toBeNull()
+
+    act(() => member.focus())
+    fireEvent.keyDown(member, { key: ' ' })
+    const peek = useCalendarPeekStore.getState()
+    expect(peek.pieceId).toBe('pc1')
+    expect(peek.fromPostId).toBe('Member')
+    expect(peek.fromRow).toBe(true)
+    expect(peek.opener).toBe(member)
+    act(() => useCalendarPeekStore.getState().close())
   })
 })

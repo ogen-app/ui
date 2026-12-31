@@ -6,7 +6,7 @@ export const shortcuts: UkrainianTranslation['shortcuts'] = {
   goHint: 'Натисніть g, а потім клавішу з літерою.',
   thisCampaign: 'цієї кампанії',
   onThisPage: 'На цій сторінці',
-  foot: '<k1>?</k1> або <k2>esc</k2>, щоб закрити',
+  foot: '<k1>?</k1> або <k2>Esc</k2>, щоб закрити',
   singleKeysOff:
     'Скорочення з однієї клавіші вимкнено. Увімкніть їх знову у своєму профілі.',
   sequence: '{{first}}, потім {{second}}',
@@ -14,8 +14,7 @@ export const shortcuts: UkrainianTranslation['shortcuts'] = {
   withShift: 'Shift {{key}}',
   menuEdge: 'Показати або сховати меню ({{key}})',
   key: {
-    Enter: 'Enter',
-    Escape: 'esc',
+    Escape: 'Esc',
     Home: 'Home',
     End: 'End',
     Space: 'Пробіл',
@@ -62,5 +61,7 @@ export const shortcuts: UkrainianTranslation['shortcuts'] = {
     adaptationStep: 'Наступний або попередній допис того самого повідомлення',
     foldRow: 'Показати чи сховати адаптації рядка',
     adapt: 'Адаптувати для інших платформ',
+    peekMove: 'Рухатися по перегляду',
+    peekClose: 'Закрити перегляд',
   },
 }

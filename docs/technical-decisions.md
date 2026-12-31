@@ -301,9 +301,16 @@ and readiness is never "scheduled", since a post ready to go out by hand counts.
 
 **Keys.** Space peeks at the message of the post under the list cursor, `n` /
 `p` walk its members drawn on screen (`usePieceKeys`, through `useListKeys`'
-`rowActions`); in the peek ↑ ↓ move its cursor and the week greys that post.
-Its Esc is the dialog's own, like every dialog's, so it comes before the
-list's. The hover card opens for the pointer only and never during a drag.
+`rowActions`); a Not scheduled card answers Space too, from the panel, since
+it is no row of the list. In the peek ↑ ↓ move its cursor and the week greys
+that post, and Esc shuts it ahead of the list's Esc (`peek.close`, the same
+`dismiss` Radix calls first). The sheet lists those two as well: a dialog's
+keys stay out of it unless the table marks them `inSheet` (CON-671). A hint
+draws Enter as ↵ and Escape as Esc in every language, so the hints and the
+sheet agree. The hover card is the same card on every member, Space and ↵
+included, and follows the keyboard as it follows the pointer — 400ms on a
+member reached by Tab, the list cursor or `n` / `p`, the ticking calendar's
+row around the link included — and never during a drag.
 
 **Moving a message (CON-638).** A dragged original moves at once, through
 the ordinary PUT, like any post; only once that save has succeeded does the

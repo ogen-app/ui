@@ -28,6 +28,7 @@ import { cn } from '@/lib'
 import { awaiting } from '@/lib/fetched'
 import { useJustWrittenStore } from '@/stores/justWrittenStore'
 import { useCalendarPeekStore } from '@/stores/calendarPeekStore'
+import { useShortcutHandlers } from '@/hooks/useShortcuts'
 
 /** One campaign's strays, for the panel beside that campaign's calendar. */
 export function NotScheduledPanel({
@@ -169,6 +170,8 @@ function NotScheduled({
     />
   )
 
+  useUnscheduledPeek()
+
   const setDragging = useCalendarPeekStore((s) => s.setDragging)
   const dropHandlers = {
     onDragOver: (e: React.DragEvent<HTMLDivElement>) => {
@@ -277,4 +280,24 @@ function NotScheduled({
       </div>
     </RailPanel>
   )
+}
+
+/**
+ * Space on a focused Not scheduled card peeks at its message, as on the grid
+ * (CON-671): the table's `adaptations.peek`, answered here because the card
+ * is no row of the calendar's list (`UnscheduledRow` marks it). The peek
+ * remembers the card, so Esc gives it focus back; Enter is the link's own.
+ * Anywhere else the key passes on.
+ */
+function useUnscheduledPeek() {
+  const open = useCalendarPeekStore((s) => s.open)
+  useShortcutHandlers('list', {
+    'adaptations.peek': () => {
+      const card = document.activeElement
+      if (!(card instanceof HTMLElement)) return false
+      const { unscheduledPost, pieceId } = card.dataset
+      if (!unscheduledPost || !pieceId) return false
+      open(pieceId, unscheduledPost, true)
+    },
+  })
 }

@@ -1,4 +1,4 @@
-import { useState, type FocusEvent, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { ArrowElbowDownRightIcon } from '@phosphor-icons/react'
 import { formatTitle } from '@/lib'
@@ -24,52 +24,76 @@ import { PlatformStack } from './PlatformStack'
 import { ReadinessRing } from './ReadinessRing'
 import { formatPieceWhen, postTypeLabel, readinessLong } from './pieceCopy'
 
+/** Pointer or focus alike, how long a member is rested on before its card. */
+const OPEN_DELAY = 400
+
 /**
  * The card that names a post's original and its message's state, over any
  * member of a message on the calendar (CON-637): a card, a folded or slim
- * line, an unscheduled row. A post in no message gets none — `children` is
- * returned as it is.
+ * line, a Not scheduled card — the same card on each, key hints and all. A
+ * post in no message gets none — `children` is returned as it is.
  *
- * Supplementary: everything in it is in the peek, which the keyboard opens
- * (Space, or the footer). So it opens for the pointer only — not as the list
- * cursor walks onto a row, which would put a card over the week at every
- * `j` — never takes focus, and never opens during a drag.
+ * It follows the pointer and the keyboard alike (CON-671): after 400ms on a
+ * member reached by hover, by Tab, by the list cursor (`j` / `k`) or by `n` /
+ * `p`, and it closes as the pointer or focus moves on, so stepping through
+ * the week shows one card at a time. It never takes focus, stays out of the
+ * tab order, and never opens during a drag.
  */
 export function PostHoverCard({
   post,
-  keys = true,
   children,
 }: {
   post: Post
-  /**
-   * Whether to hint Space and Enter. Off where the list keys don't reach —
-   * the Not scheduled drawer — so the card never offers a key that does
-   * nothing.
-   */
-  keys?: boolean
   /** The member's own link — the trigger, given the card's handlers. */
   children: ReactElement
 }) {
   const dragging = useCalendarPeekStore((s) => s.dragging)
   const [open, setOpen] = useState(false)
-  if (!post.piece) return children
+  const trigger = useRef<HTMLAnchorElement>(null)
+  const member = !!post.piece
+
+  // Radix opens on the link's own focus. Where the calendar ticks, the list
+  // cursor lands on the row around the link (`TickRow`) instead, so the
+  // card is told that row's focus too, after the same delay.
+  useEffect(() => {
+    const link = trigger.current
+    const row = link?.closest<HTMLElement>('[data-list-row]')
+    if (!member || !row || row === link) return
+    let timer = 0
+    const onFocus = () => {
+      timer = window.setTimeout(() => setOpen(true), OPEN_DELAY)
+    }
+    const onBlur = () => {
+      window.clearTimeout(timer)
+      setOpen(false)
+    }
+    row.addEventListener('focus', onFocus)
+    row.addEventListener('blur', onBlur)
+    return () => {
+      window.clearTimeout(timer)
+      row.removeEventListener('focus', onFocus)
+      row.removeEventListener('blur', onBlur)
+    }
+  }, [member])
+
+  if (!member) return children
   return (
-    <HoverCard open={open && !dragging} onOpenChange={setOpen}>
-      <HoverCardTrigger
-        asChild
-        // Radix opens on focus too; `preventDefault` is how it is told not to.
-        onFocus={(e: FocusEvent) => e.preventDefault()}
-      >
+    <HoverCard
+      open={open && !dragging}
+      onOpenChange={setOpen}
+      openDelay={OPEN_DELAY}
+    >
+      <HoverCardTrigger asChild ref={trigger}>
         {children}
       </HoverCardTrigger>
       <HoverCardContent className="w-72 overflow-hidden p-0">
-        <HoverCardBody post={post} keys={keys} />
+        <HoverCardBody post={post} />
       </HoverCardContent>
     </HoverCard>
   )
 }
 
-function HoverCardBody({ post, keys }: { post: Post; keys: boolean }) {
+function HoverCardBody({ post }: { post: Post }) {
   const { t, i18n } = useTranslation()
   const cap = useKeyCap()
   const catalog = usePlatformCatalog()
@@ -144,18 +168,14 @@ function HoverCardBody({ post, keys }: { post: Post; keys: boolean }) {
             className="ml-auto"
           />
         </div>
-        {keys && (
-          <div className="flex items-center gap-1.5 text-xs text-tertiary-foreground">
-            <KeyCap size="sm">{cap(' ')}</KeyCap>
-            <span>
-              {t('calendar.adaptations.peekAll', counted(piece.size))}
-            </span>
-            <span className="ml-auto flex items-center gap-1.5">
-              <KeyCap size="sm">{cap('Enter')}</KeyCap>
-              <span>{t('calendar.adaptations.open')}</span>
-            </span>
-          </div>
-        )}
+        <div className="flex items-center gap-1.5 text-xs text-tertiary-foreground">
+          <KeyCap size="sm">{cap(' ')}</KeyCap>
+          <span>{t('calendar.adaptations.peekAll', counted(piece.size))}</span>
+          <span className="ml-auto flex items-center gap-1.5">
+            <KeyCap size="sm">{cap('Enter')}</KeyCap>
+            <span>{t('calendar.adaptations.open')}</span>
+          </span>
+        </div>
       </div>
     </div>
   )

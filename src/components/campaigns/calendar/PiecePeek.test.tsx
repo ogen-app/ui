@@ -147,6 +147,19 @@ describe('the peek (CON-637)', () => {
     expect(document.activeElement).toBe(screen.getByText('opener'))
   })
 
+  it('hints its keys as the mockup does: one ↑↓ cap, ↵ and Esc (CON-671)', () => {
+    getPostPiece.mockReturnValue(new Promise(() => {}))
+    setup()
+    openFrom('li')
+    const caps = Array.from(
+      screen.getByRole('dialog').querySelectorAll('kbd'),
+      (k) => k.textContent,
+    )
+    expect(caps).toEqual(expect.arrayContaining(['↑↓', '↵', 'Esc']))
+    expect(caps).not.toContain('↑')
+    expect(caps).not.toContain('Enter')
+  })
+
   it('takes the full posts when they answer', async () => {
     const detail: PieceDetail = {
       piece: {

@@ -313,16 +313,78 @@ describe('the hover card', () => {
     expect(screen.queryByText('3 of 5 ready')).toBeNull()
   })
 
-  it('offers no keys where the list keys do not reach', () => {
+  it('ends in the same keys on every member: Space and ↵ (CON-671)', () => {
     const [, , , x] = message()
     render(
-      <PostHoverCard post={x} keys={false}>
+      <PostHoverCard post={x}>
         <a href="#x">X row</a>
       </PostHoverCard>,
     )
     hover(screen.getByText('X row'))
+    expect(screen.getByText('Space')).toBeInTheDocument()
+    expect(screen.getByText('Peek all 5')).toBeInTheDocument()
+    expect(screen.getByText('↵')).toBeInTheDocument()
+    expect(screen.queryByText('Enter')).toBeNull()
+  })
+
+  it('follows keyboard focus after the same pause, and shuts as it moves on', () => {
+    const [, , , x] = message()
+    render(
+      <>
+        <PostHoverCard post={x}>
+          <a href="#x">X line</a>
+        </PostHoverCard>
+        <a href="#next">next</a>
+      </>,
+    )
+    vi.useFakeTimers()
+    act(() => screen.getByText('X line').focus())
+    act(() => vi.advanceTimersByTime(300))
+    expect(screen.queryByText('3 of 5 ready')).toBeNull()
+    act(() => vi.advanceTimersByTime(150))
     expect(screen.getByText('3 of 5 ready')).toBeInTheDocument()
-    expect(screen.queryByText('Space')).toBeNull()
+    // The card takes nothing: focus stays on the member.
+    expect(document.activeElement).toBe(screen.getByText('X line'))
+    act(() => screen.getByText('next').focus())
+    act(() => vi.advanceTimersByTime(500))
+    vi.useRealTimers()
+    expect(screen.queryByText('3 of 5 ready')).toBeNull()
+  })
+
+  it('follows the list cursor onto the row around the link where the calendar ticks', () => {
+    const [, , , x] = message()
+    render(
+      <CalendarSelectionContext.Provider
+        value={{ ticked: new Set(), toggle: () => {} }}
+      >
+        <SlimLine post={x} view="week" />
+      </CalendarSelectionContext.Provider>,
+    )
+    const row = document.querySelector<HTMLElement>('[data-list-row]')!
+    expect(row.tagName).toBe('DIV')
+    vi.useFakeTimers()
+    act(() => row.focus())
+    act(() => vi.advanceTimersByTime(450))
+    expect(screen.getByText('3 of 5 ready')).toBeInTheDocument()
+    act(() => row.blur())
+    act(() => vi.advanceTimersByTime(500))
+    vi.useRealTimers()
+    expect(screen.queryByText('3 of 5 ready')).toBeNull()
+  })
+
+  it('stays shut on focus during a drag', () => {
+    const [, , , x] = message()
+    act(() => useCalendarPeekStore.getState().setDragging(true))
+    render(
+      <PostHoverCard post={x}>
+        <a href="#x">X line</a>
+      </PostHoverCard>,
+    )
+    vi.useFakeTimers()
+    act(() => screen.getByText('X line').focus())
+    act(() => vi.advanceTimersByTime(450))
+    vi.useRealTimers()
+    expect(screen.queryByText('3 of 5 ready')).toBeNull()
   })
 
   it('is not there for a post in no message', () => {

@@ -19,7 +19,8 @@ import { useMemberDrag } from './useMemberDrag'
  * panel is a pile to drag from rather than a calendar.
  * A draft just written in this tab leads, tinted, under a JUST WRITTEN
  * eyebrow. Dragged onto a day it is scheduled, as a calendar card is. A
- * member of a message names its original on hover, as on the grid (CON-637).
+ * member of a message names its original on hover or focus, as on the grid
+ * (CON-637), and Space on it peeks at the message (`NotScheduledPanel`).
  */
 export function UnscheduledRow({
   post,
@@ -57,10 +58,11 @@ export function UnscheduledRow({
   const draggable = drag.draggable
   const outside = outsideCampaign(post, targets)
   return (
-    <PostHoverCard post={post} keys={false}>
+    <PostHoverCard post={post}>
       <Link
         to="/campaigns/$campaignId/posts/$postId"
         params={{ campaignId: post.campaign_id, postId: post.id }}
+        {...unscheduledData(post)}
         {...drag}
         // A card, as on the grid, because it is the thing dragged onto it — and
         // the grab cursor says so before the drag does.
@@ -91,4 +93,16 @@ export function UnscheduledRow({
       </Link>
     </PostHoverCard>
   )
+}
+
+/**
+ * Who a Not scheduled card is, for Space: the post, and its message when it
+ * has one. Not the grid's `rowData` — the panel is no list, and `n` / `p`
+ * walk only what the grid draws.
+ */
+function unscheduledData(post: Post) {
+  return {
+    'data-unscheduled-post': post.id,
+    ...(post.piece && { 'data-piece-id': post.piece.id }),
+  }
 }

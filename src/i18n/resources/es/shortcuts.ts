@@ -6,7 +6,7 @@ export const shortcuts: Translation['shortcuts'] = {
   goHint: 'Pulsa g y luego la letra.',
   thisCampaign: 'de esta campaña',
   onThisPage: 'En esta página',
-  foot: '<k1>?</k1> o <k2>esc</k2> para cerrar',
+  foot: '<k1>?</k1> o <k2>Esc</k2> para cerrar',
   singleKeysOff:
     'Los atajos de una sola tecla están desactivados. Vuelve a activarlos en tu perfil.',
   sequence: '{{first}}, luego {{second}}',
@@ -14,8 +14,7 @@ export const shortcuts: Translation['shortcuts'] = {
   withShift: 'Mayús {{key}}',
   menuEdge: 'Mostrar u ocultar el menú ({{key}})',
   key: {
-    Enter: 'Intro',
-    Escape: 'esc',
+    Escape: 'Esc',
     Home: 'Inicio',
     End: 'Fin',
     Space: 'Espacio',
@@ -62,5 +61,7 @@ export const shortcuts: Translation['shortcuts'] = {
     adaptationStep: 'Publicación siguiente o anterior del mismo mensaje',
     foldRow: 'Mostrar u ocultar las adaptaciones de una fila',
     adapt: 'Adaptar a otras plataformas',
+    peekMove: 'Moverse por la vista rápida',
+    peekClose: 'Cerrar la vista rápida',
   },
 }

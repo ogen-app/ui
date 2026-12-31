@@ -72,7 +72,9 @@ export type ShortcutLabel =
       | 'peek'
       | 'adaptationStep'
       | 'foldRow'
-      | 'adapt'}`
+      | 'adapt'
+      | 'peekMove'
+      | 'peekClose'}`
 
 export type Shortcut = KeyRule & {
   id: string
@@ -83,6 +85,12 @@ export type Shortcut = KeyRule & {
   label: ShortcutLabel
   /** Not a row in the sheet — `g` itself, the sheet's own `?`, a second key. */
   hidden?: boolean
+  /**
+   * A dialog's key that the sheet lists all the same. The sheet leaves out
+   * every other dialog's keys: they are the dialog's own business (`?` to
+   * shut the sheet, Esc on a question), while the peek's are how it is used.
+   */
+  inSheet?: boolean
 }
 
 /**
@@ -472,28 +480,38 @@ export const SHORTCUTS: readonly Shortcut[] = [
     dialog: true,
     hidden: true,
   },
-  // The peek's own while it is open: ↑ ↓ move its cursor. Its Esc is the
-  // dialog's own, as on every dialog, and it is ahead of the list's Esc,
-  // which only clears once the peek is shut.
-  {
-    id: 'peek.next',
-    keys: [{ key: 'ArrowDown' }],
-    scope: 'dialog',
-    group: 'adaptations',
-    label: 'action.next',
-    dialog: true,
-    repeat: true,
-    hidden: true,
-  },
+  // The peek's own while it is open (CON-671): ↑ ↓ move its cursor, one
+  // row in the sheet; Esc shuts it, ahead of the list's Esc, which only
+  // clears once the peek is shut. The sheet lists all three.
   {
     id: 'peek.previous',
     keys: [{ key: 'ArrowUp' }],
     scope: 'dialog',
     group: 'adaptations',
-    label: 'action.previous',
+    label: 'action.peekMove',
+    dialog: true,
+    repeat: true,
+    inSheet: true,
+  },
+  {
+    id: 'peek.next',
+    keys: [{ key: 'ArrowDown' }],
+    scope: 'dialog',
+    group: 'adaptations',
+    label: 'action.peekMove',
     dialog: true,
     repeat: true,
     hidden: true,
+    inSheet: true,
+  },
+  {
+    id: 'peek.close',
+    keys: [{ key: 'Escape' }],
+    scope: 'dialog',
+    group: 'adaptations',
+    label: 'action.peekClose',
+    dialog: true,
+    inSheet: true,
   },
 ]
 

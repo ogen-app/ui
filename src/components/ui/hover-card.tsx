@@ -5,7 +5,8 @@ import { cn } from '@/lib'
 import { ZIndex } from '@/config/zIndex'
 
 /**
- * A card that opens while the pointer rests on its trigger (CON-637).
+ * A card that opens while the pointer, or focus, rests on its trigger
+ * (CON-637, CON-671).
  *
  * **Supplementary, always**: it never takes focus and is never the only way
  * to anything — a keyboard user reaches the same facts another way (on the
