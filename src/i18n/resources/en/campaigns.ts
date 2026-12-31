@@ -93,6 +93,10 @@ export const campaigns = {
     moveToDraft: 'Move to draft',
     scheduleFailed: "Couldn't schedule the post",
     moveToDraftFailed: "Couldn't move the post to draft",
+    /** Why a scheduled post didn't reach draft: the cancel is the worker's. */
+    moveToDraftUnconfirmed:
+      "The publisher hasn't confirmed the cancellation yet. Check the post again in a moment.",
+    moveToDraftRaced: 'It became “{{status}}” before the cancellation landed.',
     scheduled_one: '{{formatted}} post scheduled',
     scheduled_other: '{{formatted}} posts scheduled',
     movedToDraft_one: '{{formatted}} post moved to draft',

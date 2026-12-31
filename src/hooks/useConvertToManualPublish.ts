@@ -1,16 +1,8 @@
 import { useCallback, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import {
-  cancelPost,
-  getPost,
-  postToPayload,
-  updatePost,
-} from '@/services/api/posts'
+import { cancelPost, postToPayload, updatePost } from '@/services/api/posts'
+import { waitForCancel } from '@/lib/waitForCancel'
 import type { Post } from '@/types/posts'
-
-/** How long to wait for the Zernio cancel job to land before giving up. */
-const CANCEL_TIMEOUT_MS = 30_000
-const POLL_INTERVAL_MS = 1_000
 
 export type ConvertProgress = {
   done: number
@@ -18,8 +10,6 @@ export type ConvertProgress = {
   /** Posts that could not be converted, with the reason. */
   failed: { post: Post; reason: string }[]
 }
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /**
  * Turns auto-scheduled posts into manually-published ones, preserving the date.
@@ -54,8 +44,11 @@ export function useConvertToManualPublish() {
         try {
           await cancelPost(post.id, 'ready_for_publish')
 
+          // Anything but ready_for_publish means the race was lost — the
+          // post published before the cancel landed, or the publisher failed
+          // it. Either way there is nothing to convert.
           const landed = await waitForCancel(post.id)
-          if (!landed) {
+          if (landed === 'timeout' || landed.status !== 'ready_for_publish') {
             failed.push({
               post,
               reason: 'the publisher did not confirm the cancellation in time',
@@ -89,26 +82,4 @@ export function useConvertToManualPublish() {
   )
 
   return { convert, progress }
-}
-
-/**
- * Waits for the cancel worker to move the post out of `scheduled`, returning
- * the post once it has. Returns null on timeout so the caller can report the
- * post as untouched instead of writing a status change on top of a job that
- * may still be running.
- */
-async function waitForCancel(id: string): Promise<Post | null> {
-  const deadline = Date.now() + CANCEL_TIMEOUT_MS
-
-  while (Date.now() < deadline) {
-    await sleep(POLL_INTERVAL_MS)
-    const post = await getPost(id)
-    if (post.status === 'ready_for_publish') return post
-    // Anything else terminal means the race was lost — the post published
-    // before the cancel landed, or the publisher failed it. Either way there
-    // is nothing to convert.
-    if (post.status !== 'scheduled') return null
-  }
-
-  return null
 }

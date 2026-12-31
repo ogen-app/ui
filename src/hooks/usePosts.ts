@@ -28,6 +28,8 @@ import {
 } from '@/lib/postCache'
 import { refusedThreadCap, type DuplicateTarget } from '@/lib/threadSplit'
 import { formatNumber } from '@/lib/intl'
+import { postStatusLabel } from '@/lib/postStatusLabel'
+import { waitForCancel } from '@/lib/waitForCancel'
 import { atDefaultTime } from '@/lib/postSchedule'
 import {
   carryOntoOpenEdit,
@@ -561,14 +563,28 @@ export function useSchedulePost() {
 
 /**
  * Pulls a scheduled post back to draft through the cancel endpoint — the
- * posts list's bulk Move to draft (CON-673). The post stays `scheduled` until
- * the worker confirms; the sweep refreshes the lists after.
+ * posts list's bulk Move to draft (CON-673). The endpoint answers 202 while
+ * the post stays `scheduled`, so this resolves only once the worker has
+ * landed it in draft (`waitForCancel`), and fails — saying why — when it
+ * hasn't by the deadline or landed somewhere else. The sweep refreshes the
+ * lists after.
  */
 export function useCancelToDraft() {
   const { t } = useTranslation()
   return useMutation({
     meta: { errorTitle: t('campaigns.bulk.moveToDraftFailed') },
-    mutationFn: (id: string) => cancelPost(id, 'draft'),
+    mutationFn: async (id: string) => {
+      await cancelPost(id, 'draft')
+      const landed = await waitForCancel(id)
+      if (landed === 'timeout')
+        throw new Error(t('campaigns.bulk.moveToDraftUnconfirmed'))
+      if (landed.status !== 'draft')
+        throw new Error(
+          t('campaigns.bulk.moveToDraftRaced', {
+            status: postStatusLabel(t, landed.status),
+          }),
+        )
+    },
   })
 }
 

@@ -233,9 +233,14 @@ function PostsTableComponent({
   folding = false,
   foldScope = '',
 }: PostsTableProps) {
+  // Read before the rows: they are rebuilt when it arrives, because the table
+  // caches each row's sort values — Format's label among them — by row.
+  const catalog = usePlatformCatalog()
   const rows = useMemo(
     () => foldPosts(posts, folding) as PostRow[],
-    [posts, folding],
+    // `catalog` is not read here, only keyed on: a new array is new rows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
+    [posts, folding, catalog],
   )
   // The posts under each folded row, marked as such for their cells.
   const membersOf = useMemo(() => {
@@ -272,7 +277,6 @@ function PostsTableComponent({
   // A post's type in the platform's words (6.1-A, CON-673): "Text post",
   // "Thread" — `null` with no platform or no type yet, or until the platforms
   // are read, so a slug never shows in its place.
-  const catalog = usePlatformCatalog()
   const typeOf = useCallback(
     (post: Post): string | null => {
       if (!post.platform_id || !post.platform_post_type) return null
