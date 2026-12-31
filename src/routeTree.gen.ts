@@ -52,6 +52,8 @@ import { Route as AuthRegisterIndexRouteImport } from './routes/auth/register/in
 import { Route as AuthResetIndexRouteImport } from './routes/auth/reset/index'
 import { Route as AuthSecureAccountIndexRouteImport } from './routes/auth/secure-account/index'
 import { Route as ConnectTokenIndexRouteImport } from './routes/connect/$token/index'
+import { Route as DesignCalendarAdaptationsIndexRouteImport } from './routes/design/calendar-adaptations/index'
+import { Route as DesignCon672IndexRouteImport } from './routes/design/con-672/index'
 import { Route as AuthenticatedCalendarAnchorViewRouteImport } from './routes/_authenticated/calendar/$anchor/$view'
 import { Route as AuthenticatedCampaignsCampaignIdIndexRouteImport } from './routes/_authenticated/campaigns/$campaignId/index'
 import { Route as AuthenticatedCampaignsCampaignIdActivityRouteImport } from './routes/_authenticated/campaigns/$campaignId/activity'
@@ -311,6 +313,17 @@ const ConnectTokenIndexRoute = ConnectTokenIndexRouteImport.update({
   path: '/connect/$token/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DesignCalendarAdaptationsIndexRoute =
+  DesignCalendarAdaptationsIndexRouteImport.update({
+    id: '/design/calendar-adaptations/',
+    path: '/design/calendar-adaptations/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DesignCon672IndexRoute = DesignCon672IndexRouteImport.update({
+  id: '/design/con-672/',
+  path: '/design/con-672/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCalendarAnchorViewRoute =
   AuthenticatedCalendarAnchorViewRouteImport.update({
     id: '/calendar/$anchor/$view',
@@ -490,6 +503,8 @@ export interface FileRoutesByFullPath {
   '/auth/reset/': typeof AuthResetIndexRoute
   '/auth/secure-account/': typeof AuthSecureAccountIndexRoute
   '/connect/$token/': typeof ConnectTokenIndexRoute
+  '/design/calendar-adaptations/': typeof DesignCalendarAdaptationsIndexRoute
+  '/design/con-672/': typeof DesignCon672IndexRoute
   '/calendar/$anchor/$view': typeof AuthenticatedCalendarAnchorViewRoute
   '/campaigns/$campaignId/activity': typeof AuthenticatedCampaignsCampaignIdActivityRoute
   '/campaigns/$campaignId/analytics': typeof AuthenticatedCampaignsCampaignIdAnalyticsRoute
@@ -554,6 +569,8 @@ export interface FileRoutesByTo {
   '/auth/reset': typeof AuthResetIndexRoute
   '/auth/secure-account': typeof AuthSecureAccountIndexRoute
   '/connect/$token': typeof ConnectTokenIndexRoute
+  '/design/calendar-adaptations': typeof DesignCalendarAdaptationsIndexRoute
+  '/design/con-672': typeof DesignCon672IndexRoute
   '/calendar/$anchor/$view': typeof AuthenticatedCalendarAnchorViewRoute
   '/campaigns/$campaignId/activity': typeof AuthenticatedCampaignsCampaignIdActivityRoute
   '/campaigns/$campaignId/analytics': typeof AuthenticatedCampaignsCampaignIdAnalyticsRoute
@@ -623,6 +640,8 @@ export interface FileRoutesById {
   '/auth/reset/': typeof AuthResetIndexRoute
   '/auth/secure-account/': typeof AuthSecureAccountIndexRoute
   '/connect/$token/': typeof ConnectTokenIndexRoute
+  '/design/calendar-adaptations/': typeof DesignCalendarAdaptationsIndexRoute
+  '/design/con-672/': typeof DesignCon672IndexRoute
   '/_authenticated/calendar/$anchor/$view': typeof AuthenticatedCalendarAnchorViewRoute
   '/_authenticated/campaigns/$campaignId/activity': typeof AuthenticatedCampaignsCampaignIdActivityRoute
   '/_authenticated/campaigns/$campaignId/analytics': typeof AuthenticatedCampaignsCampaignIdAnalyticsRoute
@@ -692,6 +711,8 @@ export interface FileRouteTypes {
     | '/auth/reset/'
     | '/auth/secure-account/'
     | '/connect/$token/'
+    | '/design/calendar-adaptations/'
+    | '/design/con-672/'
     | '/calendar/$anchor/$view'
     | '/campaigns/$campaignId/activity'
     | '/campaigns/$campaignId/analytics'
@@ -756,6 +777,8 @@ export interface FileRouteTypes {
     | '/auth/reset'
     | '/auth/secure-account'
     | '/connect/$token'
+    | '/design/calendar-adaptations'
+    | '/design/con-672'
     | '/calendar/$anchor/$view'
     | '/campaigns/$campaignId/activity'
     | '/campaigns/$campaignId/analytics'
@@ -824,6 +847,8 @@ export interface FileRouteTypes {
     | '/auth/reset/'
     | '/auth/secure-account/'
     | '/connect/$token/'
+    | '/design/calendar-adaptations/'
+    | '/design/con-672/'
     | '/_authenticated/calendar/$anchor/$view'
     | '/_authenticated/campaigns/$campaignId/activity'
     | '/_authenticated/campaigns/$campaignId/analytics'
@@ -866,6 +891,8 @@ export interface RootRouteChildren {
   AuthResetIndexRoute: typeof AuthResetIndexRoute
   AuthSecureAccountIndexRoute: typeof AuthSecureAccountIndexRoute
   ConnectTokenIndexRoute: typeof ConnectTokenIndexRoute
+  DesignCalendarAdaptationsIndexRoute: typeof DesignCalendarAdaptationsIndexRoute
+  DesignCon672IndexRoute: typeof DesignCon672IndexRoute
   AuthRegisterGoogleIndexRoute: typeof AuthRegisterGoogleIndexRoute
   ConnectTokenChooseIndexRoute: typeof ConnectTokenChooseIndexRoute
   ConnectTokenDoneIndexRoute: typeof ConnectTokenDoneIndexRoute
@@ -1173,6 +1200,20 @@ declare module '@tanstack/react-router' {
       path: '/connect/$token'
       fullPath: '/connect/$token/'
       preLoaderRoute: typeof ConnectTokenIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design/calendar-adaptations/': {
+      id: '/design/calendar-adaptations/'
+      path: '/design/calendar-adaptations'
+      fullPath: '/design/calendar-adaptations/'
+      preLoaderRoute: typeof DesignCalendarAdaptationsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design/con-672/': {
+      id: '/design/con-672/'
+      path: '/design/con-672'
+      fullPath: '/design/con-672/'
+      preLoaderRoute: typeof DesignCon672IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/calendar/$anchor/$view': {
@@ -1517,6 +1558,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthResetIndexRoute: AuthResetIndexRoute,
   AuthSecureAccountIndexRoute: AuthSecureAccountIndexRoute,
   ConnectTokenIndexRoute: ConnectTokenIndexRoute,
+  DesignCalendarAdaptationsIndexRoute: DesignCalendarAdaptationsIndexRoute,
+  DesignCon672IndexRoute: DesignCon672IndexRoute,
   AuthRegisterGoogleIndexRoute: AuthRegisterGoogleIndexRoute,
   ConnectTokenChooseIndexRoute: ConnectTokenChooseIndexRoute,
   ConnectTokenDoneIndexRoute: ConnectTokenDoneIndexRoute,
