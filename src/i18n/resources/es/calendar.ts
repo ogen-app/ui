@@ -151,6 +151,8 @@ export const calendar: Translation['calendar'] = {
     moveAll_one: 'Moverla también',
     moveAll_other: 'Mover las {{formatted}}',
     wouldLand: 'Quedaría aquí',
+    moreWouldLand_one: '{{formatted}} más quedaría aquí',
+    moreWouldLand_other: '{{formatted}} más quedarían aquí',
     dialog: {
       title: '¿Mover también las adaptaciones?',
       leadFailed:
@@ -174,6 +176,11 @@ export const calendar: Translation['calendar'] = {
       scheduledClause_other: '{{names}} están programadas',
       unschedule_one: 'desprograma {{names}} para moverla',
       unschedule_other: 'desprográmalas para moverlas',
+      staysPublishedSingle:
+        '{{published}} ya está publicada, así que se queda donde está.',
+      staysScheduledSingle:
+        '{{scheduled}} está programada, así que se queda donde está; desprográmala para moverla.',
+      unscheduleSingle: 'desprograma {{names}} para moverla',
       two: 'dos',
       stays: 'Se queda',
       onlyOriginal: 'Solo el original',

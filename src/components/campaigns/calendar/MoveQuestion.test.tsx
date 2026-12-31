@@ -159,8 +159,7 @@ describe('the move bar', () => {
     )
     ask([member('x', 'draft')])
     const move = screen.getByRole('button', { name: /^Move it too/ })
-    // Enter's cap, which reads ↵ once CON-671 draws Enter as a symbol.
-    expect(move.querySelector('kbd')).toBeInTheDocument()
+    expect(move.querySelector('kbd')).toHaveTextContent('↵')
     const card = screen.getByText('card')
     card.focus()
     const enter = fireEvent.keyDown(card, { key: 'Enter' })
@@ -173,6 +172,42 @@ describe('the move bar', () => {
     // With the bar gone Enter is the card's again.
     expect(fireEvent.keyDown(card, { key: 'Enter' })).toBe(true)
     expect(shiftPiece).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves Enter in the peek to the peek, and on any other control', () => {
+    // Review on #381: the peek can be open over the calendar with the bar.
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <QueryClientProvider client={qc}>
+        <div role="dialog">
+          <a href="#peek-row" data-peek-row="x">
+            peek row
+          </a>
+        </div>
+        <button type="button">Today</button>
+        <MoveQuestionSlot />
+      </QueryClientProvider>,
+    )
+    ask([member('x', 'draft')])
+    const row = screen.getByText('peek row')
+    row.focus()
+    expect(fireEvent.keyDown(row, { key: 'Enter' })).toBe(true)
+    const today = screen.getByRole('button', { name: 'Today' })
+    today.focus()
+    expect(fireEvent.keyDown(today, { key: 'Enter' })).toBe(true)
+    expect(shiftPiece).not.toHaveBeenCalled()
+    expect(useCalendarMoveStore.getState().question).not.toBeNull()
+  })
+
+  it('answers Enter with nothing focused', async () => {
+    shiftPiece.mockResolvedValue({ moved: ['x'], skipped: [] })
+    setup()
+    ask([member('x', 'draft')])
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    expect(fireEvent.keyDown(document.body, { key: 'Enter' })).toBe(false)
+    await waitFor(() => expect(shiftPiece).toHaveBeenCalledTimes(1))
   })
 
   it('leaves Enter on its own buttons to them', () => {
@@ -407,5 +442,28 @@ describe('in Ukrainian', () => {
     expect(
       screen.getByText(/Перенести і адаптацію на 21 день пізніше\?$/),
     ).toBeInTheDocument()
+  })
+})
+
+describe('the dialog in Ukrainian', () => {
+  afterAll(async () => {
+    await i18next.changeLanguage('en')
+  })
+
+  const sentence = () =>
+    screen.getByRole('dialog').querySelector('p')!.textContent ?? ''
+
+  it('says "this post" for exactly one, and keeps the number for 21 (review on #381)', async () => {
+    await loadLocaleResources('uk')
+    await i18next.changeLanguage('uk')
+    setup()
+    ask([member('fb', 'published', 11), member('x', 'draft')])
+    expect(sentence()).toContain('тому цей допис лишається на місці.')
+    act(() => useCalendarMoveStore.getState().dismiss())
+    const many = Array.from({ length: 21 }, (_, i) =>
+      member(`p${i + 1}`, 'published', 11),
+    )
+    ask([...many, member('x', 'draft')])
+    expect(sentence()).toContain('тому ці 21 допис лишаються на місці.')
   })
 })
