@@ -13,7 +13,7 @@ import {
 import { AccountAvatar } from '@/components/ui/account-avatar'
 import { Button } from '@/components/ui/button'
 import { LineDiff } from '@/components/ui/line-diff'
-import { ENTITLEMENTS_KEY } from '@/hooks/useEntitlements'
+import { ENTITLEMENTS_KEY, useWorkspacePlan } from '@/hooks/useEntitlements'
 import { usePlatformCatalog, type PlatformCatalog } from '@/hooks/usePlatforms'
 import {
   counted,
@@ -400,8 +400,8 @@ export function AdaptationsActions({
  * dialog for the refused feature, open at once. The server's refusal is the
  * reason, not the plan as the client reads it: three drafts at 49 of 50
  * posts are refused while one more post is still allowed. Once the plan,
- * read again, can cover what was refused — an upgrade in another tab — the
- * prompt and the sentence go: confirming again will run.
+ * read again after the refusal, can cover what was refused — an upgrade in
+ * another tab — the prompt and the sentence go: confirming again will run.
  */
 export function PlanLimitNotice({
   id,
@@ -421,7 +421,12 @@ export function PlanLimitNotice({
   useEffect(() => {
     void qc.invalidateQueries({ queryKey: ENTITLEMENTS_KEY })
   }, [qc])
-  const covered = covers(base.entitlement, drafts ?? 1)
+  // Only a plan read since the refusal can overrule it: the one cached may
+  // say 40 of 50 while the server, refusing, counted 49.
+  const [refusedAt] = useState(() => Date.now())
+  const { dataUpdatedAt } = useWorkspacePlan()
+  const covered =
+    dataUpdatedAt > refusedAt && covers(base.entitlement, drafts ?? 1)
   if (covered && selling) setSelling(false)
   const gate: UpgradeGate = {
     ...base,
