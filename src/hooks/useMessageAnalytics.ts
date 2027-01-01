@@ -1,4 +1,9 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import {
   envelopeUnavailable,
   fetchMessagePerformers,
@@ -17,6 +22,7 @@ import type {
 import type { PieceSummary } from '@/types/posts'
 import { ANALYTICS_PERFORMERS_KEY } from './useAnalyticsPerformers'
 import { periodKey } from './useAnalyticsOverview'
+import { postKey } from './usePost'
 
 /**
  * Analytics for a message — an original and its adaptations — rather than one
@@ -74,12 +80,15 @@ export const pieceAnalyticsKey = (pieceId: string) =>
 /**
  * The open post's message measured across its platforms. Enabled only where
  * the card shows; a set unlinked meanwhile (404 `piece_not_found`) is `gone`,
- * which the card treats as nothing to show.
+ * which the card treats as nothing to show — and the open post is read again
+ * (CON-675), so the rest of the screen stops drawing it in the set.
  */
 export function usePieceAnalytics(
   piece: PieceSummary | null | undefined,
   enabled: boolean,
+  openPostId?: string,
 ): EnvelopeResult<PieceStats> & { gone: boolean } {
+  const qc = useQueryClient()
   const query = useQuery({
     queryKey: pieceAnalyticsKey(piece?.id ?? ''),
     queryFn: () => fetchPieceStats(piece!),
@@ -88,6 +97,10 @@ export function usePieceAnalytics(
     retry: (count, err) => !isGone(err) && count < 2,
   })
   const gone = query.isError && isGone(query.error)
+  useEffect(() => {
+    if (gone && openPostId)
+      void qc.invalidateQueries({ queryKey: postKey(openPostId), exact: true })
+  }, [gone, openPostId, qc])
   return { ...states(query), isError: query.isError && !gone, gone }
 }
 

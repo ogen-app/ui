@@ -502,7 +502,11 @@ which posts were members when they were measured; a client grouping by today's
 or unlinked.
 
 **Only what means the same on every platform is added up.** Reactions,
-comments, shares, link clicks and the interactions they make are summed. Who
+comments, shares, link clicks and the interactions they make are summed — a
+message's interactions count its link clicks (CON-669's `interactions`, as
+7.1-A's 1,833 does), on the post screen and on the board by message alike, so
+a message has one figure everywhere; the board by post keeps likes + comments
++ shares. Who
 saw a post is not: LinkedIn counts impressions, Facebook reach and TikTok
 views, and their sum is a number nobody counted. So "Seen by" is a column of
 the side-by-side table, labelled by the metric each platform sent, and never a
@@ -515,21 +519,31 @@ of 2% is good on one network and poor on another, so the lead sentence, the
 table's last column and every cell of the grid say how far a post was from
 *its* platform's typical post (`against_typical`, and the server's
 `direction` — the 1.2/0.8 thresholds are not mirrored here). The grid never
-shows the rates themselves.
+shows the rates themselves. The words a screen reader hears are the server's
+direction; the colour follows the figure's sign (CON-675), so "−5%" is red
+even where the server calls it about usual — 7.1-A and 7.1-C draw it so.
 
 **Each message is a row on the board, not a different board.** The switch is
 `group` in the address, so a link carries it, and the post board's read is off
 while it shows. Ranking by message has no By picker (the server ranks on
 interactions only) and no ticks: "make more like these" is about posts, and the
-board's ticks are dropped when it switches. A message counted from one post
-says what the post board says of it — account and reach — which the server
-sends on exactly those rows (CON-658). That, not the platforms' count, is what
+board's ticks are dropped when it switches. The switch is the card header's
+`control` in both modes, and the post board's By picker opens its body
+(7.1-B, CON-675). A message counted from one post reads "LinkedIn ·
+Northwind" under its account's picture — the server names the account from the
+post's own social account where the analytics row has none (CON-658,
+CON-669). That, not the platforms' count, is what
 makes a row one post: `platforms` lists each platform once, so a message on two
 LinkedIn accounts is "1 platform".
 
 **The grid is a campaign's.** `/messages` refuses a request without a campaign,
 and its columns are the platforms, so the scope bar's platform filter cannot
-reach it; the card says so under it when a filter is on.
+reach it; the card says so under it when a filter is on. It is a heat map
+(7.1-C): every cell a tinted tile that is the link to its post (`tileTint`),
+its text the foreground colour so each tint passes contrast.
+
+**Names are the mockups' short ones.** "X", not the catalogue's "X (Twitter)",
+on all three surfaces (`platformName` in `analytics/format.ts`).
 
 ## Personal preferences namespace themselves into the tenant settings table {#user-scoped-settings}
 

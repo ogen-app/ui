@@ -169,3 +169,28 @@ describe('what the board admits it is not showing', () => {
     expect(screen.queryByText(/more posts/i)).toBeNull()
   })
 })
+
+describe('with the Each post | Each message switch (CON-675)', () => {
+  it('puts the switch in the header and the By picker at the top of the body', () => {
+    render(
+      <WorkspacePerformersView
+        result={{ ...SETTLED, view: view(3, 0) }}
+        by="against_typical"
+        onChangeBasis={vi.fn()}
+        show={<div role="radiogroup" aria-label="Show" />}
+      />,
+      { wrapper: QueryWrapper },
+    )
+    const heading = screen.getByRole('heading', {
+      name: /Performers and outliers/,
+    })
+    const header = heading.parentElement!
+    expect(
+      header.contains(screen.getByRole('radiogroup', { name: 'Show' })),
+    ).toBe(true)
+    const picker = screen.getByRole('combobox', { name: 'By' })
+    expect(header.contains(picker)).toBe(false)
+    // Still ranked by the picked measure.
+    expect(screen.getByText('All 3')).toBeInTheDocument()
+  })
+})

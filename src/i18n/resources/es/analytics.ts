@@ -182,6 +182,7 @@ export const analytics: Translation['analytics'] = {
     title: 'Destacadas y atípicas',
     by: 'Por',
     publishedColumn: 'Publicada',
+    topBy: 'Más interacciones',
     best: 'Mejores {{count}}',
     worst: 'Peores {{count}}',
     all: 'Todas ({{count}})',
@@ -533,26 +534,28 @@ export const analytics: Translation['analytics'] = {
 
   across: {
     title: 'En todas las plataformas',
-    qualifier_one: '{{formatted}} publicación · desde que salió',
-    qualifier_other: '{{formatted}} publicaciones · desde que salió cada una',
+    qualifier_one: '{{formatted}} publicación',
+    qualifier_other: '{{formatted}} publicaciones',
+    since_one: 'Desde que salió',
+    since_other: 'Desde que salió cada una',
     bestTwice:
-      'Este mensaje funcionó mejor en {{where}}: {{rate}} de interacción, casi el doble de lo habitual en {{platform}}.',
+      'Este mensaje funcionó mejor en <b>{{where}}</b>: {{rate}} de interacción, casi el doble de lo habitual en {{platform}}.',
     bestTimes:
-      'Este mensaje funcionó mejor en {{where}}: {{rate}} de interacción, {{times}} veces lo habitual en {{platform}}.',
+      'Este mensaje funcionó mejor en <b>{{where}}</b>: {{rate}} de interacción, {{times}} veces lo habitual en {{platform}}.',
     bestTypical:
-      'Este mensaje funcionó mejor en {{where}}: {{rate}} de interacción, en línea con lo habitual en {{platform}}.',
+      'Este mensaje funcionó mejor en <b>{{where}}</b>: {{rate}} de interacción, en línea con lo habitual en {{platform}}.',
     bestBelow:
-      'Este mensaje funcionó mejor en {{where}}: {{rate}} de interacción, aún por debajo de lo habitual en {{platform}}.',
+      'Este mensaje funcionó mejor en <b>{{where}}</b>: {{rate}} de interacción, aún por debajo de lo habitual en {{platform}}.',
     bestPlain:
-      'Este mensaje funcionó mejor en {{where}}: {{rate}} de interacción.',
+      'Este mensaje funcionó mejor en <b>{{where}}</b>: {{rate}} de interacción.',
     bestNoRate_one:
-      'Este mensaje funcionó mejor en {{where}}: {{formatted}} interacción.',
+      'Este mensaje funcionó mejor en <b>{{where}}</b>: {{formatted}} interacción.',
     bestNoRate_other:
-      'Este mensaje funcionó mejor en {{where}}: {{formatted}} interacciones.',
+      'Este mensaje funcionó mejor en <b>{{where}}</b>: {{formatted}} interacciones.',
     platformAccount: '{{platform}} ({{account}})',
     addedUp_one: '{{formatted}} publicación sumada',
     addedUp_other: 'Las {{formatted}} publicaciones sumadas',
-    interactionsHint: 'reacciones, comentarios y compartidos',
+    interactionsHint: 'reacciones, comentarios, compartidos, clics',
     reactions: 'Reacciones',
     comments: 'Comentarios',
     shares: 'Compartidos',
@@ -586,7 +589,7 @@ export const analytics: Translation['analytics'] = {
       typical: 'como de costumbre',
     },
     footnote:
-      'Cada plataforma cuenta quién vio una publicación a su manera (impresiones, alcance, visualizaciones), así que “Visto por” se compara, nunca se suma. La tasa de interacción son las interacciones sobre el alcance que informa cada plataforma.',
+      'Cada plataforma cuenta quién vio una publicación a su manera (impresiones, alcance, visualizaciones), así que “Visto por” se compara, nunca se totaliza. La tasa de interacción es la que la analítica ya muestra para cada publicación (CON-596).',
     notOutYet_one: 'Falta {{formatted}} por publicarse.',
     notOutYet_other: 'Faltan {{formatted}} por publicarse.',
     allWaiting:

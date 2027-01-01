@@ -71,6 +71,24 @@ describe('usePieceAnalytics', () => {
     expect(result.current.isError).toBe(false)
   })
 
+  it('reads the open post again once, when its set is gone (CON-675)', async () => {
+    api.fetchPieceStats.mockRejectedValue(new ApiError(404, 'piece_not_found'))
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const invalidate = vi.spyOn(qc, 'invalidateQueries')
+    const { result } = renderHook(() => usePieceAnalytics(piece, true, 'po1'), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+      ),
+    })
+    await waitFor(() => expect(result.current.gone).toBe(true))
+    const posts = invalidate.mock.calls.filter(
+      ([filters]) => filters?.queryKey?.[0] === 'post',
+    )
+    expect(posts).toEqual([[{ queryKey: ['post', 'po1'], exact: true }]])
+  })
+
   it('asks nothing where the card doesn’t show', () => {
     api.fetchPieceStats.mockClear()
     renderHook(() => usePieceAnalytics(piece, false), { wrapper })

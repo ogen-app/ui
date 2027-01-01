@@ -27,6 +27,36 @@ export function signedPercent(multiple: number, locale?: string): string {
 }
 
 /**
+ * Which way a multiple goes, by its sign — the colour follows the figure the
+ * reader sees (CON-675: "−5%" is red even where the server calls it about
+ * usual). The words a screen reader hears stay the server's `direction`.
+ */
+export function signOf(multiple: number): 'rise' | 'fall' | 'flat' {
+  const percent = Math.round((multiple - 1) * 100)
+  return percent > 0 ? 'rise' : percent < 0 ? 'fall' : 'flat'
+}
+
+/**
+ * A grid tile's fill (7.1-C): green for a rise, stronger the further above
+ * usual; red for a fall, stronger the further below; grey with nothing to
+ * compare. The text on it stays the foreground colour, so every tint passes
+ * contrast — the sign and the tint carry the direction.
+ */
+export function tileTint(multiple: number | null): string {
+  if (multiple === null) return 'bg-secondary'
+  const swing = Math.abs(multiple - 1)
+  const step = swing >= 0.5 ? 2 : swing >= 0.2 ? 1 : 0
+  switch (signOf(multiple)) {
+    case 'rise':
+      return ['bg-positive/10', 'bg-positive/20', 'bg-positive/35'][step]
+    case 'fall':
+      return ['bg-negative/10', 'bg-negative/20', 'bg-negative/30'][step]
+    default:
+      return 'bg-secondary'
+  }
+}
+
+/**
  * Why a post has no "against its usual", by what the server said: still
  * waiting, untracked, too little history, or no reach. `undefined` when it
  * gave no reason.
@@ -53,10 +83,23 @@ export function gapReason(
 /** "About twice" stands for a multiple this close to 2. */
 const TWICE: readonly [number, number] = [1.9, 2.1]
 
+/** A sentence to render through `<Trans>`: its key and its values. */
+export type LeadSentence = {
+  key:
+    | 'analytics.across.bestNoRate'
+    | 'analytics.across.bestTwice'
+    | 'analytics.across.bestTimes'
+    | 'analytics.across.bestTypical'
+    | 'analytics.across.bestBelow'
+    | 'analytics.across.bestPlain'
+  values: Record<string, string | number>
+}
+
 /**
  * The card's lead: where the message did best, and how that compares with
  * the platform's usual — in the server's direction, never a threshold here.
- * `null` when no post did best.
+ * Every template carries `<b>` round the platform, so the caller renders it
+ * through `<Trans>` (CON-675). `null` when no post did best.
  */
 export function leadSentence(
   t: TFunction,
@@ -66,15 +109,15 @@ export function leadSentence(
   /** The platform alone, whose usual the rate is held against. */
   platform: string,
   locale?: string,
-): string | null {
+): LeadSentence | null {
   if (!best) return null
   if (best.engagement_rate === null)
-    return best.engagements === null
+    return best.interactions === null
       ? null
-      : t('analytics.across.bestNoRate', {
-          ...counted(best.engagements, locale),
-          where,
-        })
+      : {
+          key: 'analytics.across.bestNoRate',
+          values: { ...counted(best.interactions, locale), where },
+        }
   const values = {
     where,
     platform,
@@ -84,21 +127,24 @@ export function leadSentence(
   switch (multiple === null ? null : best.direction) {
     case 'above':
       return multiple! >= TWICE[0] && multiple! <= TWICE[1]
-        ? t('analytics.across.bestTwice', values)
-        : t('analytics.across.bestTimes', {
-            ...values,
-            times: formatNumber(
-              multiple!,
-              { maximumFractionDigits: 1 },
-              locale,
-            ),
-          })
+        ? { key: 'analytics.across.bestTwice', values }
+        : {
+            key: 'analytics.across.bestTimes',
+            values: {
+              ...values,
+              times: formatNumber(
+                multiple!,
+                { maximumFractionDigits: 1 },
+                locale,
+              ),
+            },
+          }
     case 'typical':
-      return t('analytics.across.bestTypical', values)
+      return { key: 'analytics.across.bestTypical', values }
     case 'below':
-      return t('analytics.across.bestBelow', values)
+      return { key: 'analytics.across.bestBelow', values }
     default:
-      return t('analytics.across.bestPlain', values)
+      return { key: 'analytics.across.bestPlain', values }
   }
 }
 

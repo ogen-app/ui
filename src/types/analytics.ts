@@ -482,8 +482,13 @@ export type PieceStatsPost = {
   comments: number | null
   shares: number | null
   link_clicks: number | null
-  /** Interactions on screen: likes + comments + shares. */
+  /** Likes + comments + shares. */
   engagements: number | null
+  /**
+   * A message's interactions (CON-669): reactions + comments + shares + link
+   * clicks — what the card shows and adds up. Null while not `ready`.
+   */
+  interactions: number | null
   /** A fraction of the reach the platform reports (CON-596); null without it. */
   engagement_rate: number | null
   /** The rate against the platform's usual at the same age: 1 is usual. */
@@ -508,6 +513,8 @@ export type PieceStats = {
     shares: number
     link_clicks: number
     engagements: number
+    /** The rows' `interactions` added up (CON-669). */
+    interactions: number
   }
   best_post_id: string | null
   /** RFC3339; the zero time when nothing has figures yet. */
@@ -527,12 +534,17 @@ export type MessagePerformerRow = {
   /** Our platform ids, each once, of the members counted — narrowed by a platform filter. */
   platforms: string[] | null
   engagements: number
+  /**
+   * Its posts' reactions + comments + shares + link clicks added up — what
+   * the board shows and ranks on (CON-669).
+   */
+  interactions: number
   published_at: string
   best_platform_id: string | null
   /**
-   * On a message counted from one post only (CON-658): that post's account
-   * and reach, as the post board gives them. Omitted on a message of more,
-   * and on a lone post with no figures yet.
+   * On a message counted from one post only (CON-658): that post's account —
+   * from the post's own social account where the analytics row names none
+   * (CON-669) — and reach. Omitted on a message of more.
    */
   account?: PerformerAccount
   reach?: number

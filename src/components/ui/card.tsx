@@ -36,6 +36,8 @@ import { cn } from '@/lib'
  * - a `choice`: a selector that changes what the content shows (the period),
  *   drawn as the outline button with a chevron at its end.
  * - an `aside`: a line of text in the qualifier's type (the dates and the day).
+ * - a `control`: a segmented switch between what the card's rows are — the
+ *   Performers card's "Each post | Each message" (7.1-B) — drawn as given.
  * - `onDismiss`: the X that makes the card a notice.
  *
  * `icon` + `tone` is a prop on every card, never a kind of its own. Every
@@ -183,6 +185,7 @@ export type CardProps = {
       action?: never
       choice?: never
       aside?: never
+      control?: never
       onDismiss?: never
       dismissLabel?: never
     }
@@ -191,6 +194,7 @@ export type CardProps = {
       action?: CardAction
       choice?: never
       aside?: never
+      control?: never
       onDismiss?: never
       dismissLabel?: never
     }
@@ -199,6 +203,7 @@ export type CardProps = {
       action?: never
       choice?: CardChoice
       aside?: never
+      control?: never
       onDismiss?: never
       dismissLabel?: never
     }
@@ -207,6 +212,7 @@ export type CardProps = {
       action?: never
       choice?: never
       aside: ReactNode
+      control?: never
       onDismiss?: never
       dismissLabel?: never
     }
@@ -215,6 +221,16 @@ export type CardProps = {
       action?: never
       choice?: never
       aside?: never
+      control: ReactNode
+      onDismiss?: never
+      dismissLabel?: never
+    }
+  | {
+      door?: never
+      action?: never
+      choice?: never
+      aside?: never
+      control?: never
       onDismiss: () => void
       /** What the X does, when it does more than close ("Don't offer this again"). */
       dismissLabel?: string
@@ -247,12 +263,14 @@ function End({
   action,
   choice,
   aside,
+  control,
   onDismiss,
   dismissLabel,
 }: {
   action?: CardAction
   choice?: CardChoice
   aside?: ReactNode
+  control?: ReactNode
   onDismiss?: () => void
   dismissLabel?: string
 }) {
@@ -327,6 +345,7 @@ function End({
         className="shrink-0"
       />
     )
+  if (control) return <span className="shrink-0">{control}</span>
   if (aside)
     return (
       <span className="shrink-0 text-right text-sm text-tertiary-foreground">
@@ -407,6 +426,7 @@ export function Card({
   action,
   choice,
   aside,
+  control,
   onDismiss,
   dismissLabel,
   heading: Heading = 'h2',
@@ -476,6 +496,7 @@ export function Card({
           action={action}
           choice={choice}
           aside={aside}
+          control={control}
           onDismiss={onDismiss}
           dismissLabel={dismissLabel}
         />

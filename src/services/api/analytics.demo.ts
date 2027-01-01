@@ -1212,6 +1212,7 @@ export function demoPieceStats(
       const shares = Math.round(reactions * (0.06 + r() * 0.12))
       const multiple = Math.round((0.6 + r() * 1.5) * 100) / 100
       const engagements = reactions + comments + shares
+      const linkClicks = Math.round(engagements * 0.2)
       const ready = state === 'ready'
       return {
         post_id: m.post_id,
@@ -1225,8 +1226,9 @@ export function demoPieceStats(
         reactions: ready ? reactions : null,
         comments: ready ? comments : null,
         shares: ready ? shares : null,
-        link_clicks: ready ? Math.round(engagements * 0.2) : null,
+        link_clicks: ready ? linkClicks : null,
         engagements: ready ? engagements : null,
+        interactions: ready ? engagements + linkClicks : null,
         engagement_rate: ready ? engagements / seen : null,
         against_typical: ready ? multiple : null,
         direction: ready ? directionOf(multiple) : null,
@@ -1249,6 +1251,7 @@ export function demoPieceStats(
         shares: total((p) => p.shares),
         link_clicks: total((p) => p.link_clicks),
         engagements: total((p) => p.engagements),
+        interactions: total((p) => p.interactions),
       },
       best_post_id: best?.post_id ?? null,
       updated_at: new Date().toISOString(),
@@ -1256,47 +1259,50 @@ export function demoPieceStats(
   })
 }
 
-/** The simulated workspace's messages: an original and where it went. */
+/**
+ * The simulated workspace's messages: an original, where it went and its
+ * interactions added up, link clicks included (7.1-B's figures).
+ */
 const MESSAGES: {
   title: string
   platforms: string[]
-  engagements: number
+  interactions: number
   best: string
 }[] = [
   {
     title: 'Why we stopped writing briefs',
     platforms: ['linkedin', 'facebook', 'threads', 'x', 'instagram'],
-    engagements: 1833,
+    interactions: 1833,
     best: 'linkedin',
   },
   {
     title: 'Spring launch teaser',
     platforms: ['instagram', 'tiktok'],
-    engagements: 1240,
+    interactions: 1240,
     best: 'tiktok',
   },
   {
     title: 'Customer story: Oakline',
     platforms: ['linkedin'],
-    engagements: 960,
+    interactions: 960,
     best: 'linkedin',
   },
   {
     title: 'Behind the scenes: our planning wall',
     platforms: ['instagram'],
-    engagements: 610,
+    interactions: 610,
     best: 'instagram',
   },
   {
     title: 'Office hours: ask us anything',
     platforms: ['linkedin'],
-    engagements: 402,
+    interactions: 402,
     best: 'linkedin',
   },
   {
     title: 'Five planning mistakes we made',
     platforms: ['linkedin', 'facebook', 'threads'],
-    engagements: 388,
+    interactions: 388,
     best: 'linkedin',
   },
 ]
@@ -1322,17 +1328,19 @@ export function demoMessagePerformers(
           campaign_id: query.campaignId ?? 'demo-campaign',
           title: m.title,
           platforms: counted,
-          engagements: Math.round(m.engagements * share),
+          interactions: Math.round(m.interactions * share),
+          // Link clicks are about a sixth of a message's interactions here.
+          engagements: Math.round(m.interactions * share * 0.83),
           published_at: new Date(end - (i + 1) * DAY_MS).toISOString(),
           best_platform_id: counted.includes(m.best) ? m.best : counted[0],
           ...(counted.length === 1 && {
             account: { display_name: 'Northwind' },
-            reach: Math.round(m.engagements * 14),
+            reach: Math.round(m.interactions * 14),
             reach_still_accruing: false,
           }),
         },
       ]
-    }).sort((a, b) => b.engagements - a.engagements)
+    }).sort((a, b) => b.interactions - a.interactions)
     if (rows.length === 0) return null
     const limit = query.limit ?? 5
     const best = rows.slice(0, limit)

@@ -51,7 +51,8 @@ const row = (over: Partial<MessagePerformerRow>): MessagePerformerRow => ({
   campaign_id: 'c1',
   title: 'Spring launch',
   platforms: ['linkedin', 'facebook', 'twitter'],
-  engagements: 1_200,
+  engagements: 1_000,
+  interactions: 1_200,
   published_at: '2026-12-15T09:00:00Z',
   best_platform_id: 'linkedin',
   ...over,
@@ -86,22 +87,26 @@ describe('MessagePerformersView', () => {
           post_id: 'li2',
           title: 'Two pages',
           platforms: ['linkedin'],
-          engagements: 400,
+          engagements: 350,
+          interactions: 400,
         }),
         row({
           piece_id: null,
           post_id: 'th1',
           title: 'A note',
           platforms: ['threads'],
-          engagements: 300,
+          engagements: 250,
+          interactions: 300,
           best_platform_id: 'threads',
+          account: { display_name: 'Northwind News', avatar_url: '' },
         }),
         row({
           piece_id: null,
           post_id: 'ig1',
           title: 'A picture',
           platforms: ['instagram'],
-          engagements: 150,
+          engagements: 120,
+          interactions: 150,
           best_platform_id: 'instagram',
           account: { display_name: 'Northwind', avatar_url: '' },
           reach: 4_000,
@@ -122,12 +127,19 @@ describe('MessagePerformersView', () => {
       within(twoPages).getByText('1 platform · best on LinkedIn'),
     ).toBeInTheDocument()
 
-    // A lone post the server sent no account for: its platform alone.
-    expect(within(second).getByText('Threads')).toBeInTheDocument()
-    // A message of one post: what the post board says of it (CON-658).
+    // A message of one post: its platform and account, no reach (7.1-B,
+    // CON-675), under the account's picture.
     expect(
-      within(third).getByText('Northwind · 4,000 reached and counting'),
+      within(second).getByText('Threads · Northwind News'),
     ).toBeInTheDocument()
+    expect(within(third).getByText('Instagram · Northwind')).toBeInTheDocument()
+    expect(within(third).queryByText(/reached/)).not.toBeInTheDocument()
+
+    // One list, ranked on interactions, dated without the year.
+    expect(screen.getByText('Top by interactions')).toBeInTheDocument()
+    expect(screen.queryByText(/^Best /)).not.toBeInTheDocument()
+    // Day and short month in the language's order ("Dec 15" in en).
+    expect(within(first).getByText(/^(Dec 15|15 Dec)$/)).toBeInTheDocument()
 
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(
