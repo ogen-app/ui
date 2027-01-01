@@ -2640,6 +2640,8 @@ export const assistant = {
       creating_one: 'Your plan’s limit stops this draft from being created.',
       creating_other:
         'Your plan’s limit stops these {{formatted}} drafts from being created.',
+      /** Any other refused offer, or one with no count. */
+      general: 'Your plan’s limit stops this from going ahead.',
     },
   },
 }

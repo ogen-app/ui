@@ -18,6 +18,7 @@ import {
   PlanLimitNotice,
 } from './AdaptationOffers'
 import {
+  ADAPT,
   isAdaptationsOffer,
   offerMeta,
   offerTitle,
@@ -98,10 +99,11 @@ export function ProposalCard({
     !!card?.rows.some((row) => row.adaptation || row.carry)
   const meta = card?.meta || (card && offerMeta(t, card))
   const title = (adaptations && card && offerTitle(t, card)) || summary
-  // The plan's limit refused the confirm (CON-670): the buttons are
-  // described by the sentence under them.
+  // The plan's limit refused the confirm (CON-670): on a post's adapt or
+  // carry-over card the buttons are described by the sentence under them;
+  // any other offer's refusal is said by the reply (`confirmProposal`).
   const limitId = useId()
-  const limited = !!proposal.limit
+  const limited = !!proposal.limit && adaptations
   // An offer lapses at its expiry while the card is open (CON-482), rather
   // than keeping CONFIRM until a click finds it gone.
   const lapsed = useLapsed(
@@ -298,8 +300,8 @@ export function ProposalCard({
         <div className="mt-2">
           <PlanLimitNotice
             id={limitId}
-            feature={proposal.limit.feature}
-            count={card?.count ?? 0}
+            refusal={proposal.limit}
+            drafts={card?.action === ADAPT ? card.count : undefined}
           />
         </div>
       )}

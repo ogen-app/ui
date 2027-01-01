@@ -321,6 +321,23 @@ describe('Open the comparison (CON-642)', () => {
     location.hash = ''
   })
 
+  it('says no other post is out yet when the link lands on a message with none (CON-676)', () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    location.hash = 'across-platforms'
+    const alone = piece([
+      member('fb', 'facebook'),
+      member('li', 'linkedin', 'scheduled'),
+    ])
+    show({}, post('fb', alone))
+    expect(
+      screen.getByText(
+        'Only this post is out so far. The message’s other posts are set beside it here once they go out.',
+      ),
+    ).toBeInTheDocument()
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+    location.hash = ''
+  })
+
   it('stays where it is otherwise', () => {
     const scroll = vi.fn()
     Element.prototype.scrollIntoView = scroll

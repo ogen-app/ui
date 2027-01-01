@@ -236,7 +236,7 @@ export type AssistantProposal = {
    * CON-670): the offer stays open, says so, and the upgrade dialog opens
    * for the refused feature.
    */
-  limit?: { feature: string }
+  limit?: PlanRefusal
   /** The fresh offer of what still holds, made for a stale one. */
   replacedBy?: string
   /** The stale offer this one was made afresh for. */
@@ -1707,6 +1707,16 @@ export type AssistantStep = {
   detail?: StepDetail
   startedAt: number
   endedAt: number | null
+}
+
+/**
+ * A plan's refusal, as a 402 `entitlement_exceeded` says it (CON-670): the
+ * feature, its limit and how much is used, when the server says.
+ */
+export type PlanRefusal = {
+  feature: string
+  limit?: number
+  current?: number
 }
 
 export type StepDetail = {

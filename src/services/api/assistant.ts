@@ -22,6 +22,7 @@ import { humanizeStep } from '@/lib/assistantTools'
 import type { ViewContext, ViewEntityKind, ViewScreen } from '@/lib/viewContext'
 import type { UIAction } from '@/lib/assistantUiActions'
 import type {
+  PlanRefusal,
   AnalysisLens,
   AnalysisRead,
   BrandChangeKind,
@@ -280,8 +281,8 @@ export type AssistantStreamEvent =
       message: string
       status?: number
       reason?: string
-      /** On a 402 `entitlement_exceeded`: the feature the plan refused. */
-      feature?: string
+      /** On a 402 `entitlement_exceeded`: what the plan refused. */
+      refusal?: PlanRefusal
       /** The offer as it stands, on an answered or lapsed one (CON-495). */
       offer?: OfferState
     }
@@ -1937,7 +1938,18 @@ async function streamTurn(
               : 'The assistant failed',
           status: typeof parsed.code === 'number' ? parsed.code : undefined,
           reason: optStr(parsed.reason),
-          feature: optStr(parsed.feature),
+          refusal:
+            parsed.reason === 'entitlement_exceeded'
+              ? {
+                  feature: optStr(parsed.feature) ?? '',
+                  limit:
+                    typeof parsed.limit === 'number' ? parsed.limit : undefined,
+                  current:
+                    typeof parsed.current === 'number'
+                      ? parsed.current
+                      : undefined,
+                }
+              : undefined,
           offer: offerState(parsed.offer),
         })
         return
