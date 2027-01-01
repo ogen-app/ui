@@ -139,6 +139,8 @@ export const workspaceSettings: UkrainianTranslation['workspaceSettings'] = {
       convertFailed_other: 'Не вдалося перевести {{failed}} з {{count}} допису',
       convertFailedDetail:
         'Їх і далі заплановано на автопублікацію. Автопублікацію не вимкнено.',
+      switchedAway:
+        'Ви перейшли в інший робочий простір, перш ніж автопублікацію вдалося вимкнути, тож для {{platform}} вона й далі ввімкнена в робочому просторі, з якого ви пішли.',
     },
   },
   connect: {
