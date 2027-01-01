@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import { counted } from '@/lib/intl'
-import type { ProposalDetails } from '@/types/assistant'
+import type { AssistantProposal, ProposalDetails } from '@/types/assistant'
 
 /**
  * The words of the post pack's two offers on a post and its adaptations
@@ -13,6 +13,24 @@ export const CARRY_OVER = 'carry_over'
 
 export function isAdaptationsOffer(card: ProposalDetails | undefined): boolean {
   return card?.action === ADAPT || card?.action === CARRY_OVER
+}
+
+/**
+ * Whether the offer's own card says a plan's refusal of it (CON-670): a
+ * post's adapt or carry-over card drawn from its facts — a row to draw, and
+ * not a retry, which is RETRY under the run it follows rather than a card.
+ * The store drops the refused reply exactly then, and the card shows the
+ * notice exactly then, so a refusal is always said once.
+ */
+export function saysItsRefusal(
+  proposal: Pick<AssistantProposal, 'card' | 'retryOf'>,
+): boolean {
+  const { card } = proposal
+  return (
+    !proposal.retryOf &&
+    isAdaptationsOffer(card) &&
+    !!card?.rows.some((row) => row.adaptation || row.carry)
+  )
 }
 
 /**

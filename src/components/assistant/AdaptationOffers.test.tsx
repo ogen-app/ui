@@ -50,6 +50,14 @@ vi.mock('@/hooks/usePlatforms', () => ({
         .find((a) => a.id === id),
   }),
 }))
+/** The plan as the client reads it; pending unless a test says. */
+const plan = vi.hoisted(() => ({
+  current: { state: 'pending' } as Record<string, unknown>,
+}))
+vi.mock('@/hooks/useEntitlements', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useEntitlements')>()),
+  useEntitlement: () => plan.current,
+}))
 vi.mock('@/lib/platformDictionary', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/platformDictionary')>()),
   connectedAccounts: (view: { accounts: unknown[] }) => view.accounts,
@@ -186,12 +194,17 @@ function show(proposal: AssistantProposal) {
       } as unknown as AssistantThread,
     },
   })
-  render(
+  const ui = (p: AssistantProposal) => (
     <QueryClientProvider client={qc}>
-      <ProposalCard threadId="t" proposal={proposal} disabled={false} />
-    </QueryClientProvider>,
+      <ProposalCard threadId="t" proposal={p} disabled={false} />
+    </QueryClientProvider>
   )
-  return { confirm, askFor }
+  const view = render(ui(proposal))
+  return {
+    confirm,
+    askFor,
+    rerender: (p: AssistantProposal) => view.rerender(ui(p)),
+  }
 }
 
 describe('the adapt offer (CON-642)', () => {
@@ -276,6 +289,44 @@ describe('the adapt offer (CON-642)', () => {
     // The upgrade dialog opens on the server's refusal, whatever the plan
     // as cached still allows.
     expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('closes the prompt once the plan, read again, covers the drafts', () => {
+    plan.current = { state: 'pending' }
+    const limited = {
+      ...ADAPT,
+      limit: { feature: 'posts_total', limit: 50, current: 49 },
+    }
+    const { rerender } = show(limited)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    // One more post allowed: not room for three, so it stays.
+    plan.current = {
+      state: 'allowed',
+      usage: { limit: 50, used: 49, reset: null, resetsAt: null },
+    }
+    rerender(limited)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    // Upgraded elsewhere: unlimited.
+    plan.current = {
+      state: 'allowed',
+      usage: { limit: null, used: 49, reset: null, resetsAt: null },
+    }
+    rerender(limited)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByText(/drafts from being created/)).toBeNull()
+    plan.current = { state: 'pending' }
+  })
+
+  it('shows no notice on a card with no facts, whose reply says it instead', () => {
+    show({
+      ...ADAPT,
+      limit: { feature: 'posts_total' },
+      card: {
+        ...ADAPT.card!,
+        rows: [{ kind: 'draft', value: 'Threads, as a thread' }],
+      },
+    })
+    expect(screen.queryByText(/plan’s limit/)).toBeNull()
   })
 
   it('words a refused carry-over without a count of drafts', () => {

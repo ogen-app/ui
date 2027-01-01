@@ -31,7 +31,7 @@ import type {
   ProposalDetails,
   ThreadSubject,
 } from '@/types/assistant'
-import type { EntitlementKey } from '@/types/entitlements'
+import type { Entitlement, EntitlementKey } from '@/types/entitlements'
 import { useMessageMembers } from './useMessageMembers'
 import { ADAPT, why } from '@/lib/adaptationOffers'
 
@@ -399,7 +399,9 @@ export function AdaptationsActions({
  * an adapt offer's drafts, general for anything else — and the upgrade
  * dialog for the refused feature, open at once. The server's refusal is the
  * reason, not the plan as the client reads it: three drafts at 49 of 50
- * posts are refused while one more post is still allowed.
+ * posts are refused while one more post is still allowed. Once the plan,
+ * read again, can cover what was refused — an upgrade in another tab — the
+ * prompt and the sentence go: confirming again will run.
  */
 export function PlanLimitNotice({
   id,
@@ -419,6 +421,8 @@ export function PlanLimitNotice({
   useEffect(() => {
     void qc.invalidateQueries({ queryKey: ENTITLEMENTS_KEY })
   }, [qc])
+  const covered = covers(base.entitlement, drafts ?? 1)
+  if (covered && selling) setSelling(false)
   const gate: UpgradeGate = {
     ...base,
     denied: true,
@@ -442,6 +446,7 @@ export function PlanLimitNotice({
     },
     dismiss: () => setSelling(false),
   }
+  if (covered) return null
   return (
     <>
       <p id={id} className="text-xs text-secondary-foreground">
@@ -452,4 +457,16 @@ export function PlanLimitNotice({
       <UpgradeDialog gate={gate} />
     </>
   )
+}
+
+/**
+ * Whether the plan as read allows `needed` more: not metered, unlimited, or
+ * counted with that much room. A plan that can't say (pending, not counted
+ * yet) covers nothing — the server's refusal stands.
+ */
+function covers(entitlement: Entitlement, needed: number): boolean {
+  if (entitlement.state !== 'allowed') return false
+  const { usage } = entitlement
+  if (!usage || usage.limit === null) return true
+  return usage.used !== null && usage.limit - usage.used >= needed
 }
