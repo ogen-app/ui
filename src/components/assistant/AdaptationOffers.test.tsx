@@ -53,10 +53,13 @@ vi.mock('@/hooks/usePlatforms', () => ({
 /** The plan as the client reads it; pending unless a test says. */
 const plan = vi.hoisted(() => ({
   current: { state: 'pending' } as Record<string, unknown>,
+  /** When the plan was last read. */
+  readAt: 0,
 }))
 vi.mock('@/hooks/useEntitlements', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useEntitlements')>()),
   useEntitlement: () => plan.current,
+  useWorkspacePlan: () => ({ dataUpdatedAt: plan.readAt }),
 }))
 vi.mock('@/lib/platformDictionary', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/platformDictionary')>()),
@@ -292,13 +295,20 @@ describe('the adapt offer (CON-642)', () => {
   })
 
   it('closes the prompt once the plan, read again, covers the drafts', () => {
-    plan.current = { state: 'pending' }
+    // The plan as cached, read before the refusal, says there is room.
+    plan.readAt = 1
+    plan.current = {
+      state: 'allowed',
+      usage: { limit: 50, used: 40, reset: null, resetsAt: null },
+    }
     const limited = {
       ...ADAPT,
       limit: { feature: 'posts_total', limit: 50, current: 49 },
     }
     const { rerender } = show(limited)
+    // A read from before the refusal never overrules it.
     expect(screen.getByRole('dialog')).toBeTruthy()
+    plan.readAt = Date.now() + 1_000
     // One more post allowed: not room for three, so it stays.
     plan.current = {
       state: 'allowed',
@@ -315,6 +325,7 @@ describe('the adapt offer (CON-642)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByText(/drafts from being created/)).toBeNull()
     plan.current = { state: 'pending' }
+    plan.readAt = 0
   })
 
   it('shows no notice on a card with no facts, whose reply says it instead', () => {
