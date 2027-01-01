@@ -130,6 +130,9 @@ export const workspaceSettings = {
         '{{failed}} of {{count}} posts could not be converted',
       convertFailedDetail:
         'They are still scheduled to auto-publish. Auto-publishing was left on.',
+      /** The posts converted, but the tab left their workspace before the switch-off. */
+      switchedAway:
+        'You switched workspace before auto-publishing could be turned off, so it is still on for {{platform}} in the workspace you left.',
     },
   },
   connect: {

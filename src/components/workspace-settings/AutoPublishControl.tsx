@@ -10,6 +10,7 @@ import {
   useToggleAutoPublish,
 } from '@/hooks/useAutoPublishAllowlist'
 import { useConvertToManualPublish } from '@/hooks/useConvertToManualPublish'
+import { getActiveWorkspaceId } from '@/lib/activeWorkspace'
 import { formatDate } from '@/lib/intl'
 import { cn } from '@/lib'
 import type { PlatformView } from '@/lib/platformDictionary'
@@ -221,6 +222,11 @@ function PendingPostsDialog({
   const running = progress !== null && progress.done < progress.total
 
   const handleConvert = async () => {
+    // The posts convert in the workspace this started in, however the tab
+    // moves meanwhile (`useConvertToManualPublish`). The allowlist toggle
+    // can't follow: it rewrites the list cached for the tab's workspace, so
+    // after a switch it would turn auto-publishing off in the wrong one.
+    const workspaceId = getActiveWorkspaceId()
     const result = await convert(posts)
     if (result.failed.length > 0) {
       toast.error(
@@ -232,6 +238,17 @@ function PendingPostsDialog({
           description: t(
             'workspaceSettings.autoPublish.pending.convertFailedDetail',
           ),
+        },
+      )
+      return
+    }
+    if (getActiveWorkspaceId() !== workspaceId) {
+      toast.success(
+        t('workspaceSettings.autoPublish.pending.converted', { count }),
+        {
+          description: t('workspaceSettings.autoPublish.pending.switchedAway', {
+            platform: platformName,
+          }),
         },
       )
       return

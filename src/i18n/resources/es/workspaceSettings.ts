@@ -132,6 +132,8 @@ export const workspaceSettings: Translation['workspaceSettings'] = {
         'No se han podido convertir {{failed}} de {{count}} publicaciones',
       convertFailedDetail:
         'Siguen programadas para publicarse solas. La publicación automática se ha dejado activada.',
+      switchedAway:
+        'Cambiaste de espacio de trabajo antes de que se pudiera desactivar la publicación automática, así que sigue activa para {{platform}} en el espacio que dejaste.',
     },
   },
   connect: {
