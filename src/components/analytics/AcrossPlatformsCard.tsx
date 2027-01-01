@@ -49,7 +49,10 @@ export function AcrossPlatformsCard({
     (m) => m.status === 'published',
   )
   const shows = published.some((m) => m.post_id !== post.id)
-  const read = usePieceAnalytics(piece, shows, post.id)
+  const read = usePieceAnalytics(piece, shows, {
+    postId: post.id,
+    campaignId,
+  })
   // "Open the comparison" from the assistant (CON-642) lands here by the
   // address's hash: the card loads after the screen, so it scrolls itself
   // into view once it has something to show — and again when the link is

@@ -44,8 +44,10 @@ export function signOf(multiple: number): 'rise' | 'fall' | 'flat' {
  */
 export function tileTint(multiple: number | null): string {
   if (multiple === null) return 'bg-secondary'
-  const swing = Math.abs(multiple - 1)
-  const step = swing >= 0.5 ? 2 : swing >= 0.2 ? 1 : 0
+  // By the percent the tile shows, so "+20%" is at the 20% step: 1.2 − 1 is
+  // a hair under 0.2 in floating point.
+  const swing = Math.abs(Math.round((multiple - 1) * 100))
+  const step = swing >= 50 ? 2 : swing >= 20 ? 1 : 0
   switch (signOf(multiple)) {
     case 'rise':
       return ['bg-positive/10', 'bg-positive/20', 'bg-positive/35'][step]

@@ -120,7 +120,7 @@ export function MessagePerformersView({
           <h3 className="min-w-0 flex-1 text-sm font-medium">
             {t('analytics.performers.topBy')}
           </h3>
-          <span className="w-24 shrink-0 text-xs leading-tight text-tertiary-foreground @lg:w-36">
+          <span className="w-16 shrink-0 text-xs leading-tight text-tertiary-foreground @md:w-24 @lg:w-36">
             {t('analytics.measures.interactions.label')}
           </span>
           <span className="hidden w-20 shrink-0 text-right text-xs text-tertiary-foreground @md:block">
@@ -165,6 +165,7 @@ function MessageRow({
   const nameOf = (id: string) => platformName(catalog.resolve(id), id)
   const single = !!row.account || row.piece_id === null
   const only = platforms[0]
+  const members = platforms.map((id) => ({ post_id: id, platform_id: id }))
 
   const accountName =
     row.account && (row.account.display_name || row.account.username)
@@ -179,8 +180,10 @@ function MessageRow({
 
   return (
     <li className="flex items-start gap-3 border-b border-border py-2.5 last:border-0">
-      {/* One slot for a picture or five marks, so the titles line up. */}
-      <span className="flex w-24 shrink-0 items-start">
+      {/* One slot for a picture or five marks, so the titles line up —
+          narrower on a narrow card, where the marks drop to the calendar's
+          size, so the title keeps its room. */}
+      <span className="flex w-14 shrink-0 items-start @md:w-24">
         {single ? (
           <AccountAvatar
             src={row.account?.avatar_url || undefined}
@@ -188,11 +191,15 @@ function MessageRow({
             platform={only ? catalog.resolve(only) : undefined}
           />
         ) : (
-          <PlatformStack
-            size="row"
-            surface="ring-primary"
-            members={platforms.map((id) => ({ post_id: id, platform_id: id }))}
-          />
+          <>
+            <PlatformStack className="mt-1 @md:hidden" members={members} />
+            <PlatformStack
+              size="row"
+              surface="ring-primary"
+              className="hidden @md:flex"
+              members={members}
+            />
+          </>
         )}
       </span>
 
@@ -207,7 +214,7 @@ function MessageRow({
         <span className="truncate text-xs text-foreground">{line}</span>
       </div>
 
-      <div className="flex w-24 shrink-0 flex-col gap-1.5 @lg:w-36">
+      <div className="flex w-16 shrink-0 flex-col gap-1.5 @md:w-24 @lg:w-36">
         <span className="text-sm tabular-nums">
           {formatCount(t, row.interactions)}
         </span>
