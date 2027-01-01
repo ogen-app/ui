@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { cancelPost, postToPayload, updatePost } from '@/services/api/posts'
+import { getActiveWorkspaceId } from '@/lib/activeWorkspace'
 import { waitForCancel } from '@/lib/waitForCancel'
 import type { Post } from '@/types/posts'
 
@@ -39,15 +40,18 @@ export function useConvertToManualPublish() {
     async (posts: Post[]): Promise<ConvertProgress> => {
       const failed: ConvertProgress['failed'] = []
       setProgress({ done: 0, total: posts.length, failed })
+      // One post at a time, each waiting on the worker: the tab may switch
+      // meanwhile, so every request names the workspace this started in.
+      const workspaceId = getActiveWorkspaceId() ?? undefined
 
       for (const [i, post] of posts.entries()) {
         try {
-          await cancelPost(post.id, 'ready_for_publish')
+          await cancelPost(post.id, 'ready_for_publish', workspaceId)
 
           // Anything but ready_for_publish means the race was lost — the
           // post published before the cancel landed, or the publisher failed
           // it. Either way there is nothing to convert.
-          const landed = await waitForCancel(post.id)
+          const landed = await waitForCancel(post.id, workspaceId)
           if (landed === 'timeout' || landed.status !== 'ready_for_publish') {
             failed.push({
               post,
@@ -56,10 +60,14 @@ export function useConvertToManualPublish() {
             continue
           }
 
-          await updatePost(post.id, {
-            ...postToPayload(landed),
-            status: 'scheduled_for_manual_publishing',
-          })
+          await updatePost(
+            post.id,
+            {
+              ...postToPayload(landed),
+              status: 'scheduled_for_manual_publishing',
+            },
+            workspaceId,
+          )
         } catch (e) {
           failed.push({
             post,

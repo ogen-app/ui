@@ -573,9 +573,16 @@ export function useCancelToDraft() {
   const { t } = useTranslation()
   return useMutation({
     meta: { errorTitle: t('campaigns.bulk.moveToDraftFailed') },
-    mutationFn: async (id: string) => {
-      await cancelPost(id, 'draft')
-      const landed = await waitForCancel(id)
+    mutationFn: async ({
+      id,
+      workspaceId,
+    }: {
+      id: string
+      /** The workspace the sweep started in; every request names it. */
+      workspaceId?: string
+    }) => {
+      await cancelPost(id, 'draft', workspaceId)
+      const landed = await waitForCancel(id, workspaceId)
       if (landed === 'timeout')
         throw new Error(t('campaigns.bulk.moveToDraftUnconfirmed'))
       if (landed.status !== 'draft')

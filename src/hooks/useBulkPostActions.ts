@@ -162,13 +162,16 @@ export function useBulkPostActions(
   )
 
   // Move to draft (CON-673), along each post's own edge (`moveToDraftBy`).
+  // A cancel waits for the worker, by when the tab may have switched, so it
+  // and its polls name the workspace the sweep started in.
   const moveToDraft = useCallback(
     (targets: Post[]) =>
       sweep(async () => {
+        const workspaceId = getActiveWorkspaceId() ?? undefined
         const results = await Promise.allSettled(
           targets.map((post) =>
             moveToDraftBy(post) === 'cancel'
-              ? cancelToDraft(post.id)
+              ? cancelToDraft({ id: post.id, workspaceId })
               : updatePost({
                   id: post.id,
                   payload: { ...postToPayload(post), status: 'draft' },

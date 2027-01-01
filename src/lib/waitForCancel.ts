@@ -17,12 +17,18 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
  * before the cancel did, or the publisher failed it. `'timeout'` when it is
  * still `scheduled` at the deadline, so the caller reports the post as
  * unconfirmed instead of as moved.
+ *
+ * Every read names `workspaceId`, the workspace the cancel was sent in: the
+ * tab may switch while this waits, and the post isn't in the new one.
  */
-export async function waitForCancel(id: string): Promise<Post | 'timeout'> {
+export async function waitForCancel(
+  id: string,
+  workspaceId: string | undefined,
+): Promise<Post | 'timeout'> {
   const deadline = Date.now() + CANCEL_TIMEOUT_MS
   while (Date.now() < deadline) {
     await sleep(POLL_INTERVAL_MS)
-    const post = await getPost(id)
+    const post = await getPost(id, workspaceId)
     if (post.status !== 'scheduled') return post
   }
   return 'timeout'

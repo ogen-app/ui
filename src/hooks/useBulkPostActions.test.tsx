@@ -54,8 +54,14 @@ vi.mock('@/hooks/usePosts', () => ({
     },
   }),
   useCancelToDraft: () => ({
-    mutateAsync: async (id: string) => {
-      moves.cancelled.push(id)
+    mutateAsync: async ({
+      id,
+      workspaceId,
+    }: {
+      id: string
+      workspaceId?: string
+    }) => {
+      moves.cancelled.push(`${id}@${workspaceId}`)
       if (moves.refuse.has(id)) throw new Error('refused')
     },
   }),
@@ -173,6 +179,7 @@ describe('the status moves (CON-673)', () => {
 
   it('cancels a scheduled post to draft and PUTs the rest', async () => {
     moves.refuse = new Set()
+    workspace.id = 'ws-a'
     const result = render()
     let failed = -1
     await act(async () => {
@@ -181,7 +188,7 @@ describe('the status moves (CON-673)', () => {
         { id: 'r1', status: 'ready_for_publish', scheduled_at: at } as Post,
       ])
     })
-    expect(moves.cancelled).toEqual(['s1'])
+    expect(moves.cancelled).toEqual(['s1@ws-a'])
     expect(moves.updated).toEqual([{ id: 'r1', status: 'draft' }])
     expect(failed).toBe(0)
   })

@@ -54,8 +54,14 @@ export function listPosts(
   )
 }
 
-export function getPost(id: string): Promise<Post> {
-  return apiJson<Post>(`${BASE}/${id}`, 'Unable to fetch post')
+/**
+ * `workspaceId` names the workspace to read in when it isn't the tab's — a
+ * poll that must stay where its sweep started (`waitForCancel`).
+ */
+export function getPost(id: string, workspaceId?: string): Promise<Post> {
+  return apiJson<Post>(`${BASE}/${id}`, 'Unable to fetch post', {
+    workspaceId,
+  })
 }
 
 /**
@@ -445,10 +451,16 @@ export function createPost(payload: PostPayload): Promise<Post> {
   })
 }
 
-export function updatePost(id: string, payload: PostPayload): Promise<Post> {
+/** `workspaceId` as `getPost`'s: for a write that must stay in its sweep's. */
+export function updatePost(
+  id: string,
+  payload: PostPayload,
+  workspaceId?: string,
+): Promise<Post> {
   return apiJson<Post>(`${BASE}/${id}`, 'Unable to update post', {
     method: 'PUT',
     body: payload,
+    workspaceId,
   })
 }
 
@@ -577,10 +589,15 @@ export function setPostBrand(
  * until the worker confirms, then transitions to `target`. Callers should
  * poll/refetch the post to observe the eventual status change.
  */
-export function cancelPost(id: string, target: CancelTarget): Promise<void> {
+export function cancelPost(
+  id: string,
+  target: CancelTarget,
+  workspaceId?: string,
+): Promise<void> {
   return apiVoid(`${BASE}/${id}/cancel`, 'Unable to unschedule post', {
     method: 'POST',
     body: { target },
+    workspaceId,
   })
 }
 
