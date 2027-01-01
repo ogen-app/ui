@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import {
   keepPreviousData,
   useQuery,
@@ -101,16 +101,23 @@ export function usePieceAnalytics(
   const gone = query.isError && isGone(query.error)
   const openPostId = open?.postId
   const campaignId = open?.campaignId
+  const pieceId = piece?.id
   // The members as they were, read once the set is found gone.
   const members = gone ? memberIdsOf(piece).join(',') : ''
+  // Once per set gone: the refresh invalidates this query too, and its
+  // refetch clears the error while it runs, so `gone` goes false and true
+  // again — with a slow or failed post read that would ask over and over.
+  const recovered = useRef<string | null>(null)
   useEffect(() => {
-    if (!gone || !openPostId || !campaignId) return
+    if (!gone || !openPostId || !campaignId || !pieceId) return
+    if (recovered.current === pieceId) return
+    recovered.current = pieceId
     void refreshAdaptations(qc, {
       campaignId,
       memberIds: members ? members.split(',') : [],
       openPostId,
     })
-  }, [gone, openPostId, campaignId, members, qc])
+  }, [gone, openPostId, campaignId, pieceId, members, qc])
   return { ...states(query), isError: query.isError && !gone, gone }
 }
 
