@@ -111,6 +111,40 @@ describe('usePieceAnalytics', () => {
     expect(posts.getPost).toHaveBeenCalledTimes(1)
   })
 
+  it('recovers once per set gone, though its own refetch answers 404 again', async () => {
+    api.fetchPieceStats.mockReset()
+    // The first answer at once; every later one a moment on, as a real
+    // request is, so the refetch's pending state is rendered in between.
+    api.fetchPieceStats
+      .mockRejectedValueOnce(new ApiError(404, 'piece_not_found'))
+      .mockImplementation(
+        () =>
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new ApiError(404, 'piece_not_found')), 20),
+          ),
+      )
+    posts.getPost.mockClear()
+    // The post read never answers, so the open post keeps its set.
+    posts.getPost.mockReturnValue(new Promise(() => {}))
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const { result } = renderHook(
+      () => usePieceAnalytics(piece, true, { postId: 'po1', campaignId: 'c1' }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+        ),
+      },
+    )
+    await waitFor(() => expect(result.current.gone).toBe(true))
+    // The refresh's own refetch of the set 404s again.
+    await waitFor(() => expect(api.fetchPieceStats).toHaveBeenCalledTimes(2))
+    await new Promise((r) => setTimeout(r, 150))
+    expect(posts.getPost).toHaveBeenCalledTimes(1)
+    expect(api.fetchPieceStats).toHaveBeenCalledTimes(2)
+  })
+
   it('asks nothing where the card doesn’t show', () => {
     api.fetchPieceStats.mockClear()
     renderHook(() => usePieceAnalytics(piece, false), { wrapper })
