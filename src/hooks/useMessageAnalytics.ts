@@ -22,7 +22,7 @@ import type {
 import type { PieceSummary } from '@/types/posts'
 import { ANALYTICS_PERFORMERS_KEY } from './useAnalyticsPerformers'
 import { periodKey } from './useAnalyticsOverview'
-import { postKey } from './usePost'
+import { memberIdsOf, refreshAdaptations } from '@/lib/adaptationsCache'
 
 /**
  * Analytics for a message — an original and its adaptations — rather than one
@@ -80,13 +80,15 @@ export const pieceAnalyticsKey = (pieceId: string) =>
 /**
  * The open post's message measured across its platforms. Enabled only where
  * the card shows; a set unlinked meanwhile (404 `piece_not_found`) is `gone`,
- * which the card treats as nothing to show — and the open post is read again
- * (CON-675), so the rest of the screen stops drawing it in the set.
+ * which the card treats as nothing to show — and the open post's message is
+ * read again (CON-675), so the rest of the screen stops drawing it in the
+ * set. Its message fields only (`refreshAdaptations`): a refetch of the whole
+ * post would land over words the author hasn't saved yet.
  */
 export function usePieceAnalytics(
   piece: PieceSummary | null | undefined,
   enabled: boolean,
-  openPostId?: string,
+  open?: { postId: string; campaignId: string },
 ): EnvelopeResult<PieceStats> & { gone: boolean } {
   const qc = useQueryClient()
   const query = useQuery({
@@ -97,10 +99,18 @@ export function usePieceAnalytics(
     retry: (count, err) => !isGone(err) && count < 2,
   })
   const gone = query.isError && isGone(query.error)
+  const openPostId = open?.postId
+  const campaignId = open?.campaignId
+  // The members as they were, read once the set is found gone.
+  const members = gone ? memberIdsOf(piece).join(',') : ''
   useEffect(() => {
-    if (gone && openPostId)
-      void qc.invalidateQueries({ queryKey: postKey(openPostId), exact: true })
-  }, [gone, openPostId, qc])
+    if (!gone || !openPostId || !campaignId) return
+    void refreshAdaptations(qc, {
+      campaignId,
+      memberIds: members ? members.split(',') : [],
+      openPostId,
+    })
+  }, [gone, openPostId, campaignId, members, qc])
   return { ...states(query), isError: query.isError && !gone, gone }
 }
 

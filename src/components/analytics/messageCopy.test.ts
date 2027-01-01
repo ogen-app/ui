@@ -10,6 +10,7 @@ import {
   gridSummary,
   leadSentence,
   signedPercent,
+  tileTint,
 } from './messageCopy'
 
 /**
@@ -178,5 +179,20 @@ describe('the grid’s summary line', () => {
     expect(
       gridSummary(t, grid([{ li: cell('typical') }, { fb: cell(null) }]), name),
     ).toBeNull()
+  })
+})
+
+describe('a grid tile’s tint (CON-675)', () => {
+  it('steps at the percent the tile shows, 20% and 50% included', () => {
+    expect(tileTint(1.19)).toBe('bg-positive/10')
+    expect(tileTint(1.2)).toBe('bg-positive/20')
+    expect(tileTint(0.8)).toBe('bg-negative/20')
+    expect(tileTint(1.5)).toBe('bg-positive/35')
+    expect(tileTint(0.5)).toBe('bg-negative/30')
+  })
+
+  it('is grey with nothing to compare, or no change', () => {
+    expect(tileTint(null)).toBe('bg-secondary')
+    expect(tileTint(1.004)).toBe('bg-secondary')
   })
 })

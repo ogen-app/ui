@@ -20,6 +20,11 @@ const api = vi.hoisted(() => ({
   fetchPieceStats: vi.fn(),
   fetchMessagesGrid: vi.fn(),
 }))
+const posts = vi.hoisted(() => ({ getPost: vi.fn() }))
+vi.mock('@/services/api/posts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/api/posts')>()),
+  getPost: posts.getPost,
+}))
 vi.mock('@/services/api/analytics', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/api/analytics')>()),
   ...api,
@@ -71,22 +76,39 @@ describe('usePieceAnalytics', () => {
     expect(result.current.isError).toBe(false)
   })
 
-  it('reads the open post again once, when its set is gone (CON-675)', async () => {
+  it('re-reads only the open post’s message when its set is gone (CON-675)', async () => {
     api.fetchPieceStats.mockRejectedValue(new ApiError(404, 'piece_not_found'))
+    posts.getPost.mockResolvedValue({
+      id: 'po1',
+      content: 'what the server has',
+      piece: null,
+      behind_original: false,
+    })
     const qc = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
-    const invalidate = vi.spyOn(qc, 'invalidateQueries')
-    const { result } = renderHook(() => usePieceAnalytics(piece, true, 'po1'), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={qc}>{children}</QueryClientProvider>
-      ),
+    qc.setQueryData(['post', 'po1'], {
+      id: 'po1',
+      content: 'words not saved yet',
+      piece,
     })
-    await waitFor(() => expect(result.current.gone).toBe(true))
-    const posts = invalidate.mock.calls.filter(
-      ([filters]) => filters?.queryKey?.[0] === 'post',
+    const { result } = renderHook(
+      () => usePieceAnalytics(piece, true, { postId: 'po1', campaignId: 'c1' }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+        ),
+      },
     )
-    expect(posts).toEqual([[{ queryKey: ['post', 'po1'], exact: true }]])
+    await waitFor(() => expect(result.current.gone).toBe(true))
+    await waitFor(() =>
+      expect(qc.getQueryData(['post', 'po1'])).toMatchObject({ piece: null }),
+    )
+    // The author's words stay: only the message fields came over.
+    expect(qc.getQueryData(['post', 'po1'])).toMatchObject({
+      content: 'words not saved yet',
+    })
+    expect(posts.getPost).toHaveBeenCalledTimes(1)
   })
 
   it('asks nothing where the card doesn’t show', () => {
