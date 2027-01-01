@@ -158,6 +158,46 @@ describe('the adaptation strip (CON-639)', () => {
     ).toBeNull()
   })
 
+  it('names a folded row as its tab, behind the original included', () => {
+    // Too narrow for the tabs: the measured row is wider than its room.
+    const scroll = vi
+      .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
+      .mockReturnValue(500)
+    const client = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockReturnValue(100)
+    try {
+      const behind = MEMBERS.map((m) =>
+        m.post_id === 'x' ? { ...m, behind_original: true } : m,
+      )
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <AdaptationStrip
+            post={
+              {
+                ...post('li'),
+                piece: { ...post('li').piece, members: behind },
+              } as Post
+            }
+            campaignId="c1"
+          />
+        </QueryClientProvider>,
+      )
+      fireEvent.pointerDown(screen.getByRole('button', { name: /platforms/ }), {
+        button: 0,
+        ctrlKey: false,
+      })
+      expect(
+        screen.getByRole('menuitem', {
+          name: /^X, .*, Draft, behind the original$/,
+        }),
+      ).toBeInTheDocument()
+    } finally {
+      scroll.mockRestore()
+      client.mockRestore()
+    }
+  })
+
   it('underlines the open post’s tab rather than filling it', () => {
     show('li2')
     const open = screen.getByRole('link', { name: /^LinkedIn · Account a2, / })
