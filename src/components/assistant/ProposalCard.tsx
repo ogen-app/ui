@@ -21,6 +21,7 @@ import {
   ADAPT,
   isAdaptationsOffer,
   offerMeta,
+  saysItsRefusal,
   offerTitle,
   offerVerb,
 } from '@/lib/adaptationOffers'
@@ -103,7 +104,7 @@ export function ProposalCard({
   // carry-over card the buttons are described by the sentence under them;
   // any other offer's refusal is said by the reply (`confirmProposal`).
   const limitId = useId()
-  const limited = !!proposal.limit && adaptations
+  const limited = !!proposal.limit && saysItsRefusal(proposal)
   // An offer lapses at its expiry while the card is open (CON-482), rather
   // than keeping CONFIRM until a click finds it gone.
   const lapsed = useLapsed(

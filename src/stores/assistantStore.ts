@@ -52,7 +52,7 @@ import type {
   Touched,
   UndoState,
 } from '@/types/assistant'
-import { isAdaptationsOffer } from '@/lib/adaptationOffers'
+import { saysItsRefusal } from '@/lib/adaptationOffers'
 
 /**
  * Assistant threads, one per scope — the workspace, a campaign or a post
@@ -1191,7 +1191,7 @@ export const useAssistantStore = create<AssistantState>()(
               // plan, a fix run from its row, drawn by no card — keeps the
               // reply, which words the refusal.
               if (status === 402 && reason === 'entitlement_exceeded') {
-                planLimited = isAdaptationsOffer(found?.card)
+                planLimited = !!found && saysItsRefusal(found)
                 setProposal(threadId, proposalId, {
                   status: 'pending',
                   limit: refusal ?? { feature: '' },

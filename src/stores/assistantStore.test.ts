@@ -1468,6 +1468,86 @@ describe('a finding’s fixes, answered (CON-495)', () => {
     })
   })
 
+  it.each([
+    [
+      'a card with no facts to draw',
+      { rows: [{ kind: 'draft', value: 'x' }] },
+      {},
+    ],
+    ['a retry, which no card draws', {}, { retryOf: 'pr0' }],
+  ])(
+    'keeps the reply for an adapt offer that can’t say it: %s',
+    async (_name, cardChanges, changes) => {
+      useAssistantStore.setState({
+        threads: {
+          'post:li': {
+            id: 'post:li',
+            subject: { kind: 'post', postId: 'li', campaignId: 'c1' },
+            title: '',
+            campaignTitle: '',
+            turns: [
+              {
+                id: 'a1',
+                role: 'assistant',
+                content: '',
+                proposals: [
+                  {
+                    id: 'pr1',
+                    tool: 'createAdaptations',
+                    summary: 'Create 3 drafts',
+                    options: [],
+                    status: 'pending',
+                    card: {
+                      action: 'adapt',
+                      count: 3,
+                      sources: [],
+                      rows: [
+                        {
+                          kind: 'adaptation',
+                          value: 'Threads',
+                          adaptation: {
+                            platformId: 'threads',
+                            socialAccountId: 'th-nw',
+                            postType: 'thread',
+                            parts: 3,
+                            scheduledAt: '',
+                            preview: '',
+                            note: '',
+                          },
+                        },
+                      ],
+                      ...cardChanges,
+                    },
+                    ...changes,
+                  },
+                ],
+              },
+            ],
+            status: 'idle',
+            loaded: true,
+            streamedPosts: [],
+          } as never,
+        },
+      })
+      stream.events = [
+        {
+          type: 'error',
+          message: 'entitlement_exceeded: posts_total (limit 50, current 49)',
+          status: 402,
+          reason: 'entitlement_exceeded',
+          refusal: { feature: 'posts_total', limit: 50, current: 49 },
+        },
+      ]
+      await useAssistantStore.getState().confirmProposal('post:li', 'pr1')
+      const turns = useAssistantStore.getState().threads['post:li'].turns
+      expect(turns).toHaveLength(2)
+      expect(turns[1]).toMatchObject({
+        failed: true,
+        content: 'Your plan’s limit stops this from going ahead.',
+      })
+    },
+  )
+
   it('keeps the reply, worded, for an offer no card draws (CON-670)', async () => {
     threadWithFinding()
     useAssistantStore.setState((st) => {
