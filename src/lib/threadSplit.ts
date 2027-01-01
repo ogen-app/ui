@@ -108,7 +108,9 @@ export type DuplicateTarget = {
  * apply when no type is sent (CON-674): a thread where the platform takes
  * threads and the original is one or is too long for one post there; else
  * the original's type when the platform has it; else `text-post` when it has
- * that; else its first other type in slug order.
+ * that; else its first other type in slug order. Given the types the platform
+ * publishes and the campaign allows, not the server's wider label map, so a
+ * type it would refuse is never sent.
  */
 export function copyType(input: {
   sourceType: string
@@ -149,7 +151,10 @@ export function duplicateTargets(input: {
   takesThread: (platformId: string) => boolean
   /** The platform's single-post ceiling; `null` for none. */
   singleLimit: (platformId: string) => number | null
-  /** The platform's post types, by slug; empty while unknown. */
+  /**
+   * The types the platform publishes and the campaign allows there, by slug;
+   * empty while unknown.
+   */
   typesOf: (platformId: string) => readonly string[]
 }): DuplicateTarget[] {
   const ids = [

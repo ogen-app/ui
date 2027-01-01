@@ -123,7 +123,11 @@ export function AdaptDialog({
         takesType(entry(id)?.post_types, SEQUENCE_SLUG),
       singleLimit: (id) =>
         contentLimitFor(catalog.row(id)?.text_constraints, ''),
-      typesOf: (id) => Object.keys(catalog.row(id)?.post_types ?? {}),
+      // The dropdown's own set, so the default is always one it offers.
+      typesOf: (id) =>
+        (catalog.row(id)?.supported_post_types ?? []).filter((slug) =>
+          takesType(entry(id)?.post_types, slug),
+        ),
     }).sort((a, b) => order.indexOf(a.platformId) - order.indexOf(b.platformId))
     return adaptTargets({
       targets,
@@ -220,13 +224,21 @@ export function AdaptDialog({
   )
   const range = preview.data ? spreadRange(preview.data.drafts) : null
   // The type the dry run resolved a row to, where it differs from the one
-  // sent — a thread that fits in one post comes back a single post.
-  const resolved = new Map(
-    (preview.data?.drafts ?? []).map((d) => [
-      targetKey(d.target),
-      d.target.post_type,
-    ]),
+  // picked — a thread that fits in one post comes back a single post. Only
+  // an answer to the type picked now counts: the dry run is debounced, and
+  // one for the type before would say the wrong thing.
+  const asked = new Map(
+    previewTargets.map((target) => [targetKey(target), target.post_type]),
   )
+  const resolvedFor = (row: AccountRow) => {
+    const draft = preview.data?.drafts.find(
+      (d) => targetKey(d.target) === row.key,
+    )
+    const type = draft?.target.post_type
+    return type && asked.get(row.key) === typeOf(row) && type !== typeOf(row)
+      ? (row.types.find((option) => option.id === type)?.displayValue ?? type)
+      : null
+  }
 
   const toggle = (key: string) =>
     setTicked((prev) => {
@@ -425,6 +437,13 @@ export function AdaptDialog({
                             {reason}
                           </span>
                         )}
+                        {ticked.has(row.key) && resolvedFor(row) && (
+                          <span className="text-xs text-tertiary-foreground">
+                            {t('posts.adaptations.dialog.resolvesTo', {
+                              type: resolvedFor(row),
+                            })}
+                          </span>
+                        )}
                         {/* The type it becomes, as 5.1-A draws it; an
                             adapted account says so in its place. */}
                         {!row.already && row.types.length > 0 && (
@@ -436,14 +455,7 @@ export function AdaptDialog({
                               platform: row.platform,
                               account: row.account,
                             })}
-                            value={
-                              (ticked.has(row.key) &&
-                                row.types.some(
-                                  (type) => type.id === resolved.get(row.key),
-                                ) &&
-                                resolved.get(row.key)) ||
-                              typeOf(row)
-                            }
+                            value={typeOf(row)}
                             onValueChange={(type) =>
                               setPicked((prev) => ({
                                 ...prev,

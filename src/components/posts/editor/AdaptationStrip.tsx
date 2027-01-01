@@ -113,22 +113,13 @@ export function AdaptationStrip({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" sideOffset={6}>
               {piece.members.map((member) => (
-                <DropdownMenuItem key={member.post_id} asChild>
-                  <Link
-                    to="/campaigns/$campaignId/posts/$postId"
-                    params={{ campaignId, postId: member.post_id }}
-                    aria-current={
-                      member.post_id === post.id ? 'page' : undefined
-                    }
-                    // Underlined like the tab it stands for, not filled.
-                    className={cn(
-                      'border-b-2 border-transparent',
-                      member.post_id === post.id && 'border-foreground',
-                    )}
-                  >
-                    <TabFace member={member} piece={piece} />
-                  </Link>
-                </DropdownMenuItem>
+                <FoldedTab
+                  key={member.post_id}
+                  member={member}
+                  piece={piece}
+                  current={member.post_id === post.id}
+                  campaignId={campaignId}
+                />
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -224,6 +215,40 @@ function Tab({
         </span>
       </TooltipContent>
     </Tooltip>
+  )
+}
+
+/**
+ * A tab folded into the menu: the same link and the same name for a reader
+ * — behind the original included — underlined, not filled, when open.
+ */
+function FoldedTab({
+  member,
+  piece,
+  current,
+  campaignId,
+}: {
+  member: PieceMember
+  piece: PieceSummary
+  current: boolean
+  campaignId: string
+}) {
+  const label = useTabLabel(member, piece)
+  return (
+    <DropdownMenuItem asChild>
+      <Link
+        to="/campaigns/$campaignId/posts/$postId"
+        params={{ campaignId, postId: member.post_id }}
+        aria-current={current ? 'page' : undefined}
+        aria-label={label}
+        className={cn(
+          'border-b-2 border-transparent',
+          current && 'border-foreground',
+        )}
+      >
+        <TabFace member={member} piece={piece} />
+      </Link>
+    </DropdownMenuItem>
   )
 }
 

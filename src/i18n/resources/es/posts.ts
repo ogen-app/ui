@@ -1224,6 +1224,7 @@ export const posts: Translation['posts'] = {
       when: 'Cuándo',
       account: '{{platform}} · {{account}}',
       typeFor: 'Tipo para {{platform}} · {{account}}',
+      resolvesTo: 'Saldrá como {{type}}',
       rewrite: 'Escribir cada una para su plataforma',
       rewriteHint:
         'El asistente adapta la longitud, el tono y el formato, y divide los hilos. Usa créditos de IA.',

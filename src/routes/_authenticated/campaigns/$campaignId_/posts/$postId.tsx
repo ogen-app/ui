@@ -788,7 +788,12 @@ function PostEditorSurface({
           takesType(entry(id)?.post_types, SEQUENCE_SLUG),
         singleLimit: (id) =>
           contentLimitFor(platformRow(id)?.text_constraints, ''),
-        typesOf: (id) => Object.keys(platformRow(id)?.post_types ?? {}),
+        // What the platform publishes and the campaign allows there — the
+        // label map is wider than that, and a type outside it is refused.
+        typesOf: (id) =>
+          (platformRow(id)?.supported_post_types ?? []).filter((slug) =>
+            takesType(entry(id)?.post_types, slug),
+          ),
       })
     },
     [campaignTargets, platformRow],

@@ -1311,6 +1311,7 @@ export const posts: UkrainianTranslation['posts'] = {
       when: 'Коли',
       account: '{{platform}} · {{account}}',
       typeFor: 'Тип для {{platform}} · {{account}}',
+      resolvesTo: 'Вийде як {{type}}',
       rewrite: 'Написати кожен для своєї платформи',
       rewriteHint:
         'Асистент адаптує довжину, тон і формат та поділить треди. Витрачає кредити ШІ.',

@@ -237,7 +237,9 @@ export function BehindOriginalNotice({
                   ? t('posts.adaptations.behind.scheduledBody')
                   : changed
                     ? behindBody(t, {
-                        diff: diff.data,
+                        // A failed refetch keeps the last answer; it is
+                        // not said as current.
+                        diff: diff.isError ? undefined : diff.data,
                         meId,
                         platform,
                         date: changed,

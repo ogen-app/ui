@@ -1483,6 +1483,8 @@ export const posts = {
       account: '{{platform}} · {{account}}',
       /** A row's type dropdown, by its account. */
       typeFor: 'Type for {{platform}} · {{account}}',
+      /** Beside a row's type: what the dry run says it resolves to instead. */
+      resolvesTo: 'Goes out as {{type}}',
       rewrite: 'Write each one for its platform',
       rewriteHint:
         'The assistant adapts length, tone and format, and splits threads. Uses AI credits.',
