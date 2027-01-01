@@ -1,8 +1,9 @@
-import { XIcon } from '@phosphor-icons/react'
+import { StackIcon, XIcon } from '@phosphor-icons/react'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAsset } from '@/hooks/useContent'
 import { postKey } from '@/hooks/usePost'
+import { cn } from '@/lib'
 import { counted } from '@/lib/intl'
 import { cachedListRow } from '@/lib/postCache'
 import { getPost } from '@/services/api/posts'
@@ -12,27 +13,13 @@ import { useWindowWords } from './useWindowWords'
 import type { ThreadSubject } from '@/types/assistant'
 import { Button } from '@/components/ui/button'
 
-/**
- * What goes with the next message (CON-451): the selection, or the detail
- * screen that is open. Dismissing it sends that one message with the screen
- * alone; the chip comes back with the next change to the selection.
- *
- * The helper sentence beside it is teaching, so it only shows on a thread that
- * has not been used yet — after that the chip is its own label.
- */
-export function ContextChip({
-  subject,
-  firstRun,
-}: {
-  subject: ThreadSubject
-  firstRun: boolean
-}) {
+/** The chip's words, and whether its × is still to hand. */
+function useContextChip(subject: ThreadSubject) {
   const { t } = useTranslation()
   const location = useViewContextStore((s) => s.location)
   const page = useViewContextStore((s) => s.page)
   const dismissed = useViewContextStore((s) => s.dismissed)
   const dismiss = useViewContextStore((s) => s.dismiss)
-
   // The open asset by name, once its screen has loaded it (CON-476).
   const focusedAsset = useAsset(
     location.focus?.kind === 'asset' ? location.focus.id : '',
@@ -47,47 +34,69 @@ export function ContextChip({
     focusedAsset.data?.title,
     page?.window ? words.line(page.window) : null,
   )
+  return { text, message, dismissed, dismiss }
+}
+
+/** The chip's tag: a grey rounded rectangle, as 8.1-A draws it. */
+const CHIP =
+  'flex min-w-0 items-center gap-1.5 rounded-sm bg-secondary px-2 py-1 text-xs text-secondary-foreground'
+
+/**
+ * What goes with the next message (CON-451): the selection, or the detail
+ * screen that is open — in the panel's header, beside "Assistant", for every
+ * thread (CON-676). Dismissing it sends that one message with the screen
+ * alone; the chip comes back with the next change to the selection.
+ */
+export function ContextChip({ subject }: { subject: ThreadSubject }) {
+  const { t } = useTranslation()
+  const { text, message, dismissed, dismiss } = useContextChip(subject)
   // A post's thread on its own post says nothing — unless the post is one of
   // a message's, which the turn reads with it (CON-642): the chip names it,
-  // and has no ×, since the server reads the message off the post itself.
+  // with the stacked layers, and has no ×, since the server reads the message
+  // off the post itself.
   if (!text && message)
     return (
-      <div className="flex min-w-0 items-center gap-2 px-4">
-        <span className="flex min-w-0 items-center gap-2 rounded-full border border-accent/10 bg-accent/5 px-3 py-1 text-xs text-secondary-foreground">
-          <span
-            aria-hidden
-            className="size-1.5 shrink-0 rounded-full bg-accent"
-          />
-          <span className="min-w-0 truncate">{message}</span>
-        </span>
-      </div>
+      <span className={CHIP}>
+        <StackIcon aria-hidden className="size-3.5 shrink-0" />
+        <span className="min-w-0 truncate">{message}</span>
+      </span>
     )
   if (!text || dismissed) return null
-
   return (
-    <div className="flex min-w-0 items-center gap-2 px-4">
-      <span className="flex min-w-0 items-center gap-2 rounded-full border border-accent/10 bg-accent/5 py-1 pr-1.5 pl-3 text-xs text-secondary-foreground">
-        <span
-          aria-hidden
-          className="size-1.5 shrink-0 rounded-full bg-accent"
-        />
-        <span className="min-w-0 truncate">{text}</span>
-        <Button
-          variant="ghost"
-          size="xsIcon"
-          className="shrink-0"
-          onClick={dismiss}
-          aria-label={t('assistant.chip.dismiss')}
-        >
-          <XIcon className="size-3" weight="bold" />
-        </Button>
-      </span>
-      {firstRun && (
-        <span className="min-w-0 truncate text-xs text-tertiary-foreground">
-          {t('assistant.chip.helper')}
-        </span>
-      )}
-    </div>
+    <span className={cn(CHIP, 'pr-0.5')}>
+      <span className="min-w-0 truncate">{text}</span>
+      <Button
+        variant="ghost"
+        size="xsIcon"
+        className="shrink-0"
+        onClick={dismiss}
+        aria-label={t('assistant.chip.dismiss')}
+      >
+        <XIcon className="size-3" weight="bold" />
+      </Button>
+    </span>
+  )
+}
+
+/**
+ * The helper sentence the chip used to carry beside it: teaching, so only on
+ * a thread not used yet, and only while the chip has something to say. Over
+ * the composer, since the header has no room for a sentence.
+ */
+export function ContextChipHelper({
+  subject,
+  firstRun,
+}: {
+  subject: ThreadSubject
+  firstRun: boolean
+}) {
+  const { t } = useTranslation()
+  const { text, dismissed } = useContextChip(subject)
+  if (!firstRun || !text || dismissed) return null
+  return (
+    <p className="truncate px-4 text-xs text-tertiary-foreground">
+      {t('assistant.chip.helper')}
+    </p>
   )
 }
 

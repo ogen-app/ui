@@ -231,6 +231,12 @@ export type AssistantProposal = {
   error?: string
   /** What changed since it was offered, when a yes found it stale (CON-482). */
   reasons?: string[]
+  /**
+   * The plan's limit refused the confirm (402 `entitlement_exceeded`,
+   * CON-670): the offer stays open, says so, and the upgrade dialog opens
+   * for the refused feature.
+   */
+  limit?: { feature: string }
   /** The fresh offer of what still holds, made for a stale one. */
   replacedBy?: string
   /** The stale offer this one was made afresh for. */
@@ -1711,6 +1717,10 @@ export type StepDetail = {
   passages?: number
   analyses?: number
   sources?: number
+  /** Drafts an adapt step wrote or created (CON-670). */
+  drafts?: number
+  /** Posts a carry-over step rewrote or saved (CON-670). */
+  posts?: number
 }
 
 export type AssistantTurn = {

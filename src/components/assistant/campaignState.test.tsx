@@ -15,6 +15,7 @@ import { ProposalCard } from './ProposalCard'
 import { SourcesCard, StateCitation } from './CampaignStateLines'
 
 vi.mock('@/hooks/usePlatforms', () => ({
+  PLATFORMS_KEY: ['platforms'],
   usePlatformCatalog: () => ({ resolve: () => undefined }),
 }))
 

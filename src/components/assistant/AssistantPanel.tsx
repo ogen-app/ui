@@ -19,7 +19,7 @@ import { useAssistantStore } from '@/stores/assistantStore'
 import { selectActivePanel, useSettingsStore } from '@/stores/settingsStore'
 import { AssistantComposer } from './AssistantComposer'
 import { AssistantReply } from './AssistantReply'
-import { ContextChip } from './ContextChip'
+import { ContextChip, ContextChipHelper } from './ContextChip'
 import { ScreenMarker } from './ScreenMarker'
 import { ResolvedLine } from './blocks'
 import { turnMarkers } from '@/lib/assistantView'
@@ -168,6 +168,8 @@ export function AssistantPanel({ onClose }: { onClose?: () => void }) {
       bodyClassName="flex-1 gap-6"
       scrollRef={scrollRef}
       actions={<ThreadStatusSummary />}
+      // What goes with the next message, beside the title (8.1-A).
+      context={thread && <ContextChip subject={thread.subject} />}
       // The panel's square, and the one place the rail says what the title
       // beside it heads: a list of conversations. As tall as the title's line,
       // since the header is one line in the 56px band.
@@ -218,7 +220,7 @@ export function AssistantPanel({ onClose }: { onClose?: () => void }) {
                 />
               </div>
             )}
-            <ContextChip
+            <ContextChipHelper
               subject={thread.subject}
               firstRun={thread.loaded && thread.turns.length === 0}
             />

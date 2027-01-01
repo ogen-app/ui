@@ -41,6 +41,13 @@ type RailPanelProps = {
    * interactive content and lose its clicks to the title action.
    */
   titleAdornment?: ReactNode
+  /**
+   * What goes with the next message, beside the title (the assistant's
+   * context chip, CON-676). May be interactive — it sits outside the title's
+   * button — and takes the room the title doesn't, truncating before it
+   * pushes the actions.
+   */
+  context?: ReactNode
   /** Makes the whole title row a button. Give it an `aria-label` via `titleLabel`. */
   onTitleClick?: () => void
   /** Accessible name for the title button, when `onTitleClick` is set. */
@@ -63,6 +70,7 @@ export function RailPanel({
   scrollRef,
   leading,
   titleAdornment,
+  context,
   onTitleClick,
   titleLabel,
   footerClassName,
@@ -100,16 +108,24 @@ export function RailPanel({
             {/* The whole block is the affordance when it has somewhere to go —
                 mark, title and adornment. They describe one thing, so they are
                 one target rather than a link with decoration around it. */}
-            <TitleBlock
-              onClick={onTitleClick}
-              label={titleLabel}
-              leading={leading}
-            >
-              <h2 className="shrink-0 text-lg font-medium font-display tracking-tight text-foreground">
-                {title}
-              </h2>
-              {titleAdornment}
-            </TitleBlock>
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <TitleBlock
+                onClick={onTitleClick}
+                label={titleLabel}
+                leading={leading}
+                grow={!context}
+              >
+                <h2 className="shrink-0 text-lg font-medium font-display tracking-tight text-foreground">
+                  {title}
+                </h2>
+                {titleAdornment}
+              </TitleBlock>
+              {context && (
+                <div className="flex min-w-0 flex-1 items-center">
+                  {context}
+                </div>
+              )}
+            </div>
             <div className="flex shrink-0 items-center gap-2">
               {actions}
               {onClose && (
@@ -155,14 +171,20 @@ function TitleBlock({
   onClick,
   label,
   leading,
+  grow = true,
   children,
 }: {
   onClick?: () => void
   label?: string
   leading?: ReactNode
+  /** Takes the header's free room, unless a context beside it does. */
+  grow?: boolean
   children: ReactNode
 }) {
-  const className = 'flex min-w-0 flex-1 items-center gap-3 text-left'
+  const className = cn(
+    'flex min-w-0 items-center gap-3 text-left',
+    grow ? 'flex-1' : 'shrink-0',
+  )
   const inner = (
     <>
       {leading}

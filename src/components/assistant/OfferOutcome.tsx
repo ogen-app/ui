@@ -499,7 +499,7 @@ function NotMadeRows({ t, items }: { t: TFunction; items: OfferNotMade[] }) {
   const rows: { key: string; title: string; reason: string; n: number }[] = []
   for (const item of items) {
     // A post and its adaptations (CON-642): the why is a code, worded here.
-    const reason = item.code ? why(t, item.code) : item.reason
+    const reason = item.code ? (why(t, item.code) ?? '') : item.reason
     if (item.title) {
       // "LinkedIn · the writer timed out" (CON-482): the platform is its own
       // field now, no longer folded into the title.

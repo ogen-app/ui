@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { LinkSimpleIcon } from '@phosphor-icons/react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib'
 import { localDay } from '@/lib/calendarDay'
 import { formatDate } from '@/lib/intl'
 import { checkPageUrl } from '@/lib/webPageUrl'
@@ -11,7 +12,11 @@ import { useAssistantStore } from '@/stores/assistantStore'
 import { AssetTypeBadge } from './AssetTypeBadge'
 import { TrailRows } from './AnalyticsResults'
 import { useLapsed } from './useLapsed'
-import { AdaptationsActions, AdaptationsDetails } from './AdaptationOffers'
+import {
+  AdaptationsActions,
+  AdaptationsDetails,
+  PlanLimitNotice,
+} from './AdaptationOffers'
 import {
   isAdaptationsOffer,
   offerMeta,
@@ -93,6 +98,10 @@ export function ProposalCard({
     !!card?.rows.some((row) => row.adaptation || row.carry)
   const meta = card?.meta || (card && offerMeta(t, card))
   const title = (adaptations && card && offerTitle(t, card)) || summary
+  // The plan's limit refused the confirm (CON-670): the buttons are
+  // described by the sentence under them.
+  const limitId = useId()
+  const limited = !!proposal.limit
   // An offer lapses at its expiry while the card is open (CON-482), rather
   // than keeping CONFIRM until a click finds it gone.
   const lapsed = useLapsed(
@@ -151,12 +160,21 @@ export function ProposalCard({
   }
 
   const choice = proposal.options.length > 0
+  // A post and its adaptations' two offers sit straight under the prose, with
+  // no frame and no status word (8.1-A, 8.1-C); every other offer keeps its
+  // box.
+  const plain = !!card && !choice && adaptations
+  const Frame = plain ? PlainOffer : PendingBox
   return (
-    <PendingBox>
-      <StatusWord>
-        {label ??
-          (choice ? t('assistant.word.choose') : t('assistant.word.proposal'))}
-      </StatusWord>
+    <Frame>
+      {!plain && (
+        <StatusWord>
+          {label ??
+            (choice
+              ? t('assistant.word.choose')
+              : t('assistant.word.proposal'))}
+        </StatusWord>
+      )}
       <h3 className="text-base/6 font-medium text-foreground">
         {title}
         {meta && (
@@ -242,11 +260,14 @@ export function ProposalCard({
           })}
         </ul>
       ) : (
-        <div className="mt-3 flex items-center gap-4">
+        <div
+          className={cn('mt-3 flex items-center', plain ? 'gap-2' : 'gap-4')}
+        >
           <Button
             variant="defaultInverted"
             size="sm"
             disabled={disabled}
+            aria-describedby={limited ? limitId : undefined}
             onClick={() => void confirm(threadId, proposal.id)}
           >
             {(card && offerVerb(t, card)) ||
@@ -258,15 +279,28 @@ export function ProposalCard({
               card={card}
               subject={subject}
               disabled={disabled}
+              describedBy={limited ? limitId : undefined}
               onPrefill={(text) => askFor(threadId, text)}
             />
           )}
-          <TextAction
-            disabled={disabled}
-            onClick={() => void dismiss(threadId, proposal.id)}
-          >
-            {t('assistant.proposal.dismiss')}
-          </TextAction>
+          {/* A waiting offer ends when the next turn supersedes it. */}
+          {!plain && (
+            <TextAction
+              disabled={disabled}
+              onClick={() => void dismiss(threadId, proposal.id)}
+            >
+              {t('assistant.proposal.dismiss')}
+            </TextAction>
+          )}
+        </div>
+      )}
+      {limited && proposal.limit && (
+        <div className="mt-2">
+          <PlanLimitNotice
+            id={limitId}
+            feature={proposal.limit.feature}
+            count={card?.count ?? 0}
+          />
         </div>
       )}
 
@@ -288,8 +322,13 @@ export function ProposalCard({
           </TextAction>
         </div>
       )}
-    </PendingBox>
+    </Frame>
   )
+}
+
+/** An offer with no frame: straight under the reply's prose. */
+function PlainOffer({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col">{children}</div>
 }
 
 /** Where an option's value is typed, so its button can focus it. */

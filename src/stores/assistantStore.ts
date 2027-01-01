@@ -415,6 +415,7 @@ export const useAssistantStore = create<AssistantState>()(
           message: string,
           reason?: string,
           offer?: OfferState,
+          feature?: string,
         ) => void,
       ): Promise<TurnOutcome | null> => {
         const thread = get().threads[threadId]
@@ -832,6 +833,7 @@ export const useAssistantStore = create<AssistantState>()(
                 event.message,
                 event.reason,
                 event.offer,
+                event.feature,
               )
               sawErrorEvent = true
               patchLastTurn(threadId, (t) => ({
@@ -1154,13 +1156,18 @@ export const useAssistantStore = create<AssistantState>()(
           // thread; it runs all the same, with nothing to collapse.
           const found = findProposal(thread, proposalId)
           if (found && found.status !== 'pending') return
-          if (found) setProposal(threadId, proposalId, { status: 'confirming' })
+          if (found)
+            setProposal(threadId, proposalId, {
+              status: 'confirming',
+              limit: undefined,
+            })
           const saveKey = saveKeyFor(thread.subject)
           if (saveKey) await flushPendingSave(saveKey)
           // An offer answered elsewhere, or lapsed, comes back as it stands
           // (CON-495): the card settles from it, and the reply that carried
           // the refusal has nothing left to say.
           let settledFrom: OfferState | undefined
+          let planLimited = false
           const outcome = await runTurn(
             threadId,
             null,
@@ -1172,7 +1179,17 @@ export const useAssistantStore = create<AssistantState>()(
                 signal,
                 input,
               ),
-            (status, message, reason, offer) => {
+            (status, message, reason, offer, feature) => {
+              // The plan's limit (CON-670): the server reopened the offer, so
+              // it stays open, says why and asks for the upgrade.
+              if (status === 402 && reason === 'entitlement_exceeded') {
+                planLimited = true
+                setProposal(threadId, proposalId, {
+                  status: 'pending',
+                  limit: { feature: feature ?? '' },
+                })
+                return
+              }
               if (
                 offer?.id === proposalId &&
                 (reason === 'offer_answered' || reason === 'offer_expired')
@@ -1218,7 +1235,9 @@ export const useAssistantStore = create<AssistantState>()(
               )
             },
           )
-          if (settledFrom) {
+          // The card carries what the refusal said, so the failed reply that
+          // carried it has nothing left to say.
+          if (settledFrom || planLimited) {
             const turns = get().threads[threadId]?.turns ?? []
             const reply = turns[turns.length - 1]
             if (reply?.role === 'assistant' && reply.failed)

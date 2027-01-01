@@ -1400,6 +1400,54 @@ describe('a finding’s fixes, answered (CON-495)', () => {
     })
   })
 
+  it('keeps an offer open over the plan’s limit, and drops the reply that carried it (CON-670)', async () => {
+    useAssistantStore.setState({
+      threads: {
+        'post:li': {
+          id: 'post:li',
+          subject: { kind: 'post', postId: 'li', campaignId: 'c1' },
+          title: '',
+          campaignTitle: '',
+          turns: [
+            {
+              id: 'a1',
+              role: 'assistant',
+              content: '',
+              proposals: [
+                {
+                  id: 'pr1',
+                  tool: 'createAdaptations',
+                  summary: 'Create 3 drafts',
+                  options: [],
+                  status: 'pending',
+                },
+              ],
+            },
+          ],
+          status: 'idle',
+          loaded: true,
+          streamedPosts: [],
+        } as never,
+      },
+    })
+    stream.events = [
+      {
+        type: 'error',
+        message: 'entitlement_exceeded: posts_total (limit 50, current 49)',
+        status: 402,
+        reason: 'entitlement_exceeded',
+        feature: 'posts_total',
+      },
+    ]
+    await useAssistantStore.getState().confirmProposal('post:li', 'pr1')
+    const turns = useAssistantStore.getState().threads['post:li'].turns
+    expect(turns).toHaveLength(1)
+    expect(turns[0].proposals?.[0]).toMatchObject({
+      status: 'pending',
+      limit: { feature: 'posts_total' },
+    })
+  })
+
   it('settles from a dismissal’s conflict instead of an error', async () => {
     threadWithFinding()
     const { ApiError } = await import('@/services/api/errors')

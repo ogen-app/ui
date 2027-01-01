@@ -546,10 +546,14 @@ export const assistant: Translation['assistant'] = {
     adaptPost: {
       running: 'Escribiendo las adaptaciones',
       done: 'Escritas las adaptaciones',
+      doneCount_one: 'Escrita {{formatted}} adaptación',
+      doneCount_other: 'Escritas {{formatted}} adaptaciones',
     },
     createAdaptations: {
-      running: 'Creando los borradores',
+      running: 'Creando borradores',
       done: 'Creados los borradores',
+      doneCount_one: 'Creado {{formatted}} borrador',
+      doneCount_other: 'Creados {{formatted}} borradores',
     },
     getPieceStats: {
       running: 'Leyendo las cifras de cada plataforma',
@@ -558,10 +562,14 @@ export const assistant: Translation['assistant'] = {
     carryOverEdits: {
       running: 'Reescribiendo las líneas cambiadas',
       done: 'Reescritas las líneas cambiadas',
+      doneCount_one: 'Reescritas líneas en {{formatted}} publicación',
+      doneCount_other: 'Reescritas líneas en {{formatted}} publicaciones',
     },
     applyCarryOver: {
       running: 'Guardando los cambios',
       done: 'Guardados los cambios',
+      doneCount_one: 'Guardada {{formatted}} publicación',
+      doneCount_other: 'Guardadas {{formatted}} publicaciones',
     },
     restoreVersion: {
       running: 'Restaurando una versión',
@@ -2282,7 +2290,7 @@ export const assistant: Translation['assistant'] = {
   adaptations: {
     chip_one: '{{title}} · {{formatted}} publicación',
     chip_other: '{{title}} · {{formatted}} publicaciones',
-    platformAccount: '{{platform}} ({{account}})',
+    platformAccount: '{{platform}} de {{account}}',
     adapt: {
       title: 'Nuevas adaptaciones',
       meta_one: '{{formatted}} borrador',
@@ -2314,26 +2322,23 @@ export const assistant: Translation['assistant'] = {
       account_already_in_piece: 'ya adaptada',
       reconnect: 'hay que volver a conectarla',
       platform_unavailable: 'no disponible',
+      no_source_image: 'el original aún no tiene imagen',
       writer_failed: 'no se pudo escribir',
       thread_too_long: 'demasiado larga para un hilo',
       usage_limit_exceeded: 'se alcanzó el límite de gasto en IA',
       timeout: 'tardó demasiado',
-      source_changed: 'el original cambió mientras tanto',
       published: 'publicada',
       scheduled: 'programada para publicarse sola',
       not_behind: 'ya coincide',
       removed: 'ya no es una adaptación de esta publicación',
-      edited: 'editada después de la propuesta',
       internal: 'algo salió mal',
     },
     stats: {
       word: 'En todas las plataformas',
-      title_one: '{{formatted}} publicación',
-      title_other: '{{formatted}} publicaciones',
-      platform: 'Plataforma',
       rate: 'Tasa de interacción',
+      rateShort: 'Tasa',
       vsUsual: 'frente a lo habitual',
-      reach: 'No hay una cifra única de alcance: {{list}}.',
+      reach: 'No puedo darte una única cifra de alcance: {{list}}.',
       counts_one: '{{platforms}} cuenta {{metric}}',
       counts_other: '{{platforms}} cuentan {{metric}}',
       metric: {
@@ -2342,8 +2347,7 @@ export const assistant: Translation['assistant'] = {
         views: 'visualizaciones',
       },
       open: 'Abrir la comparación',
-      notOut: 'Aún sin publicar: {{list}}.',
-      notOutItem: '{{platform}} ({{status}})',
+      waiting: 'Esperando las cifras',
       usual: {
         above: 'por encima de lo habitual',
         typical: 'en lo habitual',
@@ -2374,19 +2378,19 @@ export const assistant: Translation['assistant'] = {
           'Sin cambios: {{list}} ya no es una adaptación de esta publicación.',
         removed_other:
           'Sin cambios: {{list}} ya no son adaptaciones de esta publicación.',
-        edited_one: 'Sin cambios: {{list}} se editó después de la propuesta.',
-        edited_other:
-          'Sin cambios: {{list}} se editaron después de la propuesta.',
-        failed_one: 'No se pudo reescribir {{list}}.',
-        failed_other: 'No se pudieron reescribir {{list}}.',
+        other_one: 'Sin cambios: {{list}}.',
+        other_other: 'Sin cambios: {{list}}.',
       },
       updated_one: 'Se actualizó {{formatted}} publicación',
       updated_other: 'Se actualizaron {{formatted}} publicaciones',
-      versionSaved: 'Versión {{number}} guardada',
+      versionSaved: 'versión guardada',
     },
     limit: {
       writing:
         'Tu espacio de trabajo ha llegado a su límite de gasto en IA, así que el asistente no puede escribir estas publicaciones.',
+      creating_one: 'El límite de tu plan impide crear este borrador.',
+      creating_other:
+        'El límite de tu plan impide crear estos {{formatted}} borradores.',
     },
   },
 }

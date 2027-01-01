@@ -257,6 +257,18 @@ function describeDetail(
             platform: detail.subject,
           })
         : null
+    // A post and its adaptations (CON-670): what the step wrote, made or
+    // saved, counted — "Wrote 3 adaptations", "Saved 2 posts".
+    case 'adaptPost':
+    case 'createAdaptations':
+      return detail.drafts
+        ? t(`assistant.tool.${tool}.doneCount`, counted(detail.drafts))
+        : null
+    case 'carryOverEdits':
+    case 'applyCarryOver':
+      return detail.posts
+        ? t(`assistant.tool.${tool}.doneCount`, counted(detail.posts))
+        : null
     default:
       return null
   }

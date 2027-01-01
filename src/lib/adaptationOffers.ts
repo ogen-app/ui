@@ -46,9 +46,32 @@ export function offerVerb(t: TFunction, card: ProposalDetails): string | null {
   return null
 }
 
-/** A left-out target's reason, by code: one this build lacks reads as generic. */
-export function why(t: TFunction, code: string): string {
-  return t(`assistant.adaptations.why.${code}`, {
-    defaultValue: t('assistant.adaptations.why.internal'),
-  })
+/**
+ * The codes a left-out target's reason is worded for (U6, CON-676): adapt's
+ * skips and failures, and a carry-over's skips. Any other — `source_changed`,
+ * a carry-over's `edited`, one a later server adds — is named without one.
+ */
+const WORDED = [
+  'account_already_in_piece',
+  'reconnect',
+  'platform_unavailable',
+  'no_source_image',
+  'writer_failed',
+  'thread_too_long',
+  'usage_limit_exceeded',
+  'timeout',
+  'internal',
+  'published',
+  'scheduled',
+  'not_behind',
+  'removed',
+] as const
+type WordedCode = (typeof WORDED)[number]
+
+export const isWorded = (code: string): code is WordedCode =>
+  (WORDED as readonly string[]).includes(code)
+
+/** A left-out target's reason, by code; `null` for a code with no words. */
+export function why(t: TFunction, code: string): string | null {
+  return isWorded(code) ? t(`assistant.adaptations.why.${code}`) : null
 }

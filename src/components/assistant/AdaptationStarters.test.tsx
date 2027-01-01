@@ -112,7 +112,6 @@ describe('the chip on a post of a message', () => {
       <QueryClientProvider client={qc}>
         <ContextChip
           subject={{ kind: 'post', postId: post.id ?? 'li', campaignId: 'c1' }}
-          firstRun={false}
         />
       </QueryClientProvider>,
     )

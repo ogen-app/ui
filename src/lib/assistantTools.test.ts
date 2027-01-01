@@ -149,3 +149,35 @@ describe('a post and its adaptations (CON-642)', () => {
     ).toBe('2 of 4')
   })
 })
+
+describe('a post and its adaptations’ steps, counted (CON-670)', () => {
+  it('says how many each wrote, made, rewrote or saved', () => {
+    const label = (tool: string, detail: AssistantStep['detail']) =>
+      stepLabel(t, step({ tool, detail }))
+    expect(label('adaptPost', { drafts: 3 })).toBe('Wrote 3 adaptations')
+    expect(label('createAdaptations', { drafts: 3 })).toBe('Created 3 drafts')
+    expect(label('carryOverEdits', { posts: 2 })).toBe(
+      'Rewrote lines in 2 posts',
+    )
+    expect(label('applyCarryOver', { posts: 1 })).toBe('Saved 1 post')
+  })
+
+  it('keeps the plain label with no count, and says "Creating drafts" while it runs', () => {
+    expect(stepLabel(t, step({ tool: 'adaptPost' }))).toBe(
+      'Wrote the adaptations',
+    )
+    expect(
+      stepLabel(t, step({ tool: 'createAdaptations', endedAt: null })),
+    ).toBe('Creating drafts')
+    expect(
+      stepDetail(
+        t,
+        step({
+          tool: 'createAdaptations',
+          endedAt: null,
+          count: { done: 1, total: 3 },
+        }),
+      ),
+    ).toBe('1 of 3')
+  })
+})
