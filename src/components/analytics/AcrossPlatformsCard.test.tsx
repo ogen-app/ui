@@ -105,6 +105,7 @@ const row = (over: Partial<PieceStatsPost>): PieceStatsPost => ({
   shares: 70,
   link_clicks: 100,
   engagements: 820,
+  interactions: 920,
   engagement_rate: 0.041,
   against_typical: 1.92,
   direction: 'above',
@@ -126,6 +127,7 @@ const STATS: PieceStats = {
       shares: 5,
       link_clicks: 12,
       engagements: 75,
+      interactions: 87,
       engagement_rate: 0.025,
       against_typical: 0.7,
       direction: 'below',
@@ -139,6 +141,7 @@ const STATS: PieceStats = {
       shares: 0,
       link_clicks: 0,
       engagements: null,
+      interactions: null,
       engagement_rate: null,
       against_typical: null,
       direction: null,
@@ -151,10 +154,15 @@ const STATS: PieceStats = {
     shares: 75,
     link_clicks: 112,
     engagements: 895,
+    interactions: 1007,
   },
   best_post_id: 'li',
   updated_at: '2026-12-29T10:00:00Z',
 }
+
+/** A sentence whose words are split over elements: the lead, with its bold. */
+const sentence = (text: string) => (_: string, el: Element | null) =>
+  el?.tagName === 'P' && el.textContent === text
 
 function show(over: Record<string, unknown> = {}, open = post('fb')) {
   read.current = { ...SETTLED, data: STATS, ...over }
@@ -180,12 +188,22 @@ describe('AcrossPlatformsCard', () => {
     show()
     expect(
       screen.getByText(
-        'This message did best on LinkedIn: 4.1% engagement, about twice what LinkedIn posts usually get.',
+        sentence(
+          'This message did best on LinkedIn: 4.1% engagement, about twice what LinkedIn posts usually get.',
+        ),
       ),
-    ).toBeInTheDocument()
+    ).toHaveClass('text-xl')
+    // The platform in bold (7.1-A, CON-675).
+    expect(screen.getByText('LinkedIn', { selector: 'b' })).toBeInTheDocument()
     // Two of three reported: the waiting one is not counted in.
-    expect(screen.getByText('All 2 posts added up')).toBeInTheDocument()
-    expect(screen.getByText('895')).toBeInTheDocument()
+    expect(screen.getByText('All 2 posts added up')).toHaveClass('uppercase')
+    // Interactions count link clicks, and the column adds up to the tile.
+    expect(screen.getByText('1,007')).toBeInTheDocument()
+    expect(
+      screen.getByText('reactions, comments, shares, clicks'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('920')).toBeInTheDocument()
+    expect(screen.getByText('87')).toBeInTheDocument()
     expect(screen.getByText('112')).toBeInTheDocument()
     // Who saw them is set side by side, never summed (20,000 + 3,000).
     expect(screen.queryByText('23,000')).not.toBeInTheDocument()
@@ -208,13 +226,23 @@ describe('AcrossPlatformsCard', () => {
     expect(within(li).getByText('above usual')).toBeInTheDocument()
 
     expect(within(fb).queryByRole('link')).not.toBeInTheDocument()
-    expect(within(fb).getByText('This post')).toBeInTheDocument()
-    expect(within(fb).getByText('−30%')).toBeInTheDocument()
+    // Tinted, and named for a reader (7.1-A, CON-675).
+    expect(fb).toHaveClass('bg-accent/10')
+    expect(li).not.toHaveClass('bg-accent/10')
+    expect(within(fb).getByText('This post')).toHaveClass('sr-only')
+    expect(within(fb).getByText('−30%')).toHaveClass('text-negative')
 
     // Waiting: one quiet cell where the four figures would be, never zeros.
     const cells = within(x).getAllByRole('cell')
     expect(cells).toHaveLength(1)
-    expect(cells[0]).toHaveTextContent('Waiting for X (Twitter)’s numbers')
+    expect(cells[0]).toHaveTextContent('Waiting for X’s numbers')
+  })
+
+  it('puts "since each was published" at the header’s end, as a label', () => {
+    show()
+    expect(screen.getByText('2 posts', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('Since each was published')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Since/ })).toBeNull()
   })
 
   it('names the account where two of the message’s posts share a platform', () => {
@@ -242,7 +270,9 @@ describe('AcrossPlatformsCard', () => {
     )
     expect(
       screen.getByText(
-        'This message did best on LinkedIn (Northwind): 4.1% engagement, about twice what LinkedIn posts usually get.',
+        sentence(
+          'This message did best on LinkedIn (Northwind): 4.1% engagement, about twice what LinkedIn posts usually get.',
+        ),
       ),
     ).toBeInTheDocument()
     expect(

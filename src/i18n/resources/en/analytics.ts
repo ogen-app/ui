@@ -213,6 +213,8 @@ export const analytics = {
     title: 'Performers and outliers',
     by: 'By',
     publishedColumn: 'Published',
+    /** The board by message's one list (7.1-B). */
+    topBy: 'Top by interactions',
     best: 'Best {{count}}',
     worst: 'Worst {{count}}',
     all: 'All {{count}}',
@@ -583,27 +585,31 @@ export const analytics = {
    */
   across: {
     title: 'Across platforms',
-    qualifier_one: '{{formatted}} post · since it was published',
-    qualifier_other: '{{formatted}} posts · since each was published',
+    qualifier_one: '{{formatted}} post',
+    qualifier_other: '{{formatted}} posts',
+    /** The header's end: a label, not a control. */
+    since_one: 'Since it was published',
+    since_other: 'Since each was published',
     /** The lead: the post that did best against its platform's usual. */
     bestTwice:
-      'This message did best on {{where}}: {{rate}} engagement, about twice what {{platform}} posts usually get.',
+      'This message did best on <b>{{where}}</b>: {{rate}} engagement, about twice what {{platform}} posts usually get.',
     bestTimes:
-      'This message did best on {{where}}: {{rate}} engagement, {{times}}× what {{platform}} posts usually get.',
+      'This message did best on <b>{{where}}</b>: {{rate}} engagement, {{times}}× what {{platform}} posts usually get.',
     bestTypical:
-      'This message did best on {{where}}: {{rate}} engagement, about what {{platform}} posts usually get.',
+      'This message did best on <b>{{where}}</b>: {{rate}} engagement, about what {{platform}} posts usually get.',
     bestBelow:
-      'This message did best on {{where}}: {{rate}} engagement, still below what {{platform}} posts usually get.',
-    bestPlain: 'This message did best on {{where}}: {{rate}} engagement.',
+      'This message did best on <b>{{where}}</b>: {{rate}} engagement, still below what {{platform}} posts usually get.',
+    bestPlain:
+      'This message did best on <b>{{where}}</b>: {{rate}} engagement.',
     bestNoRate_one:
-      'This message did best on {{where}}: {{formatted}} interaction.',
+      'This message did best on <b>{{where}}</b>: {{formatted}} interaction.',
     bestNoRate_other:
-      'This message did best on {{where}}: {{formatted}} interactions.',
+      'This message did best on <b>{{where}}</b>: {{formatted}} interactions.',
     /** A second account on a platform, named with it. */
     platformAccount: '{{platform}} ({{account}})',
     addedUp_one: '{{formatted}} post added up',
     addedUp_other: 'All {{formatted}} posts added up',
-    interactionsHint: 'reactions, comments and shares',
+    interactionsHint: 'reactions, comments, shares, clicks',
     reactions: 'Reactions',
     comments: 'Comments',
     shares: 'Shares',
@@ -639,7 +645,7 @@ export const analytics = {
       typical: 'about usual',
     },
     footnote:
-      'Each platform counts who saw a post its own way (impressions, reach, views), so “Seen by” is compared, never added up. Engagement rate is interactions as a share of the reach each platform reports.',
+      'Each platform counts who saw a post its own way (impressions, reach, views), so “Seen by” is compared, never totalled. Engagement rate is the one analytics already shows for each post (CON-596).',
     notOutYet_one: '{{formatted}} more isn’t out yet.',
     notOutYet_other: '{{formatted}} more aren’t out yet.',
     allWaiting:

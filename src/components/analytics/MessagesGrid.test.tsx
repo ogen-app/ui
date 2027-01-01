@@ -106,7 +106,10 @@ describe('MessagesGridView', () => {
     ).toHaveAttribute('href', '#li1')
     const [li, fb] = within(launch).getAllByRole('cell')
     expect(li).toHaveTextContent('+40%')
+    // The whole tile is the link, tinted by the result (7.1-C, CON-675).
+    expect(within(li).getByRole('link')).toHaveClass('bg-positive/20')
     expect(within(fb).getByRole('link')).toHaveAttribute('href', '#fb1')
+    expect(within(fb).getByRole('link')).toHaveClass('bg-negative/20')
     expect(fb).toHaveTextContent('−40%')
     expect(fb).toHaveTextContent('below usual')
 
@@ -114,16 +117,48 @@ describe('MessagesGridView', () => {
     expect(tooFew).toHaveTextContent(
       'Too few LinkedIn posts to compare with yet',
     )
+    expect(within(tooFew).getByRole('link')).toHaveClass('bg-secondary')
     expect(within(missing).queryByRole('link')).not.toBeInTheDocument()
     expect(missing).toHaveTextContent('Not adapted for Facebook')
+  })
+
+  it('colours a fall the server calls about usual by its sign', () => {
+    show({
+      data: {
+        ...GRID,
+        rows: [
+          {
+            ...GRID.rows![0],
+            cells: {
+              linkedin: cell('li1', {
+                against_typical: 0.95,
+                direction: 'typical',
+              }),
+            },
+          },
+        ],
+      },
+    })
+    const link = screen.getByRole('link', { name: /−5%/ })
+    expect(link).toHaveClass('bg-negative/10')
+    expect(link).toHaveTextContent('about usual')
+  })
+
+  it('says a failure in the Performers card’s words', () => {
+    show({ isError: true, data: undefined })
+    expect(screen.getByText("Couldn't load performers")).toBeInTheDocument()
   })
 
   it('says under it which platform did better and which worse', () => {
     show({ data: GRID }, true)
     expect(
       screen.getByText(
-        'LinkedIn did better than usual on its only one; Facebook did worse on its only one. All platforms, whatever is chosen above.',
+        'LinkedIn did better than usual on its only one; Facebook did worse on its only one.',
       ),
+    ).toBeInTheDocument()
+    // The platform-filter note is its own line.
+    expect(
+      screen.getByText('All platforms, whatever is chosen above.'),
     ).toBeInTheDocument()
   })
 

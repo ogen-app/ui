@@ -29,6 +29,7 @@ const post = (over: Partial<PieceStatsPost> = {}): PieceStatsPost => ({
   shares: 70,
   link_clicks: 100,
   engagements: 820,
+  interactions: 920,
   engagement_rate: 0.041,
   against_typical: 1.92,
   direction: 'above',
@@ -46,8 +47,21 @@ describe('signedPercent', () => {
 })
 
 describe('the lead sentence (CON-641)', () => {
-  const lead = (over: Partial<PieceStatsPost>) =>
-    leadSentence(t, post(over), 'LinkedIn', 'LinkedIn', 'en')
+  // Rendered as `<Trans>` renders it, the platform's bold tags taken off.
+  const lead = (over: Partial<PieceStatsPost>) => {
+    const sentence = leadSentence(t, post(over), 'LinkedIn', 'LinkedIn', 'en')
+    return (
+      sentence &&
+      String(t(sentence.key, sentence.values)).replace(/<\/?b>/g, '')
+    )
+  }
+
+  it('bolds the platform (CON-675)', () => {
+    const sentence = leadSentence(t, post(), 'LinkedIn', 'LinkedIn', 'en')!
+    expect(String(t(sentence.key, sentence.values))).toContain(
+      'on <b>LinkedIn</b>:',
+    )
+  })
 
   it('says about twice near 2×, and the multiple elsewhere', () => {
     expect(lead({})).toBe(
@@ -83,7 +97,7 @@ describe('the lead sentence (CON-641)', () => {
     ).toBe('This message did best on LinkedIn: 4.1% engagement.')
     expect(
       lead({ engagement_rate: null, against_typical: null, direction: null }),
-    ).toBe('This message did best on LinkedIn: 820 interactions.')
+    ).toBe('This message did best on LinkedIn: 920 interactions.')
   })
 
   it('says nothing with no best post', () => {

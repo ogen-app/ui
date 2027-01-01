@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
 import { Link, useLocation } from '@tanstack/react-router'
 import { cn } from '@/lib'
 import { counted, formatNumber } from '@/lib/intl'
@@ -11,8 +13,9 @@ import { AccountAvatar } from '@/components/ui/account-avatar'
 import { Card } from '@/components/ui/card'
 import type { PieceStatsPost } from '@/types/analytics'
 import type { Post } from '@/types/posts'
-import { AgainstUsual } from './AgainstUsual'
-import { formatPercent } from './format'
+import { AgainstUsual, SwingBar } from './AgainstUsual'
+import { RankBar } from './charts'
+import { formatPercent, platformName } from './format'
 import { gapReason, leadSentence } from './messageCopy'
 import { Basis, FigureGrid, FigureTile, NotYet } from './shell'
 
@@ -27,7 +30,9 @@ export const ACROSS_PLATFORMS_ANCHOR = 'across-platforms'
  * saw a post is counted differently everywhere and is never added up.
  *
  * Shown only while another post of the message has gone out: with this one
- * the only post published, it would repeat "What happened".
+ * the only post published, it would repeat "What happened". Drawn as 7.1-A
+ * draws it (CON-675): the lead at the headline's size, the sub-heads in small
+ * capitals, bars under the rates, the open post's row tinted.
  */
 export function AcrossPlatformsCard({
   post,
@@ -44,7 +49,7 @@ export function AcrossPlatformsCard({
     (m) => m.status === 'published',
   )
   const shows = published.some((m) => m.post_id !== post.id)
-  const read = usePieceAnalytics(piece, shows)
+  const read = usePieceAnalytics(piece, shows, post.id)
   // "Open the comparison" from the assistant (CON-642) lands here by the
   // address's hash: the card loads after the screen, so it scrolls itself
   // into view once it has something to show — and again when the link is
@@ -65,6 +70,13 @@ export function AcrossPlatformsCard({
     return null
 
   const title = t('analytics.across.title')
+  // A label, not a control: every post is measured since it went out.
+  const since = (count: number) => (
+    <span className="inline-flex items-center gap-1">
+      {t('analytics.across.since', counted(count, locale))}
+      <HugeiconsIcon icon={ArrowDown01Icon} size={16} aria-hidden />
+    </span>
+  )
   if (read.isError || !read.data)
     return (
       <Card id={ACROSS_PLATFORMS_ANCHOR} title={title}>
@@ -82,7 +94,12 @@ export function AcrossPlatformsCard({
   )
   if (posts.every((p) => p.metrics_state === 'awaiting_platform'))
     return (
-      <Card id={ACROSS_PLATFORMS_ANCHOR} title={title} qualifier={qualifier}>
+      <Card
+        id={ACROSS_PLATFORMS_ANCHOR}
+        title={title}
+        qualifier={qualifier}
+        aside={since(posts.length)}
+      >
         <p className="text-sm">{t('analytics.across.allWaiting')}</p>
       </Card>
     )
@@ -95,7 +112,7 @@ export function AcrossPlatformsCard({
         o.social_account_id !== p.social_account_id,
     )
   const platformOf = (p: PieceStatsPost) =>
-    catalog.resolve(p.platform_id)?.name ?? t('posts.noPlatform')
+    platformName(catalog.resolve(p.platform_id), t('posts.noPlatform'))
   const accountOf = (p: PieceStatsPost) => {
     const account = catalog.account(p.social_account_id)
     return account ? account.display_name || account.username : undefined
@@ -114,23 +131,51 @@ export function AcrossPlatformsCard({
   const lead = best
     ? leadSentence(t, best, named(best), platformOf(best), locale)
     : null
-  const ready = posts.filter((p) => p.metrics_state === 'ready').length
+  const readyRows = posts.filter((p) => p.metrics_state === 'ready')
+  const ready = readyRows.length
   const unpublished = piece.members.length - published.length
   const { totals } = stats
+  // What the bars are scaled to: the table's highest rate, and its largest
+  // swing from usual either way.
+  const topRate = Math.max(0, ...readyRows.map((p) => p.engagement_rate ?? 0))
+  const maxSwing = Math.max(
+    0,
+    ...readyRows.map((p) =>
+      p.against_typical === null ? 0 : Math.abs(p.against_typical - 1),
+    ),
+  )
 
   return (
-    <Card id={ACROSS_PLATFORMS_ANCHOR} title={title} qualifier={qualifier}>
+    <Card
+      id={ACROSS_PLATFORMS_ANCHOR}
+      title={title}
+      qualifier={qualifier}
+      aside={since(posts.length)}
+    >
       <div className="flex flex-col gap-5">
-        {lead && <p className="text-sm text-foreground">{lead}</p>}
+        {lead && (
+          <p className="font-display text-xl text-foreground">
+            <Trans
+              i18nKey={lead.key}
+              values={lead.values}
+              count={
+                typeof lead.values.count === 'number'
+                  ? lead.values.count
+                  : undefined
+              }
+              components={{ b: <b className="font-semibold" /> }}
+            />
+          </p>
+        )}
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium text-secondary-foreground">
+          <h3 className={SUBHEAD}>
             {t('analytics.across.addedUp', counted(ready, locale))}
           </h3>
           <FigureGrid min="7rem">
             <Figure
               label={t('analytics.measures.interactions.label')}
-              value={totals.engagements}
+              value={totals.interactions}
               note={t('analytics.across.interactionsHint')}
             />
             <Figure
@@ -153,16 +198,14 @@ export function AcrossPlatformsCard({
         </section>
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium text-secondary-foreground">
-            {t('analytics.across.sideBySide')}
-          </h3>
+          <h3 className={SUBHEAD}>{t('analytics.across.sideBySide')}</h3>
           {/* Wide tables scroll inside the card; the page never does. */}
           <div className="overflow-x-auto">
             <table className="w-full min-w-[34rem] border-collapse text-sm">
               <caption className="sr-only">{title}</caption>
               <thead>
                 <tr className="border-b border-border text-left text-xs text-secondary-foreground">
-                  <th scope="col" className="py-2 pr-3 font-normal">
+                  <th scope="col" className="py-2 pr-3 pl-2 font-normal">
                     {t('analytics.across.col.post')}
                   </th>
                   <th scope="col" className="py-2 pr-3 text-right font-normal">
@@ -171,10 +214,10 @@ export function AcrossPlatformsCard({
                   <th scope="col" className="py-2 pr-3 text-right font-normal">
                     {t('analytics.across.col.interactions')}
                   </th>
-                  <th scope="col" className="py-2 pr-3 text-right font-normal">
+                  <th scope="col" className="py-2 pr-3 pl-3 font-normal">
                     {t('analytics.across.col.rate')}
                   </th>
-                  <th scope="col" className="py-2 text-right font-normal">
+                  <th scope="col" className="py-2 pr-3 font-normal">
                     {t('analytics.across.col.against')}
                   </th>
                 </tr>
@@ -195,6 +238,8 @@ export function AcrossPlatformsCard({
                     })}
                     current={p.post_id === post.id}
                     campaignId={campaignId}
+                    topRate={topRate}
+                    maxSwing={maxSwing}
                   />
                 ))}
               </tbody>
@@ -211,6 +256,10 @@ export function AcrossPlatformsCard({
     </Card>
   )
 }
+
+/** The card's sub-heads, in small grey capitals; the words stay sentence case. */
+const SUBHEAD =
+  'text-xs font-medium tracking-wide text-secondary-foreground uppercase'
 
 /** One summed count. A zero is "0": a total is never hidden. */
 function Figure({
@@ -243,6 +292,8 @@ function Row({
   type,
   current,
   campaignId,
+  topRate,
+  maxSwing,
 }: {
   row: PieceStatsPost
   /** The platform, with its account where the message has two there. */
@@ -252,6 +303,10 @@ function Row({
   type: string
   current: boolean
   campaignId: string
+  /** The table's highest rate, the rate bars' full width. */
+  topRate: number
+  /** The table's largest swing from usual, the swing bars' half-width. */
+  maxSwing: number
 }) {
   const { t, i18n } = useTranslation()
   const catalog = usePlatformCatalog()
@@ -268,10 +323,9 @@ function Row({
         {t('analytics.across.kind', { platform: name, type })}
       </span>
       {row.is_original && <OriginalTag />}
+      {/* The tint says it on screen; this says it to a reader. */}
       {current && (
-        <span className="shrink-0 bg-tertiary px-1 text-xs leading-4 text-secondary-foreground">
-          {t('analytics.across.thisPost')}
-        </span>
+        <span className="sr-only">{t('analytics.across.thisPost')}</span>
       )}
     </span>
   )
@@ -294,11 +348,11 @@ function Row({
           )}
         </td>
         <td className="py-2.5 pr-3 text-right tabular-nums">
-          {row.engagements === null
+          {row.interactions === null
             ? '—'
-            : formatNumber(row.engagements, {}, i18n.language)}
+            : formatNumber(row.interactions, {}, i18n.language)}
         </td>
-        <td className="py-2.5 pr-3 text-right tabular-nums">
+        <td className="py-2.5 pr-3 pl-3 tabular-nums">
           {row.engagement_rate === null ? (
             <span
               title={t('analytics.across.noRate', { platform })}
@@ -307,35 +361,46 @@ function Row({
               —
             </span>
           ) : (
-            formatPercent(t, row.engagement_rate)
+            <span className="flex flex-col gap-1">
+              {formatPercent(t, row.engagement_rate)}
+              <RankBar
+                fraction={topRate > 0 ? row.engagement_rate / topRate : 0}
+              />
+            </span>
           )}
         </td>
-        <td className="py-2.5 text-right">
-          <AgainstUsual
-            multiple={row.against_typical}
-            direction={row.direction}
-            reason={gapReason(t, row, platform)}
-          />
+        <td className="py-2.5 pr-3">
+          <span className="flex flex-col gap-1">
+            <AgainstUsual
+              multiple={row.against_typical}
+              direction={row.direction}
+              reason={gapReason(t, row, platform)}
+            />
+            {row.against_typical !== null && row.direction && (
+              <SwingBar multiple={row.against_typical} maxSwing={maxSwing} />
+            )}
+          </span>
         </td>
       </>
     ) : (
       // Waiting or untracked: one quiet line, never a row of zeros.
       <td
         colSpan={4}
-        className="py-2.5 text-right text-xs text-tertiary-foreground"
+        className="py-2.5 pr-3 text-right text-xs text-tertiary-foreground"
       >
         {gapReason(t, row, platform)}
       </td>
     )
   return (
-    <tr className="border-b border-border last:border-0">
-      <th
-        scope="row"
-        className={cn(
-          'py-2.5 pr-3 text-left font-normal',
-          current && 'font-medium',
-        )}
-      >
+    <tr
+      className={cn(
+        'border-b border-border last:border-0',
+        // The open post, tinted across the row (7.1-A), the one that isn't a
+        // link.
+        current && 'bg-accent/10',
+      )}
+    >
+      <th scope="row" className="py-2.5 pr-3 pl-2 text-left font-normal">
         {current ? (
           label
         ) : (

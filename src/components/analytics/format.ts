@@ -29,6 +29,26 @@ import {
  * point four is the kind of wrong that never announces itself.
  */
 
+/**
+ * The names the message reads give networks whose catalogue name is longer
+ * than the mockups draw (CON-675): "X", not "X (Twitter)". Brand names, not
+ * copy, so they are not translated.
+ */
+const SHORT_NAMES: Record<string, string> = { twitter: 'X' }
+
+/**
+ * A platform as the message reads name it — "Across platforms", the
+ * Performers board by message and the campaign's grid — by its short name
+ * where it has one, else the catalogue's.
+ */
+export function platformName(
+  info: { zernioId: string; name: string } | undefined,
+  fallback: string,
+): string {
+  if (!info) return fallback
+  return SHORT_NAMES[info.zernioId] ?? info.name
+}
+
 /** `1,204` · `12.4K` · `3.1M`. Compact only once it stops being readable. */
 export function formatCount(t: TFunction, value: number): string {
   const abs = Math.abs(value)

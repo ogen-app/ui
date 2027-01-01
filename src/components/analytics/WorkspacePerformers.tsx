@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Card } from '@/components/ui/card'
+import { TextSelect } from '@/components/ui/text-select'
 import { AccountAvatar } from '@/components/ui/account-avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatList, formatNumber } from '@/lib/intl'
@@ -161,25 +162,44 @@ function Shell({
   children: ReactNode
 }) {
   const { t } = useTranslation()
+  const picker = {
+    label: t('analytics.performers.by'),
+    value: by,
+    options: PERFORMER_BASES.map((id) => ({
+      id,
+      displayValue: basisLabel(t, id),
+    })),
+    onChange: (v: string) => onChangeBasis(v as PerformerSort),
+  }
+  // With the Each post | Each message switch, the switch is the header's
+  // control and the By picker opens the body (7.1-B, CON-675).
+  if (show)
+    return (
+      <Card
+        title={t('analytics.performers.title')}
+        qualifier={qualifier}
+        control={show}
+      >
+        {withPicker && (
+          <TextSelect
+            ariaLabel={picker.label}
+            value={picker.value}
+            onValueChange={picker.onChange}
+            elements={picker.options}
+            variant="button"
+            size="sm"
+            className="self-start"
+          />
+        )}
+        {children}
+      </Card>
+    )
   return (
     <Card
       title={t('analytics.performers.title')}
       qualifier={qualifier}
-      choice={
-        withPicker
-          ? {
-              label: t('analytics.performers.by'),
-              value: by,
-              options: PERFORMER_BASES.map((id) => ({
-                id,
-                displayValue: basisLabel(t, id),
-              })),
-              onChange: (v: string) => onChangeBasis(v as PerformerSort),
-            }
-          : undefined
-      }
+      choice={withPicker ? picker : undefined}
     >
-      {show}
       {children}
     </Card>
   )
