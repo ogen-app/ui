@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/services/api/errors'
 import {
+  copyType,
   duplicateTargets,
   refusedThreadCap,
   splitOffer,
@@ -91,18 +92,24 @@ describe('duplicateTargets', () => {
     x: 280,
     th: 500,
   }
+  const types: Record<string, string[]> = {
+    fb: ['text-post', 'image-post', 'video'],
+    x: ['text-post', 'thread'],
+    th: ['text-post', 'thread'],
+  }
   const base = {
     sourcePlatformId: 'fb',
-    sourceIsThread: false,
+    sourceType: 'text-post',
     campaignPlatformIds: ['x', 'fb', 'th'],
     length: 906,
     takesThread: (id: string) => id === 'x' || id === 'th',
     singleLimit: (id: string) => limits[id] ?? null,
+    typesOf: (id: string) => types[id] ?? [],
   }
 
   it('lists the source first, and splits a long body onto X and Threads', () => {
     expect(duplicateTargets(base)).toEqual([
-      { platformId: 'fb', postType: '', splits: false },
+      { platformId: 'fb', postType: 'text-post', splits: false },
       { platformId: 'x', postType: 'thread', splits: true },
       { platformId: 'th', postType: 'thread', splits: true },
     ])
@@ -110,9 +117,9 @@ describe('duplicateTargets', () => {
 
   it('copies a body that fits as it is', () => {
     expect(duplicateTargets({ ...base, length: 400 })).toEqual([
-      { platformId: 'fb', postType: '', splits: false },
+      { platformId: 'fb', postType: 'text-post', splits: false },
       { platformId: 'x', postType: 'thread', splits: true },
-      { platformId: 'th', postType: '', splits: false },
+      { platformId: 'th', postType: 'text-post', splits: false },
     ])
   })
 
@@ -121,12 +128,73 @@ describe('duplicateTargets', () => {
       duplicateTargets({
         ...base,
         sourcePlatformId: 'x',
-        sourceIsThread: true,
+        sourceType: 'thread',
       }),
     ).toEqual([
       { platformId: 'x', postType: 'thread', splits: false },
-      { platformId: 'fb', postType: '', splits: false },
+      { platformId: 'fb', postType: 'text-post', splits: false },
       { platformId: 'th', postType: 'thread', splits: false },
     ])
+  })
+
+  it('leaves the type to the server while the platform’s types are unknown', () => {
+    expect(
+      duplicateTargets({ ...base, length: 400, typesOf: () => [] })[0],
+    ).toEqual({ platformId: 'fb', postType: '', splits: false })
+  })
+})
+
+/** Pinned to ogen's `copyType` (usecase/post_actions/adapt, CON-674). */
+describe('copyType', () => {
+  it('makes a long text post an X thread', () => {
+    expect(
+      copyType({
+        sourceType: 'text-post',
+        takesThread: true,
+        tooLong: true,
+        types: ['text-post', 'thread'],
+      }),
+    ).toBe('thread')
+  })
+
+  it('makes a LinkedIn text post an Instagram carousel', () => {
+    expect(
+      copyType({
+        sourceType: 'text-post',
+        takesThread: false,
+        tooLong: false,
+        types: ['story', 'reel', 'carousel', 'image-post', 'video'],
+      }),
+    ).toBe('carousel')
+  })
+
+  it('makes a post an image pin on Pinterest', () => {
+    expect(
+      copyType({
+        sourceType: 'text-post',
+        takesThread: false,
+        tooLong: false,
+        types: ['video', 'image-post'],
+      }),
+    ).toBe('image-post')
+  })
+
+  it('keeps the original’s type where the platform has it, and never a thread where it isn’t taken', () => {
+    expect(
+      copyType({
+        sourceType: 'carousel',
+        takesThread: false,
+        tooLong: true,
+        types: ['text-post', 'carousel', 'thread'],
+      }),
+    ).toBe('carousel')
+    expect(
+      copyType({
+        sourceType: 'thread',
+        takesThread: false,
+        tooLong: false,
+        types: ['text-post', 'thread'],
+      }),
+    ).toBe('text-post')
   })
 })

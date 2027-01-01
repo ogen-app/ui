@@ -47,6 +47,14 @@ const NAMES: Record<string, string> = {
   facebook: 'Facebook',
   twitter: 'X',
 }
+/** Each platform's post types, by slug; none unless a test sets them. */
+const types = vi.hoisted(() => ({ of: {} as Record<string, string[]> }))
+const LABELS: Record<string, string> = {
+  'text-post': 'Text post',
+  thread: 'Thread',
+  carousel: 'Carousel',
+  'image-post': 'Image post',
+}
 vi.mock('@/hooks/usePlatforms', () => ({
   usePlatformCatalog: () => ({
     resolve: (id: string) =>
@@ -54,9 +62,18 @@ vi.mock('@/hooks/usePlatforms', () => ({
         name: NAMES[id],
         icon: () => null,
         color: 'currentColor',
-        postTypes: [],
+        postTypes: Object.entries(LABELS).map(([slug, label]) => ({
+          slug,
+          label,
+        })),
       },
-    row: () => ({ supported_post_types: [], text_constraints: null }),
+    row: (id: string) => ({
+      supported_post_types: types.of[id] ?? [],
+      post_types: Object.fromEntries(
+        (types.of[id] ?? []).map((slug) => [slug, LABELS[slug]]),
+      ),
+      text_constraints: null,
+    }),
     views: Object.keys(ACCOUNTS).map((id) => ({
       platform: { id },
       connectedPublishers: [
@@ -131,6 +148,7 @@ const box = (name: string) => screen.getByRole('checkbox', { name })
 
 describe('Adapt to other platforms (CON-639)', () => {
   beforeEach(() => {
+    types.of = {}
     api.adaptPost.mockReset()
     api.adaptPost.mockImplementation(async (_id, body) =>
       body.dry_run
@@ -159,6 +177,42 @@ describe('Adapt to other platforms (CON-639)', () => {
     expect(
       screen.getByRole('button', { name: 'Create 0 drafts' }),
     ).toBeDisabled()
+  })
+
+  it('ends every row it can make in the type it becomes, and sends it (CON-674)', async () => {
+    types.of = {
+      twitter: ['text-post', 'thread'],
+      linkedin: ['text-post', 'carousel'],
+      facebook: ['text-post', 'image-post'],
+    }
+    show()
+    expect(
+      screen.getByRole('combobox', { name: 'Type for X · Northwind' }),
+    ).toHaveTextContent('Text post')
+    expect(
+      screen.getByRole('combobox', {
+        name: 'Type for LinkedIn · Marta Kovalenko',
+      }),
+    ).toHaveTextContent('Text post')
+    // The message's own account says so in the dropdown's place.
+    expect(
+      screen.queryByRole('combobox', { name: 'Type for Facebook · Northwind' }),
+    ).toBeNull()
+    fireEvent.click(box('X · Northwind'))
+    fireEvent.click(screen.getByRole('button', { name: 'Create 1 draft' }))
+    await waitFor(() =>
+      expect(api.adaptPost).toHaveBeenLastCalledWith('li', {
+        targets: [
+          {
+            platform_id: 'twitter',
+            social_account_id: 'x-nw',
+            post_type: 'text-post',
+          },
+        ],
+        mode: 'rewrite',
+        schedule: 'spread',
+      }),
+    )
   })
 
   it('keeps what failed, says why, and tries only that again', async () => {

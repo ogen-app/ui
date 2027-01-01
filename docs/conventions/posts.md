@@ -158,9 +158,11 @@ keep it accurate when these rules change.
   and Overview's On N platforms lists them on every post. Adapt (the bar's,
   in Duplicate into draft's place, and the strip's) clones **the original**
   with `link: true` and the title left to the server, which keeps it; a
-  linked copy never gets "(copy)". The several-platforms dialog is one
-  `adapt` request, always from the original, and is exported for the
-  calendars. Membership is per **account**, so the target lists are too
+  linked copy never gets "(copy)". Every copy names the type it becomes —
+  `copyType` in `lib/threadSplit`, a mirror of the server's rule, so the menu
+  and the dialog say and send what the server would pick (CON-674). The
+  several-platforms dialog is one `adapt` request, always from the original,
+  and is exported for the calendars. Membership is per **account**, so the target lists are too
   (`lib/adaptTargets`). Every message write refreshes through
   `refreshAdaptations`, which re-reads each member's editor copy but only
   patches the open post's message fields — never a refetch over an unsaved

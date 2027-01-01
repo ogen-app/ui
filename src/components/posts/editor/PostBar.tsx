@@ -107,8 +107,8 @@ type Props = {
   language?: string
   campaignLanguage?: string
   /**
-   * The post's message in the ⋮ menu (CON-639), after the status moves:
-   * adapt, make the original, unlink.
+   * The post's message at the head of the ⋮ menu (CON-639, CON-674): make
+   * the original, unlink.
    */
   messageItems?: ReactNode
 }
@@ -198,6 +198,14 @@ export function PostBar({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {/* The message's moves lead, over a rule (4.1-C, CON-674);
+                    a post in no message has neither. */}
+                {messageItems && (
+                  <>
+                    {messageItems}
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 {telegram && !telegram.deleted && (
                   <TelegramItems telegram={telegram} />
                 )}
@@ -216,18 +224,10 @@ export function PostBar({
                     <span>{action.label}</span>
                   </DropdownMenuItem>
                 ))}
-                {others.length > 0 && <DropdownMenuSeparator />}
-                {messageItems && (
-                  <>
-                    {messageItems}
-                    <DropdownMenuSeparator />
-                  </>
-                )}
                 <DropdownMenuItem onSelect={onDownloadMarkdown}>
                   <DownloadSimpleIcon />
                   <span>{t('posts.editor.downloadMarkdown')}</span>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={onDeletePost}>
                   <TrashIcon />
                   <span>{t('posts.editor.delete')}</span>

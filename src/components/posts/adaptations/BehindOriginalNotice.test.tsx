@@ -11,6 +11,8 @@ import { StrictMode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { Post } from '@/types/posts'
 import { ApiError } from '@/services/api/errors'
+import { useAuthStore } from '@/stores/authStore'
+import type { User } from '@/types/user'
 import { BehindOriginalNotice } from './BehindOriginalNotice'
 
 /**
@@ -42,6 +44,7 @@ const adaptation = (extra: Partial<Post> = {}) =>
     id: 'x',
     campaign_id: 'c1',
     platform_id: 'twitter',
+    platform_post_type: 'thread',
     content: 'the old thing',
     status: 'draft',
     behind_original: true,
@@ -114,6 +117,9 @@ describe('the behind-the-original notice (CON-639)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     api.getPost.mockResolvedValue(adaptation())
+    // Still loading unless a test answers it.
+    api.originalDiff.mockReturnValue(new Promise(() => {}))
+    useAuthStore.setState({ user: { id: 'me' } as User })
     api.carryOver.mockResolvedValue({
       content: 'the new thing',
       from_version_id: 'v1',
@@ -121,25 +127,81 @@ describe('the behind-the-original notice (CON-639)', () => {
     })
   })
 
-  it('says what changed, and when', () => {
+  it('says when, and which post still says the old thing, while the diff loads', () => {
     show(adaptation())
     expect(
       screen.getByText('The original changed after this was adapted'),
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        /^The LinkedIn post was edited on .*12.*\. This one still says/,
+        /^The LinkedIn post was edited on .*12.*\. This X thread still says the old thing\.$/,
       ),
     ).toBeInTheDocument()
   })
 
-  it('only looks on a scheduled adaptation', () => {
-    show(adaptation({ status: 'scheduled' }))
+  it('says who changed what, in the mockup’s words (CON-674)', async () => {
+    api.originalDiff.mockResolvedValue({
+      changes: [{ before: [], after: ['New.'], paragraph: 2 }],
+      changed_by: { id: 'me', name: 'Marta Kovalenko' },
+    })
+    show(adaptation())
     expect(
-      screen.getByText(
-        'The original changed after this was scheduled. Unschedule it to carry the change over.',
+      await screen.findByText(
+        /^You edited the LinkedIn post on .*12.*: the second paragraph is new\. This X thread still says the old thing\.$/,
       ),
     ).toBeInTheDocument()
+  })
+
+  it('names a teammate, and counts several changes', async () => {
+    api.originalDiff.mockResolvedValue({
+      changes: [
+        { before: ['a'], after: ['b'], paragraph: 1 },
+        { before: ['c'], after: [], paragraph: null },
+      ],
+      changed_by: { id: 'u2', name: 'Olena Shevchenko' },
+    })
+    show(adaptation())
+    expect(
+      await screen.findByText(
+        /^Olena Shevchenko edited the LinkedIn post on .*12.*: 2 paragraphs changed\./,
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('still reads as a whole sentence when the diff failed', async () => {
+    api.originalDiff.mockRejectedValue(new Error('down'))
+    show(adaptation())
+    await waitFor(() => expect(api.originalDiff).toHaveBeenCalled())
+    expect(
+      screen.getByText(
+        /^The LinkedIn post was edited on .*12.*\. This X thread still says the old thing\.$/,
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('keeps Show what changed’s label, its state in aria-expanded', async () => {
+    show(adaptation())
+    const button = screen.getByRole('button', { name: 'Show what changed' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(button)
+    expect(
+      screen.getByRole('button', { name: 'Show what changed' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByText('Hide what changed')).toBeNull()
+  })
+
+  it('only looks on a scheduled adaptation, saying it once', () => {
+    show(adaptation({ status: 'scheduled' }))
+    expect(
+      screen.getByText('The original changed after this was scheduled'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Unschedule it to carry the change over.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText('The original changed after this was adapted'),
+    ).toBeNull()
+    expect(api.originalDiff).not.toHaveBeenCalled()
     expect(
       screen.queryByRole('button', { name: 'Carry the change over' }),
     ).toBeNull()

@@ -39,7 +39,10 @@ vi.mock('@/hooks/usePlatforms', () => ({
         name: PLATFORMS[id],
         icon: () => null,
         color: 'currentColor',
-        postTypes: [],
+        postTypes: [
+          { slug: 'text-post', label: 'Text post' },
+          { slug: 'thread', label: 'Thread' },
+        ],
       },
   }),
 }))
@@ -118,6 +121,22 @@ describe('On N platforms (CON-639)', () => {
     expect(screen.queryByRole('link', { name: /^X, / })).toBeNull()
     expect(screen.getByText('This post')).toBeInTheDocument()
     expect(screen.getByText('Original')).toBeInTheDocument()
+  })
+
+  it('says a thread’s length in posts, as 4.1-A does (CON-674)', () => {
+    const piece: PieceSummary = {
+      ...PIECE,
+      members: PIECE.members.map((m) =>
+        m.post_id === 'x' ? { ...m, post_type: 'thread' } : m,
+      ),
+    }
+    show({
+      ...post('x', piece),
+      platform_post_type: 'thread',
+      thread_segments: [{}, {}, {}, {}],
+    } as unknown as Post)
+    expect(screen.getByText('X · Thread · 4 posts')).toBeInTheDocument()
+    expect(screen.getByText('LinkedIn · Text post')).toBeInTheDocument()
   })
 
   it('reads On 1 platform for a post in no message, with Adapt to hand', () => {

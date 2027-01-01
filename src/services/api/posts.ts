@@ -241,14 +241,52 @@ export function adaptPost(
 }
 
 /**
- * What changed in the original since this adaptation was made or caught up
- * (`GET /api/posts/:id/original-diff`, CON-634), as runs of lines.
+ * A run the original changed, and the 1-based paragraph of its current text
+ * where the run starts — `null` for lines removed, and for a text too long to
+ * compare by lines (CON-668).
  */
-export function originalDiff(postId: string): Promise<LineRun[]> {
-  return apiJson<{ diff: unknown }>(
+export type OriginalChange = LineRun & { paragraph: number | null }
+
+/** What changed in the original, and who last changed its text. */
+export type OriginalDiff = {
+  changes: OriginalChange[]
+  /** `null` when none is known, or they have left the workspace. */
+  changed_by: { id: string; name: string } | null
+}
+
+/**
+ * What changed in the original since this adaptation was made or caught up
+ * (`GET /api/posts/:id/original-diff`, CON-634), as runs of lines, with who
+ * last changed it (CON-668).
+ */
+export function originalDiff(postId: string): Promise<OriginalDiff> {
+  return apiJson<{ diff: unknown; changed_by?: unknown }>(
     `${BASE}/${postId}/original-diff`,
     'Unable to load the changes',
-  ).then((r) => lineRuns(r.diff) ?? [])
+  ).then((r) => {
+    const raw = Array.isArray(r.diff) ? r.diff : []
+    // Paired with the runs before `lineRuns` drops the empty ones.
+    const changes = raw.flatMap((item: unknown): OriginalChange[] => {
+      const [run] = lineRuns([item]) ?? []
+      if (!run) return []
+      const paragraph = (item as { paragraph?: unknown }).paragraph
+      return [
+        {
+          ...run,
+          paragraph:
+            typeof paragraph === 'number' && paragraph > 0 ? paragraph : null,
+        },
+      ]
+    })
+    const by = r.changed_by as { id?: unknown; name?: unknown } | null
+    return {
+      changes,
+      changed_by:
+        by && typeof by.id === 'string' && typeof by.name === 'string'
+          ? { id: by.id, name: by.name }
+          : null,
+    }
+  })
 }
 
 /** A carry-over's proposal: nothing is saved until the post is. */

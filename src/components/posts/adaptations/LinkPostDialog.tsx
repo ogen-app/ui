@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { cn, formatTitle } from '@/lib'
-import { counted } from '@/lib/intl'
+import { capitalize, counted } from '@/lib/intl'
 import { comparePostOrder } from '@/lib/postOrder'
 import { postStatusLabel } from '@/lib/postStatusLabel'
 import { useLinkPosts, usePieceSuggestions } from '@/hooks/useAdaptations'
@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input'
 import { ModalContainer } from '@/components/ui/modal'
 import { TickBox } from '@/components/ui/tick-box'
 import { formatPieceWhen } from '@/components/campaigns/calendar/pieceCopy'
+import { STATUS_DOT_COLOR } from '@/components/campaigns/calendar/status'
 import type { Post } from '@/types/posts'
 
 /** One request links at most this many (CON-633). */
@@ -317,14 +318,28 @@ function CandidateRow({
         <label htmlFor={id} className="truncate text-sm text-foreground">
           {formatTitle(post.title, t('posts.editor.untitled'))}
         </label>
-        <span className="text-xs text-tertiary-foreground">
-          {when} · {postStatusLabel(t, post.status)}
+        {/* The date, a dot in the status's colour, the status (5.1-B). */}
+        <span className="flex items-center gap-1.5 text-xs text-tertiary-foreground">
+          <span>{when}</span>
+          <span
+            aria-hidden
+            className={cn(
+              'size-1.5 shrink-0 rounded-full',
+              STATUS_DOT_COLOR[post.status],
+            )}
+          />
+          <span>{postStatusLabel(t, post.status)}</span>
         </span>
         {reasons.length > 0 && !taken && (
+          // One phrase, "Same idea · similar opening": lower-case fragments,
+          // the first letter raised for the locale.
           <span className="text-xs text-positive">
-            {reasons
-              .map((r) => t(`posts.adaptations.link.reason.${r}`))
-              .join(' · ')}
+            {capitalize(
+              reasons
+                .map((r) => t(`posts.adaptations.link.reason.${r}`))
+                .join(' · '),
+              i18n.language,
+            )}
           </span>
         )}
         {why && <span className="text-xs text-tertiary-foreground">{why}</span>}

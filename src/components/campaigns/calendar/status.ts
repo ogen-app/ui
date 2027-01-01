@@ -70,6 +70,22 @@ export const STATUS_TEXT_COLOR: Record<PostStatus, string> = {
 }
 
 /**
+ * The same colours as a dot's fill, for a status said in a line of text —
+ * "Fri 18 Dec, 15:00 ● Draft" (5.1-B, CON-674). A draft is the grey of the
+ * words beside it: it has no status colour.
+ */
+export const STATUS_DOT_COLOR: Record<PostStatus, string> = {
+  planned: 'bg-tertiary-foreground',
+  draft: 'bg-tertiary-foreground',
+  ready_for_publish: 'bg-info',
+  scheduled: 'bg-positive',
+  scheduled_for_manual_publishing: 'bg-attention',
+  failed: 'bg-destructive',
+  published: 'bg-positive',
+  not_published: 'bg-negative',
+}
+
+/**
  * Which glyph stands in front of the time, per status — the third table, and
  * the one that says what *kind* of when this is.
  *
