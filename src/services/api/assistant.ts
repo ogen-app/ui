@@ -280,6 +280,8 @@ export type AssistantStreamEvent =
       message: string
       status?: number
       reason?: string
+      /** On a 402 `entitlement_exceeded`: the feature the plan refused. */
+      feature?: string
       /** The offer as it stands, on an answered or lapsed one (CON-495). */
       offer?: OfferState
     }
@@ -1222,6 +1224,8 @@ function stepDetail(
     passages: count(raw.passages),
     analyses: count(raw.analyses),
     sources: count(raw.sources),
+    drafts: count(raw.drafts),
+    posts: count(raw.posts),
   }
   return Object.values(detail).some((v) => v !== undefined) ? detail : undefined
 }
@@ -1933,6 +1937,7 @@ async function streamTurn(
               : 'The assistant failed',
           status: typeof parsed.code === 'number' ? parsed.code : undefined,
           reason: optStr(parsed.reason),
+          feature: optStr(parsed.feature),
           offer: offerState(parsed.offer),
         })
         return

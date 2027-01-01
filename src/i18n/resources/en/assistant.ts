@@ -599,10 +599,14 @@ export const assistant = {
     adaptPost: {
       running: 'Writing the adaptations',
       done: 'Wrote the adaptations',
+      doneCount_one: 'Wrote {{formatted}} adaptation',
+      doneCount_other: 'Wrote {{formatted}} adaptations',
     },
     createAdaptations: {
-      running: 'Creating the drafts',
+      running: 'Creating drafts',
       done: 'Created the drafts',
+      doneCount_one: 'Created {{formatted}} draft',
+      doneCount_other: 'Created {{formatted}} drafts',
     },
     getPieceStats: {
       running: 'Reading every platform’s numbers',
@@ -611,10 +615,14 @@ export const assistant = {
     carryOverEdits: {
       running: 'Rewriting the changed lines',
       done: 'Rewrote the changed lines',
+      doneCount_one: 'Rewrote lines in {{formatted}} post',
+      doneCount_other: 'Rewrote lines in {{formatted}} posts',
     },
     applyCarryOver: {
       running: 'Saving the changes',
       done: 'Saved the changes',
+      doneCount_one: 'Saved {{formatted}} post',
+      doneCount_other: 'Saved {{formatted}} posts',
     },
     restoreVersion: {
       running: 'Restoring a version',
@@ -2523,7 +2531,7 @@ export const assistant = {
     chip_one: '{{title}} · {{formatted}} post',
     chip_other: '{{title}} · {{formatted}} posts',
     /** A second account on one platform, named with it. */
-    platformAccount: '{{platform}} ({{account}})',
+    platformAccount: '{{account}}’s {{platform}}',
     adapt: {
       title: 'New adaptations',
       meta_one: '{{formatted}} draft',
@@ -2559,27 +2567,24 @@ export const assistant = {
       account_already_in_piece: 'already adapted',
       reconnect: 'needs reconnecting',
       platform_unavailable: 'not available',
+      no_source_image: 'no image on the original yet',
       writer_failed: 'couldn’t be written',
       thread_too_long: 'too long for a thread',
       usage_limit_exceeded: 'AI spending limit reached',
       timeout: 'took too long',
-      source_changed: 'the original changed meanwhile',
       published: 'published',
       scheduled: 'set to auto-publish',
       not_behind: 'already matches',
       removed: 'no longer an adaptation of this post',
-      edited: 'edited since the offer',
       internal: 'something went wrong',
     },
     stats: {
       word: 'Across platforms',
-      title_one: '{{formatted}} post',
-      title_other: '{{formatted}} posts',
-      platform: 'Platform',
       rate: 'Engagement rate',
+      rateShort: 'Rate',
       vsUsual: 'vs usual',
       /** "No single reach figure: LinkedIn and X count impressions, …" */
-      reach: 'No single reach figure: {{list}}.',
+      reach: 'I can’t give you one reach figure: {{list}}.',
       counts_one: '{{platforms}} counts {{metric}}',
       counts_other: '{{platforms}} count {{metric}}',
       metric: {
@@ -2588,8 +2593,7 @@ export const assistant = {
         views: 'views',
       },
       open: 'Open the comparison',
-      notOut: 'Not out yet: {{list}}.',
-      notOutItem: '{{platform}} ({{status}})',
+      waiting: 'Waiting for numbers',
       usual: {
         above: 'above usual',
         typical: 'about usual',
@@ -2623,18 +2627,19 @@ export const assistant = {
           'Not changed: {{list}} is no longer an adaptation of this post.',
         removed_other:
           'Not changed: {{list}} are no longer adaptations of this post.',
-        edited_one: 'Not changed: {{list}} was edited since the offer.',
-        edited_other: 'Not changed: {{list}} were edited since the offer.',
-        failed_one: 'Couldn’t rewrite {{list}}.',
-        failed_other: 'Couldn’t rewrite {{list}}.',
+        other_one: 'Not changed: {{list}}.',
+        other_other: 'Not changed: {{list}}.',
       },
       updated_one: 'Updated {{formatted}} post',
       updated_other: 'Updated {{formatted}} posts',
-      versionSaved: 'Version {{number}} saved',
+      versionSaved: 'version saved',
     },
     limit: {
       writing:
         'Your workspace has reached its AI spending limit, so the assistant can’t write these posts.',
+      creating_one: 'Your plan’s limit stops this draft from being created.',
+      creating_other:
+        'Your plan’s limit stops these {{formatted}} drafts from being created.',
     },
   },
 }

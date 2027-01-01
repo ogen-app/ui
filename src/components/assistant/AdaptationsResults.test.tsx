@@ -127,6 +127,31 @@ describe('the drafts an adapt made', () => {
     expect(
       screen.getByRole('link', { name: 'See them on the calendar' }),
     ).toHaveAttribute('href', '/campaigns/c1/calendar/2026-12-16/week')
+    // "Wed 16 Dec", the day first in English (8.1-A).
+    expect(screen.getByText('Wed 16 Dec')).toBeTruthy()
+  })
+
+  it('leaves a run that missed a draft to PARTLY DONE alone (CON-676)', () => {
+    const { container } = show({
+      made: {
+        posts: [
+          {
+            postId: 'p9',
+            campaignId: 'c1',
+            title: 'Why we stopped writing briefs',
+            platformId: 'threads',
+            socialAccountId: 'th-nw',
+            postType: 'thread',
+            status: 'draft',
+            scheduledAt: null,
+          },
+        ],
+        failed: [
+          { platformId: 'twitter', socialAccountId: 'x-nw', code: 'timeout' },
+        ],
+      },
+    })
+    expect(container).toBeEmptyDOMElement()
   })
 })
 
@@ -137,13 +162,11 @@ describe('the adaptations a carry-over updated', () => {
       { carried: { saved: [{ postId: 'x1', versionNumber: 7 }], skipped: [] } },
       { cached: false },
     )
-    expect(
-      await screen.findByRole('link', { name: 'X (Twitter)' }),
-    ).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'X' })).toBeTruthy()
     expect(api.getPost).toHaveBeenCalledWith('li')
   })
 
-  it('is DONE with a row per post, named by its platform, with its version', () => {
+  it('is DONE with a row per post, named by its platform, "version saved"', () => {
     show({
       carried: {
         saved: [
@@ -154,11 +177,11 @@ describe('the adaptations a carry-over updated', () => {
       },
     })
     expect(screen.getByText('Updated 2 posts')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'X (Twitter)' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'X' })).toHaveAttribute(
       'href',
       '/campaigns/c1/posts/x1',
     )
-    expect(screen.getByText('Version 7 saved')).toBeTruthy()
+    expect(screen.getAllByText('version saved')).toHaveLength(2)
   })
 })
 
@@ -185,7 +208,7 @@ describe('how the post did everywhere', () => {
       },
     }) as Results
 
-  it('sets each platform’s rate against its usual, a fall in amber with its word', () => {
+  it('sets each platform’s rate against its usual, green up and red down, with its word', () => {
     show(
       stats([
         row({}),
@@ -208,33 +231,34 @@ describe('how the post did everywhere', () => {
         }),
       ]),
     )
-    // The status word, and the table's caption for a screen reader.
-    expect(screen.getAllByText('Across platforms')).toHaveLength(2)
-    expect(screen.getByText('3 posts')).toBeTruthy()
+    // No status word and no title (8.1-B); the caption is a reader's.
+    expect(screen.getByText('Across platforms')).toHaveClass('sr-only')
+    expect(screen.queryByText('3 posts')).toBeNull()
     const rows = screen.getAllByRole('row')
-    expect(within(rows[1]).getByText('4.1%')).toBeTruthy()
-    expect(within(rows[1]).getByText('+92%').className).toContain(
-      'text-secondary-foreground',
-    )
-    const fall = within(rows[2]).getByText('−35%')
-    expect(fall.className).toContain('text-warning-ink')
-    expect(within(fall).getByText('below usual')).toBeTruthy()
-    // Waiting is a clock; untracked never fills in, and says so.
     expect(
-      within(rows[3]).getByText('Waiting for Facebook’s numbers'),
-    ).toBeTruthy()
-    // Reach is never summed; the line says who counts what.
+      within(rows[0])
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Engagement rate', 'Rate', 'vs usual'])
+    expect(within(rows[1]).getByText('4.1%')).toBeTruthy()
+    expect(within(rows[1]).getByText('+92%')).toHaveClass('text-positive')
+    const fall = within(rows[2]).getByText('−35%')
+    expect(fall).toHaveClass('text-negative')
+    expect(within(fall).getByText('below usual')).toBeTruthy()
+    expect(within(rows[2]).getByText('X')).toBeTruthy()
+    expect(within(rows[3]).getByText('Waiting for numbers')).toBeTruthy()
+    // Reach is never summed; a sentence says who counts what.
     expect(
       screen.getByText(
-        'No single reach figure: LinkedIn and X (Twitter) count impressions and Facebook counts reach.',
+        'I can’t give you one reach figure: LinkedIn and X count impressions and Facebook counts reach.',
       ),
-    ).toBeTruthy()
+    ).toHaveClass('text-sm')
     expect(
       screen.getByRole('link', { name: 'Open the comparison' }),
     ).toHaveAttribute('href', '/campaigns/c1/posts/li#across-platforms')
   })
 
-  it('says what isn’t out yet, and why a post shows no numbers', () => {
+  it('says nothing about posts not out yet, and waits for numbers it lacks', () => {
     show({
       stats: {
         ...stats([
@@ -255,28 +279,22 @@ describe('how the post did everywhere', () => {
         ],
       },
     })
-    expect(
-      screen.getByText('Facebook shares no numbers for this post'),
-    ).toBeTruthy()
-    expect(
-      screen.getByText(
-        'Not out yet: Instagram (Auto-publish) and Pinterest (Draft).',
-      ),
-    ).toBeTruthy()
+    expect(screen.getByText('Waiting for numbers')).toBeTruthy()
+    expect(screen.queryByText(/Not out yet/)).toBeNull()
+    expect(screen.queryByText(/Instagram/)).toBeNull()
   })
 
-  it('offers the comparison only where its card is drawn: another post out', () => {
-    // The open post the only one published: the card wouldn't show.
+  it('offers the comparison whenever the post is in a set (CON-676)', () => {
+    // The open post the only one published: still in a set.
     show(stats([row({})]))
     expect(
-      screen.queryByRole('link', { name: 'Open the comparison' }),
-    ).toBeNull()
+      screen.getByRole('link', { name: 'Open the comparison' }),
+    ).toBeTruthy()
   })
 
   it('has no comparison to open for a post in no message, and no reach line for one metric', () => {
     show(stats([row({})], null))
-    expect(screen.getByText('1 post')).toBeTruthy()
-    expect(screen.queryByText(/No single reach figure/)).toBeNull()
+    expect(screen.queryByText(/one reach figure/)).toBeNull()
     expect(
       screen.queryByRole('link', { name: 'Open the comparison' }),
     ).toBeNull()

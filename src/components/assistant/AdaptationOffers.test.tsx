@@ -40,6 +40,7 @@ const ACCOUNTS: Record<string, { id: string; display_name: string }[]> = {
   ],
 }
 vi.mock('@/hooks/usePlatforms', () => ({
+  PLATFORMS_KEY: ['platforms'],
   usePlatformCatalog: () => ({
     resolve: (id: string) => getPlatformByZernioId(id),
     view: (id: string) => ({ accounts: ACCOUNTS[id] ?? [{ id: `${id}-nw` }] }),
@@ -206,15 +207,69 @@ describe('the adapt offer (CON-642)', () => {
     expect(
       within(rows[1]).getByText('Instagram · Carousel · 6 slides'),
     ).toBeTruthy()
-    // A platform's constraint is a note on its row, not a skip.
+    // A platform's constraint is a muted note on its row, not a skip.
     expect(
       within(rows[2]).getByText('Needs an image before it can go out'),
-    ).toBeTruthy()
+    ).toHaveClass('text-secondary-foreground')
+    // The first line is a muted quote on one line (8.1-A).
+    expect(within(rows[0]).getByText('We stopped writing briefs.')).toHaveClass(
+      'truncate',
+    )
+    // Each item one bracket, its reason; a second account named with it;
+    // commas, not "and" (CON-676).
     expect(
       screen.getByText(
-        'Skipped: LinkedIn (Marta Kovalenko) (already adapted) and X (Twitter) (AI spending limit reached). Ask for any of them by name.',
+        'Skipped: Marta Kovalenko’s LinkedIn (already adapted), X (AI spending limit reached). Ask for any of them by name.',
       ),
     ).toBeTruthy()
+  })
+
+  it('has no box, no status word and no Dismiss (8.1-A)', () => {
+    show(ADAPT)
+    expect(screen.queryByText('Proposal')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull()
+    // An outlined button beside the dark one, not a text action.
+    expect(
+      screen.getByRole('button', { name: 'Change platforms' }),
+    ).toHaveClass('border')
+  })
+
+  it('skips Pinterest with no image on the original, and names a code it has no words for alone', () => {
+    show({
+      ...ADAPT,
+      card: {
+        ...ADAPT.card!,
+        rows: [
+          adaptation('threads', { postType: 'thread', parts: 3 }),
+          {
+            kind: 'kept',
+            value: 'Pinterest',
+            skip: { code: 'no_source_image', platformId: 'pinterest' },
+          },
+          {
+            kind: 'kept',
+            value: 'Instagram',
+            skip: { code: 'source_changed', platformId: 'instagram' },
+          },
+        ],
+      },
+    })
+    expect(
+      screen.getByText(
+        'Skipped: Pinterest (no image on the original yet), Instagram. Ask for any of them by name.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText(/Pinterest ·/)).toBeNull()
+  })
+
+  it('keeps the offer open over a plan limit, saying so under its buttons (CON-670)', () => {
+    show({ ...ADAPT, limit: { feature: 'posts_total' } })
+    const line = screen.getByText(
+      'Your plan’s limit stops these 3 drafts from being created.',
+    )
+    expect(
+      screen.getByRole('button', { name: 'Create 3 drafts' }),
+    ).toHaveAttribute('aria-describedby', line.id)
   })
 
   it('creates exactly what it offered, or puts "Adapt this to …" in the composer', () => {
@@ -248,19 +303,23 @@ describe('the carry-over offer (CON-642)', () => {
     expect(screen.getByText('Carry the change over')).toBeTruthy()
     expect(screen.getByText('2 posts')).toBeTruthy()
     expect(
-      screen.getByRole('link', { name: 'X (Twitter) · post 2 of 4' }),
+      screen.getByRole('link', { name: 'X · post 2 of 4' }),
     ).toHaveAttribute('href', '#x1')
     expect(screen.getByRole('link', { name: 'Facebook' })).toBeTruthy()
+    // Struck on a red band, the new line on a green one (8.1-C).
     expect(screen.getByText('A short note.').tagName).toBe('DEL')
+    expect(screen.getByText('A short note.')).toHaveClass('bg-negative/10')
+    expect(screen.getByText('A one-page note.')).toHaveClass('bg-positive/10')
     expect(
       screen.getByText(
         'Only the changed lines are rewritten. Each post’s own wording elsewhere stays.',
       ),
     ).toBeTruthy()
     expect(
-      screen.getByText('Not changed: LinkedIn (Marta Kovalenko) is published.'),
+      screen.getByText('Not changed: Marta Kovalenko’s LinkedIn is published.'),
     ).toBeTruthy()
-    expect(screen.getByText('Couldn’t rewrite Threads.')).toBeTruthy()
+    // A code outside the carry-over's list is named with no reason.
+    expect(screen.getByText('Not changed: Threads.')).toBeTruthy()
   })
 
   it('applies to the posts it names, or opens the first to review', () => {

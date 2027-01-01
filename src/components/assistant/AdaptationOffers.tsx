@@ -1,10 +1,24 @@
+import { useEffect, useRef } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
+import { useQueryClient } from '@tanstack/react-query'
 import { PlatformMark } from '@/components/campaigns/calendar/marks'
+import { platformName } from '@/components/analytics/format'
+import { UpgradeDialog } from '@/components/entitlements/UpgradeDialog'
+import { useUpgradeGate } from '@/components/entitlements/useUpgradeGate'
+import { AccountAvatar } from '@/components/ui/account-avatar'
+import { Button } from '@/components/ui/button'
 import { LineDiff } from '@/components/ui/line-diff'
+import { ENTITLEMENTS_KEY } from '@/hooks/useEntitlements'
 import { usePlatformCatalog, type PlatformCatalog } from '@/hooks/usePlatforms'
-import { counted, formatDate, formatList, formatNumber } from '@/lib/intl'
+import {
+  counted,
+  dayFirst,
+  formatDate,
+  formatList,
+  formatNumber,
+} from '@/lib/intl'
 import { connectedAccounts, getPostTypeLabel } from '@/lib/platformDictionary'
 import type {
   CardAdaptation,
@@ -13,13 +27,14 @@ import type {
   ProposalDetails,
   ThreadSubject,
 } from '@/types/assistant'
+import type { EntitlementKey } from '@/types/entitlements'
 import { useMessageMembers } from './useMessageMembers'
-import { TEXT_ACTION_CLASS, TextAction } from './blocks'
 import { ADAPT, why } from '@/lib/adaptationOffers'
 
 /**
  * A platform as the offer names it: with its account where the workspace has
- * more than one there ("LinkedIn (Marta Kovalenko)"), alone otherwise.
+ * more than one there ("Marta Kovalenko's LinkedIn"), alone otherwise — "X",
+ * not the catalogue's "X (Twitter)".
  */
 function targetName(
   t: TFunction,
@@ -29,7 +44,7 @@ function targetName(
   accountName?: string,
 ): string {
   const platform = platformId ? catalog.resolve(platformId) : undefined
-  const name = platform?.name ?? t('posts.noPlatform')
+  const name = platformName(platform, t('posts.noPlatform'))
   const view = platformId ? catalog.view(platformId) : undefined
   const several = view ? connectedAccounts(view).length > 1 : false
   const account =
@@ -118,32 +133,58 @@ function AdaptationRow({ adaptation }: { adaptation: CardAdaptation }) {
         defaultValue: '',
       })
     : ''
+  // Who it goes out as: the account's picture, badged with its platform.
+  const account = adaptation.socialAccountId
+    ? catalog.account(adaptation.socialAccountId)
+    : undefined
   return (
     <li className="flex items-start gap-2.5 border-t border-border py-2.5">
-      <PlatformMark platformId={adaptation.platformId} className="mt-1" />
+      <AccountAvatar
+        src={account?.avatar_url}
+        name={account?.display_name || account?.username || name}
+        platform={info}
+        size="sm"
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-baseline gap-3">
           <span className="min-w-0 flex-1 text-sm text-foreground">{what}</span>
           <span className="shrink-0 text-xs text-secondary-foreground">
             {adaptation.scheduledAt
-              ? formatDate(adaptation.scheduledAt, {
-                  weekday: 'short',
-                  day: 'numeric',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })
+              ? formatOfferTime(adaptation.scheduledAt)
               : t('assistant.adaptations.adapt.unscheduled')}
           </span>
         </div>
+        {/* The facts under the headline line are muted (8.1-A): the first
+            line a quote on one line, then what it needs. */}
         {adaptation.preview && (
-          <q className="line-clamp-2 text-xs text-foreground">
+          <q className="truncate text-xs text-secondary-foreground">
             {adaptation.preview}
           </q>
         )}
-        {note && <span className="text-xs text-warning-ink">{note}</span>}
+        {note && (
+          <span className="text-xs text-secondary-foreground">{note}</span>
+        )}
       </div>
     </li>
+  )
+}
+
+/**
+ * "Wed 16 Dec, 10:00": weekday, day, short month and a 24-hour time, the day
+ * first in English as the mockups write it (`dayFirst`).
+ */
+function formatOfferTime(at: string, locale?: string): string | null {
+  return formatDate(
+    at,
+    {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    },
+    dayFirst(locale),
   )
 }
 
@@ -160,15 +201,20 @@ function SkippedLine({ kept }: { kept: CardSkip[] }) {
   const { t } = useTranslation()
   const catalog = usePlatformCatalog()
   if (kept.length === 0) return null
-  const items = kept.map((skip) =>
-    t('assistant.adaptations.adapt.skippedItem', {
-      target: targetName(t, catalog, skip.platformId, skip.socialAccountId),
-      why: why(t, skip.code),
-    }),
-  )
+  // One bracket each, its reason; a code with no words names the target
+  // alone. Joined with commas, as the mockup writes it.
+  const items = kept.map((skip) => {
+    const target = targetName(t, catalog, skip.platformId, skip.socialAccountId)
+    const reason = why(t, skip.code)
+    return reason
+      ? t('assistant.adaptations.adapt.skippedItem', { target, why: reason })
+      : target
+  })
   return (
-    <p className="border-t border-border pt-2.5 text-xs text-foreground">
-      {t('assistant.adaptations.adapt.skipped', { list: formatList(items) })}
+    <p className="border-t border-border pt-2.5 text-xs text-secondary-foreground">
+      {t('assistant.adaptations.adapt.skipped', {
+        list: formatList(items, 'unit'),
+      })}
     </p>
   )
 }
@@ -219,7 +265,7 @@ function CarryRow({
           where
         )}
       </span>
-      <LineDiff runs={carry.lines} />
+      <LineDiff runs={carry.lines} banded />
     </li>
   )
 }
@@ -246,13 +292,14 @@ function CarryKept({
       skip.platformId ?? member?.platform_id,
       skip.socialAccountId ?? member?.social_account_id,
     )
-    const code = (
-      CARRY_KEPT.has(skip.code) ? skip.code : 'failed'
-    ) as CarryKeptCode
+    // A code with no words (`edited`, a failure) names the post alone.
+    const code: CarryKeptCode = CARRY_KEPT.has(skip.code)
+      ? (skip.code as CarryKeptCode)
+      : 'other'
     byCode.set(code, [...(byCode.get(code) ?? []), name])
   }
   return (
-    <div className="flex flex-col gap-1 border-t border-border pt-2.5 text-xs text-foreground">
+    <div className="flex flex-col gap-1 border-t border-border pt-2.5 text-xs text-secondary-foreground">
       <p>{t('assistant.adaptations.carry.footnote')}</p>
       {[...byCode].map(([code, names]) => (
         <p key={code}>
@@ -266,31 +313,29 @@ function CarryKept({
   )
 }
 
-const CARRY_SKIPS = [
-  'published',
-  'scheduled',
-  'not_behind',
-  'removed',
-  'edited',
-] as const
-type CarryKeptCode = (typeof CARRY_SKIPS)[number] | 'failed'
+const CARRY_SKIPS = ['published', 'scheduled', 'not_behind', 'removed'] as const
+type CarryKeptCode = (typeof CARRY_SKIPS)[number] | 'other'
 const CARRY_KEPT = new Set<string>(CARRY_SKIPS)
 
 /**
- * The offer's text actions beside its confirm: "Change platforms" puts
- * "Adapt this to …" in the composer, unsent, and leaves the offer open until
- * the next turn supersedes it; "Review each" opens the first adaptation on
- * its post screen, where the behind-the-original notice takes it from there.
+ * The offer's second button beside its confirm, outlined (8.1-A, 8.1-C):
+ * "Change platforms" puts "Adapt this to …" in the composer, unsent, and
+ * leaves the offer open until the next turn supersedes it; "Review each"
+ * opens the first adaptation on its post screen, where the
+ * behind-the-original notice takes it from there. There is no Dismiss.
  */
 export function AdaptationsActions({
   card,
   subject,
   disabled,
+  describedBy,
   onPrefill,
 }: {
   card: ProposalDetails
   subject: ThreadSubject | undefined
   disabled: boolean
+  /** The plan-limit sentence under the buttons, when there is one. */
+  describedBy?: string
   onPrefill: (text: string) => void
 }) {
   const { t } = useTranslation()
@@ -300,14 +345,17 @@ export function AdaptationsActions({
       ...new Set(
         card.rows.flatMap((r) =>
           r.adaptation
-            ? [catalog.resolve(r.adaptation.platformId)?.name ?? '']
+            ? [platformName(catalog.resolve(r.adaptation.platformId), '')]
             : [],
         ),
       ),
     ].filter(Boolean)
     return (
-      <TextAction
+      <Button
+        variant="outline"
+        size="sm"
         disabled={disabled}
+        aria-describedby={describedBy}
         onClick={() =>
           onPrefill(
             t('assistant.adaptations.adapt.changePrefill', {
@@ -317,19 +365,65 @@ export function AdaptationsActions({
         }
       >
         {t('assistant.adaptations.adapt.change')}
-      </TextAction>
+      </Button>
     )
   }
   const first = card.rows.find((r) => r.carry)?.carry
   if (!first || subject?.kind !== 'post') return null
   return (
-    <Link
-      to="/campaigns/$campaignId/posts/$postId"
-      params={{ campaignId: subject.campaignId, postId: first.postId }}
-      className={TEXT_ACTION_CLASS}
-      aria-disabled={disabled || undefined}
+    <Button
+      asChild
+      variant="outline"
+      size="sm"
+      disabled={disabled}
+      aria-describedby={describedBy}
     >
-      {t('assistant.adaptations.carry.review')}
-    </Link>
+      <Link
+        to="/campaigns/$campaignId/posts/$postId"
+        params={{ campaignId: subject.campaignId, postId: first.postId }}
+        aria-disabled={disabled || undefined}
+      >
+        {t('assistant.adaptations.carry.review')}
+      </Link>
+    </Button>
+  )
+}
+
+/**
+ * The plan's limit refused the drafts (402 `entitlement_exceeded`, CON-670):
+ * the sentence under the buttons, which they are described by, and the
+ * upgrade dialog for the refused feature — opened once the plan, read again,
+ * says so.
+ */
+export function PlanLimitNotice({
+  id,
+  feature,
+  count,
+}: {
+  id: string
+  feature: string
+  count: number
+}) {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  const gate = useUpgradeGate(feature as EntitlementKey)
+  // The plan as it stands now: the one cached may predate the refusal.
+  useEffect(() => {
+    void qc.invalidateQueries({ queryKey: ENTITLEMENTS_KEY })
+  }, [qc])
+  const opened = useRef(false)
+  const { denied, intent } = gate
+  useEffect(() => {
+    if (!denied || opened.current) return
+    opened.current = true
+    intent(() => {})()
+  }, [denied, intent])
+  return (
+    <>
+      <p id={id} className="text-xs text-secondary-foreground">
+        {t('assistant.adaptations.limit.creating', counted(count))}
+      </p>
+      <UpgradeDialog gate={gate} />
+    </>
   )
 }

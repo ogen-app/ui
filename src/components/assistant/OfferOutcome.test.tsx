@@ -112,6 +112,27 @@ describe('OfferOutcome (CON-482)', () => {
     expect(screen.getByText('something went wrong')).toBeTruthy()
   })
 
+  it('words a partial carry-over by each post’s code, and a code with no words not at all (CON-676)', async () => {
+    await show({
+      reoffered: false,
+      made: 1,
+      total: 3,
+      notMade: [
+        {
+          id: 'th1',
+          title: 'Threads',
+          reason: 'writer_failed',
+          code: 'writer_failed',
+        },
+        { id: 'ig1', title: 'Instagram', reason: 'edited', code: 'edited' },
+      ],
+    })
+    expect(screen.getByText('1 of 3 made')).toBeTruthy()
+    expect(screen.getByText('couldn’t be written')).toBeTruthy()
+    expect(screen.getByText('Instagram')).toBeTruthy()
+    expect(screen.queryByText(/edited since/)).toBeNull()
+  })
+
   it('asks again once the retry offer has lapsed', async () => {
     await show(partial, { proposal: { ...retry, status: 'expired' } })
     expect(screen.queryByText('Retry 3')).toBeNull()

@@ -35,8 +35,9 @@ keep it accurate when these rules change.
   The scope is always the thread's; the screen is wherever the user is. A
   whole match goes out as `allMatching` plus the filter — the list endpoint's
   own query string — never as ids, and `buildViewContext` applies the
-  server's caps. The composer's chip says what goes with the next message;
-  its × sends that one message with the screen alone.
+  server's caps. The chip says what goes with the next message — in the
+  panel's header beside "Assistant", for every thread (CON-676); its × sends
+  that one message with the screen alone.
 
 - **What a turn changed is refreshed from its `touched[]`**
   (`lib/assistantTouched`), never from per-subject rules: `refreshSubject()`
@@ -45,7 +46,9 @@ keep it accurate when these rules change.
 
 - **The assistant's replies follow one grammar** (approved 2026-11-08,
   `components/assistant/blocks.tsx`). A box means it waits on the user — only
-  an offer or a choice is bordered (`PendingBox`); results, answers and history
+  an offer or a choice is bordered (`PendingBox`), save a post's adapt and
+  carry-over offers, which sit unframed under the prose as their mockups draw
+  them (CON-676); results, answers and history
   are a small-caps status word, a headline and hairline rows (`ResultBlock`).
   Every generating result ends on one sources slot (`SourcesLine`): teal names,
   or amber "Not grounded" in the same place, followed by why — worded here
@@ -406,21 +409,32 @@ keep it accurate when these rules change.
   `kept` rows' `skip.code`, with **Create N drafts** worded here from
   `card.count`, then "Change platforms", which fills the composer and
   sends nothing. A carry-over card (`carry_over`) is a row per adaptation
-  with its `LineDiff` and where the lines fall ("X · post 2 of 4"), then
-  "Not changed: …" a line per reason, **Apply to N posts** and "Review
-  each", which opens the first adaptation's post screen. A card with no
-  facts keeps its prose. `adapt_draft_written` and `adapt_draft_created`
-  count the running step ("2 of 4") through `step_count`, and each created
+  with its banded `LineDiff` and where the lines fall ("X · post 2 of 4"),
+  then "Not changed: …" a line per reason, **Apply to N posts** and "Review
+  each", which opens the first adaptation's post screen. Both are unframed,
+  with no status word and no Dismiss, the second button outlined; a row is
+  the account's picture badged with its platform, its facts muted, its time
+  "Wed 16 Dec, 10:00" (`dayFirst`), and a reason is worded only for the
+  codes U6 lists (`why`), any other naming its target alone (CON-676). A
+  confirm refused by the plan's limit (402 `entitlement_exceeded`, CON-670)
+  keeps the offer open, says so under its buttons and opens the upgrade
+  dialog for the refused feature. A card with no facts keeps its prose.
+  `adapt_draft_written` and `adapt_draft_created` count the running step
+  ("2 of 4") through `step_count`, and each created
   draft lands on the open calendar as a `post_generated`. The results —
   `results.post.adaptations`, `carriedOver`, `pieceStats` — are DONE "Made
   N drafts" and "Updated N posts", linked, and "how did it do everywhere"
-  is a table of each platform's rate against its own usual in the rail's
-  colours (a fall amber, the rest muted, never colour alone), a line on
-  who counts reach how (it is never added up), and "Open the comparison",
-  which lands on the post screen's Across platforms card by its hash. What
+  is a table of each platform's rate against its own usual — green for a
+  rise, red for a fall, by the figure's sign, never colour alone — a
+  sentence on who counts reach how (it is never added up), and "Open the
+  comparison" whenever the post is in a set, which lands on the post
+  screen's Across platforms card by its hash. An adapt run that missed a
+  draft is reported once, as PARTLY DONE. What
   a confirmed run left undone is worded from its code (`OfferNotMade.code`),
   a skip's or a failure's (CON-667), and a reason that isn't one reads as
   `internal`, never as what it said. A card made afresh after a stale
   re-check keeps the `kept` rows still true. On a post of
-  a message the chip names it ("… · 5 posts", no ×), and the post's
-  starters lead with the asks that apply.
+  a message the chip names it ("… · 5 posts", with the stacked layers and
+  no ×), and the post's starters lead with the asks that apply. The four
+  tools' finished steps are counted from `tool_result.step` ("Wrote 3
+  adaptations", "Saved 2 posts", CON-670).
