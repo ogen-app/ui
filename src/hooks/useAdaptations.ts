@@ -114,7 +114,8 @@ export function useMakeOriginal(scope: AdaptationScope) {
 
 /**
  * Takes `id` out of its message (asked first, by the caller). A post
- * already out counts as done.
+ * already out counts as done. No toast (CON-674): the strip and the section
+ * going away on the refresh are the answer.
  */
 export function useUnlinkPost(scope: AdaptationScope) {
   const { t } = useTranslation()
@@ -122,10 +123,7 @@ export function useUnlinkPost(scope: AdaptationScope) {
   return useMutation({
     meta: { errorToast: false },
     mutationFn: (id: string) => detachPost(id),
-    onSuccess: (_done, id) => {
-      toast.success(t('posts.adaptations.unlink.done'))
-      void refresh([id])
-    },
+    onSuccess: (_done, id) => void refresh([id]),
     onError: (err, id) =>
       reportRefusal(
         t,

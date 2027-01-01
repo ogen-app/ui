@@ -1343,12 +1343,6 @@ export const posts = {
     error: "The post couldn't be duplicated. Try again.",
     /** Appended to the copy's title so the two are told apart in a list. */
     titleSuffix: '{{title}} (copy)',
-    /**
-     * Where the copy goes (CON-558): the platform's name, and whether it is
-     * copied as it is or split into a thread on the way.
-     */
-    asIs: '{{platform}} · as it is',
-    asThread: '{{platform}} · split into a thread',
     tooLong:
       "This is more than {{max}} posts, too long for one thread, so it wasn't copied.",
   },
@@ -1373,6 +1367,8 @@ export const posts = {
       platforms_other: '{{formatted}} platforms',
       /** A tab's tooltip: where `n` / `p` go. */
       stepHint: 'Next or previous post',
+      /** Added to a tab's name where its post is behind the original. */
+      behind: 'behind the original',
     },
     /** Under an adaptation's title; `<link>` is the original. */
     adaptedFrom: 'Adapted from the <link>{{platform}}</link> original',
@@ -1385,13 +1381,14 @@ export const posts = {
       kind: '{{platform}} · {{type}}',
       threadPosts_one: '{{formatted}} post',
       threadPosts_other: '{{formatted}} posts',
+      /** "Thread · 3 posts" */
+      typeWithPosts: '{{type}} · {{posts}}',
       adapt: 'Adapt to another platform',
       link: 'Link a post',
       /** A row's ⋮. */
       more: 'More for the {{platform}} post',
     },
     menu: {
-      adaptMany: 'Adapt to other platforms…',
       makeOriginal: 'Make this the original',
       unlinkAdaptation: 'Unlink from the original',
       unlinkOriginal: 'Unlink from its adaptations',
@@ -1403,19 +1400,62 @@ export const posts = {
       /** On an original with two or more adaptations. */
       handover: 'The {{platform}} post becomes the original.',
       confirm: 'Unlink',
-      done: 'Unlinked',
     },
     behind: {
       title: 'The original changed after this was adapted',
-      body: 'The {{platform}} post was edited on {{date}}. This one still says the old thing.',
-      scheduled:
-        'The original changed after this was scheduled. Unschedule it to carry the change over.',
+      scheduledTitle: 'The original changed after this was scheduled',
+      scheduledBody: 'Unschedule it to carry the change over.',
+      /**
+       * Who edited the original, when, what changed (the `What` forms) and
+       * which post still says the old thing: `this`.
+       */
+      bodyYou:
+        'You edited the {{platform}} post on {{date}}. {{this}} still says the old thing.',
+      bodyYouWhat:
+        'You edited the {{platform}} post on {{date}}: {{what}}. {{this}} still says the old thing.',
+      bodyMember:
+        '{{name}} edited the {{platform}} post on {{date}}. {{this}} still says the old thing.',
+      bodyMemberWhat:
+        '{{name}} edited the {{platform}} post on {{date}}: {{what}}. {{this}} still says the old thing.',
+      bodyNobody:
+        'The {{platform}} post was edited on {{date}}. {{this}} still says the old thing.',
+      bodyNobodyWhat:
+        'The {{platform}} post was edited on {{date}}: {{what}}. {{this}} still says the old thing.',
+      what: {
+        added: 'the {{ordinal}} paragraph is new',
+        changed: 'the {{ordinal}} paragraph changed',
+        addedAt: 'paragraph {{n}} is new',
+        changedAt: 'paragraph {{n}} changed',
+        removed: 'a paragraph was removed',
+        many_one: '{{formatted}} paragraph changed',
+        many_other: '{{formatted}} paragraphs changed',
+      },
+      ordinal: {
+        first: 'first',
+        second: 'second',
+        third: 'third',
+        fourth: 'fourth',
+        fifth: 'fifth',
+      },
+      this: {
+        thread: 'This {{platform}} thread',
+        carousel: 'This {{platform}} carousel',
+        'text-post': 'This {{platform}} text post',
+        'image-post': 'This {{platform}} image post',
+        'link-post': 'This {{platform}} link post',
+        video: 'This {{platform}} video',
+        reel: 'This {{platform}} reel',
+        short: 'This {{platform}} short',
+        story: 'This {{platform}} story',
+        album: 'This {{platform}} album',
+        article: 'This {{platform}} article',
+        post: 'This {{platform}} post',
+      },
       carry: 'Carry the change over',
       carrying: 'Carrying over…',
       carried: 'Carried over. Check it reads right.',
       undo: 'Undo',
       show: 'Show what changed',
-      hide: 'Hide what changed',
       diffTitle: 'In the original since this was adapted',
       diffFailed: 'Couldn’t load the changes.',
       retry: 'Try again',
@@ -1441,12 +1481,14 @@ export const posts = {
       when: 'When',
       /** An account row: "LinkedIn · Marta Kovalenko". */
       account: '{{platform}} · {{account}}',
+      /** A row's type dropdown, by its account. */
+      typeFor: 'Type for {{platform}} · {{account}}',
       rewrite: 'Write each one for its platform',
       rewriteHint:
-        'The assistant fits length, tone and format to each platform and splits threads. Counts toward your workspace’s AI spending limit.',
+        'The assistant adapts length, tone and format, and splits threads. Uses AI credits.',
       copy: 'Copy the text as it is',
       copyHint:
-        'Splits into a thread where the platform needs one, like Duplicate does.',
+        'Splits into a thread where the platform needs it, like Duplicate does today.',
       emptyBody: 'Nothing to write from yet',
       spread: 'Spread after the original',
       spreadLine: '{{from}} → {{to}}',
@@ -1490,10 +1532,10 @@ export const posts = {
       suggested: 'Looks like the same message',
       others: 'Other posts',
       reason: {
-        same_idea: 'Same idea',
-        same_title: 'Same title',
-        similar_title: 'Similar title',
-        similar_opening: 'Similar opening',
+        same_idea: 'same idea',
+        same_title: 'same title',
+        similar_title: 'similar title',
+        similar_opening: 'similar opening',
       },
       inOther: 'Already an adaptation of another post. Unlink it there first.',
       hasOwn: 'Already has its own adaptations.',

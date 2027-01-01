@@ -12,32 +12,28 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { PlatformMark } from '@/components/campaigns/calendar/marks'
 
-/** One account Adapt can make a draft for. */
+/** One account Adapt can make a draft for: one the message has no post on. */
 export type AdaptRow = {
   key: string
+  /** For its mark. */
+  platformId: string
   /** "X", or "LinkedIn · Marta Kovalenko" where the platform has several. */
   label: string
-  /** What it becomes there, when that is worth saying — "Thread". */
+  /** The type it becomes there — "Thread", "Carousel" (`copyType`). */
   detail?: string
-  /** The message already has a post on this account. */
-  already: boolean
   run: () => void
 }
 
-/** One of today's duplicate targets, for "Duplicate without linking". */
-export type DuplicateRow = { key: string; label: string; run: () => void }
-
 /**
- * Adapt (CON-639): where "Duplicate into draft" was, and on the strip. One
- * row per account — a pick makes an adaptation there and opens it — then the
- * several-platforms dialog, and "Duplicate without linking", today's copy
- * with its own list, for a copy that is not an adaptation.
+ * Adapt (CON-639): where "Duplicate into draft" was, and on the strip. A row
+ * per account the message has no post on yet — its mark, its name and the
+ * type it becomes there; a pick makes an adaptation and opens it — then, over
+ * a rule, the several-platforms dialog and "Duplicate without linking",
+ * today's unrelated copy on the post's own platform (5.1-C, CON-674).
  */
 export function AdaptMenu({
   rows,
@@ -48,7 +44,7 @@ export function AdaptMenu({
 }: {
   rows: AdaptRow[]
   /** Today's duplicate; absent where it isn't offered. */
-  unlinked?: DuplicateRow[]
+  unlinked?: () => void
   onSeveral?: () => void
   running: boolean
   /** `bar`: the filled button in the bar's last place; `strip`: "+ Adapt". */
@@ -67,7 +63,7 @@ export function AdaptMenu({
             disabled={running}
             loading={running}
           >
-            <CopyIcon />
+            <StackIcon />
             <span>{t('posts.adaptations.adapt.button')}</span>
             <CaretDownIcon />
           </Button>
@@ -89,44 +85,30 @@ export function AdaptMenu({
           {t('posts.adaptations.adapt.header')}
         </DropdownMenuLabel>
         {rows.map((row) => (
-          <DropdownMenuItem
-            key={row.key}
-            disabled={row.already}
-            onSelect={row.run}
-          >
+          <DropdownMenuItem key={row.key} onSelect={row.run}>
+            <PlatformMark platformId={row.platformId} className="size-4" />
             <span className="min-w-0 truncate">{row.label}</span>
-            {(row.already || row.detail) && (
+            {row.detail && (
               <span className="ml-auto pl-4 text-xs text-tertiary-foreground">
-                {row.already
-                  ? t('posts.adaptations.adapt.already')
-                  : row.detail}
+                {row.detail}
               </span>
             )}
           </DropdownMenuItem>
         ))}
+        {(onSeveral || unlinked) && rows.length > 0 && (
+          <DropdownMenuSeparator />
+        )}
         {onSeveral && (
           <DropdownMenuItem onSelect={onSeveral}>
             <StackIcon />
             <span>{t('posts.adaptations.adapt.several')}</span>
           </DropdownMenuItem>
         )}
-        {unlinked && unlinked.length > 0 && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="gap-2">
-                <CopyIcon />
-                <span>{t('posts.adaptations.adapt.unlinked')}</span>
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent>
-                {unlinked.map((row) => (
-                  <DropdownMenuItem key={row.key} onSelect={row.run}>
-                    <span>{row.label}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-          </>
+        {unlinked && (
+          <DropdownMenuItem onSelect={unlinked}>
+            <CopyIcon />
+            <span>{t('posts.adaptations.adapt.unlinked')}</span>
+          </DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

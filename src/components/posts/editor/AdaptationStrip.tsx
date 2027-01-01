@@ -37,13 +37,13 @@ import type { PieceMember, PieceSummary, Post } from '@/types/posts'
 
 /**
  * The strip above a post's editor when it is an original or an adaptation
- * (CON-639): how much of the message is ready, then a tab for each of its
- * posts — a link to that post's own screen, so Back and the pager keep
- * working — and Adapt at the end. Too narrow for the tabs, they fold into
- * the platform stack and a menu of the same rows. `n` / `p` step through
- * them.
+ * (CON-639): how much of the message is ready and where it goes out, then a
+ * tab for each of its posts — a link to that post's own screen, so Back and
+ * the pager keep working — and Adapt at the end. Too narrow for the tabs,
+ * they fold into a menu of the same rows. `n` / `p` step through them.
  *
- * Nothing marks the membership but the tabs themselves: no tint, no frame.
+ * Its own framed box in the writing column, level with the editor card under
+ * it (4.1-A, CON-674); the open post's tab is underlined along its foot.
  */
 export function AdaptationStrip({
   post,
@@ -81,10 +81,14 @@ export function AdaptationStrip({
   return (
     <nav
       aria-label={t('posts.adaptations.strip.label')}
-      className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3 lg:px-6"
+      className="flex h-11 shrink-0 items-stretch gap-2 rounded-md border border-border bg-primary pl-3 pr-1"
     >
-      <Readiness piece={piece} />
-      <div ref={rowRef} className="relative flex min-w-0 flex-1 items-center">
+      <span className="flex shrink-0 items-center gap-2">
+        <Readiness piece={piece} />
+        <PlatformStack members={piece.members} surface="bg-primary" />
+        <span aria-hidden className="h-5 w-px bg-border" />
+      </span>
+      <div ref={rowRef} className="relative flex min-w-0 flex-1 items-stretch">
         {/* The tabs in full, never seen: what the strip would need — each in
             the same box as a real tab, padding and type, or it would
             measure narrower than they draw. */}
@@ -101,8 +105,7 @@ export function AdaptationStrip({
         </div>
         {folded ? (
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex h-8 items-center gap-1.5 rounded-sm px-2 text-sm text-foreground outline-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-secondary">
-              <PlatformStack members={piece.members} surface="bg-primary" />
+            <DropdownMenuTrigger className="flex items-center gap-1.5 self-center rounded-sm px-2 py-1.5 text-sm text-foreground outline-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-secondary">
               <span>
                 {t('posts.adaptations.strip.platforms', counted(platforms))}
               </span>
@@ -117,7 +120,11 @@ export function AdaptationStrip({
                     aria-current={
                       member.post_id === post.id ? 'page' : undefined
                     }
-                    className={cn(member.post_id === post.id && 'bg-secondary')}
+                    // Underlined like the tab it stands for, not filled.
+                    className={cn(
+                      'border-b-2 border-transparent',
+                      member.post_id === post.id && 'border-foreground',
+                    )}
                   >
                     <TabFace member={member} piece={piece} />
                   </Link>
@@ -126,7 +133,7 @@ export function AdaptationStrip({
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          <div className="flex min-w-0 items-center gap-0.5">
+          <div className="flex min-w-0 items-stretch gap-0.5">
             {piece.members.map((member) => (
               <Tab
                 key={member.post_id}
@@ -139,13 +146,18 @@ export function AdaptationStrip({
           </div>
         )}
       </div>
-      {adapt}
+      <span className="flex shrink-0 items-center">{adapt}</span>
     </nav>
   )
 }
 
-/** A tab's box: what it measures as, folded or not. */
-const TAB_BOX = 'flex h-8 shrink-0 items-center rounded-sm px-2 text-sm'
+/**
+ * A tab's box: what it measures as, folded or not. As tall as the strip, so
+ * the open tab's underline runs along the strip's foot; the transparent top
+ * edge keeps the words centred against it.
+ */
+const TAB_BOX =
+  'flex shrink-0 items-center border-y-2 border-transparent px-2 text-sm'
 
 /** The ring and "3/5", saying "3 of 5 ready" on hover and to a reader. */
 function Readiness({ piece }: { piece: PieceSummary }) {
@@ -198,7 +210,7 @@ function Tab({
           className={cn(
             TAB_BOX,
             'text-foreground outline-none transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-            current && 'bg-secondary',
+            current && 'border-b-foreground',
           )}
         >
           <TabFace member={member} piece={piece} />
@@ -215,7 +227,11 @@ function Tab({
   )
 }
 
-/** What a tab shows: the status, the platform, and which one is the original. */
+/**
+ * What a tab shows: the platform, which one is the original, the status at
+ * the end, and — on a post behind its original, whichever post of the
+ * message is open — an orange dot after it.
+ */
 function TabFace({
   member,
   piece,
@@ -226,10 +242,16 @@ function TabFace({
   const name = usePlatformName(member, piece)
   return (
     <span className="flex items-center gap-1.5">
-      <PostStatusIcon status={member.status} />
       <PlatformMark platformId={member.platform_id} />
       <span className="whitespace-nowrap">{name}</span>
       {member.post_id === piece.original_post_id && <OriginalTag />}
+      <PostStatusIcon status={member.status} />
+      {member.behind_original && (
+        <span
+          aria-hidden
+          className="size-1.5 shrink-0 rounded-full bg-warning"
+        />
+      )}
     </span>
   )
 }
@@ -256,7 +278,10 @@ function usePlatformName(member: PieceMember, piece: PieceSummary): string {
     : platform
 }
 
-/** A tab's name for a reader: "X, Thread · 4 posts, Draft, original". */
+/**
+ * A tab's name for a reader: "X, Thread · 4 posts, Draft, original", and
+ * ", behind the original" after it where the dot is.
+ */
 function useTabLabel(member: PieceMember, piece: PieceSummary): string {
   const { t } = useTranslation()
   const qc = useQueryClient()
@@ -272,9 +297,13 @@ function useTabLabel(member: PieceMember, piece: PieceSummary): string {
     }),
     status: postStatusLabel(t, member.status),
   }
-  return member.post_id === piece.original_post_id
-    ? t('posts.adaptations.strip.tabLabelOriginal', values)
-    : t('posts.adaptations.strip.tabLabel', values)
+  const label =
+    member.post_id === piece.original_post_id
+      ? t('posts.adaptations.strip.tabLabelOriginal', values)
+      : t('posts.adaptations.strip.tabLabel', values)
+  return member.behind_original
+    ? `${label}, ${t('posts.adaptations.strip.behind')}`
+    : label
 }
 
 /**

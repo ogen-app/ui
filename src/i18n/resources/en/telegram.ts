@@ -191,7 +191,6 @@ export const telegram = {
     windowPassed:
       'Sent more than 48 hours ago — delete it in the Telegram app.',
   },
-  duplicateChat: 'Telegram · {{chat}}',
   analytics: {
     noStats: 'Telegram doesn’t share post numbers with apps',
     noStatsBody:

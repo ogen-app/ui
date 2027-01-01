@@ -187,7 +187,6 @@ export const telegram: UkrainianTranslation['telegram'] = {
     windowPassed:
       'Надіслано понад 48 годин тому — видаліть у застосунку Telegram.',
   },
-  duplicateChat: 'Telegram · {{chat}}',
   analytics: {
     noStats: 'Telegram не ділиться цифрами дописів із застосунками',
     noStatsBody:

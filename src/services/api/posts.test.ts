@@ -503,17 +503,34 @@ describe('the adaptations endpoints (CON-639)', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/posts/po2/adapt')
   })
 
-  it('reads the diff as runs of lines', async () => {
+  it('reads the diff as runs of lines, each with its paragraph, and who changed it (CON-668)', async () => {
     stubFetch(
       jsonResponse(200, {
         from_version_id: 'v1',
         to_version_id: 'v2',
-        diff: [{ before: ['old'], after: ['new'] }],
+        changed_by: { id: 'u1', name: 'Marta Kovalenko' },
+        diff: [
+          { before: ['old'], after: ['new'], paragraph: 2 },
+          { before: ['gone'], after: [], paragraph: null },
+          { before: [], after: [] },
+        ],
       }),
     )
-    await expect(originalDiff('po2')).resolves.toEqual([
-      { before: ['old'], after: ['new'] },
-    ])
+    await expect(originalDiff('po2')).resolves.toEqual({
+      changes: [
+        { before: ['old'], after: ['new'], paragraph: 2 },
+        { before: ['gone'], after: [], paragraph: null },
+      ],
+      changed_by: { id: 'u1', name: 'Marta Kovalenko' },
+    })
+  })
+
+  it('reads no author as none', async () => {
+    stubFetch(jsonResponse(200, { diff: [], changed_by: null }))
+    await expect(originalDiff('po2')).resolves.toEqual({
+      changes: [],
+      changed_by: null,
+    })
   })
 })
 

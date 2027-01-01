@@ -38,6 +38,7 @@ import { AccountAvatar } from '@/components/ui/account-avatar'
 import { Button } from '@/components/ui/button'
 import { ChoiceRow } from '@/components/ui/choice-row'
 import { ModalContainer } from '@/components/ui/modal'
+import { TextSelect } from '@/components/ui/text-select'
 import { Spinner } from '@/components/ui/spinner'
 import { TickBox } from '@/components/ui/tick-box'
 import {
@@ -48,12 +49,15 @@ import {
 /** One account the dialog offers. */
 type AccountRow = {
   key: string
+  /** Sent as it is, with the row's type (`typeOf`) put on it. */
   target: AdaptTarget
   platform: string
   account: string
   avatarUrl: string | null
-  /** What it becomes there, when that is worth saying — "Thread". */
-  type?: string
+  /** What it becomes unless changed: the copy rule's pick (`copyType`). */
+  defaultType: string
+  /** The types its dropdown offers: the platform's the campaign allows. */
+  types: { id: string; displayValue: string }[]
   already: boolean
 }
 
@@ -111,7 +115,7 @@ export function AdaptDialog({
     }
     const targets = duplicateTargets({
       sourcePlatformId: original.platform_id,
-      sourceIsThread: original.platform_post_type === SEQUENCE_SLUG,
+      sourceType: original.platform_post_type,
       campaignPlatformIds: order,
       length: charCount(original.content),
       takesThread: (id) =>
@@ -119,6 +123,7 @@ export function AdaptDialog({
         takesType(entry(id)?.post_types, SEQUENCE_SLUG),
       singleLimit: (id) =>
         contentLimitFor(catalog.row(id)?.text_constraints, ''),
+      typesOf: (id) => Object.keys(catalog.row(id)?.post_types ?? {}),
     }).sort((a, b) => order.indexOf(a.platformId) - order.indexOf(b.platformId))
     return adaptTargets({
       targets,
@@ -138,23 +143,37 @@ export function AdaptDialog({
         const sent: AdaptTarget = {
           platform_id: target.platformId,
           social_account_id: target.accountId,
-          ...(target.postType && { post_type: target.postType }),
         }
+        // What the platform publishes and the campaign allows there — an
+        // empty selection is no restriction (`lib/campaignTarget`) — so an
+        // unknown type is never sent (`invalid_post_type`).
+        const types = (
+          catalog.row(target.platformId)?.supported_post_types ?? []
+        )
+          .filter((slug) =>
+            takesType(entry(target.platformId)?.post_types, slug),
+          )
+          .map((slug) => ({
+            id: slug,
+            displayValue: getPostTypeLabel(info, slug),
+          }))
+        const offered = types.some((type) => type.id === target.postType)
         return {
           key: targetKey(sent),
           target: sent,
           platform: info?.name ?? '',
           account: account ? account.display_name || account.username : '',
           avatarUrl: account?.avatar_url || null,
-          type:
-            target.postType === SEQUENCE_SLUG
-              ? getPostTypeLabel(info, SEQUENCE_SLUG)
-              : undefined,
+          defaultType: offered ? target.postType : (types[0]?.id ?? ''),
+          types,
           already: target.already,
         }
       })
   }, [original, campaign, catalog])
 
+  // A type picked on a row, by its key; the rest keep their default.
+  const [picked, setPicked] = useState<Record<string, string>>({})
+  const typeOf = (row: AccountRow) => picked[row.key] ?? row.defaultType
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
   const emptyBody = !original?.content.trim()
   const dated = !!original?.scheduled_at
@@ -173,10 +192,18 @@ export function AdaptDialog({
   // otherwise take a new array every render and keep re-rendering.
   const pending = useMemo(
     () =>
-      rows.filter(
-        (r) => ticked.has(r.key) && outcomes[r.key]?.state !== 'created',
-      ),
-    [rows, ticked, outcomes],
+      rows
+        .filter(
+          (r) => ticked.has(r.key) && outcomes[r.key]?.state !== 'created',
+        )
+        .map((r) => {
+          const type = picked[r.key] ?? r.defaultType
+          return {
+            ...r,
+            target: { ...r.target, ...(type && { post_type: type }) },
+          }
+        }),
+    [rows, ticked, outcomes, picked],
   )
   const retrying = pending.some((r) => outcomes[r.key]?.state === 'failed')
   const full = ticked.size >= MAX_ADAPT_TARGETS
@@ -192,6 +219,14 @@ export function AdaptDialog({
     when === 'spread' && dated,
   )
   const range = preview.data ? spreadRange(preview.data.drafts) : null
+  // The type the dry run resolved a row to, where it differs from the one
+  // sent — a thread that fits in one post comes back a single post.
+  const resolved = new Map(
+    (preview.data?.drafts ?? []).map((d) => [
+      targetKey(d.target),
+      d.target.post_type,
+    ]),
+  )
 
   const toggle = (key: string) =>
     setTicked((prev) => {
@@ -375,24 +410,51 @@ export function AdaptDialog({
                       >
                         {t('posts.adaptations.dialog.open')}
                       </Link>
-                    ) : reason ? (
-                      <span
-                        id={`${id}-why`}
-                        className={cn(
-                          'text-xs',
-                          outcome?.state === 'failed'
-                            ? 'text-destructive'
-                            : 'text-tertiary-foreground',
-                        )}
-                      >
-                        {reason}
-                      </span>
                     ) : (
-                      row.type && (
-                        <span className="text-xs text-tertiary-foreground">
-                          {row.type}
-                        </span>
-                      )
+                      <>
+                        {reason && (
+                          <span
+                            id={`${id}-why`}
+                            className={cn(
+                              'text-xs',
+                              outcome?.state === 'failed'
+                                ? 'text-destructive'
+                                : 'text-tertiary-foreground',
+                            )}
+                          >
+                            {reason}
+                          </span>
+                        )}
+                        {/* The type it becomes, as 5.1-A draws it; an
+                            adapted account says so in its place. */}
+                        {!row.already && row.types.length > 0 && (
+                          <TextSelect
+                            variant="default"
+                            size="sm"
+                            className="w-36 shrink-0"
+                            ariaLabel={t('posts.adaptations.dialog.typeFor', {
+                              platform: row.platform,
+                              account: row.account,
+                            })}
+                            value={
+                              (ticked.has(row.key) &&
+                                row.types.some(
+                                  (type) => type.id === resolved.get(row.key),
+                                ) &&
+                                resolved.get(row.key)) ||
+                              typeOf(row)
+                            }
+                            onValueChange={(type) =>
+                              setPicked((prev) => ({
+                                ...prev,
+                                [row.key]: type,
+                              }))
+                            }
+                            elements={row.types}
+                            disabled={locked}
+                          />
+                        )}
+                      </>
                     )}
                   </li>
                 )

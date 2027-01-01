@@ -11,6 +11,7 @@ import { cn } from '@/lib'
 import { counted } from '@/lib/intl'
 import { cachedListRow } from '@/lib/postCache'
 import { postStatusLabel } from '@/lib/postStatusLabel'
+import { SEQUENCE_SLUG } from '@/lib/threadSequence'
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { usePublishingAccount } from '@/hooks/usePublishingAccount'
 import { SideSection } from '@/components/page-primitives/SideColumn'
@@ -149,10 +150,22 @@ function MemberRow({
   // A thread's length: this post's own, the others' off the cached list.
   const row = current ? post : cachedListRow(qc, member.post_id)
   const platform = info?.name ?? t('posts.noPlatform')
-  const type = postTypeLabel(t, info, {
+  // "Thread · 3 posts" (4.1-A, CON-674): the plain type, then the thread's
+  // length in posts — not the calendar card's bare "Thread · 3". A thread
+  // with no saved split is just "Thread".
+  const segments =
+    member.post_type === SEQUENCE_SLUG ? (row?.thread_segments?.length ?? 0) : 0
+  const plainType = postTypeLabel(t, info, {
     platform_post_type: member.post_type,
-    thread_segments: row?.thread_segments ?? [],
+    thread_segments: [],
   })
+  const type =
+    segments > 0
+      ? t('posts.adaptations.section.typeWithPosts', {
+          type: plainType,
+          posts: t('posts.adaptations.section.threadPosts', counted(segments)),
+        })
+      : plainType
   const original = member.post_id === piece?.original_post_id
   const status = postStatusLabel(t, member.status)
   const when = member.scheduled_at

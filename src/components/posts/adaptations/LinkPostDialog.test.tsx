@@ -85,7 +85,7 @@ describe('Link a post (CON-639)', () => {
   it('leads with what looks like the same message, saying why', async () => {
     show()
     expect(
-      await screen.findByText('Same idea · Similar opening'),
+      await screen.findByText('Same idea · similar opening'),
     ).toBeInTheDocument()
     const groups = screen
       .getAllByRole('group')
@@ -105,7 +105,7 @@ describe('Link a post (CON-639)', () => {
 
   it('links what is ticked in one call, and names the post that stopped it', async () => {
     show()
-    await screen.findByText('Same idea · Similar opening')
+    await screen.findByText('Same idea · similar opening')
     fireEvent.click(
       screen.getByRole('checkbox', { name: 'Briefs nobody reads' }),
     )
@@ -130,7 +130,7 @@ describe('Link a post (CON-639)', () => {
 
   it('narrows to the search, and says when nothing matches', async () => {
     show()
-    await screen.findByText('Same idea · Similar opening')
+    await screen.findByText('Same idea · similar opening')
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: 'oakline' },
     })

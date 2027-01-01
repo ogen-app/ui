@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
+import { cn } from '@/lib'
 import { formatDate } from '@/lib/intl'
+import { behindBody, thisPost } from '@/lib/behindNotice'
 import { isSubmitted } from '@/lib/postStatusMachine'
 import { refreshAdaptations } from '@/lib/adaptationsCache'
 import {
@@ -14,6 +16,7 @@ import {
 import { usePlatformCatalog } from '@/hooks/usePlatforms'
 import { NOT_IN_PIECE, postErrorCode } from '@/services/api/posts'
 import { toast } from '@/stores/toastStore'
+import { useAuthStore } from '@/stores/authStore'
 import { Button } from '@/components/ui/button'
 import { LineDiff } from '@/components/ui/line-diff'
 import type { Post } from '@/types/posts'
@@ -68,7 +71,15 @@ export function BehindOriginalNotice({
     content: string
     adaptedFrom: string | null
   } | null>(null)
-  const diff = useOriginalDiff(post.id, showing)
+  const locked = isSubmitted(post.status)
+  // Loaded as soon as the post is behind and open to carrying over: the
+  // notice's sentence says what changed (CON-674). Show what changed reads the
+  // same query; a scheduled post's notice loads it only when asked.
+  const diff = useOriginalDiff(
+    post.id,
+    showing || (phase === 'behind' && !!post.behind_original && !locked),
+  )
+  const meId = useAuthStore((st) => st.user?.id)
 
   // A proposal that answers after the author left this post lands nowhere:
   // the editor's handles are already another post's.
@@ -110,7 +121,6 @@ export function BehindOriginalNotice({
         i18n.language,
       )
     : null
-  const locked = isSubmitted(post.status)
 
   const carryOver = async () => {
     // What the author typed goes first, or the proposal would be built on —
@@ -173,6 +183,8 @@ export function BehindOriginalNotice({
       },
     })
 
+  // One label either way: whether the diff is open is its `aria-expanded`,
+  // and its pressed look (CON-674).
   const showChanges = (
     <Button
       type="button"
@@ -180,11 +192,10 @@ export function BehindOriginalNotice({
       size="sm"
       aria-expanded={showing}
       aria-controls={diffId}
+      className={cn(showing && 'bg-secondary')}
       onClick={() => setShowing((v) => !v)}
     >
-      {showing
-        ? t('posts.adaptations.behind.hide')
-        : t('posts.adaptations.behind.show')}
+      {t('posts.adaptations.behind.show')}
     </Button>
   )
 
@@ -214,16 +225,27 @@ export function BehindOriginalNotice({
           />
           <div className="flex min-w-0 flex-col gap-3">
             <div className="flex flex-col gap-0.5">
+              {/* A scheduled one says the original changed once, in its
+                  heading, and what to do under it (CON-674). */}
               <p className="text-sm font-medium text-foreground">
-                {t('posts.adaptations.behind.title')}
+                {locked
+                  ? t('posts.adaptations.behind.scheduledTitle')
+                  : t('posts.adaptations.behind.title')}
               </p>
               <p className="text-sm text-foreground">
                 {locked
-                  ? t('posts.adaptations.behind.scheduled')
+                  ? t('posts.adaptations.behind.scheduledBody')
                   : changed
-                    ? t('posts.adaptations.behind.body', {
+                    ? behindBody(t, {
+                        diff: diff.data,
+                        meId,
                         platform,
                         date: changed,
+                        self: thisPost(
+                          t,
+                          catalog.resolve(post.platform_id)?.name ?? '',
+                          post.platform_post_type,
+                        ),
                       })
                     : null}
               </p>
@@ -280,7 +302,7 @@ export function BehindOriginalNotice({
               </Button>
             </div>
           ) : diff.data ? (
-            <LineDiff runs={diff.data} />
+            <LineDiff runs={diff.data.changes} />
           ) : null}
         </div>
       )}

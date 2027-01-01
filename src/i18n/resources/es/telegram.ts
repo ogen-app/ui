@@ -191,7 +191,6 @@ export const telegram: Translation['telegram'] = {
     windowPassed:
       'Se envió hace más de 48 horas: elimínala desde la app de Telegram.',
   },
-  duplicateChat: 'Telegram · {{chat}}',
   analytics: {
     noStats:
       'Telegram no comparte las cifras de las publicaciones con las apps',

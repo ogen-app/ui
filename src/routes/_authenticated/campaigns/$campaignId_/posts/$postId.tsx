@@ -95,7 +95,6 @@ import { AdaptationsSection } from '@/components/posts/adaptations/AdaptationsSe
 import {
   AdaptMenu,
   type AdaptRow,
-  type DuplicateRow,
 } from '@/components/posts/adaptations/AdaptMenu'
 import { MessageMenuItems } from '@/components/posts/adaptations/MessageMenuItems'
 import { BehindOriginalNotice } from '@/components/posts/adaptations/BehindOriginalNotice'
@@ -769,11 +768,9 @@ function PostEditorSurface({
   const campaignName = campaignQuery.data?.name
   const campaignTargets = campaignQuery.data?.target_platforms
 
-  // Where the copy can go: this platform, then the campaign's others — each
-  // either as it is, or split into a thread when it takes one and the body is
-  // too long for a single post there (CON-558).
   // Where a copy of this post can go, per platform: own first, then the
-  // campaign's, split into a thread where it would land too long (CON-558).
+  // campaign's, each as the type it becomes there (`copyType`, CON-674) — a
+  // thread where it would land too long for one post (CON-558).
   const targetsFrom = useCallback(
     (
       source: Pick<Post, 'platform_id' | 'platform_post_type'>,
@@ -782,7 +779,7 @@ function PostEditorSurface({
       const entry = (id: string) => campaignTargets?.find((tp) => tp.id === id)
       return duplicateTargets({
         sourcePlatformId: source.platform_id,
-        sourceIsThread: source.platform_post_type === SEQUENCE_SLUG,
+        sourceType: source.platform_post_type,
         campaignPlatformIds: campaignTargets?.map((tp) => tp.id) ?? [],
         length,
         takesThread: (id) =>
@@ -791,6 +788,7 @@ function PostEditorSurface({
           takesType(entry(id)?.post_types, SEQUENCE_SLUG),
         singleLimit: (id) =>
           contentLimitFor(platformRow(id)?.text_constraints, ''),
+        typesOf: (id) => Object.keys(platformRow(id)?.post_types ?? {}),
       })
     },
     [campaignTargets, platformRow],
@@ -819,56 +817,23 @@ function PostEditorSurface({
     [elsewhere, original, targetsFrom, copyTargets],
   )
 
-  // "Duplicate without linking" (CON-639): today's copy, on a published post
-  // only, an unrelated draft. Another chat of the same Telegram workspace is a
-  // target of its own: the copy keeps the platform and goes out through it.
-  const duplicateRows = useMemo<DuplicateRow[] | undefined>(() => {
+  // "Duplicate without linking" (CON-639, CON-674): one plain item, on a
+  // published post only — today's unrelated copy, on the post's own platform
+  // and account.
+  const duplicateUnlinked = useMemo(() => {
     if (doc.status !== 'published') return undefined
-    const chats = isTelegram
-      ? account.accounts.filter((a) => a.id !== doc.social_account_id)
-      : []
-    return [
-      ...copyTargets.map((target) => {
-        const platform = platformInfo(target.platformId)?.name ?? ''
-        return {
-          key: target.platformId,
-          label: t(
-            target.splits ? 'posts.duplicate.asThread' : 'posts.duplicate.asIs',
-            { platform },
-          ),
-          // A pin from another network says first what the copy changes
-          // and which account it goes out from (CON-591).
-          run:
-            platformInfo(target.platformId)?.zernioId === PINTEREST &&
-            target.platformId !== doc.platform_id
-              ? () => setPinDuplicate({ platformId: target.platformId })
-              : () => runDuplicate(doc, target),
-        }
-      }),
-      ...chats.map((a) => ({
-        key: `chat-${a.id}`,
-        label: t('telegram.duplicateChat', { chat: chatName(a) }),
-        run: () =>
-          runDuplicate(doc, {
-            platformId: doc.platform_id,
-            postType: '',
-            splits: false,
-            accountId: a.id,
-          }),
-      })),
-    ]
-  }, [
-    isTelegram,
-    account.accounts,
-    doc,
-    copyTargets,
-    platformInfo,
-    runDuplicate,
-    t,
-  ])
+    const own = copyTargets.find((tg) => tg.platformId === doc.platform_id)
+    if (!own) return undefined
+    return () =>
+      runDuplicate(doc, {
+        ...own,
+        ...(doc.social_account_id && { accountId: doc.social_account_id }),
+      })
+  }, [doc, copyTargets, runDuplicate])
 
-  // Adapt (CON-639): one row per account the message could have a post on,
-  // on any status; a pick makes an adaptation of the original there.
+  // Adapt (CON-639): one row per account the message has no post on yet, on
+  // any status, with the type it becomes there (5.1-C, CON-674); a pick makes
+  // an adaptation of the original there.
   const adaptRows = useMemo<AdaptRow[]>(
     () =>
       adaptTargets({
@@ -882,40 +847,41 @@ function PostEditorSurface({
           platformId: doc.platform_id,
           accountId: doc.social_account_id,
         },
-      }).map((target) => {
-        const info = platformInfo(target.platformId)
-        const platform = info?.name ?? ''
-        return {
-          key: `${target.platformId}:${target.accountId ?? ''}`,
-          label: target.accountName
-            ? t('calendar.adaptations.platformAccount', {
-                platform,
-                account: target.accountName,
-              })
-            : platform,
-          detail:
-            target.postType === SEQUENCE_SLUG
-              ? getPostTypeLabel(info, SEQUENCE_SLUG)
+      })
+        .filter((target) => !target.already)
+        .map((target) => {
+          const info = platformInfo(target.platformId)
+          const platform = info?.name ?? ''
+          return {
+            key: `${target.platformId}:${target.accountId ?? ''}`,
+            platformId: target.platformId,
+            label: target.accountName
+              ? t('calendar.adaptations.platformAccount', {
+                  platform,
+                  account: target.accountName,
+                })
+              : platform,
+            detail: target.postType
+              ? getPostTypeLabel(info, target.postType)
               : undefined,
-          already: target.already,
-          run:
-            info?.zernioId === PINTEREST &&
-            target.platformId !== doc.platform_id
-              ? () =>
-                  setPinDuplicate({
-                    platformId: target.platformId,
-                    accountId: target.accountId,
-                    link: true,
-                  })
-              : () => runDuplicate(doc, target, { link: true }),
-        }
-      }),
+            run:
+              info?.zernioId === PINTEREST &&
+              target.platformId !== doc.platform_id
+                ? () =>
+                    setPinDuplicate({
+                      platformId: target.platformId,
+                      accountId: target.accountId,
+                      link: true,
+                    })
+                : () => runDuplicate(doc, target, { link: true }),
+          }
+        }),
     [adaptSourceTargets, catalogViews, doc, platformInfo, runDuplicate, t],
   )
   const adaptMenu = (variant: 'bar' | 'strip') => (
     <AdaptMenu
       rows={adaptRows}
-      unlinked={duplicateRows}
+      unlinked={duplicateUnlinked}
       onSeveral={message.adaptMany}
       running={duplicating}
       variant={variant}
@@ -1636,26 +1602,26 @@ function PostEditorSurface({
                   postId={doc.id}
                   piece={doc.piece}
                   actions={message}
-                  onAdaptMany={message.adaptMany}
                 />
               )
             }
           />
-          {/* An original or an adaptation: its posts, one tab each
-              (CON-639). Outside the scroll, so it stays with the bar. */}
-          {doc.piece && (
-            <AdaptationStrip
-              post={doc}
-              campaignId={campaignId}
-              adapt={adaptMenu('strip')}
-            />
-          )}
           <ScrollArea
             className="min-h-0 flex-1"
             type="scroll"
             scrollHideDelay={350}
           >
             <div className="flex flex-col gap-3 px-3 pt-4 pb-40 lg:px-6">
+              {/* An original or an adaptation: its posts, one tab each
+                  (CON-639) — a framed box of its own, level with the editor
+                  card and above every notice (4.1-A, CON-674). */}
+              {doc.piece && (
+                <AdaptationStrip
+                  post={doc}
+                  campaignId={campaignId}
+                  adapt={adaptMenu('strip')}
+                />
+              )}
               {/* Above everything the lock applies to. */}
               <div className="empty:hidden">
                 <PostLockNotice

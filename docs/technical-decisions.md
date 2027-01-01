@@ -421,13 +421,32 @@ under an earlier detach) and counts as done.
 ## The post screen moves between a message's posts, and adds to them {#post-screen-adaptations}
 
 **Decision.** A post that is an original or an adaptation opens with a
-strip of its message's posts under the bar (CON-639): one tab each, a
-**link** to that post's own route — not a tab switch — so the browser's Back
-and the "3 of 12" pager keep working, and `n` / `p` step through them.
-Overview's "On N platforms" lists them on every post, with the two ways to
-add one, Adapt and Link; a post in no message reads "On 1 platform", which is
-how those are found before there is a strip. Make this the original and
-Unlink are a section row's ⋮ and the bar's.
+strip of its message's posts (CON-639): one tab each, a **link** to that
+post's own route — not a tab switch — so the browser's Back and the "3 of 12"
+pager keep working, and `n` / `p` step through them. Overview's "On N
+platforms" lists them on every post, with the two ways to add one, Adapt and
+Link; a post in no message reads "On 1 platform", which is how those are
+found before there is a strip. Make this the original and Unlink are a
+section row's ⋮ and the bar's, where they lead the menu over a rule; adapting
+to several platforms is not on the bar's ⋮ but on the Adapt menu, the strip's
+"+ Adapt" and the section's button.
+
+**The mockups, not the PRD, decide how it looks** (CON-674, from the #377
+drift review). The strip is a framed box in the writing column, above every
+notice and level with the editor card: the ring and "3/5", the message's
+platform stack and a rule, then tabs reading mark, name, "Original", status —
+the open one underlined, a behind post's with an orange dot on every post of
+the message — and "+ Adapt" last. The behind notice loads the original-diff
+as soon as the post is behind and open to carrying over, because its sentence
+says who changed the original (`changed_by`: "You", a teammate by name, or
+nobody named), what changed (a run's `paragraph`: "the second paragraph is
+new"; several runs are counted) and which post still says the old thing
+("This X thread") — `lib/behindNotice`, CON-668's fields; without the diff
+the clause goes, colon and all. Adapt's rows list only the accounts the
+message has no post on, each with the type the copy becomes there
+(`copyType`, the server's rule mirrored), and the dialog gives every row a
+type dropdown of what the platform publishes and the campaign allows, sending
+`post_type` for each. Unlink doesn't toast: the strip going is the answer.
 
 **Adapt always starts from the original.** A single pick clones
 `piece.original_post_id` with `link: true` and `title: null` — the server
@@ -437,7 +456,8 @@ synchronous `POST /api/posts/:original/adapt` (up to 8 accounts), which the
 server also resolves to the original whichever member it is given. Membership
 is per account, not per platform, so two LinkedIn accounts can each carry an
 adaptation: Adapt's rows and the dialog's are one per connected account
-(`lib/adaptTargets`), the message's own greyed. The spread line under "When"
+(`lib/adaptTargets`); the dialog greys the message's own, the menu leaves
+them out. The spread line under "When"
 is a free dry run of the ticked targets, debounced. A partial run keeps the
 dialog with each row's reason and retries only the failures.
 
@@ -465,7 +485,8 @@ the post in step.
 **Where.** `components/posts/editor/AdaptationStrip`, `AdaptedFrom`,
 `components/posts/adaptations/` (section, menu, dialogs, notice,
 `useMessageActions`), `hooks/useAdaptations`, `lib/adaptationsCache`,
-`lib/adaptTargets`, `lib/adaptDialog`, `usePost.catchUpOnNextSave`;
+`lib/adaptTargets`, `lib/adaptDialog`, `lib/behindNotice`,
+`lib/threadSplit` (`copyType`), `usePost.catchUpOnNextSave`;
 `components/ui/line-diff` (moved from the assistant to be shared).
 
 ## A message is measured by the server, and only what means the same is added up {#message-analytics}

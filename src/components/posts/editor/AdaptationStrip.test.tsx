@@ -130,6 +130,42 @@ describe('the adaptation strip (CON-639)', () => {
     expect(screen.getAllByText('1 of 3 ready').length).toBeGreaterThan(0)
   })
 
+  it('dots a post behind its original, on every post of the message (CON-674)', () => {
+    const behind = MEMBERS.map((m) =>
+      m.post_id === 'x' ? { ...m, behind_original: true } : m,
+    )
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdaptationStrip
+          post={
+            {
+              ...post('li'),
+              piece: { ...post('li').piece, members: behind },
+            } as Post
+          }
+          campaignId="c1"
+        />
+      </QueryClientProvider>,
+    )
+    const x = screen.getByRole('link', {
+      name: /^X, .*, Draft, behind the original$/,
+    })
+    expect(x.querySelector('.bg-warning')).not.toBeNull()
+    expect(
+      screen
+        .getByRole('link', { name: /^LinkedIn · Account a1, / })
+        .querySelector('.bg-warning'),
+    ).toBeNull()
+  })
+
+  it('underlines the open post’s tab rather than filling it', () => {
+    show('li2')
+    const open = screen.getByRole('link', { name: /^LinkedIn · Account a2, / })
+    expect(open.classList).toContain('border-b-foreground')
+    // Hover keeps its fill; the open tab has none of its own.
+    expect(open.classList).not.toContain('bg-secondary')
+  })
+
   it('steps through the message with n and p, stopping at the ends', () => {
     const first = show('li2')
     press('n')

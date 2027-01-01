@@ -88,9 +88,9 @@ export function refusedThreadCap(error: unknown): number | null {
 export type DuplicateTarget = {
   platformId: string
   /**
-   * What to ask the clone for: `thread`, another of the target's slugs (a
-   * pin's `video` or `image-post`, CON-591), or `''` to let the server
-   * choose.
+   * The type the copy becomes there (`copyType`): `thread`, the original's,
+   * or the platform's fallback — `''` only where the platform's types aren't
+   * known yet, which leaves the server to choose.
    */
   postType: string
   /** The copy is split into a thread on the way, so the menu says so. */
@@ -103,18 +103,45 @@ export type DuplicateTarget = {
 }
 
 /**
+ * The type a word-for-word copy of a post takes on a platform — the server's
+ * `copyType` (ogen `usecase/post_actions/adapt`), which clone and adapt both
+ * apply when no type is sent (CON-674): a thread where the platform takes
+ * threads and the original is one or is too long for one post there; else
+ * the original's type when the platform has it; else `text-post` when it has
+ * that; else its first other type in slug order.
+ */
+export function copyType(input: {
+  sourceType: string
+  /** The platform takes threads (for this campaign). */
+  takesThread: boolean
+  /** The original is too long for one post there. */
+  tooLong: boolean
+  /** The platform's post types, by slug. */
+  types: readonly string[]
+}): string {
+  const { sourceType, types } = input
+  if (input.takesThread && (sourceType === SEQUENCE_SLUG || input.tooLong))
+    return SEQUENCE_SLUG
+  if (sourceType && sourceType !== SEQUENCE_SLUG && types.includes(sourceType))
+    return sourceType
+  if (types.includes('text-post')) return 'text-post'
+  return types.filter((type) => type !== SEQUENCE_SLUG).sort()[0] ?? ''
+}
+
+/**
  * Where "Duplicate into draft" can put a copy: the post's own platform first,
- * then the campaign's other platforms, in the campaign's order.
+ * then the campaign's other platforms, in the campaign's order — each with the
+ * type the copy becomes there (`copyType`).
  *
  * A post that is not a thread goes over as one when its target takes threads
  * and the body is too long for a single post there — the clone splits it on
  * the way (CON-555), so the draft never lands failing its Length check. A
- * thread stays one wherever threads are taken. Everything else is copied as
- * it is, and the server keeps the type or falls back to the target's default.
+ * thread stays one wherever threads are taken.
  */
 export function duplicateTargets(input: {
   sourcePlatformId: string
-  sourceIsThread: boolean
+  /** The original's stored type; `''` for an automatic one. */
+  sourceType: string
   campaignPlatformIds: string[]
   /** The body's published length. */
   length: number
@@ -122,20 +149,28 @@ export function duplicateTargets(input: {
   takesThread: (platformId: string) => boolean
   /** The platform's single-post ceiling; `null` for none. */
   singleLimit: (platformId: string) => number | null
+  /** The platform's post types, by slug; empty while unknown. */
+  typesOf: (platformId: string) => readonly string[]
 }): DuplicateTarget[] {
   const ids = [
     input.sourcePlatformId,
     ...input.campaignPlatformIds.filter((id) => id !== input.sourcePlatformId),
   ].filter(Boolean)
+  const sourceIsThread = input.sourceType === SEQUENCE_SLUG
   return ids.map((platformId): DuplicateTarget => {
-    if (!input.takesThread(platformId)) {
-      return { platformId, postType: '', splits: false }
-    }
-    if (input.sourceIsThread) {
-      return { platformId, postType: SEQUENCE_SLUG, splits: false }
-    }
+    const takesThread = input.takesThread(platformId)
     const limit = input.singleLimit(platformId)
-    const splits = limit !== null && input.length > limit
-    return { platformId, postType: splits ? SEQUENCE_SLUG : '', splits }
+    const tooLong = limit !== null && input.length > limit
+    const postType = copyType({
+      sourceType: input.sourceType,
+      takesThread,
+      tooLong,
+      types: input.typesOf(platformId),
+    })
+    return {
+      platformId,
+      postType,
+      splits: takesThread && !sourceIsThread && tooLong,
+    }
   })
 }
