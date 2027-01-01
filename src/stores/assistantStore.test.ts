@@ -1420,6 +1420,26 @@ describe('a finding’s fixes, answered (CON-495)', () => {
                   summary: 'Create 3 drafts',
                   options: [],
                   status: 'pending',
+                  card: {
+                    action: 'adapt',
+                    count: 3,
+                    sources: [],
+                    rows: [
+                      {
+                        kind: 'adaptation',
+                        value: 'Threads',
+                        adaptation: {
+                          platformId: 'threads',
+                          socialAccountId: 'th-nw',
+                          postType: 'thread',
+                          parts: 3,
+                          scheduledAt: '',
+                          preview: '',
+                          note: '',
+                        },
+                      },
+                    ],
+                  },
                 },
               ],
             },
@@ -1436,7 +1456,7 @@ describe('a finding’s fixes, answered (CON-495)', () => {
         message: 'entitlement_exceeded: posts_total (limit 50, current 49)',
         status: 402,
         reason: 'entitlement_exceeded',
-        feature: 'posts_total',
+        refusal: { feature: 'posts_total', limit: 50, current: 49 },
       },
     ]
     await useAssistantStore.getState().confirmProposal('post:li', 'pr1')
@@ -1444,8 +1464,53 @@ describe('a finding’s fixes, answered (CON-495)', () => {
     expect(turns).toHaveLength(1)
     expect(turns[0].proposals?.[0]).toMatchObject({
       status: 'pending',
-      limit: { feature: 'posts_total' },
+      limit: { feature: 'posts_total', limit: 50, current: 49 },
     })
+  })
+
+  it('keeps the reply, worded, for an offer no card draws (CON-670)', async () => {
+    threadWithFinding()
+    useAssistantStore.setState((st) => {
+      const thread = st.threads['campaign:c1']
+      return {
+        threads: {
+          'campaign:c1': {
+            ...thread,
+            turns: [
+              {
+                ...thread.turns[0],
+                proposals: [
+                  {
+                    id: 'f1',
+                    tool: 'applyCalendarMoves',
+                    summary: 'Move 3 posts',
+                    options: [],
+                    status: 'pending',
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      }
+    })
+    stream.events = [
+      {
+        type: 'error',
+        message: 'entitlement_exceeded: posts_total (limit 50, current 49)',
+        status: 402,
+        reason: 'entitlement_exceeded',
+        refusal: { feature: 'posts_total', limit: 50, current: 49 },
+      },
+    ]
+    await useAssistantStore.getState().confirmProposal('campaign:c1', 'f1')
+    const turns = useAssistantStore.getState().threads['campaign:c1'].turns
+    expect(turns).toHaveLength(2)
+    expect(turns[1]).toMatchObject({
+      failed: true,
+      content: 'Your plan’s limit stops this from going ahead.',
+    })
+    expect(turns[0].proposals?.[0]).toMatchObject({ status: 'pending' })
   })
 
   it('settles from a dismissal’s conflict instead of an error', async () => {

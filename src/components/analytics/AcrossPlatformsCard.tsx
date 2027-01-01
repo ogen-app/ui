@@ -58,7 +58,8 @@ export function AcrossPlatformsCard({
   // into view once it has something to show — and again when the link is
   // followed with the screen already open.
   const { hash } = useLocation()
-  const drawn = !!read.data || read.isError
+  const landed = hash === ACROSS_PLATFORMS_ANCHOR
+  const drawn = !!read.data || read.isError || (!!piece && !shows && landed)
   useEffect(() => {
     if (hash === ACROSS_PLATFORMS_ANCHOR && drawn)
       document
@@ -66,7 +67,16 @@ export function AcrossPlatformsCard({
         ?.scrollIntoView({ block: 'start' })
   }, [hash, drawn])
 
-  if (!shows || !piece) return null
+  if (!piece) return null
+  // "Open the comparison" from the assistant is offered for any post of a
+  // message (CON-676); with no other post out yet there is nothing to set
+  // side by side, and the card says so rather than be a link to nothing.
+  if (!shows)
+    return landed ? (
+      <Card id={ACROSS_PLATFORMS_ANCHOR} title={t('analytics.across.title')}>
+        <p className="text-sm">{t('analytics.across.othersNotOut')}</p>
+      </Card>
+    ) : null
   // Nothing to say yet, or nothing measured: the post's own section explains
   // its state, and a set gone meanwhile is simply no longer one.
   if (read.isPending || read.isUnavailable || read.isEmpty || read.gone)

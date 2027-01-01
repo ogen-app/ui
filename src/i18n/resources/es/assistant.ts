@@ -2391,6 +2391,7 @@ export const assistant: Translation['assistant'] = {
       creating_one: 'El límite de tu plan impide crear este borrador.',
       creating_other:
         'El límite de tu plan impide crear estos {{formatted}} borradores.',
+      general: 'El límite de tu plan impide hacer esto.',
     },
   },
 }

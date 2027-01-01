@@ -2874,6 +2874,7 @@ export const assistant: UkrainianTranslation['assistant'] = {
         'Ліміт вашого тарифу не дає створити ці {{formatted}} чернеток.',
       creating_other:
         'Ліміт вашого тарифу не дає створити ці {{formatted}} чернетки.',
+      general: 'Ліміт вашого тарифу не дає це виконати.',
     },
   },
 }

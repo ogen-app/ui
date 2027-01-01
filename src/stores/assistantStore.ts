@@ -46,11 +46,13 @@ import type {
   AssistantStep,
   AssistantThread,
   AssistantTurn,
+  PlanRefusal,
   StreamedPost,
   ThreadSubject,
   Touched,
   UndoState,
 } from '@/types/assistant'
+import { isAdaptationsOffer } from '@/lib/adaptationOffers'
 
 /**
  * Assistant threads, one per scope — the workspace, a campaign or a post
@@ -415,7 +417,7 @@ export const useAssistantStore = create<AssistantState>()(
           message: string,
           reason?: string,
           offer?: OfferState,
-          feature?: string,
+          refusal?: PlanRefusal,
         ) => void,
       ): Promise<TurnOutcome | null> => {
         const thread = get().threads[threadId]
@@ -833,7 +835,7 @@ export const useAssistantStore = create<AssistantState>()(
                 event.message,
                 event.reason,
                 event.offer,
-                event.feature,
+                event.refusal,
               )
               sawErrorEvent = true
               patchLastTurn(threadId, (t) => ({
@@ -843,7 +845,9 @@ export const useAssistantStore = create<AssistantState>()(
                 content:
                   event.reason === 'usage_limit_exceeded'
                     ? i18next.t('assistant.adaptations.limit.writing')
-                    : event.message,
+                    : event.reason === 'entitlement_exceeded'
+                      ? i18next.t('assistant.adaptations.limit.general')
+                      : event.message,
                 failed: true,
                 steps: closeSteps(t.steps ?? [], now),
                 endedAt: now,
@@ -1179,14 +1183,18 @@ export const useAssistantStore = create<AssistantState>()(
                 signal,
                 input,
               ),
-            (status, message, reason, offer, feature) => {
+            (status, message, reason, offer, refusal) => {
               // The plan's limit (CON-670): the server reopened the offer, so
-              // it stays open, says why and asks for the upgrade.
+              // it stays open. A post's adapt or carry-over card says why
+              // under its buttons and asks for the upgrade, so the reply has
+              // nothing left to say; any other offer — a retry, a repair
+              // plan, a fix run from its row, drawn by no card — keeps the
+              // reply, which words the refusal.
               if (status === 402 && reason === 'entitlement_exceeded') {
-                planLimited = true
+                planLimited = isAdaptationsOffer(found?.card)
                 setProposal(threadId, proposalId, {
                   status: 'pending',
-                  limit: { feature: feature ?? '' },
+                  limit: refusal ?? { feature: '' },
                 })
                 return
               }

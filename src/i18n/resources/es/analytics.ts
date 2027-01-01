@@ -594,6 +594,8 @@ export const analytics: Translation['analytics'] = {
     notOutYet_other: 'Faltan {{formatted}} por publicarse.',
     allWaiting:
       'Las otras plataformas aún no han enviado sus cifras. Suele tardar unas horas.',
+    othersNotOut:
+      'Por ahora solo ha salido esta publicación. Las demás del mensaje aparecerán aquí a su lado cuando salgan.',
     failedTitle: 'No se pudieron cargar las cifras de las otras plataformas',
     failedBody:
       'Nada ha cambiado en las publicaciones. Inténtalo de nuevo en un momento.',

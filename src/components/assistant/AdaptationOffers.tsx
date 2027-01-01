@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -6,7 +6,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { PlatformMark } from '@/components/campaigns/calendar/marks'
 import { platformName } from '@/components/analytics/format'
 import { UpgradeDialog } from '@/components/entitlements/UpgradeDialog'
-import { useUpgradeGate } from '@/components/entitlements/useUpgradeGate'
+import {
+  useUpgradeGate,
+  type UpgradeGate,
+} from '@/components/entitlements/useUpgradeGate'
 import { AccountAvatar } from '@/components/ui/account-avatar'
 import { Button } from '@/components/ui/button'
 import { LineDiff } from '@/components/ui/line-diff'
@@ -24,6 +27,7 @@ import type {
   CardAdaptation,
   CardCarry,
   CardSkip,
+  PlanRefusal,
   ProposalDetails,
   ThreadSubject,
 } from '@/types/assistant'
@@ -390,38 +394,60 @@ export function AdaptationsActions({
 }
 
 /**
- * The plan's limit refused the drafts (402 `entitlement_exceeded`, CON-670):
- * the sentence under the buttons, which they are described by, and the
- * upgrade dialog for the refused feature — opened once the plan, read again,
- * says so.
+ * The plan's limit refused the confirm (402 `entitlement_exceeded`, CON-670):
+ * the sentence under the buttons, which they are described by — counted for
+ * an adapt offer's drafts, general for anything else — and the upgrade
+ * dialog for the refused feature, open at once. The server's refusal is the
+ * reason, not the plan as the client reads it: three drafts at 49 of 50
+ * posts are refused while one more post is still allowed.
  */
 export function PlanLimitNotice({
   id,
-  feature,
-  count,
+  refusal,
+  drafts,
 }: {
   id: string
-  feature: string
-  count: number
+  refusal: PlanRefusal
+  /** The drafts an adapt offer would have made; absent for any other. */
+  drafts?: number
 }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const gate = useUpgradeGate(feature as EntitlementKey)
-  // The plan as it stands now: the one cached may predate the refusal.
+  const base = useUpgradeGate(refusal.feature as EntitlementKey)
+  const [selling, setSelling] = useState(true)
+  // The plan as it stands now, for the dialog's figures once it answers.
   useEffect(() => {
     void qc.invalidateQueries({ queryKey: ENTITLEMENTS_KEY })
   }, [qc])
-  const opened = useRef(false)
-  const { denied, intent } = gate
-  useEffect(() => {
-    if (!denied || opened.current) return
-    opened.current = true
-    intent(() => {})()
-  }, [denied, intent])
+  const gate: UpgradeGate = {
+    ...base,
+    denied: true,
+    selling,
+    entitlement:
+      base.entitlement.state === 'denied'
+        ? base.entitlement
+        : {
+            state: 'denied',
+            reason: 'limit',
+            usage: {
+              limit: refusal.limit ?? null,
+              used: refusal.current ?? null,
+              reset: null,
+              resetsAt: null,
+            },
+          },
+    intent: () => () => {
+      setSelling(true)
+      return false
+    },
+    dismiss: () => setSelling(false),
+  }
   return (
     <>
       <p id={id} className="text-xs text-secondary-foreground">
-        {t('assistant.adaptations.limit.creating', counted(count))}
+        {drafts
+          ? t('assistant.adaptations.limit.creating', counted(drafts))
+          : t('assistant.adaptations.limit.general')}
       </p>
       <UpgradeDialog gate={gate} />
     </>

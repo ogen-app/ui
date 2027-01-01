@@ -263,13 +263,27 @@ describe('the adapt offer (CON-642)', () => {
   })
 
   it('keeps the offer open over a plan limit, saying so under its buttons (CON-670)', () => {
-    show({ ...ADAPT, limit: { feature: 'posts_total' } })
+    show({
+      ...ADAPT,
+      limit: { feature: 'posts_total', limit: 50, current: 49 },
+    })
     const line = screen.getByText(
       'Your plan’s limit stops these 3 drafts from being created.',
     )
     expect(
       screen.getByRole('button', { name: 'Create 3 drafts' }),
     ).toHaveAttribute('aria-describedby', line.id)
+    // The upgrade dialog opens on the server's refusal, whatever the plan
+    // as cached still allows.
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('words a refused carry-over without a count of drafts', () => {
+    show({ ...CARRY, limit: { feature: 'posts_total' } })
+    expect(
+      screen.getByText('Your plan’s limit stops this from going ahead.'),
+    ).toBeTruthy()
+    expect(screen.queryByText(/drafts from being created/)).toBeNull()
   })
 
   it('creates exactly what it offered, or puts "Adapt this to …" in the composer', () => {

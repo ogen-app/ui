@@ -650,6 +650,9 @@ export const analytics = {
     notOutYet_other: '{{formatted}} more aren’t out yet.',
     allWaiting:
       'The other platforms haven’t reported yet. This usually takes a few hours.',
+    /** Reached by the assistant's link with no other post of the message out. */
+    othersNotOut:
+      'Only this post is out so far. The message’s other posts are set beside it here once they go out.',
     failedTitle: 'Couldn’t load the other platforms’ numbers',
     failedBody: 'Nothing about the posts changed. Try again in a moment.',
   },
